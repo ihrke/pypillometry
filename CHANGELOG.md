@@ -7,11 +7,14 @@
 - `EyeData.aux`: additional channels for all data objects (was only `HeadMountedEyeData`); `EyeData(..., aux=...)`
 - `d.plot.plot_timeseries()` and `d.plot.plot_pupil_covariate()` plot channels in `d.aux` for all data objects
 - `pp.view(d, variables=[...])` also shows channels in `d.aux` (e.g. `variables=["pupil", "distance"]`); unknown names give a warning
+- `d.plot.plot_timeseries_segments()`: channels in `d.aux` in `variables`; `ylim` can be a dict with limits per subplot
 - `EyeData.from_gazepoint(camera=True)`: position of the pupil in the camera image, pupil size in the other unit and distance of the eye in `d.aux`
 
 ### Changed behaviour
 
 - file format 4 (adds `aux`): older files are upgraded when loaded; files written now cannot be read by pypillometry <= 2.3.0
+- `d.plot.plot_timeseries_segments(ylim=(lo, hi))`: the limits apply only to the subplots of the eyes, not to channels in `d.aux`
+- `d.plot.plot_timeseries(eyes=...)`: channels in `d.aux` of the other eyes (e.g. `right_distance`) are left out
 - `read_gazepoint()`, `EyeData.from_gazepoint()`: the time comes from the sample counter `CNT` (`TIME` jitters, which looked like missing samples)
 
 ## 2.3.0 (2026-11-26)
