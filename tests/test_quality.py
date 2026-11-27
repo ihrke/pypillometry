@@ -143,6 +143,14 @@ class TestQualityReport(unittest.TestCase):
         self.assertAlmostEqual(a["other_pct"].value, 10)  # pupil: the user mask
         self.assertAlmostEqual(a["gaze_masked_pct"].value, 5)
         self.assertNotIn("divergence_pct", a)
+        # a layer of your own
+        sig = np.zeros(len(d))
+        sig[6000:6500] = 1    # 5 %
+        d.mask_signal(sig, upper=.5, layer="distance", eyes="left", variables="pupil")
+        a = d.quality_report()["artifacts"]["left"]
+        self.assertAlmostEqual(a["distance_pct"].value, 5)
+        self.assertEqual(a["distance_pct"].title, "masked: distance")
+        self.assertAlmostEqual(a["other_pct"].value, 15)
 
     def test_calibration(self):
         d = _make_data()
