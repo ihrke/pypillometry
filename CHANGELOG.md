@@ -6,6 +6,7 @@
 
 - `EyeData.aux`: additional channels for all data objects (was only `HeadMountedEyeData`); `EyeData(..., aux=...)`
 - `d.plot.plot_timeseries()` and `d.plot.plot_pupil_covariate()` plot channels in `d.aux` for all data objects
+- `pp.view(d, variables=[...])` also shows channels in `d.aux` (e.g. `variables=["pupil", "distance"]`); unknown names give a warning
 - `EyeData.from_gazepoint(camera=True)`: position of the pupil in the camera image, pupil size in the other unit and distance of the eye in `d.aux`
 
 ### Changed behaviour

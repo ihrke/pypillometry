@@ -247,6 +247,47 @@ class TestOverlayEyeData(unittest.TestCase):
             self.pp.view(np.zeros(10), overlay=self.k)
 
 
+class TestAuxVariables(unittest.TestCase):
+    """variables=: names not of the eyes are looked up in aux"""
+
+    def setUp(self):
+        import pypillometry as pp
+        n = 20
+        self.d = pp.EyeData(left_pupil=np.ones(n), right_pupil=np.ones(n),
+                            sampling_rate=10, name="d",
+                            aux={"left_distance": np.arange(n), "right_distance": np.ones(n),
+                                 "env_temp": np.zeros(n)})
+
+    def test_split(self):
+        from pypillometry.viewer import _aux_variables
+        keep, plots = _aux_variables(self.d, ["pupil", "distance", "env_temp"])
+        self.assertEqual(keep, ["pupil"])
+        self.assertEqual(list(plots), ["distance", "env_temp"])
+        self.assertEqual(list(plots["distance"]), ["left_distance", "right_distance"])
+        np.testing.assert_array_equal(plots["distance"]["left_distance"], np.arange(20))
+        self.assertEqual(list(plots["env_temp"]), ["env_temp"])
+        # a single string; prefix match
+        self.assertEqual(_aux_variables(self.d, "env")[1]["env"].keys(), {"env_temp"})
+
+    def test_eyes(self):
+        from pypillometry.viewer import _aux_variables
+        _, plots = _aux_variables(self.d, ["distance", "env_temp"], eyes=["left"])
+        self.assertEqual(list(plots["distance"]), ["left_distance"])
+        self.assertIn("env_temp", plots)
+
+    def test_unknown_warns(self):
+        from loguru import logger
+        from pypillometry.viewer import _aux_variables
+        messages = []
+        sink = logger.add(messages.append, level="WARNING")
+        try:
+            keep, plots = _aux_variables(self.d, ["pupil", "camdist"])
+        finally:
+            logger.remove(sink)
+        self.assertEqual((keep, plots), (["pupil"], {}))
+        self.assertTrue(any("'camdist'" in m and "left_distance" in m for m in messages))
+
+
 class TestQtBinding(unittest.TestCase):
     """the Qt binding: the imported one, or the first installed one"""
 

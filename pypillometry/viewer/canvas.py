@@ -28,7 +28,7 @@ class ViewerCanvas(SceneCanvas):
     """GPU-accelerated viewer canvas with Level of Detail support."""
     
     def __init__(self, data, mode='eyedata', time_seconds=None, variables=None,
-                 eyes=None, overlays=None, extra_plots=None, highlight=None, highlight_color='lightblue',
+                 eyes=None, overlays=None, extra_plots=None, extra_labels=None, highlight=None, highlight_color='lightblue',
                  sample_index=False):
         """Initialize the viewer canvas.
         
@@ -51,6 +51,9 @@ class ViewerCanvas(SceneCanvas):
         extra_plots : dict, optional
             For EyeData mode: additional arrays to plot as separate subplots.
             Dict mapping label to list of arrays.
+        extra_labels : dict, optional
+            For EyeData mode: legend names of the arrays in `extra_plots`
+            (dict mapping label to list of names); default "<label> #i".
         highlight : Intervals or dict, optional
             Intervals to highlight.
         highlight_color : str
@@ -84,6 +87,7 @@ class ViewerCanvas(SceneCanvas):
         self.unfreeze()
         self.overlays = overlays or {}
         self.extra_plots = extra_plots or {}  # {label: [arrays]} for extra subplots
+        self.extra_labels = extra_labels or {}  # {label: [names]} for the legend
         self.highlight = highlight
         self.highlight_color = highlight_color
         self.sample_index = sample_index
@@ -567,11 +571,13 @@ class ViewerCanvas(SceneCanvas):
                 '#00AAAA', '#AAAA00', '#FF6600', '#6600FF',
             ]
             for plot_label, arrays in self.extra_plots.items():
-                if len(arrays) > 1:
-                    # Multiple arrays in this extra plot - show numbered legend
+                names = self.extra_labels.get(plot_label)
+                if len(arrays) > 1 or (names and names != [plot_label]):
+                    # several arrays (or named ones) in this extra plot
                     for i, _ in enumerate(arrays):
                         color = array_colors[i % len(array_colors)]
-                        legend_items.append((f"{plot_label} #{i+1}", color, f'extra_{plot_label}'))
+                        name = names[i] if names else f"{plot_label} #{i+1}"
+                        legend_items.append((name, color, f'extra_{plot_label}'))
                 else:
                     # Single array - just show the label
                     legend_items.append((plot_label, array_colors[0], f'extra_{plot_label}'))
