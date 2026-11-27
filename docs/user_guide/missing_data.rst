@@ -94,8 +94,11 @@ Off-screen gaze does not mark the pupil, because whether the pupil size is
 still valid then depends on the setup (see `Common tasks`_ to mark it).
 
 You can add layers of your own, e.g.,
-``d.data.set_layer("left_pupil", "saccade", mask)``; they mask samples
-only where you name them in a policy (``policy=["saccade"]``).
+``d.data.set_layer("left_pupil", "saccade", mask)``, or with
+:meth:`~EyeData.mask_signal`; like the standard layers, they make samples
+unusable under the ``"default"`` and ``"strict"`` policies. To leave a
+layer out, use a policy of your own, e.g.,
+``MaskPolicy("*", unless="interpolated", exclude="saccade")``.
 
 
 Which samples are used: policies
@@ -112,7 +115,7 @@ which samples are *unusable*:
      - unusable samples
    * - ``"default"``
      - NaN and all layers (blinks, off-screen, divergence, user,
-       excluded), **but interpolated samples are used**
+       excluded and your own), **but interpolated samples are used**
    * - ``"strict"``
      - the same, and the interpolated samples
    * - ``"raw"``
