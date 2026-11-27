@@ -153,9 +153,18 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
           arrays or lists of arrays. Example: ``{"upper": [x, y], "lower": z}``
           creates two subplots with x,y overlaid in "upper" and z in "lower"
     variables : list of str, optional
-        For EyeData objects only. Filter which modalities to display.
-        Valid values: 'pupil', 'x', 'y'. Default: show all available.
-        Example: ``variables=['pupil']`` shows only pupil data.
+        For EyeData objects only. Filter which modalities to display:
+        'pupil', 'x', 'y' and channels in ``data.aux`` (see
+        :attr:`EyeData.aux <pypillometry.EyeData.aux>`). Default: show
+        all variables of the eyes (and no channels of ``data.aux``).
+        A name that is not a variable of the eyes is looked up in
+        ``data.aux``: the channel with this name, or all channels whose
+        name starts with ``<name>_`` or ends with ``_<name>`` (e.g.,
+        "distance": left_distance, right_distance), shown together in a
+        subplot below the eyes (highlight key ``'extra_<name>'``); channels
+        of eyes not in `eyes` are left out. Names found in neither are
+        skipped with a warning.
+        Example: ``variables=['pupil', 'distance']``.
     eyes : list of str, optional
         For EyeData objects only. Filter which eyes to display.
         Example: ``eyes=['left']`` shows only left eye data.
@@ -254,6 +263,7 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
     >>> pp.view(data)  # doctest: +SKIP
     >>> pp.view(data, variables=['pupil'])  # Only show pupil plots  # doctest: +SKIP
     >>> pp.view(data, eyes=['left'])  # Only show left eye data  # doctest: +SKIP
+    >>> pp.view(data, variables=['pupil', 'distance'])  # with channels in aux  # doctest: +SKIP
     
     View numpy arrays:
     
@@ -318,10 +328,24 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
         if merged:
             overlays[var] = merged
     
+    if mode == 'eyedata' and eyes:
+        # unknown eyes raise a KeyError (with the available channels)
+        eyes = list(dict.fromkeys(e for e, _ in plot_spec.data.select(eyes)))
+
+    # channels in aux among `variables` become extra subplots
+    aux_plots, extra_labels = {}, {}
+    if mode == 'eyedata' and variables is not None:
+        variables, aux_plots = _aux_variables(plot_spec, variables, eyes)
+
     # Normalize and validate extra_plots (only for EyeData mode)
     normalized_extra_plots = None
-    if extra_plots is not None and mode == 'eyedata':
+    if aux_plots:
         normalized_extra_plots = {}
+        for label, channels in aux_plots.items():
+            normalized_extra_plots[label] = list(channels.values())
+            extra_labels[label] = list(channels.keys())
+    if extra_plots is not None and mode == 'eyedata':
+        normalized_extra_plots = normalized_extra_plots or {}
         eyedata_len = len(plot_spec.tx)
         for label, arr_or_list in extra_plots.items():
             if isinstance(arr_or_list, list):
@@ -344,12 +368,10 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
                         f"but EyeData has length {eyedata_len}"
                     )
             normalized_extra_plots[label] = arrays
+            extra_labels.pop(label, None)
     
     # Create the viewer based on mode
     if mode == 'eyedata':
-        if eyes:
-            # unknown eyes raise a KeyError (with the available channels)
-            eyes = list(dict.fromkeys(e for e, _ in plot_spec.data.select(eyes)))
         canvas = ViewerCanvas(
             plot_spec,  # EyeData object
             mode='eyedata',
@@ -358,6 +380,7 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
             eyes=eyes,
             overlays=overlays,
             extra_plots=normalized_extra_plots,
+            extra_labels=extra_labels,
             highlight=highlight, 
             highlight_color=highlight_color,
             sample_index=False
@@ -602,6 +625,47 @@ def tweak_blink_interpolation(data, pars=None, method=None, eye=None, interval=N
             out[name] = value
     out["margin"] = (final["margin_before"], final["margin_after"])
     return out
+
+
+def _aux_variables(data, variables, eyes=None):
+    """Split `variables` into the variables of the eyes in `data.data` and
+    channels in `data.aux`.
+
+    A name that is not a variable of the eyes stands for the channel in
+    `aux` with this name, or for all channels whose name starts with
+    ``<name>_`` or ends with ``_<name>`` (as in
+    :meth:`~pypillometry.plot.AuxPlots.plot_timeseries`); channels of an
+    eye not in `eyes` are left out. Names found in neither are skipped with
+    a warning.
+
+    Returns
+    -------
+    (list of str, dict)
+        The variables of the eyes and ``{name: {channel: array}}`` for the
+        names found in `aux`.
+    """
+    variables = [variables] if isinstance(variables, str) else list(variables)
+    datavars = data.data.get_available_variables()
+    aux = getattr(data, 'aux', None)
+    auxkeys = list(aux.keys()) if aux is not None else []
+    other_eyes = set(data.eyes) - set(eyes) if eyes else set()
+    keep, plots, unknown = [], {}, []
+    for var in variables:
+        if var in datavars:
+            keep.append(var)
+            continue
+        channels = [var] if var in auxkeys else [
+            k for k in auxkeys if k.startswith(var + "_") or k.endswith("_" + var)]
+        channels = [k for k in channels if k.split("_", 1)[0] not in other_eyes]
+        if channels:
+            plots[var] = {k: np.asarray(aux[k], dtype=float) for k in channels}
+        else:
+            unknown.append(var)
+    if unknown:
+        from loguru import logger
+        logger.warning(f"view: no variable or aux channel {', '.join(map(repr, unknown))}; "
+                       f"available: {', '.join(list(datavars) + auxkeys)}")
+    return keep, plots
 
 
 def _overlays_from_eyedata(overlay, n, eyes=None):
