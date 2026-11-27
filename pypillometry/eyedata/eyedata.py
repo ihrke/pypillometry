@@ -1789,12 +1789,15 @@ class EyeData(state.VersionedState):
           frame of glasses) or the other eye; the pupil is then far from
           its usual position.
         - ``left_pupilpx`` (with ``pupil="mm"``) or ``left_pupilmm`` (with
-          ``pupil="px"``): the pupil size in the other unit. In clean data,
-          the size in mm is the size in pixels times a factor that is
-          nearly constant over a recording; a change of the ratio indicates
-          artifacts.
+          ``pupil="px"``): the pupil size in the other unit (in mm only
+          where ``LPUPILV`` is 1). The size in mm is the size in pixels
+          times a factor that follows the distance of the head from the
+          camera; jumps of the factor that the distance does not explain
+          indicate artifacts.
         - ``left_distance``: distance of the eye from the camera (mm,
-          ``LEYEZ``).
+          ``LEYEZ``), only where ``LPUPILV`` is also 1: without a valid
+          model of the eye (``LPUPILV`` is 0), ``LEYEZ`` holds meaningless
+          values (e.g., 2-3 m).
 
         Parameters
         ----------
@@ -1867,17 +1870,23 @@ class EyeData(state.VersionedState):
         distance = []
         for eye, e in (("left", "L"), ("right", "R")):
             found = flag(f"{e}PV")  # pupil found in the camera image
+            # the 3D eye model (pupil size in mm, distance of the eye) is valid
+            model = found & flag(f"{e}PUPILV")
+            dist_mm = None
+            if has(f"{e}EYEZ"):
+                z = col(f"{e}EYEZ") * 1000.
+                dist_mm = np.where(model & (z > 0), z, np.nan)
             size = {}
             if has(f"{e}PUPILD"):
                 mm = col(f"{e}PUPILD") * 1000.
-                size["mm"] = np.where(found & flag(f"{e}PUPILV") & (mm > 0), mm, np.nan)
+                size["mm"] = np.where(model & (mm > 0), mm, np.nan)
             if has(f"{e}PD"):
                 px = col(f"{e}PD")
                 size["px"] = np.where(found & (px > 0), px, np.nan)
             if pupil in size:
                 d[f"{eye}_pupil"] = size[pupil]
-                if has(f"{e}EYEZ"):
-                    distance.append(col(f"{e}EYEZ")[~np.isnan(size[pupil])])
+                if dist_mm is not None:
+                    distance.append(dist_mm[~np.isnan(size[pupil])])
             if gaze and has(f"{e}POGX", f"{e}POGY"):
                 valid = flag(f"{e}POGV")
                 w, h = screen_resolution if screen_resolution is not None else (1., 1.)
@@ -1890,19 +1899,18 @@ class EyeData(state.VersionedState):
                 other = "px" if pupil == "mm" else "mm"
                 if other in size:
                     aux[f"{eye}_pupil{other}"] = size[other]
-                if has(f"{e}EYEZ"):
-                    z = col(f"{e}EYEZ") * 1000.
-                    aux[f"{eye}_distance"] = np.where(found & (z > 0), z, np.nan)
+                if dist_mm is not None:
+                    aux[f"{eye}_distance"] = dist_mm
         if not d:
             raise ValueError(f"'{fname}' has no pupil or gaze data")
 
         info = dict(res["info"], pupil_units=pupil,
                     gaze_units="px" if screen_resolution is not None else "fraction of the screen")
         dist = np.concatenate(distance) if distance else np.array([])
-        dist = dist[np.isfinite(dist) & (dist > 0)]
+        dist = dist[np.isfinite(dist)]
         if len(dist):
-            # LEYEZ/REYEZ: distance of the eye from the camera (m)
-            info["eye_distance_mm"] = float(np.median(dist) * 1000.)
+            # LEYEZ/REYEZ: distance of the eye from the camera
+            info["eye_distance_mm"] = float(np.median(dist))
 
         events = res["events"]
         labels = events["label"].to_numpy(dtype=str)

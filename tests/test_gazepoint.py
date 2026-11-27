@@ -29,7 +29,8 @@ def _recording(n=20, drop=(12,)):
             LPCX=0.3, LPCY=0.4, LPD=20.4 if blink else lpd, LPV=0 if blink else 1,
             RPCX=0.7, RPCY=0.4, RPD=21., RPV=1,
             LEYEZ=0.6, LPUPILD=0.00488 if blink else lpd * 0.00024, LPUPILV=1,
-            REYEZ=0.6, RPUPILD=0.005, RPUPILV=0 if i == 3 else 1,
+            # no valid eye model at sample 3: REYEZ is meaningless (as in real data)
+            REYEZ=2.6 if i == 3 else 0.6, RPUPILD=0.005, RPUPILV=0 if i == 3 else 1,
             USER="VAR OLD" if i < 2 else ("VAR TRIAL 1" if i < 10 else "VAR TRIAL 2")))
     return rows
 
@@ -132,6 +133,12 @@ class TestFromGazepoint:
         assert np.all(np.isnan(d.aux["left_camx"][5:9])) and np.isnan(d.aux["left_camx"][12])
         assert d.aux["left_pupilpx"][0] == pytest.approx(20.)
         assert d.aux["left_distance"][0] == pytest.approx(600.)
+        # without a valid eye model (RPUPILV == 0), the distance is masked,
+        # but the position and size in the camera image are kept
+        assert np.isnan(d.aux["right_distance"][3])
+        assert d.aux["right_camx"][3] == pytest.approx(0.7)
+        assert d.aux["right_pupilpx"][3] == pytest.approx(21.)
+        assert np.nanmax(d.aux["right_distance"]) == pytest.approx(600.)
         d = pp.EyeData.from_gazepoint(fname, pupil="px")
         assert d.aux["left_pupilmm"][0] == pytest.approx(4.8)
         assert np.isnan(d.aux["right_pupilmm"][3])  # RPUPILV == 0

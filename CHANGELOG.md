@@ -8,7 +8,7 @@
 - `d.plot.plot_timeseries()` and `d.plot.plot_pupil_covariate()` plot channels in `d.aux` for all data objects
 - `pp.view(d, variables=[...])` also shows channels in `d.aux` (e.g. `variables=["pupil", "distance"]`); unknown names give a warning
 - `d.plot.plot_timeseries_segments()`: channels in `d.aux` in `variables`; `ylim` can be a dict with limits per subplot
-- `EyeData.from_gazepoint(camera=True)`: position of the pupil in the camera image, pupil size in the other unit and distance of the eye in `d.aux`
+- `EyeData.from_gazepoint(camera=True)`: position of the pupil in the camera image, pupil size in the other unit and distance of the eye in `d.aux` (the distance only where GazePoint's eye model is valid)
 
 ### Changed behaviour
 
