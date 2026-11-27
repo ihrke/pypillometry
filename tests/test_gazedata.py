@@ -107,16 +107,18 @@ class TestGazeData(unittest.TestCase):
         # Apply divergence masking at 90th percentile with distance stored
         d_masked = d.gaze.mask_divergences(threshold=0.9, thr_type="percentile", store_as="dist", inplace=False)
         
-        # Verify distance was stored once, under the eye "both"
-        self.assertEqual(sorted(d_masked.eyes), ["both", "left", "right"])
-        self.assertNotIn("left_dist", d_masked.data)
+        # Verify distance was stored once, in aux (not as an eye or variable)
+        self.assertEqual(sorted(d_masked.eyes), ["left", "right"])
+        self.assertEqual(list(d_masked.aux.keys()), ["gaze_dist"])
         
         # Calculate expected distance
         expected_dist = np.sqrt((left_x - right_x)**2 + (left_y - right_y)**2)
         
         # Verify distance calculation
-        np.testing.assert_allclose(d_masked.data['both_dist'], expected_dist, rtol=1e-5)
-        self.assertEqual(d_masked.data.mask['both_dist'][8], 1)
+        np.testing.assert_allclose(d_masked.aux['gaze_dist'], expected_dist, rtol=1e-5)
+        # the threshold that was used is in the history
+        self.assertIn("left: upper=", d_masked.history[-1]["note"])
+        self.assertEqual(d_masked.history[-1]["funcname"], "gaze.mask_divergences")
         
         # Verify that the point with large divergence (index 8) is masked
         self.assertEqual(d_masked.data.mask['left_x'][8], 1)
@@ -179,7 +181,7 @@ class TestGazeData(unittest.TestCase):
         self.assertIs(result, d)
         
         # Verify distance was stored in original object
-        self.assertIn('both_mydist', d.data)
+        self.assertIn('gaze_mydist', d.aux)
     
     def test_mask_eye_divergences_requires_both_eyes(self):
         """Test that function raises error if both eyes are not available"""
@@ -271,8 +273,11 @@ class TestGazeData(unittest.TestCase):
         # Original masked point should still be masked
         self.assertEqual(d_masked.data.mask['left_x'][1], 1)
         
-        # Distance array should also have the masked point
-        self.assertEqual(d_masked.data.mask['both_dist'][1], 1)
+        # the stored distance is NaN at the masked point only if those are left out
+        self.assertFalse(np.isnan(d_masked.aux['gaze_dist'][1]))
+        d_masked = d.gaze.mask_divergences(threshold=0.5, store_as="dist", inplace=False,
+                                           ignore_existing_mask=False)
+        self.assertTrue(np.isnan(d_masked.aux['gaze_dist'][1]))
     
     def test_mask_eye_divergences_inplace_false(self):
         """mask_eye_divergences with inplace=False: the copy holds the divergence layer"""
@@ -702,8 +707,8 @@ class TestMaskOffscreenCoords(unittest.TestCase):
 if __name__ == '__main__':
     unittest.main()
 
-def test_stored_divergence_eye_both():
-    """Finding 5.3: the stored distance is the variable of the eye "both"."""
+def test_stored_divergence_in_aux():
+    """The stored distance is a channel in aux, not a variable of an eye "both"."""
     rng = np.random.default_rng(0)
     n = 200
     d = pp.EyeData(left_x=rng.normal(500, 5, n), left_y=rng.normal(400, 5, n),
@@ -711,8 +716,9 @@ def test_stored_divergence_eye_both():
                    left_pupil=np.full(n, 1000.), right_pupil=np.full(n, 1000.),
                    sampling_rate=100, inplace=False)
     d = d.gaze.mask_divergences(store_as="div")
-    assert d.eyes == ["left", "right", "both"]
-    assert d.data.get_layer("both_div", "divergence").sum() == 2  # 99th percentile
+    assert d.eyes == ["left", "right"]
+    assert "gaze_div" in d.aux
+    assert d.data.get_layer("left_x", "divergence").sum() == 2  # 99th percentile
     d.pupil.blinks_detect()
     d.merge_eyes()
     d.crop(0, 1000)
