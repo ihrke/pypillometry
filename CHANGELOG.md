@@ -4,6 +4,8 @@
 
 ### Added
 
+- `d.mask_signal()`: mask the data where a quality signal (channel in `d.aux`, variable of the eyes or a computed signal) is out of range (bounds, percentiles, robust z-score or jumps), in a layer of its own; the thresholds used are noted in the history
+- `MaskPolicy`: `"*"` stands for all layers, `exclude=` leaves layers out
 - `EyeData.aux`: additional channels for all data objects (was only `HeadMountedEyeData`); `EyeData(..., aux=...)`
 - `d.plot.plot_timeseries()` and `d.plot.plot_pupil_covariate()` plot channels in `d.aux` for all data objects
 - `pp.view(d, variables=[...])` also shows channels in `d.aux` (e.g. `variables=["pupil", "distance"]`); unknown names give a warning
@@ -12,6 +14,8 @@
 
 ### Changed behaviour
 
+- the mask policies `"default"` and `"strict"` mask all layers except `"interpolated"`, also layers of your own (before: only the standard layers)
+- `d.gaze.mask_divergences(store_as=...)` stores the distance in `d.aux` as `gaze_<store_as>` (before: as variable of an eye `"both"` in `d.data`); its threshold is noted in the history
 - file format 4 (adds `aux`): older files are upgraded when loaded; files written now cannot be read by pypillometry <= 2.3.0
 - `d.plot.plot_timeseries_segments(ylim=(lo, hi))`: the limits apply only to the subplots of the eyes, not to channels in `d.aux`
 - `d.plot.plot_timeseries(eyes=...)`: channels in `d.aux` of the other eyes (e.g. `right_distance`) are left out
