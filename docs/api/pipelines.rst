@@ -38,6 +38,7 @@ Each of these makes a step from the method of the same name
    merge_eyes
    reset_time
    mask_intervals
+   mask_signal
    interpolate_intervals
    exclude_intervals
    keep_intervals
