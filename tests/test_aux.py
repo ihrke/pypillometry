@@ -83,6 +83,44 @@ class TestAux:
             data.plot.plot_pupil_covariate("other")
         plt.close("all")
 
+    def test_resolve_variables(self):
+        n = 100
+        d = pp.EyeData(left_pupil=np.ones(n), right_pupil=np.ones(n), sampling_rate=100,
+                       aux={"left_distance": np.ones(n), "right_distance": np.ones(n),
+                            "scene_luminance": np.ones(n), "gaze_luminance": np.ones(n)})
+        panels, unknown = d._resolve_variables(["pupil", "distance", "gaze_luminance", "x"])
+        assert panels == [("pupil", None), ("distance", ["left_distance", "right_distance"]),
+                          ("gaze_luminance", ["gaze_luminance"])]
+        assert unknown == ["x"]
+        assert "'x'" in d._unknown_variables_message(unknown)
+        # channels of the other eyes are left out, the others kept
+        panels, _ = d._resolve_variables(["distance", "luminance"], eyes="left")
+        assert panels == [("distance", ["left_distance"]),
+                          ("luminance", ["scene_luminance", "gaze_luminance"])]
+        fig = d.plot.plot_timeseries(variables=["distance"], eyes="left")
+        assert [line.get_label() for line in fig.axes[0].lines] == ["left_distance"]
+        with pytest.raises(ValueError, match="no variable or aux channel 'camdist'"):
+            d.plot.plot_timeseries(variables=["pupil", "camdist"])
+        plt.close("all")
+
+    def test_segments_ylim(self, data):
+        figs = data.plot.plot_timeseries_segments(interv="5 s", variables=["pupil", "env_temp"],
+                                                  ylim=(0, 10))
+        assert len(figs) == 2
+        pupil_ax, aux_ax = figs[0].axes
+        assert pupil_ax.get_ylim() == (0, 10)
+        assert aux_ax.get_ylim() != (0, 10)      # a tuple is only for the eyes
+        figs = data.plot.plot_timeseries_segments(interv="5 s", variables=["pupil", "env_temp"],
+                                                  ylim={"env_temp": (-1, 1)})
+        pupil_ax, aux_ax = figs[0].axes
+        assert aux_ax.get_ylim() == (-1, 1) and pupil_ax.get_ylim() != (-1, 1)
+        # without variables: the variables of the eyes
+        figs = data.plot.plot_timeseries_segments(interv="5 s", ylim={"pupil": (0, 10)})
+        assert figs[0].axes[0].get_ylim() == (0, 10)
+        with pytest.raises(ValueError, match="ylim: no subplot 'env_temp'"):
+            data.plot.plot_timeseries_segments(interv="5 s", ylim={"env_temp": (0, 1)})
+        plt.close("all")
+
     def test_simulated_data(self):
         sim = pp.sim.Simulation(duration="10 s", fs=50, seed=1)
         d = sim.run()

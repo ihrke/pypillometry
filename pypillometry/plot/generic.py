@@ -509,12 +509,18 @@ class GenericPlots(Namespace):
             are in `units`, or with units, e.g. ``10 * u.sec``); default 1 min
         figsize : Tuple[int,int]
             dimensions of the figures
-        ylim : Tuple[float,float] or None
-            y-axis limits for all subplots
+        ylim : Tuple[float,float], dict or None
+            y-axis limits: a tuple for the subplots of the variables of the
+            eyes (not those of channels in ``d.aux``, which have other
+            units), or a dict with limits per subplot (e.g.,
+            ``{"pupil": (2, 6), "distance": (500, 700)}``); default None:
+            automatic limits
         eyes : list
             list of eyes to plot; if empty, all available eyes are plotted
         variables : list
-            list of variables to plot; if empty, all available variables are plotted
+            list of variables to plot; if empty, all available variables of
+            the eyes are plotted. Channels in ``d.aux`` can be given as well
+            (see :meth:`plot_timeseries`).
         units : str
             units for the time axis (and plain numbers in `interv`); default
             "sec"
@@ -527,6 +533,11 @@ class GenericPlots(Namespace):
         list of matplotlib.figure.Figure
             one figure per segment (also returned when `pdf_file` is given;
             the figures are then closed)
+
+        Raises
+        ------
+        ValueError
+            if `ylim` is a dict with keys that are not plotted
 
         Examples
         --------
@@ -554,6 +565,16 @@ class GenericPlots(Namespace):
         stime = float(_ms_to(obj.tx.min(), units))
         etime = float(_ms_to(obj.tx.max(), units))
         self._check_nsegments(etime - stime, interv)
+        eyevars = set(obj.data.get_available_variables())
+        if isinstance(ylim, dict):
+            if variables:
+                shown = [name for name, _ in obj._resolve_variables(variables, eyes)[0]]
+            else:
+                shown = list(dict.fromkeys(var for _, var in obj.data.select(eyes, variables)))
+            unknown = [k for k in ylim if k not in shown]
+            if unknown:
+                raise ValueError(f"ylim: no subplot {', '.join(map(repr, unknown))}; "
+                                 f"plotted: {', '.join(shown)}")
         
         # Create segments
         segments=[]
@@ -570,8 +591,14 @@ class GenericPlots(Namespace):
             fig = self.plot_timeseries(plot_range=(start, end), units=units, figsize=figsize,
                                        eyes=eyes, variables=variables, **kwargs)
             if ylim is not None:
+                # the subplots are titled with the variable or aux name
                 for ax in fig.axes:
-                    ax.set_ylim(*ylim)
+                    name = ax.get_title()
+                    if isinstance(ylim, dict):
+                        if name in ylim:
+                            ax.set_ylim(*ylim[name])
+                    elif name in eyevars:
+                        ax.set_ylim(*ylim)
             figs.append(fig)
             
             # Close figure immediately after creation if saving to PDF to prevent display and memory issues
