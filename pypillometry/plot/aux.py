@@ -16,19 +16,6 @@ class AuxPlots(GenericPlots):
     :meth:`plot_pupil_covariate`.
     """
 
-    def _aux_channels(self, name: str):
-        """
-        The channels in `aux` that `name` stands for: the channel with this
-        name, or all channels whose name starts with ``<name>_`` (e.g.,
-        "gyro": gyro_x, gyro_y, gyro_z) or ends with ``_<name>`` (e.g.,
-        "luminance": scene_luminance, gaze_luminance); None if there are none.
-        """
-        aux = self._d.aux
-        if name in aux:
-            return [name]
-        return [key for key in aux.keys()
-                if key.startswith(name + "_") or key.endswith("_" + name)] or None
-
     def plot_timeseries(self,
             plot_range: tuple=(-np.inf, +np.inf),
             variables: list=[],
@@ -71,7 +58,9 @@ class AuxPlots(GenericPlots):
             (and no channels of ``d.aux``).
         eyes : list
             The eyes to plot. Default is [], which means all available data
-            ("left", "right", "both", ...)
+            ("left", "right", "both", ...). Channels in ``d.aux`` of the
+            other eyes (e.g., ``right_distance`` for ``eyes="left"``) are
+            left out.
         units : str
             The units of the time axis and of plain numbers in `plot_range`
             ("ms", "sec", "min", "h"). Default "sec".
@@ -130,13 +119,10 @@ class AuxPlots(GenericPlots):
         common = dict(eyes=eyes, units=units, show_onsets=show_onsets, show_masked=show_masked,
                       show_mask_highlight=show_mask_highlight, label_prefix=label_prefix,
                       style=style, highlight=highlight, highlight_color=highlight_color)
-        datavars = obj.data.get_available_variables()
         # one panel per variable: its channels in aux, or None for a variable of the eyes
-        panels = [(var, None if var in datavars else self._aux_channels(var)) for var in variables]
-        unknown = [var for var, channels in panels if var not in datavars and channels is None]
+        panels, unknown = obj._resolve_variables(variables, eyes)
         if unknown:
-            raise ValueError(f"no variable or aux channel {', '.join(unknown)}; available: "
-                             f"{', '.join(list(datavars) + list(obj.aux.keys()))}")
+            raise ValueError(obj._unknown_variables_message(unknown))
         if all(channels is None for _, channels in panels):
             return super().plot_timeseries(plot_range, variables=variables, title=title,
                                            axes=axes, figsize=figsize, **common, **kwargs)

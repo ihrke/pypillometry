@@ -104,7 +104,7 @@ class TestPlots:
         assert [line.get_label() for line in fig.axes[1].lines] == ["gyro_x", "gyro_y", "gyro_z"]
         assert fig.axes[0].get_xlabel() == "" and fig.axes[2].get_xlabel() == "sec"
         assert len(data.plot.plot_timeseries().axes) == 3  # pupil, x, y: no aux
-        with pytest.raises(ValueError, match="no variable or aux channel nothing"):
+        with pytest.raises(ValueError, match="no variable or aux channel 'nothing'"):
             data.plot.plot_timeseries(variables=["pupil", "nothing"])
         plt.close("all")
 

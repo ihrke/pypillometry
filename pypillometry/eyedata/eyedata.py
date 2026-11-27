@@ -326,6 +326,61 @@ class EyeData(state.VersionedState):
             raise ValueError(f"no channel(s) {', '.join(missing)} in aux "
                              f"(available: {', '.join(self.aux.keys()) or 'none'})")
 
+    def _resolve_variables(self, variables, eyes=None):
+        """
+        Resolve the names in `variables` to variables of the eyes and
+        channels in `aux`.
+
+        A variable of the eyes (e.g., ``"pupil"``) is taken as it is. Any
+        other name stands for the channel in `aux` with this name or, if
+        there is none, for all channels whose name starts with ``<name>_``
+        (e.g., ``"gyro"``: gyro_x, gyro_y, gyro_z) or ends with ``_<name>``
+        (e.g., ``"distance"``: left_distance, right_distance). If `eyes` is
+        given, channels of the other eyes (prefix ``<eye>_``) are left out.
+
+        Parameters
+        ----------
+        variables : str or list of str
+            names to resolve
+        eyes : str or list of str, optional
+            eyes to keep the channels of; default: all
+
+        Returns
+        -------
+        panels : list of tuple
+            ``(name, channels)`` in the order of `variables`, where
+            `channels` is None for a variable of the eyes and the list of
+            channel names in `aux` otherwise
+        unknown : list of str
+            the names that are neither a variable of the eyes nor found in
+            `aux` (see :meth:`_unknown_variables_message`)
+        """
+        variables = [variables] if isinstance(variables, str) else list(variables)
+        eyes = [eyes] if isinstance(eyes, str) else list(eyes or [])
+        datavars = self.data.get_available_variables()
+        auxkeys = list(self.aux.keys())
+        other_eyes = set(self.eyes) - set(eyes) if eyes else set()
+        panels, unknown = [], []
+        for var in variables:
+            if var in datavars:
+                panels.append((var, None))
+                continue
+            channels = [var] if var in auxkeys else [
+                k for k in auxkeys if k.startswith(var + "_") or k.endswith("_" + var)]
+            channels = [k for k in channels if k.split("_", 1)[0] not in other_eyes]
+            if channels:
+                panels.append((var, channels))
+            else:
+                unknown.append(var)
+        return panels, unknown
+
+    def _unknown_variables_message(self, unknown):
+        """Message for names in `unknown` that are neither a variable of the
+        eyes nor channels in `aux` (see :meth:`_resolve_variables`)."""
+        available = list(self.data.get_available_variables()) + list(self.aux.keys())
+        return (f"no variable or aux channel {', '.join(map(repr, unknown))}; "
+                f"available: {', '.join(available)}")
+
     def _set_timebase(self, tx, fs=None):
         """
         Set the time vector `tx` (ms) and the sampling rate `fs` (Hz) (in place).

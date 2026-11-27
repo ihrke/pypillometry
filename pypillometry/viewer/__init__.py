@@ -628,15 +628,9 @@ def tweak_blink_interpolation(data, pars=None, method=None, eye=None, interval=N
 
 
 def _aux_variables(data, variables, eyes=None):
-    """Split `variables` into the variables of the eyes in `data.data` and
-    channels in `data.aux`.
-
-    A name that is not a variable of the eyes stands for the channel in
-    `aux` with this name, or for all channels whose name starts with
-    ``<name>_`` or ends with ``_<name>`` (as in
-    :meth:`~pypillometry.plot.AuxPlots.plot_timeseries`); channels of an
-    eye not in `eyes` are left out. Names found in neither are skipped with
-    a warning.
+    """Split `variables` into the variables of the eyes and channels in
+    `data.aux` (see :meth:`EyeData._resolve_variables`); names found in
+    neither are skipped with a warning.
 
     Returns
     -------
@@ -644,27 +638,13 @@ def _aux_variables(data, variables, eyes=None):
         The variables of the eyes and ``{name: {channel: array}}`` for the
         names found in `aux`.
     """
-    variables = [variables] if isinstance(variables, str) else list(variables)
-    datavars = data.data.get_available_variables()
-    aux = getattr(data, 'aux', None)
-    auxkeys = list(aux.keys()) if aux is not None else []
-    other_eyes = set(data.eyes) - set(eyes) if eyes else set()
-    keep, plots, unknown = [], {}, []
-    for var in variables:
-        if var in datavars:
-            keep.append(var)
-            continue
-        channels = [var] if var in auxkeys else [
-            k for k in auxkeys if k.startswith(var + "_") or k.endswith("_" + var)]
-        channels = [k for k in channels if k.split("_", 1)[0] not in other_eyes]
-        if channels:
-            plots[var] = {k: np.asarray(aux[k], dtype=float) for k in channels}
-        else:
-            unknown.append(var)
+    panels, unknown = data._resolve_variables(variables, eyes)
     if unknown:
         from loguru import logger
-        logger.warning(f"view: no variable or aux channel {', '.join(map(repr, unknown))}; "
-                       f"available: {', '.join(list(datavars) + auxkeys)}")
+        logger.warning(f"view: {data._unknown_variables_message(unknown)}")
+    keep = [var for var, channels in panels if channels is None]
+    plots = {var: {k: np.asarray(data.aux[k], dtype=float) for k in channels}
+             for var, channels in panels if channels is not None}
     return keep, plots
 
 
