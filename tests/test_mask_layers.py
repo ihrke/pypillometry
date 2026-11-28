@@ -320,6 +320,27 @@ class TestInterpolatedLayer:
         assert not d.mask("left", "pupil")[interp].any()
         assert d.mask("left", "pupil", policy="strict")[interp].all()
 
+    def test_masked_samples_are_no_anchor_points(self):
+        """Mahot: a sample that is masked (e.g., a wrong-scale episode right
+        after a blink) keeps its value but is no anchor point"""
+        import pypillometry as pp
+        d = blink_data()
+        p = d.data["left_pupil"].copy()
+        p[525:560] = 2000.          # right after the blink at 500-520
+        d["left_pupil"] = p
+        d.mask_intervals(pp.Intervals([(525, 560)], "samples"))
+        d = d.pupil.blinks_detect().pupil.blinks_interpolate()
+        interp = d.data.get_layer("left_pupil", "interpolated")
+        assert not interp[480:560].any()      # skipped: its anchor point is masked
+        assert interp[190:230].any() and interp[790:830].any()
+        np.testing.assert_array_equal(d.data["left_pupil"][525:560], 2000.)
+        # the Kalman interpolation does not use them either
+        k = blink_data()
+        k["left_pupil"] = p
+        k.mask_intervals(pp.Intervals([(525, 560)], "samples"))
+        k = k.pupil.blinks_detect().pupil.blinks_interpolate(method="kalman")
+        assert np.nanmax(k.data["left_pupil"][480:525]) < 1100
+
     def test_plot_masked_policy(self):
         # after interpolation, the default policy masks nothing; "strict"
         # shows the interpolated stretches

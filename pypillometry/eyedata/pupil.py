@@ -1240,10 +1240,13 @@ class PupilNamespace(Namespace["EyeData"]):
         vel_onset_samples, vel_offset_samples = self._convert_velocity_thresholds(
             pupil_data, winsize_ix, vel_onset, vel_offset
         )
+        # samples that are masked for other reasons than blinks (e.g., by the
+        # user or mask_signal, excluded periods) keep their values but must
+        # not be anchor points (as for the Kalman interpolation)
         syr, interpolated, skipped = preproc.interpolate_blinks_mahot(
             pupil_data, bls, winsize_ix, vel_onset_samples, vel_offset_samples,
             margin_ix, blinkwindow_ix, interp_type=interp_type, tx=obj.tx,
-            missing=obj._excluded_mask(), max_duration=max_ix)
+            missing=self._other_unusable(obj, eye), max_duration=max_ix)
         for ix, (t1, t2, t3, t4), reason in skipped:
             logger.warning(f"Skipping blink {ix} for {eye}: {reason} "
                            f"(t1={t1}, t2={t2}, t3={t3}, t4={t4})")
@@ -1274,7 +1277,10 @@ class PupilNamespace(Namespace["EyeData"]):
           the blink is replaced by a cubic curve through four anchor points
           around it. Blinks that are so close that the anchor points of one
           fall into the other are merged and interpolated together.
-          This procedure relies heavily on eye-balling (reconstructing
+          Blinks with an anchor point that is masked for another reason
+          (e.g., by :meth:`~pypillometry.EyeData.mask_intervals`, an
+          excluded period or interpolated before) are skipped with a
+          warning. This procedure relies heavily on eye-balling (reconstructing
           visually convincing signal), so it can help to inspect the result
           visually (e.g., using
           :meth:`d.plot.plot_blinks() <pypillometry.plot.PlotNamespace.plot_blinks>`)
