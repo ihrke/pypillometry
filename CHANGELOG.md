@@ -17,6 +17,10 @@
 - `d.plot.plot_timeseries(eyes=...)`: channels in `d.aux` of the other eyes (e.g. `right_distance`) are left out
 - `read_gazepoint()`, `EyeData.from_gazepoint()`: the time comes from the sample counter `CNT` (`TIME` jitters, which looked like missing samples)
 
+### Fixed
+
+- `d.pupil.blinks_interpolate()` (Mahot): samples that are masked for other reasons than blinks (e.g., by the user, interpolated before) are no anchor points; before, only NaN and excluded periods were left out, so a blink next to a masked wrong-scale episode was interpolated towards it. Such blinks are now skipped with a warning
+
 ## 2.3.0 (2026-11-26)
 
 ### Added
