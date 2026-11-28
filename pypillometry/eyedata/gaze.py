@@ -40,7 +40,10 @@ class GazeNamespace(Namespace["EyeData"]):
         ``"divergence"`` layer of x and y of both eyes (so running the method
         again with another threshold gives the same result as running it
         once; ``clear_layer("divergence")`` removes them). Read the
-        divergences with ``get_layer_intervals("divergence")``.
+        divergences with ``get_layer_intervals("divergence")``. Samples
+        where the distance is unknown (NaN) are not masked. It is a special
+        case of :meth:`~pypillometry.EyeData.mask_signal`, which notes the
+        threshold that was used in the history.
         
         Parameters
         ----------
@@ -53,10 +56,11 @@ class GazeNamespace(Namespace["EyeData"]):
             - "percentile": threshold is calculated as the given percentile of the distance distribution
             - "pixel": threshold is the maximum allowed distance in pixels
         store_as : str or None, default=None
-            Variable name to store the distance timeseries. If None, distance is not stored.
-            The distance is stored once, under the eye ``"both"``
-            (``both_<store_as>``), masked where one of the coordinates is
-            masked or the eyes diverge.
+            Name of the channel in ``d.aux`` to store the distance in; if
+            None, it is not stored. A name without ``_`` gets the prefix
+            ``gaze_`` (e.g., ``"divergence"``: ``gaze_divergence``). The
+            distance is NaN where one of the coordinates is NaN, or, with
+            ``ignore_existing_mask=False``, unusable.
         ignore_existing_mask : bool, default=True
             If True (default), check all data points including those already masked (e.g., from blinks).
             If False, only check the data points that are usable under the
@@ -91,8 +95,10 @@ class GazeNamespace(Namespace["EyeData"]):
         >>> list(divergences)
         ['left_x']
 
-        >>> # Mask divergences beyond 100 pixels
-        >>> d = d.gaze.mask_divergences(threshold=100, thr_type="pixel")
+        >>> # Mask divergences beyond 100 pixels, store the distance
+        >>> d = d.gaze.mask_divergences(threshold=100, thr_type="pixel", store_as="divergence")
+        >>> "gaze_divergence" in d.aux
+        True
 
         >>> # Only check non-masked data points
         >>> d = d.gaze.mask_divergences(ignore_existing_mask=False)
@@ -112,56 +118,26 @@ class GazeNamespace(Namespace["EyeData"]):
             raise ValueError(
                 f"thr_type must be 'percentile' or 'pixel', got '{thr_type}'"
             )
+        if thr_type == "percentile" and not 0 <= threshold <= 1:
+            raise ValueError(
+                f"For thr_type='percentile', threshold must be between 0 and 1, got {threshold}"
+            )
         
-        # Calculate Euclidean distance
-        if ignore_existing_mask:
-            # Use raw data, ignoring existing masks
-            left_x = obj.data['left_x']
-            left_y = obj.data['left_y']
-            right_x = obj.data['right_x']
-            right_y = obj.data['right_y']
-        else:
-            # unusable samples (default mask policy), without the divergence
-            # layer (it is replaced)
+        # Euclidean distance between the eyes; with ignore_existing_mask=False
+        # NaN where one of the coordinates is unusable (without the divergence
+        # layer, which is replaced), so that both eyes get the same mask
+        keys = ("left_x", "left_y", "right_x", "right_y")
+        lx, ly, rx, ry = (np.asarray(obj.data[k], dtype=float) for k in keys)
+        dist = np.sqrt((lx - rx)**2 + (ly - ry)**2)
+        if not ignore_existing_mask:
             policy = _without_layer("default", "divergence")
-            left_x, left_y, right_x, right_y = (
-                np.ma.masked_array(obj.data[k], obj.data.get_policy_mask(k, policy))
-                for k in ("left_x", "left_y", "right_x", "right_y"))
-        
-        dist = np.ma.sqrt((left_x - right_x)**2 + (left_y - right_y)**2)
-        
-        # Calculate threshold
-        if thr_type == "percentile":
-            # threshold should be between 0 and 1 for percentile
-            if not 0 <= threshold <= 1:
-                raise ValueError(
-                    f"For thr_type='percentile', threshold must be between 0 and 1, got {threshold}"
-                )
-            thr = np.percentile(dist.compressed(), threshold * 100)
-        else:  # thr_type == "pixel"
-            thr = threshold
-        
-        logger.debug(f"Detecting divergent points with threshold {thr}")
-        
-        # Create a mask for divergent points (where distance exceeds threshold)
-        divergence_mask = (dist > thr).filled(False)
-        
-        # Store distance as a timeseries if requested: as variable `store_as`
-        # of the eye "both" (like "mean" for merged eyes), masked where any of
-        # the coordinates is masked or the eyes diverge
-        if store_as is not None:
-            policy = _without_layer("default", "divergence")
-            source_mask = np.logical_or.reduce(
-                [obj.data.get_policy_mask(k, policy)
-                 for k in ("left_x", "left_y", "right_x", "right_y")])
-            key = f"both_{store_as}"
-            obj.data.set_with_mask(key, np.ma.getdata(dist), mask=source_mask)
-            obj.data.set_layer(key, "divergence", divergence_mask, replace=True)
-        
-        # replace the divergence layer of x and y
-        for key in ("left_x", "left_y", "right_x", "right_y"):
-            obj.data.set_layer(key, "divergence", divergence_mask, replace=True)
-        return obj
+            unusable = np.logical_or.reduce([obj.data.get_policy_mask(k, policy) for k in keys])
+            dist[unusable] = np.nan
+        if store_as is not None and "_" not in store_as:
+            store_as = f"gaze_{store_as}"
+        return obj.mask_signal(dist, upper=threshold, percentile=(thr_type == "percentile"),
+                               eyes=["left", "right"], variables=["x", "y"],
+                               layer="divergence", store_as=store_as, inplace=True)
     
     @step
     @keephistory

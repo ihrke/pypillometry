@@ -73,6 +73,9 @@ exists on the channels the method checks.
    * - ``"divergence"``
      - the two eyes point to different places (x, y)
      - :meth:`~EyeData.gaze.mask_divergences`
+   * - your own (e.g. ``"distance"``)
+     - a quality signal (e.g., a channel in ``d.aux``) is out of range
+     - :meth:`~EyeData.mask_signal`
    * - ``"user"``
      - marked by hand
      - :meth:`~EyeData.mask_intervals`, :meth:`~EyeData.merge_masks`
@@ -94,8 +97,11 @@ Off-screen gaze does not mark the pupil, because whether the pupil size is
 still valid then depends on the setup (see `Common tasks`_ to mark it).
 
 You can add layers of your own, e.g.,
-``d.data.set_layer("left_pupil", "saccade", mask)``; they mask samples
-only where you name them in a policy (``policy=["saccade"]``).
+``d.data.set_layer("left_pupil", "saccade", mask)``, or with
+:meth:`~EyeData.mask_signal`; like the standard layers, they make samples
+unusable under the ``"default"`` and ``"strict"`` policies. To leave a
+layer out, use a policy of your own, e.g.,
+``MaskPolicy("*", unless="interpolated", exclude="saccade")``.
 
 
 Which samples are used: policies
@@ -112,7 +118,7 @@ which samples are *unusable*:
      - unusable samples
    * - ``"default"``
      - NaN and all layers (blinks, off-screen, divergence, user,
-       excluded), **but interpolated samples are used**
+       excluded and your own), **but interpolated samples are used**
    * - ``"strict"``
      - the same, and the interpolated samples
    * - ``"raw"``
@@ -212,6 +218,32 @@ periods of each eye to its pupil:
 (Where these periods overlap an interpolated blink, the samples stay
 usable under the default policy; use ``policy="strict"`` to leave them
 out as well.)
+
+**Mask the data where a quality signal is out of range.** Many eye
+trackers record more than pupil and gaze, e.g. the distance of the eye
+from the camera or the position of the pupil in the camera image
+(GazePoint, in ``d.aux``). :meth:`~EyeData.mask_signal` masks the data
+where such a signal (or a signal you compute) is out of range, in a layer
+of its own (by default named after the signal):
+
+.. code-block:: python
+
+    d = pp.get_example_data("robison_pvt")
+    # eye too close or too far (left_distance for the left eye, ...)
+    d.mask_signal("distance", lower=450, upper=750, margin=50)
+    # implausible jumps of the distance: the 0.1 % largest changes per second
+    d.mask_signal("distance", method="jump", upper=0.999, percentile=True,
+                  layer="distance_jump")
+    # outliers of the pupil position in the camera image (robust z-score)
+    d.mask_signal("camx", method="mad", lower=-5, upper=5)
+    # a computed signal: the mm/pixel ratio of the pupil size
+    d.mask_signal(lambda d, eye: d.data[f"{eye}_pupil"] / d.aux[f"{eye}_pupilpx"],
+                  method="mad", lower=-5, upper=5, layer="mmpx")
+    d.print_history()        # the thresholds that were used
+
+Samples where the signal is NaN are not masked. Running it again with the
+same layer replaces the layer; :meth:`~EyeData.gaze.mask_divergences` works
+the same way with the distance between the gaze of the two eyes.
 
 **Exclude the parts that are not part of the experiment**, e.g. breaks or
 the calibration (see :ref:`data-model-masks`). Do this before detecting

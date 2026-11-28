@@ -248,6 +248,28 @@ class TestPolicies:
         p = pp_policy(["blink"], nan=False)
         assert idx(d.mask("left", "pupil", policy=p)) == [2, 3, 4]
 
+    def test_own_layers_are_masked(self):
+        """layers of your own are missing data under "default" and "strict",
+        unless the sample is interpolated (only "default")"""
+        from pypillometry.eyedata.eyedatadict import _without_layer
+        d = self.data()
+        d.data.set_layer("left_pupil", "distance", np.isin(np.arange(10), [5, 6]))
+        idx = lambda m: list(np.flatnonzero(m))
+        assert idx(d.mask("left", "pupil")) == [0, 2, 6, 8]       # 5 is interpolated
+        assert idx(d.mask("left", "pupil", policy="strict")) == [0, 2, 3, 4, 5, 6, 8]
+        assert idx(d.mask("left", "pupil", policy=["blink"])) == [0, 2, 3, 4]
+        # a policy without the layer (e.g., for the detector that replaces it)
+        p = _without_layer("default", "distance")
+        assert p.exclude == ("distance",)
+        assert idx(d.mask("left", "pupil", policy=p)) == [0, 2, 8]
+        assert idx(d.mask("left", "pupil", policy=pp_policy("*", exclude=["user"]))) \
+            == [0, 2, 3, 4, 5, 6]
+        assert "exclude=['user']" in repr(pp_policy("*", exclude="user"))
+        # set_mask clears the layers of missing data, not "interpolated"
+        d.data.set_mask("left_pupil", np.zeros(10))
+        assert idx(d.mask("left", "pupil")) == [0]
+        assert idx(d.data.get_layer("left_pupil", "interpolated")) == [3, 4, 5]
+
     def test_new_blinks_replace_the_mask(self):
         import pypillometry as pp
         d = self.data()

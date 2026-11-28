@@ -86,6 +86,11 @@ def keephistory(func: F) -> F:
             allargs += [f"{k}={_history_arg(v)}" for k, v in kwargs.items()
                         if k != "inplace"]  # does not change the result
             fstr = f"{name}({','.join(allargs)})"
-            target.add_to_history({"funcstring": fstr, "funcname": name})
+            event = {"funcstring": fstr, "funcname": name}
+            # a note left by the method (e.g., the thresholds it used)
+            note = vars(target).pop("_history_note", None) if hasattr(target, "__dict__") else None
+            if note:
+                event["note"] = note
+            target.add_to_history(event)
         return obj
     return cast(F, wrapper)

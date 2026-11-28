@@ -900,6 +900,16 @@ def _compute_quality_report(obj, thresholds: Optional[dict] = None, eyes=[],
                     else _pct(layer(eye_keys, name).sum(), n)
                 metrics.append((f"{name}_pct", title, value,
                                 f"percentage of samples masked because of {desc}"))
+        # layers of your own (e.g., from d.mask_signal)
+        from .eyedata.eyedatadict import STANDARD_LAYERS
+        for name in obj.data.layer_names:
+            if name in STANDARD_LAYERS or name.startswith("_"):
+                continue
+            processed = True
+            metrics.append((f"{name}_pct", f"masked: {name}",
+                            _pct(layer(eye_keys, name).sum(), n),
+                            f"percentage of samples masked in layer '{name}' (any "
+                            "variable of the eye; e.g., from d.mask_signal)"))
         if not processed:
             continue
         for name, title, value, desc in metrics:
@@ -907,7 +917,8 @@ def _compute_quality_report(obj, thresholds: Optional[dict] = None, eyes=[],
         other = m & ~nan & ~layer(keys, "blink") & ~layer(keys, "interpolated")
         b.add("artifacts", eye, "other_pct", "other artifacts", _pct(other.sum(), n), "%",
               "percentage of samples masked for other reasons than missing data, blinks "
-              "or interpolation (e.g., off-screen gaze, eye divergence, user masks)")
+              "or interpolation (e.g., off-screen gaze, eye divergence, user masks, "
+              "layers of your own)")
 
     # --- calibration ----------------------------------------------------
     calibration = getattr(obj, "calibration", None)

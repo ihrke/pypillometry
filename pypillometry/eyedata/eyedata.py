@@ -118,6 +118,19 @@ def _check_timebase(tx, fs, rtol=0.05):
                          f"(median step {median:g} ms, i.e. {1000. / median:g} Hz)")
 
 
+
+def _dilate_mask(mask, before: int, after: int):
+    """`mask` with `before` samples added before and `after` samples added
+    after each stretch of True values (clipped to the data)."""
+    if not (before or after) or not mask.any():
+        return mask
+    n = len(mask)
+    c = np.r_[0, np.cumsum(mask)]
+    t = np.arange(n)
+    # sample t is masked if a masked sample lies in [t - after, t + before]
+    return (c[np.minimum(t + before + 1, n)] - c[np.maximum(t - after, 0)]) > 0
+
+
 class EyeData(state.VersionedState):
     """
     Class for eye-tracking and pupillometric data: pupil size and/or gaze
@@ -1288,7 +1301,8 @@ class EyeData(state.VersionedState):
         ----------
         event : dict
             description of the operation with keys "funcstring" (printable
-            call) and "funcname" (method name)
+            call) and "funcname" (method name), optionally "note" (e.g.,
+            the thresholds that the method used)
         """
         try:
             self.history.append(event)
@@ -1302,7 +1316,8 @@ class EyeData(state.VersionedState):
         print("* "+self.name)
         try:
             for i,ev in enumerate(self.history):
-                print(" "*(i)+"└ " + ev["funcstring"])
+                print(" "*(i)+"└ " + ev["funcstring"]
+                      + (f"  [{ev['note']}]" if ev.get("note") else ""))
         except:
             print("no history")
    
@@ -3378,6 +3393,277 @@ class EyeData(state.VersionedState):
             obj.data.set_layer(key, "user", mask)
         
         return obj
+
+    @step
+    @keephistory
+    def mask_signal(self, signal, lower=None, upper=None, method: str = "value",
+                    percentile: bool = False, eyes=[], variables=[],
+                    layer: Optional[str] = None, margin=0,
+                    ignore_existing_mask: bool = True, store_as: Optional[str] = None,
+                    inplace=None):
+        """
+        Mask the data where a quality signal is out of range.
+
+        The quality signal is a channel in ``d.aux`` (e.g., the distance of
+        the eye from the camera), a variable of the eyes or a signal you
+        compute. Samples where it (or a statistic of it, see `method`) is
+        below `lower` or above `upper` are masked in layer `layer` of the
+        selected eyes and variables. The layer replaces the one from an
+        earlier call with the same `layer` (so running the method again
+        with other thresholds gives the same result as running it once;
+        ``clear_layer(layer)`` removes it). Like all layers except
+        ``"interpolated"``, it makes the samples unusable under the
+        ``"default"`` policy. Samples where the signal is NaN are not
+        masked (there is no information about them).
+
+        The thresholds are found for each eye separately; those that were
+        used (e.g., the value of the 99th percentile) are noted in the
+        history (see :meth:`print_history`).
+
+        Parameters
+        ----------
+        signal : str, callable, array or dict
+            the quality signal:
+
+            - a name, looked up like the `variables` of the plots (see
+              :meth:`~pypillometry.plot.AuxPlots.plot_timeseries`): a
+              variable of the eyes (e.g., ``"pupil"``) or a channel in
+              ``d.aux`` (e.g., ``"gaze_luminance"``), or the last or
+              first part of the names of channels, e.g. ``"distance"``
+              for ``left_distance`` and ``right_distance``. A channel
+              of an eye (``<eye>_...``) is used for this eye, other
+              channels for all eyes.
+            - a function ``f(d, eye)`` that returns the signal of `eye`
+              (one value per sample) or None (the eye is not checked),
+              e.g. ``lambda d, eye: d.data[f"{eye}_pupil"] /
+              d.aux[f"{eye}_pupilpx"]``
+            - an array (one value per sample) used for all eyes, or a
+              dict ``{eye: array}``
+        lower, upper : float, optional
+            thresholds: samples where the statistic of the signal is below
+            `lower` or above `upper` are masked; at least one is needed.
+            With `percentile`, they are fractions (0-1) of the distribution
+            of the statistic (e.g., ``upper=0.99``).
+        method : str
+            the statistic that the thresholds apply to:
+
+            - ``"value"`` (default): the signal itself
+            - ``"mad"``: the robust z-score, i.e. the distance from the
+              median in units of the median absolute deviation (scaled
+              to the SD for normal data), e.g. ``lower=-5, upper=5``
+            - ``"jump"``: the absolute change per second to the previous
+              or next sample (the larger one), so that both samples of a
+              jump are masked, e.g. ``upper=2000`` for a distance that
+              changes by more than 2000 mm/s
+        percentile : bool
+            `lower` and `upper` are percentiles (0-1) of the statistic
+        eyes : str or list
+            eyes to check (default: all)
+        variables : str or list
+            variables of the eyes to mask (default: all)
+        layer : str, optional
+            name of the layer; default: `signal` (needed if `signal` is not
+            a name). Not ``"interpolated"`` or ``"excluded"``.
+        margin : float, str, Quantity or tuple
+            time added before and after each masked stretch (plain numbers
+            in ms; a tuple ``(before, after)`` for different margins);
+            default 0
+        ignore_existing_mask : bool
+            if True (default), check all samples, also those that are
+            masked already (e.g., blinks); if False, only those that are
+            usable under the default policy for all masked variables of the
+            eye (the layer itself does not count). The thresholds of
+            `percentile` and ``"mad"`` come from the checked samples.
+        store_as : str, optional
+            store the signal in ``d.aux``: as ``<eye>_<store_as>`` if it
+            belongs to an eye, otherwise as `store_as` (which then needs
+            the form ``<group>_<name>``)
+        inplace : bool or None
+            if True, make change in-place and return the object;
+            if False, make and return copy before making changes;
+            if None, use the object-level setting
+
+        Returns
+        -------
+        :class:`~pypillometry.EyeData`
+            the object with the samples masked (`self` or a copy,
+            depending on `inplace`)
+
+        Raises
+        ------
+        ValueError
+            if `signal` is not found, a name stands for several channels of
+            the same eye, no threshold is given, `method` is unknown, a
+            percentile is not between 0 and 1, `layer` is missing or not
+            allowed, or a signal does not have one value per sample
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> import pypillometry as pp
+        >>> d = pp.get_example_data("rlmw_002_short")
+        >>> dist = np.full(len(d), 600.)         # e.g., the eye-camera distance in mm
+        >>> dist[1000:1100] = 900.
+        >>> d = d.mask_signal(dist, upper=750, layer="distance", margin=50)
+        >>> blocks = d.get_layer_intervals("distance", "left", "pupil", units="samples")
+        >>> blocks["left_pupil"].intervals    # 50 ms (25 samples) margin
+        [(975, 1125)]
+
+        With a channel in ``d.aux``, e.g. of a GazePoint recording
+        (``left_distance``, ``right_distance``, in mm), the percentiles
+        of the change of the distance, or a computed signal:
+
+        >>> d = pp.get_example_data("robison_pvt")  # doctest: +SKIP
+        >>> d = d.mask_signal("distance", lower=450, upper=750)  # doctest: +SKIP
+        >>> d = d.mask_signal("distance", method="jump", upper=0.999, percentile=True,
+        ...                   layer="distance_jump")  # doctest: +SKIP
+        >>> d = d.mask_signal(lambda d, eye: d.data[f"{eye}_pupil"] / d.aux[f"{eye}_pupilpx"],
+        ...                   method="mad", lower=-5, upper=5, layer="mmpx")  # doctest: +SKIP
+        >>> d.print_history()  # the thresholds that were used  # doctest: +SKIP
+        """
+        from .eyedatadict import _without_layer
+        if lower is None and upper is None:
+            raise ValueError("mask_signal: give at least one of lower and upper")
+        if method not in ("value", "mad", "jump"):
+            raise ValueError(f"method must be 'value', 'mad' or 'jump', got {method!r}")
+        if percentile:
+            for name, v in (("lower", lower), ("upper", upper)):
+                if v is not None and not 0 <= v <= 1:
+                    raise ValueError(f"with percentile=True, {name} must be between 0 and 1, "
+                                     f"got {v}")
+        if layer is None:
+            if not isinstance(signal, str):
+                raise ValueError("mask_signal: layer is needed if signal is not a name")
+            layer = signal
+        if layer in REC_LAYERS or layer == "interpolated" or layer.startswith("_"):
+            raise ValueError(f"mask_signal: layer {layer!r} is not allowed")
+        before, after = self._margin_samples(margin)
+
+        obj = self._get_inplace(inplace)
+        targets = obj.data.select(eyes, variables)
+        sel_eyes = list(dict.fromkeys(eye for eye, _ in targets))
+        signals, common = obj._quality_signals(signal, sel_eyes)
+
+        n = len(obj)
+        notes = []
+        for eye in sel_eyes:
+            if eye not in signals:
+                continue
+            x = np.asarray(signals[eye], dtype=float)
+            if x.shape != (n,):
+                raise ValueError(f"mask_signal: the signal of {eye} must have one value per "
+                                 f"sample ({n}), got shape {x.shape}")
+            keys = [f"{e}_{v}" for e, v in targets if e == eye]
+            if not ignore_existing_mask:
+                policy = _without_layer("default", layer)
+                unusable = np.logical_or.reduce(
+                    [obj.data.get_policy_mask(k, policy) for k in keys])
+                x = np.where(unusable, np.nan, x)
+            stat = obj._signal_statistic(x, method)
+            valid = ~np.isnan(stat)
+            lo, hi = lower, upper
+            if percentile:
+                if not valid.any():
+                    lo = hi = None
+                else:
+                    lo = None if lower is None else float(np.percentile(stat[valid], 100 * lower))
+                    hi = None if upper is None else float(np.percentile(stat[valid], 100 * upper))
+            bad = np.zeros(n, dtype=bool)
+            if lo is not None:
+                bad[valid] |= stat[valid] < lo
+            if hi is not None:
+                bad[valid] |= stat[valid] > hi
+            bad = _dilate_mask(bad, before, after)
+            for key in keys:
+                obj.data.set_layer(key, layer, bad, replace=True)
+            limits = ", ".join(f"{k}={_round_values(v, 4)}" for k, v in (("lower", lo), ("upper", hi))
+                               if v is not None)
+            notes.append(f"{eye}: {limits or 'no data'}, {100 * bad.mean():.1f}% masked")
+            logger.debug(f"mask_signal: {notes[-1]}")
+            if store_as is not None and eye not in common:
+                obj._set_aux(f"{eye}_{store_as}", signals[eye])
+        if store_as is not None and common:
+            obj._set_aux(store_as, signals[next(iter(common))])
+        obj._history_note = "; ".join(notes)
+        return obj
+
+    def _margin_samples(self, margin):
+        """(before, after) in samples from a margin (a time or a tuple of
+        two; plain numbers in ms), rounded up."""
+        m = self._samples(margin, rounding="up")
+        if np.ndim(m) == 0:
+            m = (m, m)
+        if len(m) != 2:
+            raise ValueError(f"margin must be a number or a (before, after) tuple, got {margin!r}")
+        if min(m) < 0:
+            raise ValueError(f"margin must not be negative, got {margin!r}")
+        return m
+
+    def _quality_signals(self, signal, eyes):
+        """The quality signal of each of `eyes` for :meth:`mask_signal`.
+
+        Returns ``({eye: array}, common)``, where `common` is the set of eyes
+        that got a signal that does not belong to an eye (a channel without
+        an eye prefix or one array for all).
+        """
+        if isinstance(signal, str):
+            panels, unknown = self._resolve_variables(signal, eyes)
+            if unknown:
+                raise ValueError(f"mask_signal: {self._unknown_variables_message(unknown)}")
+            _, channels = panels[0]
+            if channels is None:   # a variable of the eyes
+                return {e: self.data[f"{e}_{signal}"] for e in eyes
+                        if f"{e}_{signal}" in self.data}, set()
+            own = {}
+            shared = []
+            for ch in channels:
+                prefix = ch.split("_", 1)[0]
+                if prefix in self.eyes:
+                    if prefix in own:
+                        raise ValueError(f"mask_signal: {signal!r} stands for several channels "
+                                         f"of {prefix} ({own[prefix]}, {ch}); give one")
+                    own[prefix] = ch
+                else:
+                    shared.append(ch)
+            if len(shared) > 1:
+                raise ValueError(f"mask_signal: {signal!r} stands for several channels "
+                                 f"({', '.join(shared)}); give one")
+            out = {e: self.aux[ch] for e, ch in own.items()}
+            common = set()
+            if shared:
+                for e in eyes:
+                    if e not in out:
+                        out[e] = self.aux[shared[0]]
+                        common.add(e)
+            return out, common
+        if callable(signal):
+            out = {e: signal(self, e) for e in eyes}
+            return {e: v for e, v in out.items() if v is not None}, set()
+        if isinstance(signal, dict):
+            return {e: v for e, v in signal.items() if e in eyes}, set()
+        return {e: signal for e in eyes}, set(eyes)
+
+    def _signal_statistic(self, x, method):
+        """The statistic of the signal `x` (NaN: unknown) for :meth:`mask_signal`."""
+        if method == "value":
+            return x
+        if method == "mad":
+            ok = ~np.isnan(x)
+            if not ok.any():
+                return x
+            med = np.median(x[ok])
+            mad = 1.4826 * np.median(np.abs(x[ok] - med))
+            if mad == 0:
+                logger.warning("mask_signal: the median absolute deviation of the signal is 0; "
+                               "nothing is masked")
+                return np.full_like(x, np.nan)
+            return (x - med) / mad
+        # jump: change per second to the previous or the next sample
+        speed = np.abs(np.diff(x)) / np.diff(self.tx) * 1000.
+        with np.errstate(invalid="ignore"):
+            prev = np.r_[np.nan, speed]
+            nxt = np.r_[speed, np.nan]
+            return np.where(np.isnan(prev), nxt, np.where(np.isnan(nxt), prev, np.maximum(prev, nxt)))
 
     @step
     @keephistory

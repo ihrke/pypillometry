@@ -62,7 +62,7 @@ from .eyedata.pipes import Step, Pipeline
 from .eyedata.steps import (
     pupil, gaze, scene,
     crop, downsample, scale, unscale, merge_eyes, reset_time,
-    mask_intervals, interpolate_intervals, exclude_intervals, keep_intervals,
+    mask_intervals, mask_signal, interpolate_intervals, exclude_intervals, keep_intervals,
     remove_intervals, merge_masks, clear_layer, set_blinks, set_events,
     add_events, set_experimental_setup, drop_data, drop_original,
     fill_time_discontinuities,
@@ -125,7 +125,7 @@ __all__ = [
     # pipeline steps
     "pupil", "gaze", "scene",
     "crop", "downsample", "scale", "unscale", "merge_eyes", "reset_time",
-    "mask_intervals", "interpolate_intervals", "exclude_intervals",
+    "mask_intervals", "mask_signal", "interpolate_intervals", "exclude_intervals",
     "keep_intervals", "remove_intervals", "merge_masks", "clear_layer",
     "set_blinks", "set_events", "add_events", "set_experimental_setup",
     "drop_data", "drop_original", "fill_time_discontinuities",

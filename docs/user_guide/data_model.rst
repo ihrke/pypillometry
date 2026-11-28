@@ -199,8 +199,9 @@ unusable. There are three predefined policies:
    * - policy
      - masked samples
    * - ``"default"``
-     - NaN, blinks, off-screen gaze, eye divergences, user masks and
-       excluded periods; **interpolated samples are used**
+     - NaN and all layers (blinks, off-screen gaze, eye divergences, user
+       masks, excluded periods and layers of your own);
+       **interpolated samples are used**
    * - ``"strict"``
      - as ``"default"``, and interpolated samples
    * - ``"raw"``

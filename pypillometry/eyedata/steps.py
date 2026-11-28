@@ -23,7 +23,7 @@ from .head_mounted import SceneNamespace
 
 __all__ = ["pupil", "gaze", "scene",
            "crop", "downsample", "scale", "unscale", "merge_eyes", "reset_time",
-           "mask_intervals", "interpolate_intervals", "exclude_intervals",
+           "mask_intervals", "mask_signal", "interpolate_intervals", "exclude_intervals",
            "keep_intervals", "remove_intervals", "merge_masks", "clear_layer",
            "set_blinks", "set_events", "add_events", "set_experimental_setup",
            "drop_data", "drop_original", "fill_time_discontinuities"]
@@ -42,6 +42,7 @@ unscale = generic_step(EyeData.unscale)
 merge_eyes = generic_step(EyeData.merge_eyes)
 reset_time = generic_step(EyeData.reset_time)
 mask_intervals = generic_step(EyeData.mask_intervals)
+mask_signal = generic_step(EyeData.mask_signal)
 interpolate_intervals = generic_step(EyeData.interpolate_intervals)
 exclude_intervals = generic_step(EyeData.exclude_intervals)
 keep_intervals = generic_step(EyeData.keep_intervals)

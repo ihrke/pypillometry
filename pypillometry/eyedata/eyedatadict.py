@@ -41,6 +41,9 @@ MAX_LAYERS = 16
 STANDARD_LAYERS = ("blink", "interpolated", "offscreen", "divergence", "user", "excluded")
 #: layers stored in `EyeDataDict.rec_layers` (recording-wide)
 REC_LAYERS = ("excluded",)
+#: stands for all layers in a policy (except internal ones, whose names
+#: start with "_")
+ALL_LAYERS = "*"
 
 
 class MaskPolicy:
@@ -51,17 +54,19 @@ class MaskPolicy:
     `layers` is set and none of the layers in `unless` is set. Recording-wide
     layers (e.g., ``"excluded"``) mask a sample regardless of `unless`.
 
-    The predefined policies are in `POLICIES`: ``"default"`` (NaN, blinks,
-    off-screen gaze, eye divergences, user masks and
-    excluded periods are masked; interpolated samples are used),
-    ``"strict"`` (interpolated samples are masked too) and ``"raw"``
-    (nothing is masked, not even NaN). All processing and analysis methods
-    take the policy as their `policy` argument.
+    The predefined policies are in `POLICIES`: ``"default"`` (NaN and all
+    layers are masked: blinks, off-screen gaze, eye divergences, user
+    masks, excluded periods and the layers of
+    :meth:`~pypillometry.EyeData.mask_signal` or your own; interpolated
+    samples are used), ``"strict"`` (interpolated samples are masked too)
+    and ``"raw"`` (nothing is masked, not even NaN). All processing and
+    analysis methods take the policy as their `policy` argument.
 
     Parameters
     ----------
     layers : str or list of str
-        layers that make a sample unusable
+        layers that make a sample unusable; ``"*"`` stands for all layers
+        (except internal ones, whose names start with ``_``)
     unless : str or list of str
         layers that make a sample usable again (e.g., ``"interpolated"``:
         the value was reconstructed)
@@ -69,29 +74,34 @@ class MaskPolicy:
         NaN values are unusable
     name : str, optional
         name of the policy
+    exclude : str or list of str
+        layers that do not make a sample unusable, even with ``"*"``
 
     Examples
     --------
     >>> d.mask("left", "pupil", policy=MaskPolicy(["blink"]))  # doctest: +SKIP
     """
 
-    def __init__(self, layers=(), unless=(), nan: bool = True, name: Optional[str] = None):
+    def __init__(self, layers=(), unless=(), nan: bool = True, name: Optional[str] = None,
+                 exclude=()):
         self.layers = (layers,) if isinstance(layers, str) else tuple(layers)
         self.unless = (unless,) if isinstance(unless, str) else tuple(unless)
         self.nan = bool(nan)
         self.name = name
+        self.exclude = (exclude,) if isinstance(exclude, str) else tuple(exclude)
 
     def __repr__(self):
         return (f"MaskPolicy(layers={list(self.layers)}, unless={list(self.unless)}, "
-                f"nan={self.nan}" + (f", name={self.name!r})" if self.name else ")"))
+                f"nan={self.nan}"
+                + (f", exclude={list(self.exclude)}" if self.exclude else "")
+                + (f", name={self.name!r})" if self.name else ")"))
 
 
-# the layers of missing data
-_MISSING = ("blink", "offscreen", "divergence", "user", "excluded")
-#: predefined policies (see :class:`MaskPolicy`)
+#: predefined policies (see :class:`MaskPolicy`): all layers are missing
+#: data except "interpolated" (the value was reconstructed)
 POLICIES = {
-    "default": MaskPolicy(_MISSING, unless="interpolated", name="default"),
-    "strict": MaskPolicy(_MISSING + ("interpolated",), name="strict"),
+    "default": MaskPolicy(ALL_LAYERS, unless="interpolated", name="default"),
+    "strict": MaskPolicy(ALL_LAYERS, name="strict"),
     "raw": MaskPolicy(nan=False, name="raw"),
 }
 
@@ -112,7 +122,8 @@ def _without_layer(policy, name: str) -> MaskPolicy:
     """`policy` without the layer `name` (e.g., the layer that a detector is
     about to replace)."""
     policy = _as_policy(policy)
-    return MaskPolicy([n for n in policy.layers if n != name], policy.unless, policy.nan)
+    return MaskPolicy([n for n in policy.layers if n != name], policy.unless, policy.nan,
+                      exclude=policy.exclude + (name,))
 
 
 class _PolicyMask(Mapping):
@@ -565,6 +576,15 @@ class EyeDataDict(MutableMapping, Stateful):
             bits |= 1 << self.layer_names.index(name)
         return bits
 
+    def _masking_bits(self, policy) -> int:
+        """Bit mask of the layers that make a sample unusable under `policy`
+        (``"*"`` resolved to the registered layers, without `exclude`)."""
+        policy = _as_policy(policy)
+        names = [n for n in policy.layers if n != ALL_LAYERS]
+        if ALL_LAYERS in policy.layers:
+            names += [n for n in self.layer_names if not n.startswith("_")]
+        return self.layer_bits([n for n in names if n not in policy.exclude])
+
     def get_layer(self, key: str, name: str) -> NDArray:
         """Boolean array that is True where layer `name` is set for `key`."""
         return (self.layers[key] & self.layer_bits(name)) != 0
@@ -660,17 +680,19 @@ class EyeDataDict(MutableMapping, Stateful):
         policy = _as_policy(policy)
         unknown = [name for name in policy.layers + policy.unless
                    if name not in STANDARD_LAYERS and name not in self.layer_names
+                   and name != ALL_LAYERS
                    and not name.startswith("_")]  # internal layers
         if unknown:
             raise ValueError(f"unknown layer(s) {', '.join(unknown)}; registered layers: "
                              f"{', '.join(self.layer_names) or 'none'}")
         layers = self.layers[key]
-        masked = (layers & self.layer_bits(policy.layers)) != 0
+        bits = self._masking_bits(policy)
+        masked = (layers & bits) != 0
         unless = self.layer_bits(policy.unless)
         if unless:
             masked &= (layers & unless) == 0
         # recording-wide layers (e.g., excluded): `unless` does not apply
-        masked |= (self.rec_layers & self.layer_bits(policy.layers)) != 0
+        masked |= (self.rec_layers & bits) != 0
         if policy.nan:
             masked |= np.isnan(self.data[key])
         return masked
@@ -726,7 +748,8 @@ class EyeDataDict(MutableMapping, Stateful):
             raise ValueError(f"Mask must have shape {self.shape}")
         mask = mask.astype(bool)
         default = POLICIES["default"]
-        bits = LAYER_DTYPE(self.layer_bits(default.layers))
+        # the layers of missing data (not those that make samples usable)
+        bits = LAYER_DTYPE(self._masking_bits(default) & ~self.layer_bits(default.unless))
         self.layers[key][~mask] &= ~bits
         new = mask & ~self.get_policy_mask(key)
         if new.any():
@@ -890,7 +913,7 @@ class EyeDataDict(MutableMapping, Stateful):
         nd.layer_names = list(self.layer_names)
         pol = _as_policy(policy)
         # layers that make a sample unusable under the policy
-        masking = LAYER_DTYPE(self.layer_bits(pol.layers) & ~self.layer_bits(pol.unless))
+        masking = LAYER_DTYPE(self._masking_bits(pol) & ~self.layer_bits(pol.unless))
         if self.rec_layers is not None:
             nd.rec_layers = _decimate_layers(self.rec_layers, factor)
         for k, v in self.items():
@@ -905,7 +928,8 @@ class EyeDataDict(MutableMapping, Stateful):
             # layers that cover more than half of it do not make it unusable,
             # it gets the masking layers of its samples (if there are none,
             # all its values are NaN, and so is the new value)
-            todo = allmasked & ~nd.get_policy_mask(k, MaskPolicy(pol.layers, pol.unless, nan=False))
+            todo = allmasked & ~nd.get_policy_mask(k, MaskPolicy(pol.layers, pol.unless, nan=False,
+                                                              exclude=pol.exclude))
             if todo.any():
                 present = np.bitwise_or.reduceat(self.layers[k] & masking,
                                                  np.arange(0, len(v), factor))
