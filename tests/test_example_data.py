@@ -34,7 +34,7 @@ class TestExampleData(unittest.TestCase):
     def test_source_and_filetype(self):
         for key, info in example_data.example_datasets.items():
             self.assertIn(info["source"], {"OSF", "figshare", "local", "ssh"}, key)
-            self.assertIn(info["filetype"], {"edf", "hdf5", "pkl", "asc"}, key)
+            self.assertIn(info["filetype"], {"edf", "hdf5", "pkl", "asc", "tsv"}, key)
 
     def test_descriptions_have_spaces(self):
         """Concatenated description strings are separated by spaces"""
@@ -118,6 +118,29 @@ class TestExampleData(unittest.TestCase):
         np.testing.assert_array_equal(meta["rt"],
                                       [np.nan, np.nan, .5, .5, .5, np.nan, np.nan, np.nan])
         np.testing.assert_array_equal(meta["accuracy"][2:], [1, 1, 1, 1, 1, np.nan])
+
+    def test_get_robison(self):
+        """Loader reads the GazePoint file (download mocked)"""
+        from tests.test_gazepoint import _recording, _write
+        import pathlib
+        downloaded = []
+
+        def fake_download(url, fname, **kwargs):
+            downloaded.append(url)
+            _write(pathlib.Path(fname), _recording())
+
+        with tempfile.TemporaryDirectory() as cache, \
+             mock.patch.object(pp.io, "download", fake_download):
+            for task in ("pxb", "pvt", "cd"):
+                d = pp.get_example_data(f"robison_{task}", cache_dir=cache)
+                self.assertEqual(d.name, f"robison_{task}")
+                self.assertEqual((d.info["task"], d.info["subject"]), (task, "1727"))
+            pp.get_example_data("robison_cd", cache_dir=cache)
+        self.assertEqual(len(downloaded), 3)    # the last call: cached
+        self.assertEqual(set(d.data.keys()), {"left_pupil", "right_pupil"})  # no gaze
+        self.assertIn("left_distance", d.aux)
+        self.assertEqual(list(d.events.labels), ["TRIAL 1", "TRIAL 2"])   # no "VAR "
+        self.assertIn("Robison", pp.get_robison_pvt.__doc__)
 
     def test_default_cache_dir(self):
         with mock.patch.dict("os.environ", {"XDG_CACHE_HOME": "/some/cache"}):

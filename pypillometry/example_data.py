@@ -23,7 +23,25 @@ from .convenience import _user_cache_dir
 __all__ = [
     "get_available_datasets", "get_example_data", "get_rlmw_002",
     "get_rlmw_002_short", "get_rlmw_010_edf", "get_nback_001",
+    "get_robison_pxb", "get_robison_pvt", "get_robison_cd",
 ]
+
+# Robison & Brewer (2022): one participant (1727, little missing data in all
+# three tasks) of the raw GazePoint recordings on https://osf.io/db8qh/
+_ROBISON = {
+    "study": "Robison, M. K., & Brewer, G. A. (2022). Individual differences in "
+             "working memory capacity, attention control, fluid intelligence, and "
+             "pupillary measures of arousal. Journal of Experimental Psychology: "
+             "Learning, Memory, and Cognition.",
+    "osf": "https://osf.io/db8qh/",
+    "subject": "1727",
+    "tracker": "GazePoint GP3, 60 Hz",
+}
+_ROBISON_TASKS = {
+    "pxb": "pre-experimental baseline (3 min fixation on a grey screen)",
+    "pvt": "psychomotor vigilance task",
+    "cd": "colour change detection",
+}
 
 example_datasets = {
     "rlmw_002": {
@@ -70,13 +88,40 @@ example_datasets = {
         "and response in each trial; the behavioural data (stimulus, "
         "response, accuracy, reaction time) are in the events' metadata.",
     },
+    "robison_pxb": {
+        "source": "OSF",
+        "filetype": "tsv",
+        "files": {"data": "https://osf.io/download/606dd93ff6585f02db6138c0/"},
+        "description": "Pupil data of both eyes (GazePoint GP3, 60 Hz) from a "
+        "3-minute baseline (fixation on a grey screen) of one participant "
+        "of Robison & Brewer (2022), with the camera measurements (pupil "
+        "position in the camera image, eye distance) in aux.",
+    },
+    "robison_pvt": {
+        "source": "OSF",
+        "filetype": "tsv",
+        "files": {"data": "https://osf.io/download/606dd7d5f2ad3302fba789b6/"},
+        "description": "Pupil data of both eyes (GazePoint GP3, 60 Hz) from a "
+        "20-minute psychomotor vigilance task of one participant of Robison "
+        "& Brewer (2022) (the same as in robison_pxb), with the camera "
+        "measurements in aux and the task's labels as events.",
+    },
+    "robison_cd": {
+        "source": "OSF",
+        "filetype": "tsv",
+        "files": {"data": "https://osf.io/download/606dc9e6f2ad3302f1a73690/"},
+        "description": "Pupil data of both eyes (GazePoint GP3, 60 Hz) from a "
+        "14-minute colour change detection task of one participant of "
+        "Robison & Brewer (2022) (the same as in robison_pxb), with the "
+        "camera measurements in aux and the task's labels as events.",
+    },
 }
 
 class DatasetDict(RecordDict):
     """The example datasets: name -> properties (description, files).
 
     A dict that is displayed as a table with the name, source (OSF,
-    figshare, local, ssh), file type (asc, edf, pkl, hdf5) and description
+    figshare, local, ssh), file type (asc, edf, pkl, hdf5, tsv) and description
     of each dataset (see :class:`~pypillometry.RecordDict`).
     """
 
@@ -351,3 +396,82 @@ def get_nback_001(cache_dir=None):
         columns=["stimulus", "target", "response", "accuracy", "rt"])
     d.set_events(events)
     return d
+
+
+def _get_robison(task, cache_dir=None):
+    """EyeData of the participant of Robison & Brewer (2022) in `task`
+    ("pxb", "pvt" or "cd"), read from the GazePoint file on OSF (see
+    :func:`get_robison_pxb`)."""
+    key = f"robison_{task}"
+    cache_dir = cache_dir or _user_cache_dir()
+    fname = fetch_url(example_datasets[key]["files"]["data"],
+                      cache_file=os.path.join(
+                          cache_dir, f"robison_brewer_{task}_{_ROBISON['subject']}.tsv"))
+    d = EyeData.from_gazepoint(fname, gaze=False, label_prefix="VAR ", name=key)
+    d.info.update(_ROBISON, task=task, task_name=_ROBISON_TASKS[task])
+    return d
+
+
+_ROBISON_DOC = """
+    The raw recordings of one participant (1727) of Robison & Brewer
+    (2022) are on OSF (https://osf.io/db8qh/), recorded with a GazePoint
+    GP3 at 60 Hz; the participant did the baseline (``robison_pxb``), the
+    psychomotor vigilance task (``robison_pvt``) and the change detection
+    task (``robison_cd``). The file is downloaded into `cache_dir` on the
+    first call and reused later, and read with
+    :meth:`~pypillometry.EyeData.from_gazepoint`:
+
+    - pupil diameter of both eyes in mm; samples without a valid pupil
+      (e.g., blinks) are NaN (masked)
+    - no gaze: its quality is poor and the screen geometry is unknown
+    - the camera measurements in ``d.aux`` for each eye (e.g.,
+      ``left_camx``, ``left_camy``, ``left_pupilpx``, ``left_distance``)
+    - events: every change of the label sent by the task, without the
+      prefix ``"VAR "`` (e.g., ``"TRIAL 3"``, ``"CURRENTOBJECT FIXATION"``)
+    - ``d.info``: the study, subject and task
+
+    The data are not preprocessed. Usually called via
+    :func:`~pypillometry.get_example_data`.
+
+    Robison, M. K., & Brewer, G. A. (2022). Individual differences in
+    working memory capacity, attention control, fluid intelligence, and
+    pupillary measures of arousal. *Journal of Experimental Psychology:
+    Learning, Memory, and Cognition*.
+
+    Parameters
+    ----------
+    cache_dir : str, optional
+        directory for the downloaded file; default
+        ``$XDG_CACHE_HOME/pypillometry`` (``~/.cache/pypillometry``)
+
+    Returns
+    -------
+    EyeData
+        the example dataset
+"""
+
+
+def get_robison_pxb(cache_dir=None):
+    return _get_robison("pxb", cache_dir)
+
+
+def get_robison_pvt(cache_dir=None):
+    return _get_robison("pvt", cache_dir)
+
+
+def get_robison_cd(cache_dir=None):
+    return _get_robison("cd", cache_dir)
+
+
+get_robison_pxb.__doc__ = (
+    """Load the "robison_pxb" example dataset (downloaded from OSF): a
+    3-minute baseline (fixation on a grey screen).
+""" + _ROBISON_DOC)
+get_robison_pvt.__doc__ = (
+    """Load the "robison_pvt" example dataset (downloaded from OSF): a
+    20-minute psychomotor vigilance task.
+""" + _ROBISON_DOC)
+get_robison_cd.__doc__ = (
+    """Load the "robison_cd" example dataset (downloaded from OSF): a
+    14-minute colour change detection task.
+""" + _ROBISON_DOC)

@@ -66,3 +66,6 @@ Example datasets
    get_rlmw_002_short
    get_rlmw_010_edf
    get_nback_001
+   get_robison_pxb
+   get_robison_pvt
+   get_robison_cd
