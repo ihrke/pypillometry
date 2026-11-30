@@ -439,3 +439,43 @@ class TestLayerPanel(unittest.TestCase):
         d = pp.EyeData(left_pupil=np.ones(10), sampling_rate=10)
         with self.assertRaises(TypeError):
             pp.view(d, show_layers=True, layers_kw=dict(nope=1))
+
+
+class TestDetectModalities(unittest.TestCase):
+    """variables of the eyes other than pupil, x and y are shown when asked for"""
+
+    def detect(self, variables, eyes=("left", "right")):
+        from types import SimpleNamespace
+        import pypillometry as pp
+        from pypillometry.viewer.canvas import ViewerCanvas
+        d = pp.EyeData(left_pupil=np.ones(10), right_pupil=np.ones(10),
+                       left_x=np.ones(10), left_y=np.ones(10), sampling_rate=10)
+        d["left_pupilsmooth"] = np.ones(10)
+        d["right_pupilsmooth"] = np.ones(10)
+        d["left_pupil_lp"] = np.ones(10)
+        canvas = SimpleNamespace(STANDARD_VARIABLES=ViewerCanvas.STANDARD_VARIABLES,
+                                 variables_filter=variables, eyes_filter=list(eyes),
+                                 eyedata=d)
+        return ViewerCanvas._detect_modalities(canvas)
+
+    def test_default_standard_variables(self):
+        self.assertEqual(self.detect(None),
+                         {"pupil": ["left_pupil", "right_pupil"], "x": ["left_x"],
+                          "y": ["left_y"]})
+
+    def test_other_variables(self):
+        got = self.detect(["pupil", "pupilsmooth", "pupil_lp"])
+        self.assertEqual(got["pupilsmooth"], ["left_pupilsmooth", "right_pupilsmooth"])
+        self.assertEqual(got["pupil_lp"], ["left_pupil_lp"])
+        self.assertEqual(list(got)[:3], ["pupil", "x", "y"])  # standard ones first
+        self.assertEqual(self.detect(["pupilsmooth"], eyes=["right"])["pupilsmooth"],
+                         ["right_pupilsmooth"])
+
+    def test_view_keeps_other_variables(self):
+        """view() passes other variables of the eyes on (not to aux)"""
+        import pypillometry as pp
+        from pypillometry.viewer import _aux_variables
+        d = pp.EyeData(left_pupil=np.ones(10), sampling_rate=10)
+        d["left_pupilsmooth"] = np.ones(10)
+        self.assertEqual(_aux_variables(d, ["pupil", "pupilsmooth"]),
+                         (["pupil", "pupilsmooth"], {}))

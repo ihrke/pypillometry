@@ -155,9 +155,12 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
           creates two subplots with x,y overlaid in "upper" and z in "lower"
     variables : list of str, optional
         For EyeData objects only. Filter which modalities to display:
-        'pupil', 'x', 'y' and channels in ``data.aux`` (see
+        'pupil', 'x', 'y', other variables of the eyes (e.g.,
+        ``"pupilsmooth"`` for ``data["left_pupilsmooth"]``, one subplot
+        with all eyes) and channels in ``data.aux`` (see
         :attr:`EyeData.aux <pypillometry.EyeData.aux>`). Default: show
-        all variables of the eyes (and no channels of ``data.aux``).
+        pupil, x and y (no other variables of the eyes and no channels
+        of ``data.aux``).
         A name that is not a variable of the eyes is looked up in
         ``data.aux``: the channel with this name, or all channels whose
         name starts with ``<name>_`` or ends with ``_<name>`` (e.g.,
@@ -165,7 +168,8 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
         subplot below the eyes (highlight key ``'extra_<name>'``); channels
         of eyes not in `eyes` are left out. Names found in neither are
         skipped with a warning.
-        Example: ``variables=['pupil', 'distance']``.
+        Example: ``variables=['pupil', 'distance']``,
+        ``variables=['pupil', 'pupilsmooth']``.
     eyes : list of str, optional
         For EyeData objects only. Filter which eyes to display.
         Example: ``eyes=['left']`` shows only left eye data.

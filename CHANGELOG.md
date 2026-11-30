@@ -27,6 +27,7 @@
 
 ### Fixed
 
+- `pp.view(d, variables=[...])`: variables of the eyes other than pupil, x and y (e.g. `"pupilsmooth"` for `d["left_pupilsmooth"]`) were silently not shown; they get a subplot of their own
 - `d.pupil.blinks_interpolate()` (Mahot): samples that are masked for other reasons than blinks (e.g., by the user, interpolated before) are no anchor points; before, only NaN and excluded periods were left out, so a blink next to a masked wrong-scale episode was interpolated towards it. Such blinks are now skipped with a warning
 
 ## 2.3.0 (2026-11-26)

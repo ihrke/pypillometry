@@ -140,8 +140,8 @@ class ViewerCanvas(SceneCanvas):
         self._legend_view = None
         self._x_axis = None
         if mode == 'eyedata':
-            self.layer_keys = [m for var in ('pupil', 'x', 'y')
-                               for m in self.available_modalities.get(var, [])]
+            self.layer_keys = [m for mods in self.available_modalities.values()
+                               for m in mods]
         
         self.has_events = (
             mode == 'eyedata' and
@@ -195,37 +195,27 @@ class ViewerCanvas(SceneCanvas):
         
         self.freeze()
     
+    #: variables of the eyes shown by default, and their axis labels
+    STANDARD_VARIABLES = {'pupil': 'Pupil', 'x': 'Gaze X', 'y': 'Gaze Y'}
+
     def _detect_modalities(self) -> Dict[str, List[str]]:
-        """Detect available modalities based on eyes_filter.
-        
-        Dynamically builds modality list based on self.eyes_filter 
-        (which contains the list of eyes to display).
+        """Channels to show for each variable: ``{variable: [channels]}``
+        (e.g., ``{'pupil': ['left_pupil', 'right_pupil']}``) of the eyes in
+        `eyes_filter`.
+
+        The variables are pupil, x and y, and other variables of the eyes
+        in `variables_filter` (e.g., ``"pupilsmooth"`` for
+        ``left_pupilsmooth``), in this order.
         """
-        available_data = {}
-        
-        # Build modality list dynamically based on eyes_filter
-        variable_types = ['pupil', 'x', 'y']
-        for eye in self.eyes_filter:
-            for var in variable_types:
-                modality = f"{eye}_{var}"
-                try:
-                    data = self.eyedata[modality]
-                    if data is not None and len(data) > 0:
-                        available_data[modality] = True
-                except (KeyError, AttributeError):
-                    pass
-        
-        # Group by variable type
-        grouped = {'pupil': [], 'x': [], 'y': []}
-        for modality in available_data.keys():
-            # Extract variable type from modality name (e.g., 'left_pupil' -> 'pupil')
-            parts = modality.rsplit('_', 1)
-            if len(parts) == 2:
-                var_type = parts[1]
-                if var_type in grouped:
-                    grouped[var_type].append(modality)
-        
-        return {k: v for k, v in grouped.items() if v}
+        variables = list(self.STANDARD_VARIABLES)
+        variables += [v for v in (self.variables_filter or []) if v not in variables]
+        grouped = {}
+        for var in variables:
+            for eye in self.eyes_filter:
+                key = f"{eye}_{var}"
+                if key in self.eyedata.data and len(self.eyedata.data[key]) > 0:
+                    grouped.setdefault(var, []).append(key)
+        return grouped
     
     def _get_modality_color(self, modality: str) -> str:
         """Get color for a modality based on its eye's position in eyes_filter.
@@ -241,7 +231,7 @@ class ViewerCanvas(SceneCanvas):
             Hex color code for the modality.
         """
         # Extract eye name from modality (e.g., 'left_pupil' -> 'left')
-        parts = modality.rsplit('_', 1)
+        parts = modality.split('_', 1)
         if len(parts) == 2:
             eye = parts[0]
             try:
@@ -255,15 +245,11 @@ class ViewerCanvas(SceneCanvas):
         row = 0
         
         if self.mode == 'eyedata':
-            # EyeData mode: use standard modality labels
-            plot_labels = {'pupil': 'Pupil', 'x': 'Gaze X', 'y': 'Gaze Y'}
-            plot_order = ['pupil', 'x', 'y']
-            
-            for var_type in plot_order:
-                if var_type not in self.available_modalities:
-                    continue
-                
-                self._add_subplot(row, plot_labels[var_type], var_type)
+            # EyeData mode: one subplot per variable (standard labels for
+            # pupil, x and y, the name for other variables)
+            for var_type in self.available_modalities:
+                label = self.STANDARD_VARIABLES.get(var_type, var_type)
+                self._add_subplot(row, label, var_type)
                 row += 1
             
             # Add extra_plots subplots (additional arrays below EyeData)
