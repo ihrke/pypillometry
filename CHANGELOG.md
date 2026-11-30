@@ -28,6 +28,7 @@
 
 ### Fixed
 
+- `TimescaleModel.fit()`, `fit_bank()`: the fit failed with `RuntimeError: too many iterations` when scipy's `nnls` gave up on the starting values from the variogram; it now falls back to bounded least squares (`lsq_linear`)
 - `pp.view(d, variables=[...])`: variables of the eyes other than pupil, x and y (e.g. `"pupilsmooth"` for `d["left_pupilsmooth"]`) were silently not shown; they get a subplot of their own; `overlay=` with EyeData also overlays them (before: only pupil, x and y)
 - `d.pupil.blinks_interpolate()` (Mahot): samples that are masked for other reasons than blinks (e.g., by the user, interpolated before) are no anchor points; before, only NaN and excluded periods were left out, so a blink next to a masked wrong-scale episode was interpolated towards it. Such blinks are now skipped with a warning
 

@@ -535,7 +535,7 @@ class TimescaleBank:
         np.ndarray
             parameter vector within the bounds
         """
-        from scipy.optimize import nnls
+        from scipy.optimize import lsq_linear, nnls
 
         def decompose(vg, comps):
             ok = np.isfinite(vg.gamma) & (vg.gamma > 0) & (vg.npairs > 0)
@@ -543,7 +543,13 @@ class TimescaleBank:
             if len(g) < 3:
                 raise ValueError("the variogram has too few lags with valid pairs")
             X = np.column_stack([np.ones(len(lags))] + [c.variogram(lags) for c in comps])
-            coef, _ = nnls(X / g[:, None], np.ones(len(g)))
+            A, b = X / g[:, None], np.ones(len(g))
+            try:
+                coef, _ = nnls(A, b)
+            except RuntimeError:
+                # nnls gives up on some ill-conditioned problems ("too many
+                # iterations"); the same problem with bounded least squares
+                coef = np.maximum(lsq_linear(A, b, bounds=(0.0, np.inf)).x, 0.0)
             return coef, g
 
         def fast_part(vf, g):

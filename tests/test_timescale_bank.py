@@ -101,6 +101,25 @@ def test_start_from_variogram(bank, sim):
     assert bank.loglik(start, y, FS) > bank.loglik(off, y, FS)
 
 
+def test_start_when_nnls_fails(bank, sim, monkeypatch):
+    """starting values also when scipy's nnls gives up ("too many iterations")"""
+    import scipy.optimize
+    theta, y, _ = sim
+    vg = semivariogram(y, FS, max_lag=180000)
+    expected = bank.start(vg)
+
+    def fail(*args, **kwargs):
+        raise RuntimeError("too many iterations")
+    monkeypatch.setattr(scipy.optimize, "nnls", fail)
+    start = bank.start(vg)
+    lo, hi = np.array(bank.bounds()).T
+    assert np.all(lo <= start) and np.all(start <= hi)
+    # same problem, other solver: about the same starting values
+    p, q = bank.params(start), bank.params(expected)
+    assert p["fast_sd"] == pytest.approx(q["fast_sd"], rel=0.1)
+    assert p["fast_ell"] == pytest.approx(q["fast_ell"], rel=0.1)
+
+
 def test_fit_recovers_parameters(bank, sim, fitted):
     theta, y, x = sim
     fit = fitted
