@@ -12,7 +12,7 @@
 - `d.plot.plot_timeseries_segments()`: channels in `d.aux` in `variables`; `ylim` can be a dict with limits per subplot
 - Example datasets `robison_pxb`, `robison_pvt`, `robison_cd`: one participant of Robison & Brewer (2022) in three tasks (GazePoint GP3, downloaded from OSF)
 - `d.plot.plot_timeseries(show_layers=True)`, `d.plot.plot_pupil(show_layers=True)`: a panel below the data with the mask layers (as `plot_masked()`); options in `layers_kw`
-- `pp.view(d, show_layers=True)`: the same panel in the viewer; the `L` key shows or hides its bars
+- `pp.view(d, show_layers=True)`: the same panel in the viewer; the `L` key shows or hides it (also when started without it)
 - `EyeData.from_gazepoint(camera=True)`: position of the pupil in the camera image, pupil size in the other unit and distance of the eye in `d.aux` (the distance only where GazePoint's eye model is valid)
 
 ### Changed behaviour

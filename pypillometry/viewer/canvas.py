@@ -71,8 +71,10 @@ class ViewerCanvas(SceneCanvas):
         sample_index : bool
             True if the x-axis is in sample indices (arrays without time).
         show_layers : bool
-            For EyeData mode: add a panel with the mask layers of the shown
-            channels (see :meth:`~pypillometry.plot.PlotNamespace.plot_masked`).
+            For EyeData mode: start with the panel with the mask layers of
+            the shown channels (see
+            :meth:`~pypillometry.plot.PlotNamespace.plot_masked`); the L key
+            shows or hides it.
         layers_kw : dict, optional
             options of the layer panel: `layers`, `policies`, `show_nan`
             and `colors` (dict channel -> color).
@@ -125,20 +127,21 @@ class ViewerCanvas(SceneCanvas):
             # For array mode, plot_spec keys become the "modalities"
             self.available_modalities = None
 
-        # mask layers of the shown channels (EyeData mode)
+        # mask layers of the shown channels (EyeData mode): the panel is
+        # built when it is first shown (show_layers or the L key)
         self.layer_rows = None
         self.layer_lanes: Optional[LayerLanes] = None
-        self.layers_visible = True
-        if show_layers and mode == 'eyedata':
-            from ..plot._layers import layer_rows
-            kw = dict(layers_kw or {})
-            colors = kw.pop("colors", None)
+        self.layer_panel = None  # (y_axis, viewbox) once built
+        self.layers_visible = False
+        self._layers_kw = dict(layers_kw or {})
+        self.layer_keys = []
+        self.layer_colors: Dict[str, str] = {}
+        self._layer_row = None
+        self._legend_view = None
+        self._x_axis = None
+        if mode == 'eyedata':
             self.layer_keys = [m for var in ('pupil', 'x', 'y')
                                for m in self.available_modalities.get(var, [])]
-            if self.layer_keys:
-                self.layer_rows = layer_rows(data, self.layer_keys, **kw)
-                self.layer_colors = layer_lane_colors(self.layer_keys, EYE_COLOR_PALETTE)
-                self.layer_colors.update(colors or {})
         
         self.has_events = (
             mode == 'eyedata' and
@@ -185,9 +188,10 @@ class ViewerCanvas(SceneCanvas):
         self._create_highlight_regions()
         self._create_legend()
         _share_fonts(self)
-        self._set_initial_view()
-        
         self._last_x_range = (self.data_min, self.data_max)
+        self._set_initial_view()  # sets _last_x_range
+        if show_layers and self.layer_keys:
+            self._show_layer_panel()
         
         self.freeze()
     
@@ -268,19 +272,9 @@ class ViewerCanvas(SceneCanvas):
                 self._add_subplot(row, label, f'extra_{label}')
                 row += 1
 
-            # the mask layers at the bottom, one labelled row each
-            if self.layer_rows:
-                from ..plot.generic import GenericPlots
-                n = len(self.layer_rows)
-                y_axis, viewbox = self._add_subplot(row, '', 'layers')
-                y_axis.axis.ticker = _RowTicker(
-                    y_axis.axis, np.arange(n - 1, -1, -1),
-                    [_short_label(r) for r in self.layer_rows])
-                # a bit lower than in matplotlib (the viewer's panels are tall)
-                ratio = 0.7 * GenericPlots._layer_panel_ratio(n, len(self.layer_keys))
-                viewbox.stretch = (1, ratio)
-                y_axis.stretch = (0.08, ratio)
-                row += 1
+            # row of the layer panel; while it is hidden, the x-axis and
+            # the legend move up (an empty row of the grid takes space)
+            self._layer_row = row
         else:
             # Array mode: use dict keys as labels
             for label in self.plot_spec.keys():
@@ -311,7 +305,8 @@ class ViewerCanvas(SceneCanvas):
             x_axis.height_max = 50  # Fixed maximum height
             x_axis.stretch = (1, 0.0001)  # Near-zero vertical stretch
             self.grid.add_widget(x_axis, row=row, col=1)
-            x_axis.link_view(self.viewboxes[-1])
+            x_axis.link_view(self.viewboxes[-1])  # the panels share the x range
+            self._x_axis = x_axis
             self._x_axis_row = row
     
     def _add_subplot(self, row: int, label: str, var_type: str):
@@ -382,13 +377,6 @@ class ViewerCanvas(SceneCanvas):
         ]
         
         for idx, (viewbox, var_type) in enumerate(zip(self.viewboxes, self.view_types)):
-            if var_type == 'layers':
-                self.layer_lanes = LayerLanes(viewbox, time, self.layer_rows,
-                                              self.layer_keys, self.layer_colors)
-                if event_times is not None:
-                    self.event_markers.append(DynamicEventMarkers(
-                        viewbox, event_times, event_labels, show_labels=False))
-                continue
             # Check if this is an extra_plots subplot
             if var_type.startswith('extra_'):
                 # Extract the label from 'extra_<label>'
@@ -602,6 +590,7 @@ class ViewerCanvas(SceneCanvas):
         legend_view.height_min = 30  # Fixed height in pixels
         legend_view.height_max = 30  # Same as min to prevent stretching
         legend_view.stretch = (1, 0.0001)  # Near-zero vertical stretch
+        self._legend_view = legend_view
         
         # Build legend items based on mode
         legend_items = []
@@ -636,7 +625,7 @@ class ViewerCanvas(SceneCanvas):
                     legend_items.append((plot_label, array_colors[0], f'extra_{plot_label}'))
 
             # lanes of the layer panel (with one color per channel)
-            if self.layer_rows and len(self.layer_keys) > 1 and \
+            if self.layers_visible and len(self.layer_keys) > 1 and \
                     len({k.split('_', 1)[1] for k in self.layer_keys}) > 1:
                 for key in self.layer_keys:
                     legend_items.append((f"{key} [M]", self.layer_colors[key], 'layers'))
@@ -898,12 +887,105 @@ class ViewerCanvas(SceneCanvas):
         self.update()
     
     def _toggle_layers(self):
-        """Toggle the bars of the layer panel."""
-        if self.layer_lanes is None:
+        """Show or hide the layer panel (built when it is first shown); the
+        other panels take its space while it is hidden."""
+        if self.mode != 'eyedata' or not self.layer_keys:
             return
-        self.layers_visible = not self.layers_visible
-        self.layer_lanes.set_visible(self.layers_visible)
+        if self.layers_visible:
+            self._hide_layer_panel()
+        else:
+            self._show_layer_panel()
         self.update()
+
+    def _build_layer_panel(self) -> bool:
+        """Compute the rows of the layer panel and create its axis, view
+        and visuals (not yet in the grid); False if there are no rows."""
+        from ..plot._layers import layer_rows
+        from ..plot.generic import GenericPlots
+        kw = dict(self._layers_kw)
+        colors = kw.pop("colors", None)
+        self.layer_rows = layer_rows(self.eyedata, self.layer_keys, **kw)
+        if not self.layer_rows:
+            print("Layer panel: nothing to show (no layers, policies or missing values)")
+            return False
+        self.layer_colors = layer_lane_colors(self.layer_keys, EYE_COLOR_PALETTE)
+        self.layer_colors.update(colors or {})
+        n = len(self.layer_rows)
+        y_axis, viewbox = self._add_subplot(self._layer_row, '', 'layers')
+        y_axis.axis.ticker = _RowTicker(y_axis.axis, np.arange(n - 1, -1, -1),
+                                        [_short_label(r) for r in self.layer_rows])
+        # a bit lower than in matplotlib (the viewer's panels are tall)
+        ratio = 0.7 * GenericPlots._layer_panel_ratio(n, len(self.layer_keys))
+        viewbox.stretch = (1, ratio)
+        y_axis.stretch = (0.08, ratio)
+        self.layer_panel = (y_axis, viewbox)
+        self.layer_lanes = LayerLanes(viewbox, self.time_seconds, self.layer_rows,
+                                      self.layer_keys, self.layer_colors)
+        if self.has_events:
+            markers = DynamicEventMarkers(
+                viewbox, self.eyedata.events.onsets.astype(np.float32) * 0.001,
+                list(self.eyedata.events.labels), show_labels=False)
+            markers.set_visible(self.events_visible)
+            self.event_markers.append(markers)
+        self.selection_regions['layers'] = SelectionRegion(viewbox)
+        if self.highlight is not None:
+            from . import _highlight_by_panel, _intervals_to_axis
+            iv = _highlight_by_panel(self.highlight, ['layers']).get('layers')
+            if iv is not None:
+                spans = _intervals_to_axis(iv, self.time_seconds, self.sample_index)
+                if spans:
+                    self.highlight_regions['layers'] = HighlightRegion(
+                        viewbox, spans, color=self.highlight_color)
+        _share_fonts(self)
+        return True
+
+    def _move_x_axis(self, row: int):
+        """Put the x-axis into `row` of the grid."""
+        self.grid.remove_widget(self._x_axis)
+        self.grid.add_widget(self._x_axis, row=row, col=1)
+        self._x_axis_row = row
+
+    def _show_layer_panel(self):
+        """Put the layer panel (built on first use) into the grid."""
+        self._move_x_axis(self._layer_row + 1)
+        if self.layer_panel is None:
+            if not self._build_layer_panel():
+                self._move_x_axis(self._layer_row)
+                return
+        else:
+            y_axis, viewbox = self.layer_panel
+            self.grid.add_widget(y_axis, row=self._layer_row, col=0)
+            self.grid.add_widget(viewbox, row=self._layer_row, col=1)
+            self.viewboxes.append(viewbox)
+            self.view_types.append('layers')
+        self.layers_visible = True
+        self._rebuild_legend()
+        x_min, x_max = self._last_x_range
+        self._set_view_range(x_min, x_max)
+
+    def _hide_layer_panel(self):
+        """Take the layer panel out of the grid (it is kept for later)."""
+        y_axis, viewbox = self.layer_panel
+        idx = self.viewboxes.index(viewbox)
+        self.manual_y_ranges.pop(idx, None)
+        del self.viewboxes[idx]
+        del self.view_types[idx]
+        for widget in (y_axis, viewbox):
+            self.grid.remove_widget(widget)
+            widget.parent = None
+        self._move_x_axis(self._layer_row)
+        self.layers_visible = False
+        self._rebuild_legend()
+
+    def _rebuild_legend(self):
+        """Create the legend again (its entries depend on the layer panel)."""
+        old = getattr(self, '_legend_view', None)
+        if old is not None:
+            self.grid.remove_widget(old)
+            old.parent = None
+            self._legend_view = None
+        self._create_legend()
+        _share_fonts(self)
 
     def _create_selection_regions(self):
         """Create SelectionRegion visual for each viewbox."""
@@ -941,48 +1023,34 @@ class ViewerCanvas(SceneCanvas):
                 )
                 self.highlight_regions[var_type] = highlight_region
     
+    def _local_pos(self, viewbox, canvas_pos):
+        """`canvas_pos` in the coordinates of `viewbox` (pixels from its
+        top left corner)."""
+        return self.scene.node_transform(viewbox).map(canvas_pos)[:2]
+
     def _get_viewbox_at_pos(self, canvas_pos):
-        """Find which viewbox contains the given canvas position and return x in data coords."""
-        canvas_x = canvas_pos[0]
-        canvas_y = canvas_pos[1]
-        canvas_width = self.size[0]
-        canvas_height = self.size[1]
-        
-        # Calculate which viewbox based on y position
-        n_plots = len(self.viewboxes)
-        if n_plots == 0:
+        """Find which viewbox contains the given canvas position and return x in data coords.
+
+        Uses the positions of the views in the layout (the panels can
+        have different heights); a position outside all views gives the
+        nearest one.
+        """
+        if not self.viewboxes:
             return None, None, None
-        
-        # Account for x-axis and legend at bottom (roughly 75px total)
-        plot_area_height = canvas_height - 75
-        plot_height = plot_area_height / n_plots
-        
-        # Determine which plot index based on y position
-        vb_idx = int(canvas_y / plot_height)
-        vb_idx = max(0, min(vb_idx, n_plots - 1))
-        
-        viewbox = self.viewboxes[vb_idx]
-        
         try:
-            # Get viewbox width from its rect (local coordinates)
-            vb_rect = viewbox.rect
-            if vb_rect is not None:
-                plot_width = vb_rect.width
-                # Y-axis takes up the remaining space on the left
-                plot_left = canvas_width - plot_width
-            else:
-                # Fallback estimate
-                plot_left = canvas_width * 0.08
-                plot_width = canvas_width - plot_left
-            
-            # Calculate relative x position within the plot area (0 to 1)
-            rel_x = (canvas_x - plot_left) / plot_width
-            rel_x = max(0.0, min(1.0, rel_x))
-            
-            # Map to data coordinates using camera's visible range
+            best, best_dist = None, np.inf
+            for idx, viewbox in enumerate(self.viewboxes):
+                _, y = self._local_pos(viewbox, canvas_pos)
+                h = viewbox.size[1]
+                dist = 0. if 0 <= y < h else min(abs(y), abs(y - h))
+                if dist < best_dist:
+                    best, best_dist = idx, dist
+            viewbox = self.viewboxes[best]
+            x, _ = self._local_pos(viewbox, canvas_pos)
+            rel_x = max(0.0, min(1.0, x / viewbox.size[0]))
             camera_rect = viewbox.camera.rect
             x_data = camera_rect.left + rel_x * camera_rect.width
-            return vb_idx, viewbox, float(x_data)
+            return best, viewbox, float(x_data)
         except Exception:
             return None, None, None
     
@@ -999,31 +1067,16 @@ class ViewerCanvas(SceneCanvas):
         if self._mouse_pos is None or vb_idx is None:
             return None
         
-        canvas_y = self._mouse_pos[1]
-        canvas_height = self.size[1]
-        n_plots = len(self.viewboxes)
-        
-        if n_plots == 0 or vb_idx >= n_plots:
+        if vb_idx >= len(self.viewboxes):
             return None
-        
         viewbox = self.viewboxes[vb_idx]
-        
         try:
-            # Calculate plot area dimensions
-            plot_area_height = canvas_height - 75  # Account for x-axis and legend
-            plot_height = plot_area_height / n_plots
-            
-            # Get the top of this viewbox in canvas coords
-            vb_top = vb_idx * plot_height
-            
-            # Relative Y position within this viewbox (0=top, 1=bottom)
-            rel_y = (canvas_y - vb_top) / plot_height
-            rel_y = max(0.0, min(1.0, rel_y))
-            
-            # Map to data coordinates (invert because canvas Y grows down)
+            _, y = self._local_pos(viewbox, self._mouse_pos)
+            # relative Y position within this viewbox (0=top, 1=bottom)
+            rel_y = max(0.0, min(1.0, y / viewbox.size[1]))
+            # map to data coordinates (invert because canvas Y grows down)
             camera_rect = viewbox.camera.rect
-            y_data = camera_rect.top - rel_y * camera_rect.height
-            return float(y_data)
+            return float(camera_rect.top - rel_y * camera_rect.height)
         except Exception:
             return None
     
@@ -1032,22 +1085,15 @@ class ViewerCanvas(SceneCanvas):
         if self._mouse_pos is None:
             return None
         
-        canvas_x = self._mouse_pos[0]
-        canvas_width = self.size[0]
-        
         if len(self.viewboxes) == 0:
             return None
         
         viewbox = self.viewboxes[0]  # All viewboxes share same X range
         
         try:
-            # Account for Y-axis label area on left (~60px)
-            plot_left = 60
-            plot_width = canvas_width - plot_left
-            
             # Relative X position within plot area (0=left, 1=right)
-            rel_x = (canvas_x - plot_left) / plot_width
-            rel_x = max(0.0, min(1.0, rel_x))
+            x, _ = self._local_pos(viewbox, self._mouse_pos)
+            rel_x = max(0.0, min(1.0, x / viewbox.size[0]))
             
             # Map to data coordinates
             camera_rect = viewbox.camera.rect
@@ -1433,7 +1479,7 @@ class ViewerCanvas(SceneCanvas):
 <h3>Display</h3>
 <table>
 <tr><td><b>M</b></td><td>Toggle mask regions</td></tr>
-<tr><td><b>L</b></td><td>Toggle mask layers (layer panel)</td></tr>
+<tr><td><b>L</b></td><td>Show/hide the mask layers panel</td></tr>
 <tr><td><b>O</b></td><td>Toggle event markers</td></tr>
 </table>
 

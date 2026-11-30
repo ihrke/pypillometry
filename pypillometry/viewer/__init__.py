@@ -217,13 +217,14 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
     highlight_color : str, optional
         Color for highlighted regions (default: 'lightblue')
     show_layers : bool, optional
-        (EyeData only) add a panel at the bottom that shows the mask layers
+        (EyeData only) start with a panel at the bottom that shows the mask layers
         of the shown channels (blinks, interpolated samples, user masks,
         excluded periods, ...) and the samples that are unusable under the
         default mask policy, one row each (as
         :meth:`~pypillometry.plot.PlotNamespace.plot_masked`); each channel
-        has a lane in each row. The ``L`` key shows or hides the bars.
-        Default False.
+        has a lane in each row. The ``L`` key shows or hides the panel
+        (also when the viewer was started without it); the other plots
+        take its space while it is hidden. Default False.
     layers_kw : dict, optional
         (EyeData only) options of the layer panel: `layers`, `policies`,
         `show_nan` and `colors` (see
@@ -261,7 +262,7 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
       the mouse
     - Shift + Space: Reset Y-axis of the plot under the mouse
     - M: Toggle mask regions (EyeData only)
-    - L: Toggle the bars of the layer panel (`show_layers`)
+    - L: Show/hide the panel with the mask layers (EyeData only)
     - O: Toggle event markers (EyeData only)
     - S: Enter/exit selection mode (drag to mark a region)
     - D/Backspace: Remove last selection
