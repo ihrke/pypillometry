@@ -368,7 +368,8 @@ class TestInterpolatedLayer:
         # shows the interpolated stretches
         from pypillometry.plot._layers import layer_rows
         d = blink_data().pupil.blinks_detect().pupil.blinks_interpolate()
-        rows = {r.label: r for r in layer_rows(d, ["left_pupil"])}
+        rows = {r.label: r for r in layer_rows(d, ["left_pupil"],
+                                                policies=("default", "strict"))}
         assert list(rows) == ["blink", "interpolated", 'unusable, "default"',
                               'unusable, "strict"']
         nruns = {label: len(r.runs["left_pupil"][0]) for label, r in rows.items()}

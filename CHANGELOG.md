@@ -22,7 +22,7 @@
 - file format 4 (adds `aux`): older files are upgraded when loaded; files written now cannot be read by pypillometry <= 2.3.0
 - `d.plot.plot_timeseries_segments(ylim=(lo, hi))`: the limits apply only to the subplots of the eyes, not to channels in `d.aux`
 - `d.plot.plot_timeseries(eyes=...)`: channels in `d.aux` of the other eyes (e.g. `right_distance`) are left out
-- `d.plot.plot_masked()` shows each mask layer (blinks, interpolated, user, excluded, ...), the missing values and the unusable samples under mask policies (`policies=`, default `"default"` and `"strict"`) as rows, with one lane per channel; `plot_range` is its first argument, `merge`, `show_labels`, `policy` and the matplotlib keyword arguments are gone
+- `d.plot.plot_masked()` shows each mask layer (blinks, interpolated, user, excluded, ...), the missing values and the unusable samples under mask policies (`policies=`, default `"default"`) as rows, with one lane per channel; `plot_range` is its first argument, `merge`, `show_labels`, `policy` and the matplotlib keyword arguments are gone
 - `read_gazepoint()`, `EyeData.from_gazepoint()`: the time comes from the sample counter `CNT` (`TIME` jitters, which looked like missing samples)
 
 ### Fixed

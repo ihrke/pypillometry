@@ -53,7 +53,7 @@ class PupilPlots(GenericPlots):
         show_layers : bool
             add a panel below the pupil that shows the mask layers of the
             pupil of the plotted eyes and the samples that are unusable
-            under the default and strict mask policy (see
+            under the default mask policy (see
             :meth:`plot_masked`); it is placed below `ax` (or on
             `layers_ax`). Default False.
         layers_kw : dict, optional

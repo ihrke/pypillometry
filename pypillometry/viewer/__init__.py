@@ -220,7 +220,7 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
         (EyeData only) add a panel at the bottom that shows the mask layers
         of the shown channels (blinks, interpolated samples, user masks,
         excluded periods, ...) and the samples that are unusable under the
-        default and strict mask policy, one row each (as
+        default mask policy, one row each (as
         :meth:`~pypillometry.plot.PlotNamespace.plot_masked`); each channel
         has a lane in each row. The ``L`` key shows or hides the bars.
         Default False.

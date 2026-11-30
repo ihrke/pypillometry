@@ -30,7 +30,7 @@ OTHER_COLORS = ["#e377c2", "#17becf", "#bcbd22", "#1f77b4", "#aec7e8", "#ffbb78"
 #: color of the policy rows (when only one channel is shown)
 POLICY_COLOR = "#000000"
 #: default policies shown below the layers
-DEFAULT_POLICIES = ("default", "strict")
+DEFAULT_POLICIES = ("default",)
 
 
 @dataclass
@@ -89,7 +89,7 @@ def layer_rows(d, keys, layers=None, policies=DEFAULT_POLICIES, show_nan: bool =
         channels anywhere in the recording
     policies : str, MaskPolicy or list of them, optional
         policies whose unusable samples are shown below the layers;
-        default ``("default", "strict")``; None or ``[]``: none
+        default ``("default",)``; None or ``[]``: none
     show_nan : bool
         show a row with the missing values (NaN) if there are any
 

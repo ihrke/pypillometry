@@ -514,7 +514,7 @@ class TestLayerPanel(unittest.TestCase):
         self.assertEqual(len(fig.axes), 2)
         layer_ax = fig.axes[-1]
         self.assertEqual(self.labels(layer_ax),
-                         ["user", 'unusable, "default"', 'unusable, "strict"'])
+                         ["user", 'unusable, "default"'])
         self.assertEqual(layer_ax.get_xlabel(), "sec")
         self.assertEqual(fig.axes[0].get_xlabel(), "")
         self.assertIn(fig.axes[0], layer_ax.get_shared_x_axes().get_siblings(layer_ax))

@@ -304,7 +304,7 @@ class GenericPlots(Namespace):
         show_layers : bool
             add a panel below the variables that shows the mask layers of
             the plotted channels and the samples that are unusable under
-            the default and strict mask policy (see :meth:`plot_masked`).
+            the default mask policy (see :meth:`plot_masked`).
             Default is False.
         layers_kw : dict, optional
             options of the layer panel: `layers`, `policies`, `show_nan`
@@ -697,7 +697,7 @@ class GenericPlots(Namespace):
     def plot_masked(self, plot_range: tuple = (-np.inf, +np.inf),
                     eyes: str|list = [], variables: str|list = [],
                     units: str = "sec", layers=None,
-                    policies=("default", "strict"), show_nan: bool = True,
+                    policies=("default",), show_nan: bool = True,
                     colors: dict = None, show_events: bool = False,
                     highlight=None, highlight_color="lightblue",
                     title: str = None, ax=None):
@@ -739,8 +739,9 @@ class GenericPlots(Namespace):
             ones last)
         policies : str, MaskPolicy or list of them, optional
             mask policies whose unusable samples are shown below the
-            layers; default ``("default", "strict")`` (the samples that
-            are unusable without and with the interpolated ones); a list
+            layers; default ``("default",)``; e.g.
+            ``("default", "strict")`` shows the samples that are unusable
+            without and with the interpolated ones; a list
             of layers as a policy must be in a list (e.g.,
             ``[["blink", "user"]]``); None or ``[]``: none
         show_nan : bool
@@ -785,7 +786,7 @@ class GenericPlots(Namespace):
         Blinks are detected and interpolated, a period is masked by hand
         (``"user"``) and one is excluded from the analysis; the default
         policy masks the user mask and the excluded period, the strict
-        policy the interpolated samples too:
+        policy (shown with ``policies=``) the interpolated samples too:
 
         .. plot::
 
@@ -797,7 +798,8 @@ class GenericPlots(Namespace):
            >>> d = d.mask_intervals([(23000, 23400)], eyes="left", variables="pupil")
            >>> d = d.exclude_intervals([(19500, 20300)])
            >>> fig, ax = plt.subplots(figsize=(8, 3))
-           >>> ax = d.plot.plot_masked((15, 30) * u.sec, "left", "pupil", ax=ax)
+           >>> ax = d.plot.plot_masked((15, 30) * u.sec, "left", "pupil", ax=ax,
+           ...                         policies=("default", "strict"))
 
         Both eyes, one lane per eye in each row:
 
