@@ -295,7 +295,7 @@ class TestIncompletePlots:
         d = incomplete_eyedata
         d.data.add_mask("right_pupil", np.s_[10:20])
         plt.figure()
-        d.plot.plot_masked("right", "pupil")
+        d.plot.plot_masked(eyes="right", variables="pupil")
         d.plot.plot_masked()
 
 

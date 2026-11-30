@@ -366,16 +366,32 @@ class TestInterpolatedLayer:
     def test_plot_masked_policy(self):
         # after interpolation, the default policy masks nothing; "strict"
         # shows the interpolated stretches
+        from pypillometry.plot._layers import layer_rows
+        d = blink_data().pupil.blinks_detect().pupil.blinks_interpolate()
+        rows = {r.label: r for r in layer_rows(d, ["left_pupil"])}
+        assert list(rows) == ["blink", "interpolated", 'unusable, "default"',
+                              'unusable, "strict"']
+        nruns = {label: len(r.runs["left_pupil"][0]) for label, r in rows.items()}
+        assert nruns['unusable, "default"'] == 0
+        assert nruns['unusable, "strict"'] == nruns["interpolated"] == 3
+        rows = layer_rows(d, ["left_pupil"], layers=[], policies=[["interpolated"]])
+        assert [len(r.runs["left_pupil"][0]) for r in rows] == [3]
+
+    def test_plot_masked_rows(self):
+        import pypillometry as pp
         import matplotlib
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
         d = blink_data().pupil.blinks_detect().pupil.blinks_interpolate()
+        d.exclude_intervals(pp.Intervals([(100, 120)], "samples"))
         try:
-            for policy, nlines in (("default", 0), ("strict", 3), (["interpolated"], 3)):
-                plt.figure()
-                d.plot.plot_masked(policy=policy)
-                assert len(plt.gca().lines) == nlines
-                plt.close("all")
+            fig, ax = plt.subplots()
+            d.plot.plot_masked(ax=ax, policies="strict")
+            labels = [t.get_text() for t in ax.get_yticklabels()]
+            assert labels == ["blink", "interpolated", "excluded", 'unusable, "strict"']
+            assert ax.get_legend() is None  # one channel: no lanes
+            with pytest.raises(ValueError, match="unknown layer"):
+                d.plot.plot_masked(layers=["nope"], ax=ax)
         finally:
             plt.close("all")
 

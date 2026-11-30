@@ -21,6 +21,8 @@ class PupilPlots(GenericPlots):
                    eyes: str|list=[],
                    show_events: bool=True,
                    show_blinks: bool=True,
+                   show_layers: bool=False,
+                   layers_kw: dict=None,
                    units: str="sec",
                    label_prefix: str="",
                    style: dict=None,
@@ -28,6 +30,7 @@ class PupilPlots(GenericPlots):
                    highlight_color="lightblue",
                    title: str = None,
                    ax=None,
+                   layers_ax=None,
                    **kwargs):
         """Make a plot of the pupil data using `matplotlib`.
 
@@ -47,6 +50,15 @@ class PupilPlots(GenericPlots):
         show_blinks : bool
             highlight masked or interpolated regions of the pupil data (e.g.,
             detected blinks; the ``"strict"`` mask policy) with a red background
+        show_layers : bool
+            add a panel below the pupil that shows the mask layers of the
+            pupil of the plotted eyes and the samples that are unusable
+            under the default and strict mask policy (see
+            :meth:`plot_masked`); it is placed below `ax` (or on
+            `layers_ax`). Default False.
+        layers_kw : dict, optional
+            options of the layer panel: `layers`, `policies`, `show_nan`
+            and `colors` (see :meth:`plot_masked`)
         units : str
             units of the time axis: one of "sec"=seconds (default),
             "ms"=millisec, "min"=minutes, "h"=hours
@@ -71,6 +83,9 @@ class PupilPlots(GenericPlots):
             title of the plot
         ax : matplotlib.axes.Axes, optional
             axes to plot on; default: the current axes
+        layers_ax : matplotlib.axes.Axes, optional
+            axes for the layer panel (`show_layers`); default: new axes
+            below `ax`
         **kwargs
             passed to :meth:`matplotlib.axes.Axes.plot` for all eyes (after
             `style`)
@@ -78,7 +93,7 @@ class PupilPlots(GenericPlots):
         Returns
         -------
         matplotlib.axes.Axes
-            the axes of the plot
+            the axes of the plot (of the pupil, without the layer panel)
 
         Raises
         ------
@@ -114,6 +129,18 @@ class PupilPlots(GenericPlots):
            >>> ax = d.plot.plot_pupil(plot_range=(0, 20) * u.sec, show_blinks=False,
            ...                        highlight=[trials, stim],
            ...                        highlight_color=["lightgrey", "green"], ax=ax)
+
+        With the mask layers of both eyes in a panel below:
+
+        .. plot::
+
+           >>> import pypillometry as pp
+           >>> from pypillometry import u
+           >>> import matplotlib.pyplot as plt
+           >>> d = pp.get_example_data("rlmw_002_short")
+           >>> d = d.pupil.blinks_detect().pupil.blinks_interpolate()
+           >>> fig, ax = plt.subplots(figsize=(10, 4))
+           >>> ax = d.plot.plot_pupil(plot_range=(0, 20) * u.sec, show_layers=True, ax=ax)
         """
         self._d._require("pupil")
         eyes = self._d._eyes_with(eyes, "pupil")
@@ -234,7 +261,21 @@ class PupilPlots(GenericPlots):
                                  (tx[0], tx[-1]))
 
         ax.legend()
-        ax.set_xlabel(xlab)
+        if show_layers:
+            keys = [f"{eye}_pupil" for eye in eyes]
+            rows, layer_colors = self._layer_rows(keys, startix, endix, layers_kw)
+            if layers_ax is None:
+                from mpl_toolkits.axes_grid1 import make_axes_locatable
+                size = f"{100 * self._layer_panel_ratio(len(rows), len(keys)):.0f}%"
+                layers_ax = make_axes_locatable(ax).append_axes("bottom", size=size,
+                                                                pad=0.3, sharex=ax)
+                ax.tick_params(labelbottom=False)
+            self._layer_panel(layers_ax, ax, rows, keys, layer_colors, units,
+                              evon if show_events else None, highlight, highlight_color,
+                              (startix, endix))
+            layers_ax.set_xlabel(xlab)
+        else:
+            ax.set_xlabel(xlab)
         if title is not None:
             ax.set_title(title)
         return ax

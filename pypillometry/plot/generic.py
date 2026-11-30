@@ -261,6 +261,8 @@ class GenericPlots(Namespace):
             show_onsets: str="line",
             show_masked: bool=True,
             show_mask_highlight: bool=True,
+            show_layers: bool=False,
+            layers_kw: dict=None,
             label_prefix: str="",
             style: dict=None,
             highlight=None,
@@ -299,6 +301,14 @@ class GenericPlots(Namespace):
             Whether to highlight masked regions (default mask policy:
             interpolated samples are not masked) with a light red background.
             Default is True.
+        show_layers : bool
+            add a panel below the variables that shows the mask layers of
+            the plotted channels and the samples that are unusable under
+            the default and strict mask policy (see :meth:`plot_masked`).
+            Default is False.
+        layers_kw : dict, optional
+            options of the layer panel: `layers`, `policies`, `show_nan`
+            and `colors` (see :meth:`plot_masked`)
         label_prefix : str
             Prefix to add to labels in the legend. Useful for overlaying multiple datasets.
             Default is "" (no prefix).
@@ -320,8 +330,8 @@ class GenericPlots(Namespace):
             title of the figure
         axes : list of matplotlib.axes.Axes, optional
             axes to plot on, one per variable (e.g., ``fig.axes`` of an
-            earlier call, to overlay several datasets); default: a new
-            figure
+            earlier call, to overlay several datasets) and one for the
+            layer panel (`show_layers`); default: a new figure
         figsize : tuple, optional
             size of the new figure
         **kwargs
@@ -362,6 +372,19 @@ class GenericPlots(Namespace):
            >>> fig = d.plot.plot_timeseries(plot_range=(0, 20) * u.sec, figsize=(10, 6),
            ...                              highlight=d.get_epochs("S_", (0, 1000) * u.ms),
            ...                              highlight_color="green")
+
+        With the mask layers in a panel below (here: detected and
+        interpolated blinks):
+
+        .. plot::
+
+           >>> import pypillometry as pp
+           >>> from pypillometry import u
+           >>> import matplotlib.pyplot as plt
+           >>> d = pp.get_example_data("rlmw_002_short")
+           >>> d = d.pupil.blinks_detect().pupil.blinks_interpolate()
+           >>> fig = d.plot.plot_timeseries(plot_range=(0, 20) * u.sec, variables="pupil",
+           ...                              show_layers=True, figsize=(10, 5))
         """
         obj = self._d
         pairs = obj.data.select(eyes, variables)
@@ -411,7 +434,15 @@ class GenericPlots(Namespace):
         evlab=obj.events.labels[ixx]
         evon=evon[ixx]
 
-        fig, axs = get_axes(axes, len(variables), "variable", figsize)
+        if show_layers:
+            keys = ["_".join(pair) for pair in pairs]
+            rows, layer_colors = self._layer_rows(keys, startix, endix, layers_kw)
+            ratios = [1.] * len(variables) + [self._layer_panel_ratio(len(rows), len(keys))]
+            fig, axs = get_axes(axes, len(variables) + 1, "variable and the layer panel",
+                                figsize, height_ratios=ratios)
+            axs, layer_ax = axs[:-1], axs[-1]
+        else:
+            fig, axs = get_axes(axes, len(variables), "variable", figsize)
 
         # Determine if style is per-eye or global
         per_eye_style = (style is not None and 
@@ -489,10 +520,34 @@ class GenericPlots(Namespace):
             ax.set_title(var)
             ax.legend()
 
-        axs[-1].set_xlabel(xlab)
+        if show_layers:
+            self._layer_panel(layer_ax, axs[0], rows, keys, layer_colors, units,
+                              evon if ev_line else None, highlight, highlight_color,
+                              (startix, endix))
+            layer_ax.set_xlabel(xlab)
+        else:
+            axs[-1].set_xlabel(xlab)
         if title is not None:
             fig.suptitle(title)
         return fig
+
+    def _layer_panel(self, layer_ax, data_ax, rows, keys, colors, units, evon,
+                     highlight, highlight_color, ixrange):
+        """Draw the layer panel of a time-series plot on `layer_ax` (x-axis
+        shared with `data_ax`; time axis in `units`, samples `ixrange`), with
+        lines at the events `evon` (None: no lines) and the `highlight`."""
+        tx = _ms_to(self._d.tx, units)
+        self._draw_layer_panel(layer_ax, rows, keys, tx, colors)
+        try:
+            layer_ax.sharex(data_ax)
+        except ValueError:  # already shared (e.g., axes given by the user)
+            pass
+        startix, endix = ixrange
+        if endix > startix:
+            self._draw_highlight([layer_ax], highlight, highlight_color, units,
+                                 (tx[startix], tx[endix - 1]))
+        if evon is not None:
+            layer_ax.vlines(evon, *layer_ax.get_ylim(), color="grey", alpha=0.5, zorder=0)
 
     def plot_timeseries_segments(self, pdf_file: str=None, interv: float="1 min", figsize=(15,5), 
                                   ylim=None, eyes: list=[], variables: list=[], 
@@ -609,43 +664,94 @@ class GenericPlots(Namespace):
             write_pdf(figs, pdf_file)
         return figs
 
-    def plot_masked(self, eyes: str|list = [], variables: str|list = [], 
-                    units: str = "sec", merge: bool = False, 
-                    show_labels: bool = True, show_events: bool = False,
-                    policy="default", highlight=None, highlight_color="lightblue",
-                    title: str = None, ax=None, **kwargs):
+    #: arguments of the layer panel (`layers_kw` of the time-series plots)
+    _LAYERS_KW = ("layers", "policies", "show_nan", "colors")
+
+    def _layer_rows(self, keys, startix, endix, layers_kw=None):
+        """Rows of the layer panel of the channels `keys` for the samples
+        `startix` to `endix` (see :func:`._layers.layer_rows`); `layers_kw`:
+        options of :meth:`plot_masked` (`layers`, `policies`, `show_nan`,
+        `colors`). Returns the rows and the colors."""
+        from ._layers import layer_rows
+        kw = dict(layers_kw or {})
+        unknown = [k for k in kw if k not in self._LAYERS_KW]
+        if unknown:
+            raise TypeError(f"layers_kw: unknown option(s) {', '.join(map(repr, unknown))}; "
+                            f"possible: {', '.join(self._LAYERS_KW)}")
+        colors = kw.pop("colors", None)
+        return layer_rows(self._d, keys, start=startix, end=endix, **kw), colors
+
+    @staticmethod
+    def _layer_panel_ratio(nrows: int, nchannels: int = 1) -> float:
+        """Height of a layer panel with `nrows` rows of `nchannels` lanes
+        relative to a data panel."""
+        return float(np.clip(nrows * (0.1 + 0.025 * (nchannels - 1)), 0.3, 1.2))
+
+    def _draw_layer_panel(self, ax, rows, keys, xvals, colors=None):
+        """Draw the layer `rows` of the channels `keys` on `ax` (x values
+        `xvals` of all samples)."""
+        from ._layers import draw_rows
+        draw_rows(ax, rows, keys, xvals, colors=colors)
+        ax.set_title("")
+
+    def plot_masked(self, plot_range: tuple = (-np.inf, +np.inf),
+                    eyes: str|list = [], variables: str|list = [],
+                    units: str = "sec", layers=None,
+                    policies=("default", "strict"), show_nan: bool = True,
+                    colors: dict = None, show_events: bool = False,
+                    highlight=None, highlight_color="lightblue",
+                    title: str = None, ax=None):
         """
-        Plot masked intervals for specified eyes and variables.
-        
-        Visualizes masked data segments as horizontal lines on a timeline,
-        similar to Intervals.plot(). Each interval is shown at a different
-        y-level. When plotting multiple eyes/variables without merging,
-        each is shown in a different color with slight y-offsets for clarity.
-        
+        Plot the mask layers: when samples are masked, and why.
+
+        Each mask layer (e.g., detected blinks, interpolated samples, user
+        masks, excluded periods) is shown as a row with a bar where it is
+        set. Below these, a row for each mask policy shows the samples that
+        are unusable under the policy (all layers of the policy together,
+        and missing values; see :class:`~pypillometry.MaskPolicy`). A row
+        with the missing values (NaN) is shown if there are any.
+
+        With several channels (eyes and variables), each channel has a
+        lane in each row, in its own color (listed in a legend from top to
+        bottom); the recording-wide layers (``"excluded"``) have one bar
+        for all channels. With one channel, the rows are colored by layer.
+
+        The same panel can be added to :meth:`plot_timeseries` and
+        :meth:`plot_pupil` (``show_layers=True``) and to the viewer
+        (``pp.view(d, show_layers=True)``).
+
         Parameters
         ----------
+        plot_range : tuple
+            The time range to show; plain numbers are in `units`, values
+            with units are converted (e.g. ``(0, 20) * u.sec``). Default:
+            all data.
         eyes : str or list, optional
-            Eye(s) to plot masks for. If empty, uses all available eyes.
+            Eye(s) to show. If empty, all available eyes.
         variables : str or list, optional
-            Variable(s) to plot masks for. If empty, uses all available variables.
+            Variable(s) to show. If empty, all available variables.
         units : str, optional
             Time units for x-axis: "ms", "sec", "min", "h", or "samples" for
-            sample indices.
-            Default is "sec".
-        merge : bool, optional
-            If True, merge all masks into a single set of intervals for plotting.
-            If False, plot each eye/variable separately with different colors.
-            Default is False.
-        show_labels : bool, optional
-            Whether to show a legend of the eyes/variables and a title.
-            Default is True.
+            sample indices. Default is "sec".
+        layers : str or list of str, optional
+            layers to show, in this order; default: all layers that are set
+            for one of the channels (standard layers first, recording-wide
+            ones last)
+        policies : str, MaskPolicy or list of them, optional
+            mask policies whose unusable samples are shown below the
+            layers; default ``("default", "strict")`` (the samples that
+            are unusable without and with the interpolated ones); a list
+            of layers as a policy must be in a list (e.g.,
+            ``[["blink", "user"]]``); None or ``[]``: none
+        show_nan : bool
+            show a row with the missing values (NaN) if there are any;
+            default True
+        colors : dict, optional
+            colors of the channels' lanes (e.g., ``{"left_pupil": "blue"}``);
+            default: as the lines of :meth:`plot_timeseries` (by eye if
+            only one variable is shown)
         show_events : bool, optional
-            Whether to show vertical grey stripes at event positions. Default is False.
-        policy : str, MaskPolicy or list of str
-            mask policy that decides which samples are masked (see
-            :meth:`~pypillometry.EyeData.mask_as_intervals`); e.g.,
-            ``"strict"`` also shows the interpolated samples, ``["interpolated"]``
-            only those. Default ``"default"``.
+            Whether to show vertical grey lines at the events. Default False.
         highlight : Intervals, Epochs or list of them, optional
             periods to shade in the background (e.g., trials from
             :meth:`~pypillometry.EyeData.get_intervals`), converted to the
@@ -654,22 +760,32 @@ class GenericPlots(Namespace):
             color of the shading: one for all or one per element of
             `highlight`; default "lightblue"
         title : str, optional
-            title of the plot; default: "Masked Intervals" (if
-            `show_labels`)
+            title of the plot
         ax : matplotlib.axes.Axes, optional
             axes to plot on; default: the current axes
-        **kwargs : dict
-            Additional keyword arguments passed to
-            :meth:`matplotlib.axes.Axes.plot`
 
         Returns
         -------
         matplotlib.axes.Axes
             the axes of the plot
 
+        Raises
+        ------
+        ValueError
+            if `layers` names an unknown layer or if `plot_range` does not
+            overlap with the data
+
+        See Also
+        --------
+        ~pypillometry.EyeData.layer_stats : statistics of the layers
+        ~pypillometry.EyeData.get_layer_intervals : the stretches of a layer
+
         Examples
         --------
-        One line per masked interval (here: detected blinks) and eye:
+        Blinks are detected and interpolated, a period is masked by hand
+        (``"user"``) and one is excluded from the analysis; the default
+        policy masks the user mask and the excluded period, the strict
+        policy the interpolated samples too:
 
         .. plot::
 
@@ -677,122 +793,61 @@ class GenericPlots(Namespace):
            >>> from pypillometry import u
            >>> import matplotlib.pyplot as plt
            >>> d = pp.get_example_data("rlmw_002_short")
-           >>> d = d.pupil.blinks_detect()
-           >>> fig, ax = plt.subplots(figsize=(8, 4))
-           >>> ax = d.plot.plot_masked(variables="pupil", units="sec", ax=ax)
+           >>> d = d.pupil.blinks_detect().pupil.blinks_interpolate()
+           >>> d = d.mask_intervals([(23000, 23400)], eyes="left", variables="pupil")
+           >>> d = d.exclude_intervals([(19500, 20300)])
+           >>> fig, ax = plt.subplots(figsize=(8, 3))
+           >>> ax = d.plot.plot_masked((15, 30) * u.sec, "left", "pupil", ax=ax)
 
-        With ``merge=True``, the masks of all eyes and variables are combined;
-        ``show_events=True`` adds the event markers.
+        Both eyes, one lane per eye in each row:
+
+        .. plot::
+
+           >>> import pypillometry as pp
+           >>> from pypillometry import u
+           >>> import matplotlib.pyplot as plt
+           >>> d = pp.get_example_data("rlmw_002_short")
+           >>> d = d.pupil.blinks_detect().pupil.blinks_interpolate()
+           >>> fig, ax = plt.subplots(figsize=(8, 3))
+           >>> ax = d.plot.plot_masked((15, 30) * u.sec, variables="pupil", ax=ax)
         """
-        import matplotlib.pyplot as plt
-        from ..intervals import concat_intervals
-        
         obj = self._d
         ax = get_ax(ax)
+        keys = [f"{e}_{v}" for e, v in obj.data.select(eyes, variables)]
+        samples = normalize_unit(units) == "samples"
+        xvals = np.arange(len(obj.tx), dtype=float) if samples else _ms_to(obj.tx, units)
 
-        # Get masked intervals for specified eyes/variables
-        intervals_dict = obj.mask_as_intervals(eyes, variables, units=units, policy=policy)
-        
-        # Handle empty result
-        if len(intervals_dict) == 0:
-            logger.warning("No masked intervals found")
-            return ax
-
-        if merge:
-            # Merge all intervals and plot as one set
-            merged = concat_intervals(intervals_dict, label='All masked intervals')
-            merged = merged.merge()
-            
-            # Use Intervals.plot style
-            for i, (start, end) in enumerate(merged.intervals):
-                y_level = i + 1
-                ax.plot([start, end], [y_level, y_level], color='black', **kwargs)
-            
-            # Set y-axis limits
-            ax.set_ylim(0, len(merged.intervals) + 1)
-            ax.set_ylabel('Interval #')
-            
-            if title is None and show_labels:
-                title = 'Masked Intervals (merged)'
+        start, end = self._plot_range_in(plot_range, units)
+        if samples:
+            if not start < end:
+                raise ValueError(f"plot_range ({start}, {end}): start must be before end")
         else:
-            # Plot each eye/variable separately with different colors and offsets
-            color_cycle = plt.rcParams['axes.prop_cycle'].by_key()['color']
-            
-            # Calculate maximum number of intervals across all groups for y-axis
-            max_intervals = max((len(ivs) for ivs in intervals_dict.values()), default=0)
-            
-            if max_intervals == 0:
-                logger.warning("No masked intervals found")
-                return ax
-            
-            # Offset for multiple variables (small vertical shift)
-            offset_increment = 0.15
-            
-            legend_handles = []
-            legend_labels = []
-            
-            for idx, (key, intervals_obj) in enumerate(intervals_dict.items()):
-                if len(intervals_obj) == 0:
-                    continue
-                
-                color = color_cycle[idx % len(color_cycle)]
-                
-                # Apply offset for visibility when multiple groups
-                base_offset = idx * offset_increment if len(intervals_dict) > 1 else 0
-                
-                # Plot each interval for this eye/variable
-                for i, (start, end) in enumerate(intervals_obj.intervals):
-                    # Each interval gets its own y-level (1, 2, 3, ...)
-                    # Plus a small offset based on which eye/variable group it's in
-                    y_level = (i + 1) + base_offset
-                    # Set default linewidth but allow override via kwargs
-                    plot_kwargs = {'linewidth': 2}
-                    plot_kwargs.update(kwargs)
-                    line, = ax.plot([start, end], [y_level, y_level], 
-                                   color=color, **plot_kwargs)
-                    
-                    # Only add to legend once per group
-                    if i == 0:
-                        legend_handles.append(line)
-                        legend_labels.append(key)
-            
-            # Set y-axis limits with some padding
-            ax.set_ylim(0, max_intervals + 1)
-            ax.set_ylabel('Interval #')
-            
-            # Add legend if multiple groups and labels are requested
-            if show_labels and len(intervals_dict) > 1:
-                ax.legend(legend_handles, legend_labels, loc='best')
-            
-            if title is None and show_labels:
-                title = 'Masked Intervals'
-        if title is not None:
-            ax.set_title(title)
+            self._validate_plot_range((start, end), units)
+        startix = 0 if start == -np.inf else int(np.searchsorted(xvals, start, side="left"))
+        endix = len(xvals) if end == np.inf else int(np.searchsorted(xvals, end, side="right"))
+        if startix >= endix:
+            raise ValueError(f"plot_range ({start}, {end}) does not overlap with the data")
 
-        if normalize_unit(units) == "samples":
-            xrange = (0, len(obj.tx))
-        else:
-            xrange = tuple(_ms_to(obj.tx[[0, -1]], units))
-        self._draw_highlight([ax], highlight, highlight_color, units, xrange)
+        rows, _ = self._layer_rows(keys, startix, endix, dict(
+            layers=layers, policies=policies, show_nan=show_nan))
+        self._draw_layer_panel(ax, rows, keys, xvals, colors)
+        step = xvals[1] - xvals[0] if len(xvals) > 1 else 1.
+        ax.set_xlim(xvals[startix], xvals[endix - 1] + step)
+        self._draw_highlight([ax], highlight, highlight_color, units,
+                             (xvals[startix], xvals[endix - 1]))
 
-        # Plot event markers as vertical grey lines
         if show_events:
-            # Get events in appropriate units
-            if normalize_unit(units) == "samples":
-                # x-axis is in sample indices
+            if samples:
                 onsets = np.interp(obj.events.onsets, obj.tx, np.arange(len(obj.tx)))
             else:
-                onsets = obj.events.to_units(units).onsets
-            
-            # Plot vertical lines at event positions
+                onsets = _ms_to(obj.events.onsets, units)
+            onsets = onsets[(onsets >= xvals[startix]) & (onsets <= xvals[endix - 1])]
             for ev in onsets:
-                ax.axvline(ev, color='grey', alpha=0.5, zorder=0)
-        
-        # Set x-axis label based on units
-        if normalize_unit(units) != "samples":
-            ax.set_xlabel(f'Time ({units})')
-        else:
-            ax.set_xlabel('Samples')
+                ax.axvline(ev, color="grey", alpha=0.5, zorder=0)
+
+        ax.set_xlabel("samples" if samples else units)
+        if title is not None:
+            ax.set_title(title)
         return ax
 
     def plot_experimental_setup(

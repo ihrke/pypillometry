@@ -24,7 +24,8 @@ def get_ax(ax=None):
 
 
 def get_axes(axes, n: int, what: str = "panel", figsize=None,
-             nrows: int = None, ncols: int = None, subplot_kw=None):
+             nrows: int = None, ncols: int = None, subplot_kw=None,
+             height_ratios=None):
     """
     The axes of a multi-panel plot: the given `axes` or a new figure.
 
@@ -43,6 +44,8 @@ def get_axes(axes, n: int, what: str = "panel", figsize=None,
     subplot_kw : dict, optional
         passed to :meth:`matplotlib.figure.Figure.subplots` (e.g.,
         ``{"projection": "3d"}``)
+    height_ratios : list of float, optional
+        relative heights of the rows of the new figure
 
     Returns
     -------
@@ -63,7 +66,8 @@ def get_axes(axes, n: int, what: str = "panel", figsize=None,
             raise ValueError(f"axes: {n} axes needed (one per {what}), got {len(axes)}")
         return axes[0].figure, axes
     fig = plt.figure(figsize=figsize)
-    axs = fig.subplots(nrows or n, ncols or 1, squeeze=False, subplot_kw=subplot_kw)
+    axs = fig.subplots(nrows or n, ncols or 1, squeeze=False, subplot_kw=subplot_kw,
+                       height_ratios=height_ratios)
     return fig, list(axs.ravel())
 
 
