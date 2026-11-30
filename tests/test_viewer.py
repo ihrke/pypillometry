@@ -479,3 +479,56 @@ class TestDetectModalities(unittest.TestCase):
         d["left_pupilsmooth"] = np.ones(10)
         self.assertEqual(_aux_variables(d, ["pupil", "pupilsmooth"]),
                          (["pupil", "pupilsmooth"], {}))
+
+
+class TestOverlayDict(unittest.TestCase):
+    """overlay= with dicts of arrays and EyeData with other variables"""
+
+    def test_panel_of_key(self):
+        from pypillometry.viewer import _overlay_panel
+        eyes = ["left", "right"]
+        three = ["pupil", "x", "pupilsmooth"]
+        cases = {"pupil": "pupil", "x": "x", "pupilsmooth": "pupilsmooth",
+                 "left_pupilsmooth": "pupilsmooth", "right_x": "x",
+                 "left": "pupil", "smoothed": "pupil", "left_other": "pupil"}
+        for key, panel in cases.items():
+            with self.subTest(key):
+                self.assertEqual(_overlay_panel(key, three, eyes), panel)
+        # variables without a plot of their own go to the pupil plot
+        self.assertEqual(_overlay_panel("pupilsmooth", ["pupil", "x"], eyes), "pupil")
+        self.assertEqual(_overlay_panel("left_pupilsmooth", ["pupil"], eyes), "pupil")
+        # an eye with only one plot: that plot
+        self.assertEqual(_overlay_panel("left", ["pupilsmooth"], eyes), "pupilsmooth")
+        # no pupil plot and several plots: nowhere
+        self.assertIsNone(_overlay_panel("other", ["x", "y"], eyes))
+        self.assertEqual(_overlay_panel("left_y", ["x", "y"], eyes), "y")
+
+    def test_split(self):
+        import pypillometry as pp
+        from pypillometry.viewer import _split_overlay
+        d = pp.EyeData(left_pupil=np.ones(10), sampling_rate=10, name="other")
+        d["left_pupilsmooth"] = np.zeros(10)
+        a = np.arange(10.)
+        from_data, arrays = _split_overlay([d, {"left": a, "pupilsmooth": list(a)}], 10)
+        self.assertEqual(set(from_data), {"pupil", "pupilsmooth"})
+        self.assertEqual(list(from_data["pupilsmooth"]), ["other left"])
+        self.assertEqual(list(arrays), ["left", "pupilsmooth"])
+        np.testing.assert_array_equal(arrays["pupilsmooth"], a)
+        masked = np.ma.masked_array(a, mask=a > 7)
+        _, arrays = _split_overlay({"x": masked}, 10)
+        self.assertTrue(np.isnan(arrays["x"][8:]).all())
+        with self.assertRaises(ValueError):
+            _split_overlay({"left": np.ones(9)}, 10)
+        with self.assertRaises(TypeError):
+            _split_overlay([np.ones(10)], 10)
+
+    def test_place_on_canvas(self):
+        """the arrays go into the overlays of their plots"""
+        from types import SimpleNamespace
+        import pypillometry as pp
+        from pypillometry.viewer.canvas import ViewerCanvas
+        d = pp.EyeData(left_pupil=np.ones(10), right_pupil=np.ones(10), sampling_rate=10)
+        canvas = SimpleNamespace(available_modalities={"pupil": ["left_pupil"]},
+                                 eyedata=d, overlays={"pupil": {"a": 1}})
+        ViewerCanvas._place_overlay_arrays(canvas, {"left": 2, "pupilsmooth": 3})
+        self.assertEqual(canvas.overlays, {"pupil": {"a": 1, "left": 2, "pupilsmooth": 3}})

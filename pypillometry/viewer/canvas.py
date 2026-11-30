@@ -39,7 +39,8 @@ class ViewerCanvas(SceneCanvas):
     
     def __init__(self, data, mode='eyedata', time_seconds=None, variables=None,
                  eyes=None, overlays=None, extra_plots=None, extra_labels=None, highlight=None, highlight_color='lightblue',
-                 sample_index=False, show_layers=False, layers_kw=None):
+                 sample_index=False, show_layers=False, layers_kw=None,
+                 overlay_arrays=None):
         """Initialize the viewer canvas.
         
         Parameters
@@ -78,6 +79,9 @@ class ViewerCanvas(SceneCanvas):
         layers_kw : dict, optional
             options of the layer panel: `layers`, `policies`, `show_nan`
             and `colors` (dict channel -> color).
+        overlay_arrays : dict, optional
+            For EyeData mode: arrays to overlay, ``{key: array}``; the key
+            says on which plot (see `_overlay_panel`) and is the label.
         """
         self.mode = mode
         
@@ -103,7 +107,7 @@ class ViewerCanvas(SceneCanvas):
         )
         
         self.unfreeze()
-        self.overlays = overlays or {}
+        self.overlays = {var: dict(d) for var, d in (overlays or {}).items()}
         self.extra_plots = extra_plots or {}  # {label: [arrays]} for extra subplots
         self.extra_labels = extra_labels or {}  # {label: [names]} for the legend
         self.highlight = highlight
@@ -123,6 +127,7 @@ class ViewerCanvas(SceneCanvas):
                     k: v for k, v in self.available_modalities.items() 
                     if k in variables
                 }
+            self._place_overlay_arrays(overlay_arrays or {})
         else:
             # For array mode, plot_spec keys become the "modalities"
             self.available_modalities = None
@@ -217,6 +222,19 @@ class ViewerCanvas(SceneCanvas):
                     grouped.setdefault(var, []).append(key)
         return grouped
     
+    def _place_overlay_arrays(self, arrays):
+        """Add the overlay `arrays` (``{key: array}``) to the overlays of
+        the plots their keys name (see `_overlay_panel`)."""
+        from . import _overlay_panel
+        panels = list(self.available_modalities)
+        for key, arr in arrays.items():
+            panel = _overlay_panel(key, panels, list(self.eyedata.eyes)) if panels else None
+            if panel is None:
+                print(f"Warning: overlay {key!r}: no plot to draw it on "
+                      f"(plots: {', '.join(panels) or 'none'})")
+                continue
+            self.overlays.setdefault(panel, {})[key] = arr
+
     def _get_modality_color(self, modality: str) -> str:
         """Get color for a modality based on its eye's position in eyes_filter.
         
@@ -590,7 +608,7 @@ class ViewerCanvas(SceneCanvas):
             
             # Add overlay entries
             for label, color, var_type in self.overlay_info:
-                plot_label = {'pupil': 'P', 'x': 'X', 'y': 'Y'}.get(var_type, '')
+                plot_label = {'pupil': 'P', 'x': 'X', 'y': 'Y'}.get(var_type, var_type)
                 legend_items.append((f"{label} [{plot_label}]", color, var_type))
             
             # Add extra_plots entries
