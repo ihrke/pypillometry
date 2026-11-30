@@ -11,6 +11,9 @@
 - `pp.view(d, variables=[...])` also shows channels in `d.aux` (e.g. `variables=["pupil", "distance"]`); unknown names give a warning
 - `d.plot.plot_timeseries_segments()`: channels in `d.aux` in `variables`; `ylim` can be a dict with limits per subplot
 - Example datasets `robison_pxb`, `robison_pvt`, `robison_cd`: one participant of Robison & Brewer (2022) in three tasks (GazePoint GP3, downloaded from OSF)
+- `d.plot.plot_timeseries(show_layers=True)`, `d.plot.plot_pupil(show_layers=True)`: a panel below the data with the mask layers (as `plot_masked()`); options in `layers_kw`
+- `pp.view(d, overlay={key: array})`: overlay plain arrays; the key says on which plot (`"left_pupilsmooth"`, `"x"`, `"left"` = left pupil; other names on the pupil plot); dicts and EyeData can be mixed in a list
+- `pp.view(d, show_layers=True)`: the same panel in the viewer; the `L` key shows or hides it (also when started without it)
 - `EyeData.from_gazepoint(camera=True)`: position of the pupil in the camera image, pupil size in the other unit and distance of the eye in `d.aux` (the distance only where GazePoint's eye model is valid)
 
 ### Changed behaviour
@@ -20,10 +23,12 @@
 - file format 4 (adds `aux`): older files are upgraded when loaded; files written now cannot be read by pypillometry <= 2.3.0
 - `d.plot.plot_timeseries_segments(ylim=(lo, hi))`: the limits apply only to the subplots of the eyes, not to channels in `d.aux`
 - `d.plot.plot_timeseries(eyes=...)`: channels in `d.aux` of the other eyes (e.g. `right_distance`) are left out
+- `d.plot.plot_masked()` shows each mask layer (blinks, interpolated, user, excluded, ...), the missing values and the unusable samples under mask policies (`policies=`, default `"default"`) as rows, with one lane per channel; `plot_range` is its first argument, `merge`, `show_labels`, `policy` and the matplotlib keyword arguments are gone
 - `read_gazepoint()`, `EyeData.from_gazepoint()`: the time comes from the sample counter `CNT` (`TIME` jitters, which looked like missing samples)
 
 ### Fixed
 
+- `pp.view(d, variables=[...])`: variables of the eyes other than pupil, x and y (e.g. `"pupilsmooth"` for `d["left_pupilsmooth"]`) were silently not shown; they get a subplot of their own; `overlay=` with EyeData also overlays them (before: only pupil, x and y)
 - `d.pupil.blinks_interpolate()` (Mahot): samples that are masked for other reasons than blinks (e.g., by the user, interpolated before) are no anchor points; before, only NaN and excluded periods were left out, so a blink next to a masked wrong-scale episode was interpolated towards it. Such blinks are now skipped with a warning
 
 ## 2.3.0 (2026-11-26)

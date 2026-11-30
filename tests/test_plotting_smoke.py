@@ -141,45 +141,28 @@ class TestPlottingSmokeSimpleData(unittest.TestCase):
         """Test plot_masked with single eye and variable"""
         self.data.pupil.blinks_detect()
         fig = plt.figure()
-        result = self.data.plot.plot_masked('left', 'pupil')
+        result = self.data.plot.plot_masked(eyes='left', variables='pupil')
         self.assertIsInstance(result, plt.Axes)
         self.assertIsNotNone(plt.gcf())
     
-    def test_plot_masked_multiple_eyes_no_merge(self):
-        """Test plot_masked with multiple eyes without merging"""
-        self.data.pupil.blinks_detect()
-        # Only check if there are actual intervals
-        intervals = self.data.mask_as_intervals(['left', 'right'], 'pupil')
-        if sum(len(iv) for iv in intervals.values()) > 0:
-            fig = plt.figure()
-            result = self.data.plot.plot_masked(['left', 'right'], 'pupil', merge=False)
-            self.assertIsInstance(result, plt.Axes)
-            self.assertIsNotNone(plt.gcf())
-            # Check that a legend was created (for multiple groups)
-            ax = plt.gca()
-            legend = ax.get_legend()
-            self.assertIsNotNone(legend)
-        else:
-            # Just check it runs without error even with no intervals
-            fig = plt.figure()
-            self.data.plot.plot_masked(['left', 'right'], 'pupil', merge=False)
-            self.assertIsNotNone(plt.gcf())
-    
-    def test_plot_masked_multiple_eyes_with_merge(self):
-        """Test plot_masked with multiple eyes with merging"""
+    def test_plot_masked_multiple_eyes(self):
+        """Test plot_masked with multiple eyes: one lane per eye, a legend"""
         self.data.pupil.blinks_detect()
         fig = plt.figure()
-        result = self.data.plot.plot_masked(['left', 'right'], 'pupil', merge=True)
+        result = self.data.plot.plot_masked(eyes=['left', 'right'], variables='pupil')
         self.assertIsInstance(result, plt.Axes)
-        self.assertIsNotNone(plt.gcf())
-    
+        legend = result.get_legend()
+        self.assertIsNotNone(legend)
+        self.assertEqual([t.get_text() for t in legend.get_texts()],
+                         ['left_pupil', 'right_pupil'])
+
     def test_plot_masked_with_units_ms(self):
         """Test plot_masked with milliseconds units"""
         self.data.pupil.blinks_detect()
         # Check if there are intervals before checking labels
         intervals = self.data.mask_as_intervals('left', 'pupil')['left_pupil']
         fig = plt.figure()
-        self.data.plot.plot_masked('left', 'pupil', units='ms')
+        self.data.plot.plot_masked(eyes='left', variables='pupil', units='ms')
         self.assertIsNotNone(plt.gcf())
         # Only check x-axis label if there were intervals to plot
         if len(intervals) > 0:
@@ -193,7 +176,7 @@ class TestPlottingSmokeSimpleData(unittest.TestCase):
         # Check if there are intervals before checking labels
         intervals = self.data.mask_as_intervals('left', 'pupil')['left_pupil']
         fig = plt.figure()
-        self.data.plot.plot_masked('left', 'pupil', units='sec')
+        self.data.plot.plot_masked(eyes='left', variables='pupil', units='sec')
         self.assertIsNotNone(plt.gcf())
         # Only check x-axis label if there were intervals to plot
         if len(intervals) > 0:
@@ -207,7 +190,7 @@ class TestPlottingSmokeSimpleData(unittest.TestCase):
         # Check if there are intervals before checking labels
         intervals = self.data.mask_as_intervals('left', 'pupil')['left_pupil']
         fig = plt.figure()
-        self.data.plot.plot_masked('left', 'pupil', units="samples")
+        self.data.plot.plot_masked(eyes='left', variables='pupil', units="samples")
         self.assertIsNotNone(plt.gcf())
         # Only check x-axis label if there were intervals to plot
         if len(intervals) > 0:
@@ -215,23 +198,12 @@ class TestPlottingSmokeSimpleData(unittest.TestCase):
             xlabel = ax.get_xlabel()
             self.assertIn('indices', xlabel)
     
-    def test_plot_masked_no_labels(self):
-        """Test plot_masked with show_labels=False"""
-        self.data.pupil.blinks_detect()
-        fig = plt.figure()
-        self.data.plot.plot_masked(['left', 'right'], 'pupil', show_labels=False)
-        self.assertIsNotNone(plt.gcf())
-        # Title and legend should not be present when show_labels=False
-        ax = plt.gca()
-        title = ax.get_title()
-        self.assertEqual(title, '')
-    
     def test_plot_masked_empty_mask(self):
         """Test plot_masked with no masked data"""
         # Don't detect blinks, so masks should be mostly empty
         fig = plt.figure()
         # This should handle empty intervals gracefully
-        self.data.plot.plot_masked('left', 'pupil')
+        self.data.plot.plot_masked(eyes='left', variables='pupil')
         # Should complete without error even with no intervals
         self.assertIsNotNone(plt.gcf())
     
@@ -239,16 +211,9 @@ class TestPlottingSmokeSimpleData(unittest.TestCase):
         """Test plot_masked with default parameters (all eyes and variables)"""
         self.data.pupil.blinks_detect()
         fig = plt.figure()
-        self.data.plot.plot_masked([], [], merge=False)
+        self.data.plot.plot_masked()
         self.assertIsNotNone(plt.gcf())
     
-    def test_plot_masked_with_kwargs(self):
-        """Test plot_masked accepts additional kwargs for matplotlib"""
-        self.data.pupil.blinks_detect()
-        fig = plt.figure()
-        self.data.plot.plot_masked('left', 'pupil', linewidth=5, alpha=0.5)
-        self.assertIsNotNone(plt.gcf())
-
     def test_plot_masked_events_in_indices(self):
         """with units="samples", events are drawn at sample indices"""
         pupil = np.ones(1000)
@@ -256,7 +221,7 @@ class TestPlottingSmokeSimpleData(unittest.TestCase):
         d = pp.EyeData(time=5000 + np.arange(1000) * 10.0, left_pupil=pupil,
                          event_onsets=[6000, 9000], event_labels=["a", "b"])
         fig = plt.figure()
-        d.plot.plot_masked('left', 'pupil', units="samples", show_events=True)
+        d.plot.plot_masked(eyes='left', variables='pupil', units="samples", show_events=True)
         xs = [line.get_xdata()[0] for line in plt.gca().lines
               if line.get_color() == 'grey']
         np.testing.assert_allclose(xs, [100, 400])

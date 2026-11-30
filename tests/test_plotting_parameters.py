@@ -474,7 +474,7 @@ class TestHighlight(unittest.TestCase):
         iv = pp.Intervals([(100, 200)], units="samples")
         d = self.d.mask_intervals([(4000, 4500)], inplace=False)
         plt.figure()
-        d.plot.plot_masked(units="sec", highlight=iv, show_labels=False)
+        d.plot.plot_masked(units="sec", highlight=iv)
         self.assertEqual(self.spans(plt.gca()), [(1.0, 2.0, "#add8e6")])
 
     def test_segments_pass_highlight_on(self):
@@ -488,3 +488,74 @@ class TestHighlight(unittest.TestCase):
             self.d.plot.plot_pupil(highlight=[(1000, 2000)])
         with self.assertRaisesRegex(ValueError, "2 highlight colors for 1"):
             self.d.plot.plot_pupil(highlight=self.iv, highlight_color=["red", "blue"])
+
+
+class TestLayerPanel(unittest.TestCase):
+    """The layer panel of plot_timeseries and plot_pupil (show_layers)"""
+
+    def setUp(self):
+        plt.close("all")
+        n = 1000
+        self.d = pp.EyeData(left_pupil=np.ones(n), right_pupil=np.ones(n),
+                            left_x=np.ones(n), left_y=np.ones(n),
+                            right_x=np.ones(n), right_y=np.ones(n), sampling_rate=100,
+                            aux={"env_temp": np.arange(n, dtype=float)})
+        self.d.mask_intervals([(1000, 2000)], eyes="left", variables="pupil")
+
+    def tearDown(self):
+        plt.close("all")
+
+    @staticmethod
+    def labels(ax):
+        return [t.get_text() for t in ax.get_yticklabels()]
+
+    def test_plot_timeseries(self):
+        fig = self.d.plot.plot_timeseries(variables="pupil", show_layers=True)
+        self.assertEqual(len(fig.axes), 2)
+        layer_ax = fig.axes[-1]
+        self.assertEqual(self.labels(layer_ax),
+                         ["user", 'unusable, "default"'])
+        self.assertEqual(layer_ax.get_xlabel(), "sec")
+        self.assertEqual(fig.axes[0].get_xlabel(), "")
+        self.assertIn(fig.axes[0], layer_ax.get_shared_x_axes().get_siblings(layer_ax))
+        # one lane per channel: a legend of the channels
+        self.assertEqual([t.get_text() for t in layer_ax.get_legend().get_texts()],
+                         ["left_pupil", "right_pupil"])
+
+    def test_plot_timeseries_layers_kw_and_axes(self):
+        fig, axs = plt.subplots(3, 1)
+        self.d.plot.plot_timeseries(variables=["x", "pupil"], show_layers=True, axes=axs,
+                                    layers_kw=dict(policies=None, layers=["user"]))
+        self.assertEqual(self.labels(axs[-1]), ["user"])
+        with self.assertRaises(ValueError):  # one axes too few
+            self.d.plot.plot_timeseries(variables=["x", "pupil"], show_layers=True,
+                                        axes=axs[:2])
+        with self.assertRaises(TypeError):
+            self.d.plot.plot_timeseries(show_layers=True, layers_kw=dict(nope=1))
+
+    def test_plot_timeseries_aux(self):
+        fig = self.d.plot.plot_timeseries(variables=["pupil", "env_temp"], show_layers=True)
+        self.assertEqual(len(fig.axes), 3)
+        self.assertEqual(self.labels(fig.axes[-1])[0], "user")
+        self.assertEqual(fig.axes[-1].get_xlabel(), "sec")
+        with self.assertRaises(ValueError):
+            self.d.plot.plot_timeseries(variables="env_temp", show_layers=True)
+
+    def test_plot_pupil(self):
+        fig, ax = plt.subplots()
+        out = self.d.plot.plot_pupil(eyes="left", show_layers=True, ax=ax)
+        self.assertIs(out, ax)
+        self.assertEqual(len(fig.axes), 2)
+        layer_ax = fig.axes[-1]
+        self.assertEqual(self.labels(layer_ax)[0], "user")
+        self.assertIsNone(layer_ax.get_legend())  # one channel
+        # on given axes
+        fig, (a1, a2) = plt.subplots(2, 1)
+        self.d.plot.plot_pupil(show_layers=True, ax=a1, layers_ax=a2)
+        self.assertEqual(len(fig.axes), 2)
+        self.assertEqual(self.labels(a2)[0], "user")
+
+    def test_segments(self):
+        figs = self.d.plot.plot_timeseries_segments(interv=5, variables="pupil",
+                                                    show_layers=True)
+        self.assertEqual([len(f.axes) for f in figs], [2, 2])

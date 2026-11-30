@@ -24,6 +24,8 @@ class AuxPlots(GenericPlots):
             show_onsets: str="line",
             show_masked: bool=True,
             show_mask_highlight: bool=True,
+            show_layers: bool=False,
+            layers_kw: dict=None,
             label_prefix: str="",
             style: dict=None,
             highlight=None,
@@ -73,6 +75,12 @@ class AuxPlots(GenericPlots):
         show_mask_highlight : bool
             Whether to highlight masked regions of the data of the eyes
             with a light red background. Default is True.
+        show_layers : bool
+            add a panel at the bottom with the mask layers of the plotted
+            variables of the eyes (see :meth:`plot_masked`). Default False.
+        layers_kw : dict, optional
+            options of the layer panel: `layers`, `policies`, `show_nan`
+            and `colors` (see :meth:`plot_masked`)
         label_prefix : str
             Prefix to add to labels in the legend. Default is "" (no prefix).
         style : dict or dict of dicts
@@ -87,7 +95,8 @@ class AuxPlots(GenericPlots):
         title : str, optional
             title of the figure
         axes : list of matplotlib.axes.Axes, optional
-            axes to plot on, one per variable; default: a new figure
+            axes to plot on, one per variable and one for the layer panel
+            (`show_layers`); default: a new figure
         figsize : tuple, optional
             size of the new figure
         **kwargs
@@ -125,20 +134,35 @@ class AuxPlots(GenericPlots):
             raise ValueError(obj._unknown_variables_message(unknown))
         if all(channels is None for _, channels in panels):
             return super().plot_timeseries(plot_range, variables=variables, title=title,
-                                           axes=axes, figsize=figsize, **common, **kwargs)
+                                           axes=axes, figsize=figsize, show_layers=show_layers,
+                                           layers_kw=layers_kw, **common, **kwargs)
 
         start, end = self._plot_range_in(plot_range, units)
         self._validate_plot_range((start, end), units)
         if show_onsets not in ("line", "label", "both", "none"):
             raise ValueError("show_onsets must be one of 'line', 'label', 'both', or 'none'")
-        fig, axs = get_axes(axes, len(panels), "variable", figsize)
+        tx = _ms_to(obj.tx, units)
+        eye_vars = [var for var, channels in panels if channels is None]
+        if show_layers:
+            startix = int(np.searchsorted(tx, start, side="left"))
+            endix = int(np.searchsorted(tx, end, side="right"))
+            keys = ["_".join(p) for p in obj.data.select(eyes, eye_vars)] if eye_vars else []
+            if not keys:
+                raise ValueError("show_layers: no variables of the eyes are plotted "
+                                 "(the channels in d.aux have no mask layers)")
+            rows, layer_colors = self._layer_rows(keys, startix, endix, layers_kw)
+            ratios = [1.] * len(panels) + [self._layer_panel_ratio(len(rows), len(keys))]
+            fig, axs = get_axes(axes, len(panels) + 1, "variable and the layer panel",
+                                figsize, height_ratios=ratios)
+            axs, layer_ax = axs[:-1], axs[-1]
+        else:
+            fig, axs = get_axes(axes, len(panels), "variable", figsize)
         eye_axs = [ax for ax, (_, channels) in zip(axs, panels) if channels is None]
         if eye_axs:
             super().plot_timeseries((start, end), axes=eye_axs, **common, **kwargs,
-                                    variables=[var for var, channels in panels if channels is None])
+                                    variables=eye_vars)
             eye_axs[-1].set_xlabel("")
 
-        tx = _ms_to(obj.tx, units)
         sel = (tx >= start) & (tx <= end)
         evon = _ms_to(obj.events.onsets, units)
         shown = (evon >= start) & (evon < end)
@@ -159,7 +183,13 @@ class AuxPlots(GenericPlots):
                     ax.text(ev, ll + (ul - ll) / 2., "%s" % lab, fontsize=8, rotation=90)
             ax.set_title(name)
             ax.legend()
-        axs[-1].set_xlabel(units)
+        if show_layers:
+            self._layer_panel(layer_ax, axs[0], rows, keys, layer_colors, units,
+                              evon[shown] if show_onsets in ("line", "both") else None,
+                              highlight, highlight_color, (startix, endix))
+            layer_ax.set_xlabel(units)
+        else:
+            axs[-1].set_xlabel(units)
         if title is not None:
             fig.suptitle(title)
         return fig

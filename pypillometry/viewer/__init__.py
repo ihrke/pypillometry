@@ -128,7 +128,8 @@ def _normalize_input(data, time=None):
 def view(data, variables=None, eyes=None, time=None, overlay=None,
          overlay_pupil=None, overlay_x=None, overlay_y=None,
          extra_plots=None,
-         highlight=None, highlight_color='lightblue') -> Optional[Dict[str, 'Intervals']]:
+         highlight=None, highlight_color='lightblue',
+         show_layers=False, layers_kw=None) -> Optional[Dict[str, 'Intervals']]:
     """View eye-tracking data or numpy arrays with GPU-accelerated rendering.
     
     Opens an interactive viewer window using VisPy for fast GPU-based
@@ -154,9 +155,12 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
           creates two subplots with x,y overlaid in "upper" and z in "lower"
     variables : list of str, optional
         For EyeData objects only. Filter which modalities to display:
-        'pupil', 'x', 'y' and channels in ``data.aux`` (see
+        'pupil', 'x', 'y', other variables of the eyes (e.g.,
+        ``"pupilsmooth"`` for ``data["left_pupilsmooth"]``, one subplot
+        with all eyes) and channels in ``data.aux`` (see
         :attr:`EyeData.aux <pypillometry.EyeData.aux>`). Default: show
-        all variables of the eyes (and no channels of ``data.aux``).
+        pupil, x and y (no other variables of the eyes and no channels
+        of ``data.aux``).
         A name that is not a variable of the eyes is looked up in
         ``data.aux``: the channel with this name, or all channels whose
         name starts with ``<name>_`` or ends with ``_<name>`` (e.g.,
@@ -164,7 +168,8 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
         subplot below the eyes (highlight key ``'extra_<name>'``); channels
         of eyes not in `eyes` are left out. Names found in neither are
         skipped with a warning.
-        Example: ``variables=['pupil', 'distance']``.
+        Example: ``variables=['pupil', 'distance']``,
+        ``variables=['pupil', 'pupilsmooth']``.
     eyes : list of str, optional
         For EyeData objects only. Filter which eyes to display.
         Example: ``eyes=['left']`` shows only left eye data.
@@ -174,12 +179,22 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
         index (0, 1, 2, ...). Should have same length as data arrays.
         Ignored for EyeData objects, where `data.tx` (converted to seconds)
         is used.
-    overlay : EyeData or list of EyeData, optional
-        (EyeData only) other versions of the data to overlay (e.g., with
-        the blinks interpolated in another way): their pupil and gaze are
-        drawn on the plots of the same variable, one line per eye, labelled
-        with their name (``data.name``) and the eye. They must have the
-        same number of samples as `data`.
+    overlay : EyeData, dict of arrays or a list of them, optional
+        (EyeData only) other versions of the data to overlay, with the
+        same number of samples as `data`:
+
+        - **EyeData**: e.g., with the blinks interpolated in another way;
+          its variables are drawn on the plots of the same variable
+          (pupil, x, y and the other shown variables), one line per eye,
+          labelled with its name (``data.name``) and the eye
+        - **dict** ``{key: array}``: the key (also the label) says where
+          the array is drawn: ``"<eye>_<variable>"`` (e.g.,
+          ``"left_pupilsmooth"``) and ``"<variable>"`` (e.g., ``"x"``) on
+          the plot of the variable; ``"<eye>"`` (e.g., ``"left"``) on the
+          pupil plot (or on the only plot, if only one variable is
+          shown); other keys, and variables without a plot of their own
+          (e.g., ``"pupilsmooth"`` with ``variables="pupil"``), on the
+          pupil plot
     overlay_pupil : dict, optional
         (EyeData only) Additional timeseries to overlay on the pupil plot.
         Keys are labels for legend, values are either:
@@ -215,6 +230,19 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
         only Intervals in sample indices can be shown.
     highlight_color : str, optional
         Color for highlighted regions (default: 'lightblue')
+    show_layers : bool, optional
+        (EyeData only) start with a panel at the bottom that shows the mask layers
+        of the shown channels (blinks, interpolated samples, user masks,
+        excluded periods, ...) and the samples that are unusable under the
+        default mask policy, one row each (as
+        :meth:`~pypillometry.plot.PlotNamespace.plot_masked`); each channel
+        has a lane in each row. The ``L`` key shows or hides the panel
+        (also when the viewer was started without it); the other plots
+        take its space while it is hidden. Default False.
+    layers_kw : dict, optional
+        (EyeData only) options of the layer panel: `layers`, `policies`,
+        `show_nan` and `colors` (see
+        :meth:`~pypillometry.plot.PlotNamespace.plot_masked`)
     
     Returns
     -------
@@ -248,6 +276,7 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
       the mouse
     - Shift + Space: Reset Y-axis of the plot under the mouse
     - M: Toggle mask regions (EyeData only)
+    - L: Show/hide the panel with the mask layers (EyeData only)
     - O: Toggle event markers (EyeData only)
     - S: Enter/exit selection mode (drag to mark a region)
     - D/Backspace: Remove last selection
@@ -264,6 +293,7 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
     >>> pp.view(data, variables=['pupil'])  # Only show pupil plots  # doctest: +SKIP
     >>> pp.view(data, eyes=['left'])  # Only show left eye data  # doctest: +SKIP
     >>> pp.view(data, variables=['pupil', 'distance'])  # with channels in aux  # doctest: +SKIP
+    >>> pp.view(data, show_layers=True)  # with the mask layers  # doctest: +SKIP
     
     View numpy arrays:
     
@@ -302,8 +332,16 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
                             f"got {type(value).__name__}; use overlay= for EyeData")
     if overlay is not None and mode != 'eyedata':
         raise TypeError("overlay= can only be used when viewing an EyeData object")
-    from_overlay = (_overlays_from_eyedata(overlay, len(plot_spec.tx), eyes)
-                    if overlay is not None else {})
+    from_overlay, overlay_arrays = ({}, {}) if overlay is None else \
+        _split_overlay(overlay, len(plot_spec.tx), eyes)
+    if show_layers and mode != 'eyedata':
+        raise TypeError("show_layers= can only be used when viewing an EyeData object")
+    if layers_kw:
+        from ..plot.generic import GenericPlots
+        unknown = [k for k in layers_kw if k not in GenericPlots._LAYERS_KW]
+        if unknown:
+            raise TypeError(f"layers_kw: unknown option(s) {', '.join(map(repr, unknown))}; "
+                            f"possible: {', '.join(GenericPlots._LAYERS_KW)}")
     
     # Save LC_TIME locale before Qt initialization (Qt may change it)
     # This prevents issues with date parsing in EDF files after viewer is opened
@@ -322,11 +360,10 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
     from .canvas import ViewerCanvas
     
     # Build overlays dict (only used for EyeData mode)
-    overlays = {}
+    overlays = {var: dict(arrays) for var, arrays in from_overlay.items()}
     for var, given in (('pupil', overlay_pupil), ('x', overlay_x), ('y', overlay_y)):
-        merged = {**from_overlay.get(var, {}), **(given or {})}
-        if merged:
-            overlays[var] = merged
+        if given:
+            overlays.setdefault(var, {}).update(given)
     
     if mode == 'eyedata' and eyes:
         # unknown eyes raise a KeyError (with the available channels)
@@ -379,11 +416,14 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
             variables=variables,
             eyes=eyes,
             overlays=overlays,
+            overlay_arrays=overlay_arrays,
             extra_plots=normalized_extra_plots,
             extra_labels=extra_labels,
             highlight=highlight, 
             highlight_color=highlight_color,
-            sample_index=False
+            sample_index=False,
+            show_layers=show_layers,
+            layers_kw=layers_kw,
         )
     else:
         # Array mode
@@ -648,11 +688,57 @@ def _aux_variables(data, variables, eyes=None):
     return keep, plots
 
 
+def _split_overlay(overlay, n, eyes=None):
+    """`overlay` (EyeData, dict of arrays or a list of them) as overlays
+    from EyeData objects (``{variable: {label: array}}``, see
+    `_overlays_from_eyedata`) and the arrays of the dicts (``{key:
+    array}``; where they are drawn is decided by the viewer, see
+    `_overlay_panel`). Raises a TypeError for other objects and a
+    ValueError for arrays that do not have `n` samples."""
+    items = list(overlay) if isinstance(overlay, (list, tuple)) else [overlay]
+    objs, arrays = [], {}
+    for item in items:
+        if isinstance(item, dict):
+            for key, arr in item.items():
+                if not isinstance(key, str):
+                    raise TypeError(f"overlay: the keys of a dict must be str, got {key!r}")
+                arr = np.ma.filled(np.ma.asarray(arr, dtype=float), np.nan) \
+                    if np.ma.isMaskedArray(arr) else np.asarray(arr, dtype=float)
+                if arr.shape != (n,):
+                    raise ValueError(f"overlay {key!r} has shape {arr.shape}, the data "
+                                     f"{n} samples")
+                arrays[key] = arr
+        elif hasattr(item, 'tx') and hasattr(item, 'data'):
+            objs.append(item)
+        else:
+            raise TypeError(f"overlay must be EyeData, a dict of arrays or a list of them, "
+                            f"got {type(item).__name__}")
+    return (_overlays_from_eyedata(objs, n, eyes) if objs else {}), arrays
+
+
+def _overlay_panel(key, panels, eyes):
+    """Plot (variable) on which the overlay array `key` is drawn (see
+    `view`): `panels` are the shown variables of the eyes, `eyes` the
+    eyes of the data. None if there is no plot for it."""
+    if key in panels:                       # "x", "pupilsmooth"
+        return key
+    eye, _, var = key.partition('_')
+    if eye in eyes and var in panels:       # "left_pupilsmooth"
+        return var
+    if key in eyes and len(panels) == 1:    # "left" with one plot
+        return panels[0]
+    # "left", "left_other", other names: the pupil plot
+    if 'pupil' in panels:
+        return 'pupil'
+    return panels[0] if len(panels) == 1 else None
+
+
 def _overlays_from_eyedata(overlay, n, eyes=None):
     """Overlays (``{variable: {label: array}}``) from an EyeData object or a
-    list of them: their pupil, x and y for each eye (of `eyes`, if given),
-    labelled with the name of the object and the eye. Raises a TypeError
-    for other objects and a ValueError if they do not have `n` samples."""
+    list of them: all their variables for each eye (of `eyes`, if given),
+    labelled with the name of the object and the eye (the viewer draws
+    those of the shown variables). Raises a TypeError for other objects
+    and a ValueError if they do not have `n` samples."""
     objs = list(overlay) if isinstance(overlay, (list, tuple)) else [overlay]
     if isinstance(eyes, str):
         eyes = [eyes]
@@ -666,7 +752,7 @@ def _overlays_from_eyedata(overlay, n, eyes=None):
         name = obj.name
         for key in obj.data.keys():
             eye, _, var = key.partition('_')
-            if var not in ('pupil', 'x', 'y') or (eyes and eye not in eyes):
+            if eyes and eye not in eyes:
                 continue
             label = f"{name} {eye}"
             if label in out.get(var, {}):        # the same name twice

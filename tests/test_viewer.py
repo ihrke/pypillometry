@@ -391,3 +391,144 @@ class TestTweakBlinkInterpolation(unittest.TestCase):
             self.run_tweak(pars=dict(vel_onset="5%"))
         with self.assertRaisesRegex(ValueError, "detect the blinks"):
             self.pp.tweak_blink_interpolation(self.pp.get_example_data("rlmw_002_short"))
+
+
+class TestLayerPanel(unittest.TestCase):
+    """the layer panel of the viewer (show_layers), without a window"""
+
+    def test_lane_colors(self):
+        from pypillometry.viewer.visuals import layer_lane_colors
+        pal = ["a", "b", "c", "d"]
+        # one variable: by eye, as the lines
+        self.assertEqual(layer_lane_colors(["left_pupil", "right_pupil"], pal),
+                         {"left_pupil": "a", "right_pupil": "b"})
+        # several variables: one color per channel
+        self.assertEqual(list(layer_lane_colors(["left_pupil", "left_x", "right_x"],
+                                                pal).values()), ["a", "b", "c"])
+
+    def test_short_labels(self):
+        from pypillometry.viewer.canvas import _short_label
+        from pypillometry.plot._layers import LayerRow
+        self.assertEqual(_short_label(LayerRow('unusable, "default"', "policy", "k")),
+                         'policy "default"')
+        self.assertEqual(_short_label(LayerRow("blink", "layer", "r")), "blink")
+
+    def test_lanes_mesh(self):
+        from vispy import scene
+        import pypillometry as pp
+        from pypillometry.plot._layers import layer_rows
+        from pypillometry.viewer.visuals import LayerLanes
+        d = pp.EyeData(left_pupil=np.ones(100), right_pupil=np.ones(100), sampling_rate=10)
+        d.mask_intervals(pp.Intervals([(10, 20), (50, 60)], "samples"), eyes="left")
+        d.exclude_intervals(pp.Intervals([(70, 80)], "samples"))
+        keys = ["left_pupil", "right_pupil"]
+        rows = layer_rows(d, keys, policies="default")
+        self.assertEqual([r.label for r in rows], ["user", "excluded", 'unusable, "default"'])
+        vb = scene.ViewBox()
+        lanes = LayerLanes(vb, d.tx / 1000., rows, keys, {k: "red" for k in keys})
+        # user: 2 bars, excluded: 1, default: 3 (left) + 1 (right) bars
+        self.assertEqual(len(lanes.mesh.mesh_data.get_faces()), 2 * (2 + 1 + 4))
+        self.assertIsNotNone(lanes.separator)
+        lanes.set_visible(False)
+        self.assertFalse(lanes.mesh.visible)
+
+    def test_errors_before_window(self):
+        import pypillometry as pp
+        with self.assertRaises(TypeError):
+            pp.view(np.ones(10), show_layers=True)
+        d = pp.EyeData(left_pupil=np.ones(10), sampling_rate=10)
+        with self.assertRaises(TypeError):
+            pp.view(d, show_layers=True, layers_kw=dict(nope=1))
+
+
+class TestDetectModalities(unittest.TestCase):
+    """variables of the eyes other than pupil, x and y are shown when asked for"""
+
+    def detect(self, variables, eyes=("left", "right")):
+        from types import SimpleNamespace
+        import pypillometry as pp
+        from pypillometry.viewer.canvas import ViewerCanvas
+        d = pp.EyeData(left_pupil=np.ones(10), right_pupil=np.ones(10),
+                       left_x=np.ones(10), left_y=np.ones(10), sampling_rate=10)
+        d["left_pupilsmooth"] = np.ones(10)
+        d["right_pupilsmooth"] = np.ones(10)
+        d["left_pupil_lp"] = np.ones(10)
+        canvas = SimpleNamespace(STANDARD_VARIABLES=ViewerCanvas.STANDARD_VARIABLES,
+                                 variables_filter=variables, eyes_filter=list(eyes),
+                                 eyedata=d)
+        return ViewerCanvas._detect_modalities(canvas)
+
+    def test_default_standard_variables(self):
+        self.assertEqual(self.detect(None),
+                         {"pupil": ["left_pupil", "right_pupil"], "x": ["left_x"],
+                          "y": ["left_y"]})
+
+    def test_other_variables(self):
+        got = self.detect(["pupil", "pupilsmooth", "pupil_lp"])
+        self.assertEqual(got["pupilsmooth"], ["left_pupilsmooth", "right_pupilsmooth"])
+        self.assertEqual(got["pupil_lp"], ["left_pupil_lp"])
+        self.assertEqual(list(got)[:3], ["pupil", "x", "y"])  # standard ones first
+        self.assertEqual(self.detect(["pupilsmooth"], eyes=["right"])["pupilsmooth"],
+                         ["right_pupilsmooth"])
+
+    def test_view_keeps_other_variables(self):
+        """view() passes other variables of the eyes on (not to aux)"""
+        import pypillometry as pp
+        from pypillometry.viewer import _aux_variables
+        d = pp.EyeData(left_pupil=np.ones(10), sampling_rate=10)
+        d["left_pupilsmooth"] = np.ones(10)
+        self.assertEqual(_aux_variables(d, ["pupil", "pupilsmooth"]),
+                         (["pupil", "pupilsmooth"], {}))
+
+
+class TestOverlayDict(unittest.TestCase):
+    """overlay= with dicts of arrays and EyeData with other variables"""
+
+    def test_panel_of_key(self):
+        from pypillometry.viewer import _overlay_panel
+        eyes = ["left", "right"]
+        three = ["pupil", "x", "pupilsmooth"]
+        cases = {"pupil": "pupil", "x": "x", "pupilsmooth": "pupilsmooth",
+                 "left_pupilsmooth": "pupilsmooth", "right_x": "x",
+                 "left": "pupil", "smoothed": "pupil", "left_other": "pupil"}
+        for key, panel in cases.items():
+            with self.subTest(key):
+                self.assertEqual(_overlay_panel(key, three, eyes), panel)
+        # variables without a plot of their own go to the pupil plot
+        self.assertEqual(_overlay_panel("pupilsmooth", ["pupil", "x"], eyes), "pupil")
+        self.assertEqual(_overlay_panel("left_pupilsmooth", ["pupil"], eyes), "pupil")
+        # an eye with only one plot: that plot
+        self.assertEqual(_overlay_panel("left", ["pupilsmooth"], eyes), "pupilsmooth")
+        # no pupil plot and several plots: nowhere
+        self.assertIsNone(_overlay_panel("other", ["x", "y"], eyes))
+        self.assertEqual(_overlay_panel("left_y", ["x", "y"], eyes), "y")
+
+    def test_split(self):
+        import pypillometry as pp
+        from pypillometry.viewer import _split_overlay
+        d = pp.EyeData(left_pupil=np.ones(10), sampling_rate=10, name="other")
+        d["left_pupilsmooth"] = np.zeros(10)
+        a = np.arange(10.)
+        from_data, arrays = _split_overlay([d, {"left": a, "pupilsmooth": list(a)}], 10)
+        self.assertEqual(set(from_data), {"pupil", "pupilsmooth"})
+        self.assertEqual(list(from_data["pupilsmooth"]), ["other left"])
+        self.assertEqual(list(arrays), ["left", "pupilsmooth"])
+        np.testing.assert_array_equal(arrays["pupilsmooth"], a)
+        masked = np.ma.masked_array(a, mask=a > 7)
+        _, arrays = _split_overlay({"x": masked}, 10)
+        self.assertTrue(np.isnan(arrays["x"][8:]).all())
+        with self.assertRaises(ValueError):
+            _split_overlay({"left": np.ones(9)}, 10)
+        with self.assertRaises(TypeError):
+            _split_overlay([np.ones(10)], 10)
+
+    def test_place_on_canvas(self):
+        """the arrays go into the overlays of their plots"""
+        from types import SimpleNamespace
+        import pypillometry as pp
+        from pypillometry.viewer.canvas import ViewerCanvas
+        d = pp.EyeData(left_pupil=np.ones(10), right_pupil=np.ones(10), sampling_rate=10)
+        canvas = SimpleNamespace(available_modalities={"pupil": ["left_pupil"]},
+                                 eyedata=d, overlays={"pupil": {"a": 1}})
+        ViewerCanvas._place_overlay_arrays(canvas, {"left": 2, "pupilsmooth": 3})
+        self.assertEqual(canvas.overlays, {"pupil": {"a": 1, "left": 2, "pupilsmooth": 3}})

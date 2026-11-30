@@ -26,6 +26,8 @@ INTERNAL = {
     "pypillometry.example_data": {"DatasetDict"},
     # helpers of the plotting functions
     "pypillometry.plot._axes": {"get_ax", "get_axes", "write_pdf"},
+    "pypillometry.plot._layers": {"LayerRow", "runs_of", "layer_rows", "lanes",
+                                  "channel_colors", "draw_rows"},
     # namespaces: used as d.pupil / pp.pupil, documented in their modules
     "pypillometry.eyedata.namespace": {"Namespace", "accessor"},
     "pypillometry.eyedata.pupil": {"PupilNamespace"},
@@ -58,7 +60,7 @@ INTERNAL = {
     "pypillometry.viewer.tweak_canvas": {"TweakCanvas", "TweakViewer"},
     "pypillometry.viewer.visuals": {
         "LODLine", "DynamicMaskRegions", "DynamicEventMarkers",
-        "SelectionRegion", "HighlightRegion",
+        "SelectionRegion", "HighlightRegion", "LayerLanes", "layer_lane_colors",
     },
 }
 
