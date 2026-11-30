@@ -391,3 +391,51 @@ class TestTweakBlinkInterpolation(unittest.TestCase):
             self.run_tweak(pars=dict(vel_onset="5%"))
         with self.assertRaisesRegex(ValueError, "detect the blinks"):
             self.pp.tweak_blink_interpolation(self.pp.get_example_data("rlmw_002_short"))
+
+
+class TestLayerPanel(unittest.TestCase):
+    """the layer panel of the viewer (show_layers), without a window"""
+
+    def test_lane_colors(self):
+        from pypillometry.viewer.visuals import layer_lane_colors
+        pal = ["a", "b", "c", "d"]
+        # one variable: by eye, as the lines
+        self.assertEqual(layer_lane_colors(["left_pupil", "right_pupil"], pal),
+                         {"left_pupil": "a", "right_pupil": "b"})
+        # several variables: one color per channel
+        self.assertEqual(list(layer_lane_colors(["left_pupil", "left_x", "right_x"],
+                                                pal).values()), ["a", "b", "c"])
+
+    def test_short_labels(self):
+        from pypillometry.viewer.canvas import _short_label
+        from pypillometry.plot._layers import LayerRow
+        self.assertEqual(_short_label(LayerRow('unusable, "default"', "policy", "k")),
+                         'policy "default"')
+        self.assertEqual(_short_label(LayerRow("blink", "layer", "r")), "blink")
+
+    def test_lanes_mesh(self):
+        from vispy import scene
+        import pypillometry as pp
+        from pypillometry.plot._layers import layer_rows
+        from pypillometry.viewer.visuals import LayerLanes
+        d = pp.EyeData(left_pupil=np.ones(100), right_pupil=np.ones(100), sampling_rate=10)
+        d.mask_intervals(pp.Intervals([(10, 20), (50, 60)], "samples"), eyes="left")
+        d.exclude_intervals(pp.Intervals([(70, 80)], "samples"))
+        keys = ["left_pupil", "right_pupil"]
+        rows = layer_rows(d, keys, policies="default")
+        self.assertEqual([r.label for r in rows], ["user", "excluded", 'unusable, "default"'])
+        vb = scene.ViewBox()
+        lanes = LayerLanes(vb, d.tx / 1000., rows, keys, {k: "red" for k in keys})
+        # user: 2 bars, excluded: 1, default: 3 (left) + 1 (right) bars
+        self.assertEqual(len(lanes.mesh.mesh_data.get_faces()), 2 * (2 + 1 + 4))
+        self.assertIsNotNone(lanes.separator)
+        lanes.set_visible(False)
+        self.assertFalse(lanes.mesh.visible)
+
+    def test_errors_before_window(self):
+        import pypillometry as pp
+        with self.assertRaises(TypeError):
+            pp.view(np.ones(10), show_layers=True)
+        d = pp.EyeData(left_pupil=np.ones(10), sampling_rate=10)
+        with self.assertRaises(TypeError):
+            pp.view(d, show_layers=True, layers_kw=dict(nope=1))

@@ -128,7 +128,8 @@ def _normalize_input(data, time=None):
 def view(data, variables=None, eyes=None, time=None, overlay=None,
          overlay_pupil=None, overlay_x=None, overlay_y=None,
          extra_plots=None,
-         highlight=None, highlight_color='lightblue') -> Optional[Dict[str, 'Intervals']]:
+         highlight=None, highlight_color='lightblue',
+         show_layers=False, layers_kw=None) -> Optional[Dict[str, 'Intervals']]:
     """View eye-tracking data or numpy arrays with GPU-accelerated rendering.
     
     Opens an interactive viewer window using VisPy for fast GPU-based
@@ -215,6 +216,18 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
         only Intervals in sample indices can be shown.
     highlight_color : str, optional
         Color for highlighted regions (default: 'lightblue')
+    show_layers : bool, optional
+        (EyeData only) add a panel at the bottom that shows the mask layers
+        of the shown channels (blinks, interpolated samples, user masks,
+        excluded periods, ...) and the samples that are unusable under the
+        default and strict mask policy, one row each (as
+        :meth:`~pypillometry.plot.PlotNamespace.plot_masked`); each channel
+        has a lane in each row. The ``L`` key shows or hides the bars.
+        Default False.
+    layers_kw : dict, optional
+        (EyeData only) options of the layer panel: `layers`, `policies`,
+        `show_nan` and `colors` (see
+        :meth:`~pypillometry.plot.PlotNamespace.plot_masked`)
     
     Returns
     -------
@@ -248,6 +261,7 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
       the mouse
     - Shift + Space: Reset Y-axis of the plot under the mouse
     - M: Toggle mask regions (EyeData only)
+    - L: Toggle the bars of the layer panel (`show_layers`)
     - O: Toggle event markers (EyeData only)
     - S: Enter/exit selection mode (drag to mark a region)
     - D/Backspace: Remove last selection
@@ -264,6 +278,7 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
     >>> pp.view(data, variables=['pupil'])  # Only show pupil plots  # doctest: +SKIP
     >>> pp.view(data, eyes=['left'])  # Only show left eye data  # doctest: +SKIP
     >>> pp.view(data, variables=['pupil', 'distance'])  # with channels in aux  # doctest: +SKIP
+    >>> pp.view(data, show_layers=True)  # with the mask layers  # doctest: +SKIP
     
     View numpy arrays:
     
@@ -302,6 +317,14 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
                             f"got {type(value).__name__}; use overlay= for EyeData")
     if overlay is not None and mode != 'eyedata':
         raise TypeError("overlay= can only be used when viewing an EyeData object")
+    if show_layers and mode != 'eyedata':
+        raise TypeError("show_layers= can only be used when viewing an EyeData object")
+    if layers_kw:
+        from ..plot.generic import GenericPlots
+        unknown = [k for k in layers_kw if k not in GenericPlots._LAYERS_KW]
+        if unknown:
+            raise TypeError(f"layers_kw: unknown option(s) {', '.join(map(repr, unknown))}; "
+                            f"possible: {', '.join(GenericPlots._LAYERS_KW)}")
     from_overlay = (_overlays_from_eyedata(overlay, len(plot_spec.tx), eyes)
                     if overlay is not None else {})
     
@@ -383,7 +406,9 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
             extra_labels=extra_labels,
             highlight=highlight, 
             highlight_color=highlight_color,
-            sample_index=False
+            sample_index=False,
+            show_layers=show_layers,
+            layers_kw=layers_kw,
         )
     else:
         # Array mode

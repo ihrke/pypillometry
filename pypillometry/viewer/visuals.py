@@ -603,3 +603,107 @@ class HighlightRegion:
         """Show/hide the highlight regions."""
         if self.mesh is not None:
             self.mesh.visible = visible
+
+
+class _RowTicker:
+    """Ticker of a y-axis with a label at each row (the layer panel).
+
+    Replaces the ticker of a vispy AxisVisual (``axis.ticker``): the
+    labels are at the data coordinates `positions`, without minor ticks.
+    """
+
+    def __init__(self, axis, positions, labels):
+        from vispy.visuals.axis import Ticker
+        self._ticker = Ticker(axis)
+        self.axis = axis
+        self.positions = np.asarray(positions, dtype=float)
+        self.labels = list(labels)
+
+    def get_update(self):
+        lo, hi = self.axis.domain
+        if hi == lo:
+            frac = np.zeros(0)
+            labels = []
+        else:
+            frac = (self.positions - lo) / (hi - lo)
+            shown = (frac > -1e-4) & (frac < 1 + 1e-4)
+            frac = frac[shown]
+            labels = [lab for lab, s in zip(self.labels, shown) if s]
+        tick_pos, label_pos, axis_label_pos, anchors = \
+            self._ticker._get_tick_positions(frac, np.zeros(0))
+        return tick_pos, labels, label_pos, anchors, axis_label_pos
+
+
+def layer_lane_colors(keys, palette) -> Dict[str, str]:
+    """Colors of the channels' lanes in the viewer: by eye (as the lines)
+    if all channels are of one variable, else one color per channel."""
+    keys = list(keys)
+    eyes = list(dict.fromkeys(k.split("_", 1)[0] for k in keys))
+    one_var = len({k.split("_", 1)[1] for k in keys}) == 1
+    return {k: palette[(eyes.index(k.split("_", 1)[0]) if one_var else i) % len(palette)]
+            for i, k in enumerate(keys)}
+
+
+class LayerLanes:
+    """The rows of the layer panel (see :mod:`pypillometry.plot._layers`):
+    one bar per run of each row and channel, drawn as one static mesh."""
+
+    def __init__(self, viewbox: scene.ViewBox, time: np.ndarray, rows, keys,
+                 colors: Dict[str, str]):
+        from ..plot._layers import lanes
+        self.viewbox = viewbox
+        self.visible = True
+        keys = list(keys)
+        single = len(keys) == 1
+        time = np.asarray(time, dtype=np.float64)
+        step = time[-1] - time[-2] if len(time) > 1 else 1.
+        edges = np.append(time, time[-1] + step)
+        n = len(rows)
+        x0s, x1s, y0s, y1s, cols = [], [], [], [], []
+        for i, row in enumerate(rows):
+            y = n - 1 - i
+            for key, ymin, h in lanes(row, [None] if single else keys, y):
+                if row.shared or single:
+                    color = row.color
+                    key = None if row.shared else keys[0]
+                else:
+                    color = colors[key]
+                starts, ends = row.runs[key]
+                if not len(starts):
+                    continue
+                x0s.append(edges[starts])
+                x1s.append(edges[ends])
+                y0s.append(np.full(len(starts), ymin))
+                y1s.append(np.full(len(starts), ymin + h))
+                cols.append(np.tile(Color(color).rgba, (len(starts), 1)))
+        self.mesh = None
+        if x0s:
+            x0, x1 = np.concatenate(x0s), np.concatenate(x1s)
+            y0, y1 = np.concatenate(y0s), np.concatenate(y1s)
+            m = len(x0)
+            vertices = np.empty((4 * m, 2), dtype=np.float32)
+            vertices[0::4] = np.column_stack([x0, y0])
+            vertices[1::4] = np.column_stack([x1, y0])
+            vertices[2::4] = np.column_stack([x1, y1])
+            vertices[3::4] = np.column_stack([x0, y1])
+            base = np.arange(m, dtype=np.uint32) * 4
+            faces = np.empty((2 * m, 3), dtype=np.uint32)
+            faces[0::2] = np.column_stack([base, base + 1, base + 2])
+            faces[1::2] = np.column_stack([base, base + 2, base + 3])
+            face_colors = np.repeat(np.concatenate(cols), 2, axis=0).astype(np.float32)
+            self.mesh = scene.Mesh(vertices=vertices, faces=faces, face_colors=face_colors,
+                                   parent=viewbox.scene)
+            self.mesh.set_gl_state('translucent', depth_test=False)
+        # line between the layers and the policies
+        self.separator = None
+        npol = sum(row.kind == "policy" for row in rows)
+        if 0 < npol < n:
+            pos = np.array([[time[0], npol - 0.5], [edges[-1], npol - 0.5]], dtype=np.float32)
+            self.separator = scene.Line(pos=pos, color='#bbbbbb', width=1,
+                                        parent=viewbox.scene)
+
+    def set_visible(self, visible: bool):
+        self.visible = visible
+        for vis in (self.mesh, self.separator):
+            if vis is not None:
+                vis.visible = visible

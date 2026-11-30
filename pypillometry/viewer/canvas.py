@@ -5,7 +5,9 @@ from vispy import scene
 from vispy.scene import SceneCanvas
 from typing import List, Dict, Optional
 
-from .visuals import LODLine, DynamicMaskRegions, DynamicEventMarkers, SelectionRegion, HighlightRegion, _share_fonts
+from .visuals import (LODLine, DynamicMaskRegions, DynamicEventMarkers, SelectionRegion,
+                      HighlightRegion, LayerLanes, _RowTicker, _share_fonts,
+                      layer_lane_colors)
 from .navigation import NavigationHandler
 from . import _qt
 
@@ -24,12 +26,20 @@ EYE_COLOR_PALETTE = [
 ]
 
 
+def _short_label(row) -> str:
+    """Label of a row of the layer panel; policies are shortened to fit
+    the width of the y-axes (e.g., 'policy "default"')."""
+    if row.kind == "policy":
+        return "policy " + row.label.split(", ", 1)[-1]
+    return row.label
+
+
 class ViewerCanvas(SceneCanvas):
     """GPU-accelerated viewer canvas with Level of Detail support."""
     
     def __init__(self, data, mode='eyedata', time_seconds=None, variables=None,
                  eyes=None, overlays=None, extra_plots=None, extra_labels=None, highlight=None, highlight_color='lightblue',
-                 sample_index=False):
+                 sample_index=False, show_layers=False, layers_kw=None):
         """Initialize the viewer canvas.
         
         Parameters
@@ -60,6 +70,12 @@ class ViewerCanvas(SceneCanvas):
             Color for highlighted regions.
         sample_index : bool
             True if the x-axis is in sample indices (arrays without time).
+        show_layers : bool
+            For EyeData mode: add a panel with the mask layers of the shown
+            channels (see :meth:`~pypillometry.plot.PlotNamespace.plot_masked`).
+        layers_kw : dict, optional
+            options of the layer panel: `layers`, `policies`, `show_nan`
+            and `colors` (dict channel -> color).
         """
         self.mode = mode
         
@@ -108,6 +124,21 @@ class ViewerCanvas(SceneCanvas):
         else:
             # For array mode, plot_spec keys become the "modalities"
             self.available_modalities = None
+
+        # mask layers of the shown channels (EyeData mode)
+        self.layer_rows = None
+        self.layer_lanes: Optional[LayerLanes] = None
+        self.layers_visible = True
+        if show_layers and mode == 'eyedata':
+            from ..plot._layers import layer_rows
+            kw = dict(layers_kw or {})
+            colors = kw.pop("colors", None)
+            self.layer_keys = [m for var in ('pupil', 'x', 'y')
+                               for m in self.available_modalities.get(var, [])]
+            if self.layer_keys:
+                self.layer_rows = layer_rows(data, self.layer_keys, **kw)
+                self.layer_colors = layer_lane_colors(self.layer_keys, EYE_COLOR_PALETTE)
+                self.layer_colors.update(colors or {})
         
         self.has_events = (
             mode == 'eyedata' and
@@ -236,6 +267,20 @@ class ViewerCanvas(SceneCanvas):
                 # Use 'extra_<label>' as var_type to distinguish from EyeData modalities
                 self._add_subplot(row, label, f'extra_{label}')
                 row += 1
+
+            # the mask layers at the bottom, one labelled row each
+            if self.layer_rows:
+                from ..plot.generic import GenericPlots
+                n = len(self.layer_rows)
+                y_axis, viewbox = self._add_subplot(row, '', 'layers')
+                y_axis.axis.ticker = _RowTicker(
+                    y_axis.axis, np.arange(n - 1, -1, -1),
+                    [_short_label(r) for r in self.layer_rows])
+                # a bit lower than in matplotlib (the viewer's panels are tall)
+                ratio = 0.7 * GenericPlots._layer_panel_ratio(n, len(self.layer_keys))
+                viewbox.stretch = (1, ratio)
+                y_axis.stretch = (0.08, ratio)
+                row += 1
         else:
             # Array mode: use dict keys as labels
             for label in self.plot_spec.keys():
@@ -298,6 +343,7 @@ class ViewerCanvas(SceneCanvas):
         
         self.viewboxes.append(viewbox)
         self.view_types.append(var_type)
+        return y_axis, viewbox
     
     def _plot_all_data(self):
         time = self.time_seconds
@@ -336,6 +382,13 @@ class ViewerCanvas(SceneCanvas):
         ]
         
         for idx, (viewbox, var_type) in enumerate(zip(self.viewboxes, self.view_types)):
+            if var_type == 'layers':
+                self.layer_lanes = LayerLanes(viewbox, time, self.layer_rows,
+                                              self.layer_keys, self.layer_colors)
+                if event_times is not None:
+                    self.event_markers.append(DynamicEventMarkers(
+                        viewbox, event_times, event_labels, show_labels=False))
+                continue
             # Check if this is an extra_plots subplot
             if var_type.startswith('extra_'):
                 # Extract the label from 'extra_<label>'
@@ -581,6 +634,12 @@ class ViewerCanvas(SceneCanvas):
                 else:
                     # Single array - just show the label
                     legend_items.append((plot_label, array_colors[0], f'extra_{plot_label}'))
+
+            # lanes of the layer panel (with one color per channel)
+            if self.layer_rows and len(self.layer_keys) > 1 and \
+                    len({k.split('_', 1)[1] for k in self.layer_keys}) > 1:
+                for key in self.layer_keys:
+                    legend_items.append((f"{key} [M]", self.layer_colors[key], 'layers'))
         else:
             # Array mode: show colors for each array in each plot
             array_colors = [
@@ -688,6 +747,8 @@ class ViewerCanvas(SceneCanvas):
             pass
     
     def _get_y_range(self, var_type: str, x_min: float, x_max: float) -> tuple:
+        if var_type == 'layers':
+            return (-0.6, len(self.layer_rows) - 0.4)
         time = self.time_seconds
         start_idx = np.searchsorted(time, x_min, side='left')
         end_idx = np.searchsorted(time, x_max, side='right')
@@ -836,6 +897,14 @@ class ViewerCanvas(SceneCanvas):
             lod_line.set_mask_visible(self.masks_visible)
         self.update()
     
+    def _toggle_layers(self):
+        """Toggle the bars of the layer panel."""
+        if self.layer_lanes is None:
+            return
+        self.layers_visible = not self.layers_visible
+        self.layer_lanes.set_visible(self.layers_visible)
+        self.update()
+
     def _create_selection_regions(self):
         """Create SelectionRegion visual for each viewbox."""
         for viewbox, var_type in zip(self.viewboxes, self.view_types):
@@ -1334,7 +1403,7 @@ class ViewerCanvas(SceneCanvas):
             QMessageBox = _qt.qt("QtWidgets").QMessageBox
             Qt = _qt.qt("QtCore").Qt
         except ImportError:
-            print("Help: arrows=navigate, +/-=zoom, m=masks, o=events, q=quit")
+            print("Help: arrows=navigate, +/-=zoom, m=masks, l=layers, o=events, q=quit")
             return
         
         help_text = """
@@ -1364,6 +1433,7 @@ class ViewerCanvas(SceneCanvas):
 <h3>Display</h3>
 <table>
 <tr><td><b>M</b></td><td>Toggle mask regions</td></tr>
+<tr><td><b>L</b></td><td>Toggle mask layers (layer panel)</td></tr>
 <tr><td><b>O</b></td><td>Toggle event markers</td></tr>
 </table>
 
@@ -1404,6 +1474,11 @@ class ViewerCanvas(SceneCanvas):
         # Toggle masks with 'm'
         if key in ['m', 'M']:
             self._toggle_masks()
+            return
+
+        # Toggle the mask layers with 'l'
+        if key in ['l', 'L']:
+            self._toggle_layers()
             return
         
         # Selection mode with 's'
