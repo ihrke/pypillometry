@@ -72,6 +72,15 @@ Valid values are ``'pupil'``, ``'x'``, and ``'y'``. Similarly, ``eyes`` selects 
 
     pp.view(eyedata, variables=['pupil'], eyes=['left'])
 
+Channels in ``eyedata.aux`` (see :attr:`EyeData.aux <pypillometry.EyeData.aux>`) can be given in ``variables`` as well; they are shown in subplots below the eyes. A name stands for the channel with this name, or for all channels whose name starts with ``<name>_`` or ends with ``_<name>``, e.g. both ``left_distance`` and ``right_distance`` for a GazePoint recording read with ``camera=True``:
+
+.. code-block:: python
+
+    d = pp.EyeData.from_gazepoint("recording.tsv", camera=True)
+    pp.view(d, variables=["pupil", "distance"])
+
+Names that are neither a variable of the eyes nor in ``aux`` are skipped with a warning.
+
 
 Adding Overlays
 ---------------

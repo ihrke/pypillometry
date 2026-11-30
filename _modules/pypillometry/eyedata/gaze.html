@@ -845,7 +845,10 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        ``"divergence"`` layer of x and y of both eyes (so running the method</span>
 <span class="sd">        again with another threshold gives the same result as running it</span>
 <span class="sd">        once; ``clear_layer("divergence")`` removes them). Read the</span>
-<span class="sd">        divergences with ``get_layer_intervals("divergence")``.</span>
+<span class="sd">        divergences with ``get_layer_intervals("divergence")``. Samples</span>
+<span class="sd">        where the distance is unknown (NaN) are not masked. It is a special</span>
+<span class="sd">        case of :meth:`~pypillometry.EyeData.mask_signal`, which notes the</span>
+<span class="sd">        threshold that was used in the history.</span>
 <span class="sd">        </span>
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
@@ -858,10 +861,11 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">            - "percentile": threshold is calculated as the given percentile of the distance distribution</span>
 <span class="sd">            - "pixel": threshold is the maximum allowed distance in pixels</span>
 <span class="sd">        store_as : str or None, default=None</span>
-<span class="sd">            Variable name to store the distance timeseries. If None, distance is not stored.</span>
-<span class="sd">            The distance is stored once, under the eye ``"both"``</span>
-<span class="sd">            (``both_&lt;store_as&gt;``), masked where one of the coordinates is</span>
-<span class="sd">            masked or the eyes diverge.</span>
+<span class="sd">            Name of the channel in ``d.aux`` to store the distance in; if</span>
+<span class="sd">            None, it is not stored. A name without ``_`` gets the prefix</span>
+<span class="sd">            ``gaze_`` (e.g., ``"divergence"``: ``gaze_divergence``). The</span>
+<span class="sd">            distance is NaN where one of the coordinates is NaN, or, with</span>
+<span class="sd">            ``ignore_existing_mask=False``, unusable.</span>
 <span class="sd">        ignore_existing_mask : bool, default=True</span>
 <span class="sd">            If True (default), check all data points including those already masked (e.g., from blinks).</span>
 <span class="sd">            If False, only check the data points that are usable under the</span>
@@ -896,8 +900,10 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        &gt;&gt;&gt; list(divergences)</span>
 <span class="sd">        ['left_x']</span>
 
-<span class="sd">        &gt;&gt;&gt; # Mask divergences beyond 100 pixels</span>
-<span class="sd">        &gt;&gt;&gt; d = d.gaze.mask_divergences(threshold=100, thr_type="pixel")</span>
+<span class="sd">        &gt;&gt;&gt; # Mask divergences beyond 100 pixels, store the distance</span>
+<span class="sd">        &gt;&gt;&gt; d = d.gaze.mask_divergences(threshold=100, thr_type="pixel", store_as="divergence")</span>
+<span class="sd">        &gt;&gt;&gt; "gaze_divergence" in d.aux</span>
+<span class="sd">        True</span>
 
 <span class="sd">        &gt;&gt;&gt; # Only check non-masked data points</span>
 <span class="sd">        &gt;&gt;&gt; d = d.gaze.mask_divergences(ignore_existing_mask=False)</span>
@@ -917,56 +923,26 @@ window.runMermaid = runMermaid;</script>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
                 <span class="sa">f</span><span class="s2">"thr_type must be 'percentile' or 'pixel', got '</span><span class="si">{</span><span class="n">thr_type</span><span class="si">}</span><span class="s2">'"</span>
             <span class="p">)</span>
+        <span class="k">if</span> <span class="n">thr_type</span> <span class="o">==</span> <span class="s2">"percentile"</span> <span class="ow">and</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">threshold</span> <span class="o">&lt;=</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"For thr_type='percentile', threshold must be between 0 and 1, got </span><span class="si">{</span><span class="n">threshold</span><span class="si">}</span><span class="s2">"</span>
+            <span class="p">)</span>
         
-        <span class="c1"># Calculate Euclidean distance</span>
-        <span class="k">if</span> <span class="n">ignore_existing_mask</span><span class="p">:</span>
-            <span class="c1"># Use raw data, ignoring existing masks</span>
-            <span class="n">left_x</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="s1">'left_x'</span><span class="p">]</span>
-            <span class="n">left_y</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="s1">'left_y'</span><span class="p">]</span>
-            <span class="n">right_x</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="s1">'right_x'</span><span class="p">]</span>
-            <span class="n">right_y</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="s1">'right_y'</span><span class="p">]</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="c1"># unusable samples (default mask policy), without the divergence</span>
-            <span class="c1"># layer (it is replaced)</span>
+        <span class="c1"># Euclidean distance between the eyes; with ignore_existing_mask=False</span>
+        <span class="c1"># NaN where one of the coordinates is unusable (without the divergence</span>
+        <span class="c1"># layer, which is replaced), so that both eyes get the same mask</span>
+        <span class="n">keys</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"left_x"</span><span class="p">,</span> <span class="s2">"left_y"</span><span class="p">,</span> <span class="s2">"right_x"</span><span class="p">,</span> <span class="s2">"right_y"</span><span class="p">)</span>
+        <span class="n">lx</span><span class="p">,</span> <span class="n">ly</span><span class="p">,</span> <span class="n">rx</span><span class="p">,</span> <span class="n">ry</span> <span class="o">=</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="n">k</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">keys</span><span class="p">)</span>
+        <span class="n">dist</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">((</span><span class="n">lx</span> <span class="o">-</span> <span class="n">rx</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span> <span class="o">+</span> <span class="p">(</span><span class="n">ly</span> <span class="o">-</span> <span class="n">ry</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">ignore_existing_mask</span><span class="p">:</span>
             <span class="n">policy</span> <span class="o">=</span> <span class="n">_without_layer</span><span class="p">(</span><span class="s2">"default"</span><span class="p">,</span> <span class="s2">"divergence"</span><span class="p">)</span>
-            <span class="n">left_x</span><span class="p">,</span> <span class="n">left_y</span><span class="p">,</span> <span class="n">right_x</span><span class="p">,</span> <span class="n">right_y</span> <span class="o">=</span> <span class="p">(</span>
-                <span class="n">np</span><span class="o">.</span><span class="n">ma</span><span class="o">.</span><span class="n">masked_array</span><span class="p">(</span><span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="n">k</span><span class="p">],</span> <span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get_policy_mask</span><span class="p">(</span><span class="n">k</span><span class="p">,</span> <span class="n">policy</span><span class="p">))</span>
-                <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"left_x"</span><span class="p">,</span> <span class="s2">"left_y"</span><span class="p">,</span> <span class="s2">"right_x"</span><span class="p">,</span> <span class="s2">"right_y"</span><span class="p">))</span>
-        
-        <span class="n">dist</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ma</span><span class="o">.</span><span class="n">sqrt</span><span class="p">((</span><span class="n">left_x</span> <span class="o">-</span> <span class="n">right_x</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span> <span class="o">+</span> <span class="p">(</span><span class="n">left_y</span> <span class="o">-</span> <span class="n">right_y</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span>
-        
-        <span class="c1"># Calculate threshold</span>
-        <span class="k">if</span> <span class="n">thr_type</span> <span class="o">==</span> <span class="s2">"percentile"</span><span class="p">:</span>
-            <span class="c1"># threshold should be between 0 and 1 for percentile</span>
-            <span class="k">if</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">threshold</span> <span class="o">&lt;=</span> <span class="mi">1</span><span class="p">:</span>
-                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                    <span class="sa">f</span><span class="s2">"For thr_type='percentile', threshold must be between 0 and 1, got </span><span class="si">{</span><span class="n">threshold</span><span class="si">}</span><span class="s2">"</span>
-                <span class="p">)</span>
-            <span class="n">thr</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">percentile</span><span class="p">(</span><span class="n">dist</span><span class="o">.</span><span class="n">compressed</span><span class="p">(),</span> <span class="n">threshold</span> <span class="o">*</span> <span class="mi">100</span><span class="p">)</span>
-        <span class="k">else</span><span class="p">:</span>  <span class="c1"># thr_type == "pixel"</span>
-            <span class="n">thr</span> <span class="o">=</span> <span class="n">threshold</span>
-        
-        <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Detecting divergent points with threshold </span><span class="si">{</span><span class="n">thr</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-        
-        <span class="c1"># Create a mask for divergent points (where distance exceeds threshold)</span>
-        <span class="n">divergence_mask</span> <span class="o">=</span> <span class="p">(</span><span class="n">dist</span> <span class="o">&gt;</span> <span class="n">thr</span><span class="p">)</span><span class="o">.</span><span class="n">filled</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
-        
-        <span class="c1"># Store distance as a timeseries if requested: as variable `store_as`</span>
-        <span class="c1"># of the eye "both" (like "mean" for merged eyes), masked where any of</span>
-        <span class="c1"># the coordinates is masked or the eyes diverge</span>
-        <span class="k">if</span> <span class="n">store_as</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="n">policy</span> <span class="o">=</span> <span class="n">_without_layer</span><span class="p">(</span><span class="s2">"default"</span><span class="p">,</span> <span class="s2">"divergence"</span><span class="p">)</span>
-            <span class="n">source_mask</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">logical_or</span><span class="o">.</span><span class="n">reduce</span><span class="p">(</span>
-                <span class="p">[</span><span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get_policy_mask</span><span class="p">(</span><span class="n">k</span><span class="p">,</span> <span class="n">policy</span><span class="p">)</span>
-                 <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"left_x"</span><span class="p">,</span> <span class="s2">"left_y"</span><span class="p">,</span> <span class="s2">"right_x"</span><span class="p">,</span> <span class="s2">"right_y"</span><span class="p">)])</span>
-            <span class="n">key</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"both_</span><span class="si">{</span><span class="n">store_as</span><span class="si">}</span><span class="s2">"</span>
-            <span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">set_with_mask</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ma</span><span class="o">.</span><span class="n">getdata</span><span class="p">(</span><span class="n">dist</span><span class="p">),</span> <span class="n">mask</span><span class="o">=</span><span class="n">source_mask</span><span class="p">)</span>
-            <span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">set_layer</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="s2">"divergence"</span><span class="p">,</span> <span class="n">divergence_mask</span><span class="p">,</span> <span class="n">replace</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-        
-        <span class="c1"># replace the divergence layer of x and y</span>
-        <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"left_x"</span><span class="p">,</span> <span class="s2">"left_y"</span><span class="p">,</span> <span class="s2">"right_x"</span><span class="p">,</span> <span class="s2">"right_y"</span><span class="p">):</span>
-            <span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">set_layer</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="s2">"divergence"</span><span class="p">,</span> <span class="n">divergence_mask</span><span class="p">,</span> <span class="n">replace</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-        <span class="k">return</span> <span class="n">obj</span></div>
+            <span class="n">unusable</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">logical_or</span><span class="o">.</span><span class="n">reduce</span><span class="p">([</span><span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get_policy_mask</span><span class="p">(</span><span class="n">k</span><span class="p">,</span> <span class="n">policy</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">keys</span><span class="p">])</span>
+            <span class="n">dist</span><span class="p">[</span><span class="n">unusable</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span>
+        <span class="k">if</span> <span class="n">store_as</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="s2">"_"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">store_as</span><span class="p">:</span>
+            <span class="n">store_as</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"gaze_</span><span class="si">{</span><span class="n">store_as</span><span class="si">}</span><span class="s2">"</span>
+        <span class="k">return</span> <span class="n">obj</span><span class="o">.</span><span class="n">mask_signal</span><span class="p">(</span><span class="n">dist</span><span class="p">,</span> <span class="n">upper</span><span class="o">=</span><span class="n">threshold</span><span class="p">,</span> <span class="n">percentile</span><span class="o">=</span><span class="p">(</span><span class="n">thr_type</span> <span class="o">==</span> <span class="s2">"percentile"</span><span class="p">),</span>
+                               <span class="n">eyes</span><span class="o">=</span><span class="p">[</span><span class="s2">"left"</span><span class="p">,</span> <span class="s2">"right"</span><span class="p">],</span> <span class="n">variables</span><span class="o">=</span><span class="p">[</span><span class="s2">"x"</span><span class="p">,</span> <span class="s2">"y"</span><span class="p">],</span>
+                               <span class="n">layer</span><span class="o">=</span><span class="s2">"divergence"</span><span class="p">,</span> <span class="n">store_as</span><span class="o">=</span><span class="n">store_as</span><span class="p">,</span> <span class="n">inplace</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span></div>
 
     
 <div class="viewcode-block" id="GazeNamespace.mask_offscreen">

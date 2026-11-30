@@ -824,7 +824,25 @@ window.runMermaid = runMermaid;</script>
 <span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span>
     <span class="s2">"get_available_datasets"</span><span class="p">,</span> <span class="s2">"get_example_data"</span><span class="p">,</span> <span class="s2">"get_rlmw_002"</span><span class="p">,</span>
     <span class="s2">"get_rlmw_002_short"</span><span class="p">,</span> <span class="s2">"get_rlmw_010_edf"</span><span class="p">,</span> <span class="s2">"get_nback_001"</span><span class="p">,</span>
+    <span class="s2">"get_robison_pxb"</span><span class="p">,</span> <span class="s2">"get_robison_pvt"</span><span class="p">,</span> <span class="s2">"get_robison_cd"</span><span class="p">,</span>
 <span class="p">]</span>
+
+<span class="c1"># Robison &amp; Brewer (2022): one participant (1727, little missing data in all</span>
+<span class="c1"># three tasks) of the raw GazePoint recordings on https://osf.io/db8qh/</span>
+<span class="n">_ROBISON</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"study"</span><span class="p">:</span> <span class="s2">"Robison, M. K., &amp; Brewer, G. A. (2022). Individual differences in "</span>
+             <span class="s2">"working memory capacity, attention control, fluid intelligence, and "</span>
+             <span class="s2">"pupillary measures of arousal. Journal of Experimental Psychology: "</span>
+             <span class="s2">"Learning, Memory, and Cognition."</span><span class="p">,</span>
+    <span class="s2">"osf"</span><span class="p">:</span> <span class="s2">"https://osf.io/db8qh/"</span><span class="p">,</span>
+    <span class="s2">"subject"</span><span class="p">:</span> <span class="s2">"1727"</span><span class="p">,</span>
+    <span class="s2">"tracker"</span><span class="p">:</span> <span class="s2">"GazePoint GP3, 60 Hz"</span><span class="p">,</span>
+<span class="p">}</span>
+<span class="n">_ROBISON_TASKS</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"pxb"</span><span class="p">:</span> <span class="s2">"pre-experimental baseline (3 min fixation on a grey screen)"</span><span class="p">,</span>
+    <span class="s2">"pvt"</span><span class="p">:</span> <span class="s2">"psychomotor vigilance task"</span><span class="p">,</span>
+    <span class="s2">"cd"</span><span class="p">:</span> <span class="s2">"colour change detection"</span><span class="p">,</span>
+<span class="p">}</span>
 
 <span class="n">example_datasets</span> <span class="o">=</span> <span class="p">{</span>
     <span class="s2">"rlmw_002"</span><span class="p">:</span> <span class="p">{</span>
@@ -871,13 +889,40 @@ window.runMermaid = runMermaid;</script>
         <span class="s2">"and response in each trial; the behavioural data (stimulus, "</span>
         <span class="s2">"response, accuracy, reaction time) are in the events' metadata."</span><span class="p">,</span>
     <span class="p">},</span>
+    <span class="s2">"robison_pxb"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"source"</span><span class="p">:</span> <span class="s2">"OSF"</span><span class="p">,</span>
+        <span class="s2">"filetype"</span><span class="p">:</span> <span class="s2">"tsv"</span><span class="p">,</span>
+        <span class="s2">"files"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"data"</span><span class="p">:</span> <span class="s2">"https://osf.io/download/606dd93ff6585f02db6138c0/"</span><span class="p">},</span>
+        <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"Pupil data of both eyes (GazePoint GP3, 60 Hz) from a "</span>
+        <span class="s2">"3-minute baseline (fixation on a grey screen) of one participant "</span>
+        <span class="s2">"of Robison &amp; Brewer (2022), with the camera measurements (pupil "</span>
+        <span class="s2">"position in the camera image, eye distance) in aux."</span><span class="p">,</span>
+    <span class="p">},</span>
+    <span class="s2">"robison_pvt"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"source"</span><span class="p">:</span> <span class="s2">"OSF"</span><span class="p">,</span>
+        <span class="s2">"filetype"</span><span class="p">:</span> <span class="s2">"tsv"</span><span class="p">,</span>
+        <span class="s2">"files"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"data"</span><span class="p">:</span> <span class="s2">"https://osf.io/download/606dd7d5f2ad3302fba789b6/"</span><span class="p">},</span>
+        <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"Pupil data of both eyes (GazePoint GP3, 60 Hz) from a "</span>
+        <span class="s2">"20-minute psychomotor vigilance task of one participant of Robison "</span>
+        <span class="s2">"&amp; Brewer (2022) (the same as in robison_pxb), with the camera "</span>
+        <span class="s2">"measurements in aux and the task's labels as events."</span><span class="p">,</span>
+    <span class="p">},</span>
+    <span class="s2">"robison_cd"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"source"</span><span class="p">:</span> <span class="s2">"OSF"</span><span class="p">,</span>
+        <span class="s2">"filetype"</span><span class="p">:</span> <span class="s2">"tsv"</span><span class="p">,</span>
+        <span class="s2">"files"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"data"</span><span class="p">:</span> <span class="s2">"https://osf.io/download/606dc9e6f2ad3302f1a73690/"</span><span class="p">},</span>
+        <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"Pupil data of both eyes (GazePoint GP3, 60 Hz) from a "</span>
+        <span class="s2">"14-minute colour change detection task of one participant of "</span>
+        <span class="s2">"Robison &amp; Brewer (2022) (the same as in robison_pxb), with the "</span>
+        <span class="s2">"camera measurements in aux and the task's labels as events."</span><span class="p">,</span>
+    <span class="p">},</span>
 <span class="p">}</span>
 
 <span class="k">class</span><span class="w"> </span><span class="nc">DatasetDict</span><span class="p">(</span><span class="n">RecordDict</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""The example datasets: name -&gt; properties (description, files).</span>
 
 <span class="sd">    A dict that is displayed as a table with the name, source (OSF,</span>
-<span class="sd">    figshare, local, ssh), file type (asc, edf, pkl, hdf5) and description</span>
+<span class="sd">    figshare, local, ssh), file type (asc, edf, pkl, hdf5, tsv) and description</span>
 <span class="sd">    of each dataset (see :class:`~pypillometry.RecordDict`).</span>
 <span class="sd">    """</span>
 
@@ -1170,6 +1215,94 @@ window.runMermaid = runMermaid;</script>
     <span class="n">d</span><span class="o">.</span><span class="n">set_events</span><span class="p">(</span><span class="n">events</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">d</span></div>
 
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_get_robison</span><span class="p">(</span><span class="n">task</span><span class="p">,</span> <span class="n">cache_dir</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""EyeData of the participant of Robison &amp; Brewer (2022) in `task`</span>
+<span class="sd">    ("pxb", "pvt" or "cd"), read from the GazePoint file on OSF (see</span>
+<span class="sd">    :func:`get_robison_pxb`)."""</span>
+    <span class="n">key</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"robison_</span><span class="si">{</span><span class="n">task</span><span class="si">}</span><span class="s2">"</span>
+    <span class="n">cache_dir</span> <span class="o">=</span> <span class="n">cache_dir</span> <span class="ow">or</span> <span class="n">_user_cache_dir</span><span class="p">()</span>
+    <span class="n">fname</span> <span class="o">=</span> <span class="n">fetch_url</span><span class="p">(</span><span class="n">example_datasets</span><span class="p">[</span><span class="n">key</span><span class="p">][</span><span class="s2">"files"</span><span class="p">][</span><span class="s2">"data"</span><span class="p">],</span>
+                      <span class="n">cache_file</span><span class="o">=</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
+                          <span class="n">cache_dir</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"robison_brewer_</span><span class="si">{</span><span class="n">task</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">_ROBISON</span><span class="p">[</span><span class="s1">'subject'</span><span class="p">]</span><span class="si">}</span><span class="s2">.tsv"</span><span class="p">))</span>
+    <span class="n">d</span> <span class="o">=</span> <span class="n">EyeData</span><span class="o">.</span><span class="n">from_gazepoint</span><span class="p">(</span><span class="n">fname</span><span class="p">,</span> <span class="n">gaze</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">label_prefix</span><span class="o">=</span><span class="s2">"VAR "</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">key</span><span class="p">)</span>
+    <span class="n">d</span><span class="o">.</span><span class="n">info</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">_ROBISON</span><span class="p">,</span> <span class="n">task</span><span class="o">=</span><span class="n">task</span><span class="p">,</span> <span class="n">task_name</span><span class="o">=</span><span class="n">_ROBISON_TASKS</span><span class="p">[</span><span class="n">task</span><span class="p">])</span>
+    <span class="k">return</span> <span class="n">d</span>
+
+
+<span class="n">_ROBISON_DOC</span> <span class="o">=</span> <span class="s2">"""</span>
+<span class="s2">    The raw recordings of one participant (1727) of Robison &amp; Brewer</span>
+<span class="s2">    (2022) are on OSF (https://osf.io/db8qh/), recorded with a GazePoint</span>
+<span class="s2">    GP3 at 60 Hz; the participant did the baseline (``robison_pxb``), the</span>
+<span class="s2">    psychomotor vigilance task (``robison_pvt``) and the change detection</span>
+<span class="s2">    task (``robison_cd``). The file is downloaded into `cache_dir` on the</span>
+<span class="s2">    first call and reused later, and read with</span>
+<span class="s2">    :meth:`~pypillometry.EyeData.from_gazepoint`:</span>
+
+<span class="s2">    - pupil diameter of both eyes in mm; samples without a valid pupil</span>
+<span class="s2">      (e.g., blinks) are NaN (masked)</span>
+<span class="s2">    - no gaze: its quality is poor and the screen geometry is unknown</span>
+<span class="s2">    - the camera measurements in ``d.aux`` for each eye (e.g.,</span>
+<span class="s2">      ``left_camx``, ``left_camy``, ``left_pupilpx``, ``left_distance``)</span>
+<span class="s2">    - events: every change of the label sent by the task, without the</span>
+<span class="s2">      prefix ``"VAR "`` (e.g., ``"TRIAL 3"``, ``"CURRENTOBJECT FIXATION"``)</span>
+<span class="s2">    - ``d.info``: the study, subject and task</span>
+
+<span class="s2">    The data are not preprocessed. Usually called via</span>
+<span class="s2">    :func:`~pypillometry.get_example_data`.</span>
+
+<span class="s2">    Robison, M. K., &amp; Brewer, G. A. (2022). Individual differences in</span>
+<span class="s2">    working memory capacity, attention control, fluid intelligence, and</span>
+<span class="s2">    pupillary measures of arousal. *Journal of Experimental Psychology:</span>
+<span class="s2">    Learning, Memory, and Cognition*.</span>
+
+<span class="s2">    Parameters</span>
+<span class="s2">    ----------</span>
+<span class="s2">    cache_dir : str, optional</span>
+<span class="s2">        directory for the downloaded file; default</span>
+<span class="s2">        ``$XDG_CACHE_HOME/pypillometry`` (``~/.cache/pypillometry``)</span>
+
+<span class="s2">    Returns</span>
+<span class="s2">    -------</span>
+<span class="s2">    EyeData</span>
+<span class="s2">        the example dataset</span>
+<span class="s2">"""</span>
+
+
+<div class="viewcode-block" id="get_robison_pxb">
+<a class="viewcode-back" href="../../api/generated/pypillometry.get_robison_pxb.html#pypillometry.get_robison_pxb">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_robison_pxb</span><span class="p">(</span><span class="n">cache_dir</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">_get_robison</span><span class="p">(</span><span class="s2">"pxb"</span><span class="p">,</span> <span class="n">cache_dir</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="get_robison_pvt">
+<a class="viewcode-back" href="../../api/generated/pypillometry.get_robison_pvt.html#pypillometry.get_robison_pvt">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_robison_pvt</span><span class="p">(</span><span class="n">cache_dir</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">_get_robison</span><span class="p">(</span><span class="s2">"pvt"</span><span class="p">,</span> <span class="n">cache_dir</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="get_robison_cd">
+<a class="viewcode-back" href="../../api/generated/pypillometry.get_robison_cd.html#pypillometry.get_robison_cd">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_robison_cd</span><span class="p">(</span><span class="n">cache_dir</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">_get_robison</span><span class="p">(</span><span class="s2">"cd"</span><span class="p">,</span> <span class="n">cache_dir</span><span class="p">)</span></div>
+
+
+
+<span class="n">get_robison_pxb</span><span class="o">.</span><span class="vm">__doc__</span> <span class="o">=</span> <span class="p">(</span>
+<span class="w">    </span><span class="sd">"""Load the "robison_pxb" example dataset (downloaded from OSF): a</span>
+<span class="sd">    3-minute baseline (fixation on a grey screen).</span>
+<span class="sd">"""</span> <span class="o">+</span> <span class="n">_ROBISON_DOC</span><span class="p">)</span>
+<span class="n">get_robison_pvt</span><span class="o">.</span><span class="vm">__doc__</span> <span class="o">=</span> <span class="p">(</span>
+<span class="w">    </span><span class="sd">"""Load the "robison_pvt" example dataset (downloaded from OSF): a</span>
+<span class="sd">    20-minute psychomotor vigilance task.</span>
+<span class="sd">"""</span> <span class="o">+</span> <span class="n">_ROBISON_DOC</span><span class="p">)</span>
+<span class="n">get_robison_cd</span><span class="o">.</span><span class="vm">__doc__</span> <span class="o">=</span> <span class="p">(</span>
+<span class="w">    </span><span class="sd">"""Load the "robison_cd" example dataset (downloaded from OSF): a</span>
+<span class="sd">    14-minute colour change detection task.</span>
+<span class="sd">"""</span> <span class="o">+</span> <span class="n">_ROBISON_DOC</span><span class="p">)</span>
 </pre></div>
 
                 </article>

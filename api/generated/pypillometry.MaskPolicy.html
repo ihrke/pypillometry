@@ -433,6 +433,7 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.merge_eyes.html">merge_eyes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.reset_time.html">reset_time</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.mask_intervals.html">mask_intervals</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.mask_signal.html">mask_signal</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.interpolate_intervals.html">interpolate_intervals</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.exclude_intervals.html">exclude_intervals</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.keep_intervals.html">keep_intervals</a></li>
@@ -489,6 +490,9 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.get_rlmw_002_short.html">get_rlmw_002_short</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.get_rlmw_010_edf.html">get_rlmw_010_edf</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.get_nback_001.html">get_nback_001</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.get_robison_pxb.html">get_robison_pxb</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.get_robison_pvt.html">get_robison_pvt</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.get_robison_cd.html">get_robison_cd</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../signal.html">Signal processing</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -693,26 +697,29 @@
 <h1>MaskPolicy<a class="headerlink" href="#maskpolicy" title="Link to this heading">#</a></h1>
 <dl class="py class">
 <dt class="sig sig-object py" id="pypillometry.MaskPolicy">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pypillometry.</span></span><span class="sig-name descname"><span class="pre">MaskPolicy</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">layers</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">unless</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">nan</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/eyedata/eyedatadict.html#MaskPolicy"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.MaskPolicy" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pypillometry.</span></span><span class="sig-name descname"><span class="pre">MaskPolicy</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">layers</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">unless</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">nan</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">exclude</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/eyedata/eyedatadict.html#MaskPolicy"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.MaskPolicy" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
 <p>Which samples count as unusable (masked).</p>
 <p>A sample is masked if its value is NaN (with <cite>nan</cite>), or if one of the
 <cite>layers</cite> is set and none of the layers in <cite>unless</cite> is set. Recording-wide
 layers (e.g., <code class="docutils literal notranslate"><span class="pre">&quot;excluded&quot;</span></code>) mask a sample regardless of <cite>unless</cite>.</p>
-<p>The predefined policies are in <cite>POLICIES</cite>: <code class="docutils literal notranslate"><span class="pre">&quot;default&quot;</span></code> (NaN, blinks,
-off-screen gaze, eye divergences, user masks and
-excluded periods are masked; interpolated samples are used),
-<code class="docutils literal notranslate"><span class="pre">&quot;strict&quot;</span></code> (interpolated samples are masked too) and <code class="docutils literal notranslate"><span class="pre">&quot;raw&quot;</span></code>
-(nothing is masked, not even NaN). All processing and analysis methods
-take the policy as their <cite>policy</cite> argument.</p>
+<p>The predefined policies are in <cite>POLICIES</cite>: <code class="docutils literal notranslate"><span class="pre">&quot;default&quot;</span></code> (NaN and all
+layers are masked: blinks, off-screen gaze, eye divergences, user
+masks, excluded periods and the layers of
+<a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData.mask_signal" title="pypillometry.EyeData.mask_signal"><code class="xref py py-meth docutils literal notranslate"><span class="pre">mask_signal()</span></code></a> or your own; interpolated
+samples are used), <code class="docutils literal notranslate"><span class="pre">&quot;strict&quot;</span></code> (interpolated samples are masked too)
+and <code class="docutils literal notranslate"><span class="pre">&quot;raw&quot;</span></code> (nothing is masked, not even NaN). All processing and
+analysis methods take the policy as their <cite>policy</cite> argument.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>layers</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em> of </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – layers that make a sample unusable</p></li>
+<li><p><strong>layers</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em> of </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – layers that make a sample unusable; <code class="docutils literal notranslate"><span class="pre">&quot;*&quot;</span></code> stands for all layers
+(except internal ones, whose names start with <code class="docutils literal notranslate"><span class="pre">_</span></code>)</p></li>
 <li><p><strong>unless</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em> of </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – layers that make a sample usable again (e.g., <code class="docutils literal notranslate"><span class="pre">&quot;interpolated&quot;</span></code>:
 the value was reconstructed)</p></li>
 <li><p><strong>nan</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – NaN values are unusable</p></li>
 <li><p><strong>name</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span>) – name of the policy</p></li>
+<li><p><strong>exclude</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em> of </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – layers that do not make a sample unusable, even with <code class="docutils literal notranslate"><span class="pre">&quot;*&quot;</span></code></p></li>
 </ul>
 </dd>
 </dl>

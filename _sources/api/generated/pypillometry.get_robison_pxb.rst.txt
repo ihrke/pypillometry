@@ -1,0 +1,6 @@
+﻿get\_robison\_pxb
+=================
+
+.. currentmodule:: pypillometry
+
+.. autofunction:: get_robison_pxb

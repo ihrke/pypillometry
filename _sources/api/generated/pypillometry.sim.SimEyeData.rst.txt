@@ -48,6 +48,7 @@
       ~SimEyeData.mask
       ~SimEyeData.mask_as_intervals
       ~SimEyeData.mask_intervals
+      ~SimEyeData.mask_signal
       ~SimEyeData.merge_eyes
       ~SimEyeData.merge_masks
       ~SimEyeData.nevents

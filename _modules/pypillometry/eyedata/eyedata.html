@@ -919,6 +919,19 @@ window.runMermaid = runMermaid;</script>
                          <span class="sa">f</span><span class="s2">"(median step </span><span class="si">{</span><span class="n">median</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2"> ms, i.e. </span><span class="si">{</span><span class="mf">1000.</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">median</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2"> Hz)"</span><span class="p">)</span>
 
 
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_dilate_mask</span><span class="p">(</span><span class="n">mask</span><span class="p">,</span> <span class="n">before</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">after</span><span class="p">:</span> <span class="nb">int</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""`mask` with `before` samples added before and `after` samples added</span>
+<span class="sd">    after each stretch of True values (clipped to the data)."""</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">before</span> <span class="ow">or</span> <span class="n">after</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">mask</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
+        <span class="k">return</span> <span class="n">mask</span>
+    <span class="n">n</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">mask</span><span class="p">)</span>
+    <span class="n">c</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">r_</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">cumsum</span><span class="p">(</span><span class="n">mask</span><span class="p">)]</span>
+    <span class="n">t</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">n</span><span class="p">)</span>
+    <span class="c1"># sample t is masked if a masked sample lies in [t - after, t + before]</span>
+    <span class="k">return</span> <span class="p">(</span><span class="n">c</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">minimum</span><span class="p">(</span><span class="n">t</span> <span class="o">+</span> <span class="n">before</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">n</span><span class="p">)]</span> <span class="o">-</span> <span class="n">c</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">t</span> <span class="o">-</span> <span class="n">after</span><span class="p">,</span> <span class="mi">0</span><span class="p">)])</span> <span class="o">&gt;</span> <span class="mi">0</span>
+
+
 <div class="viewcode-block" id="EyeData">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.EyeData.html#pypillometry.EyeData">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">EyeData</span><span class="p">(</span><span class="n">state</span><span class="o">.</span><span class="n">VersionedState</span><span class="p">):</span>
@@ -1128,6 +1141,61 @@ window.runMermaid = runMermaid;</script>
         <span class="k">if</span> <span class="n">missing</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"no channel(s) </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">missing</span><span class="p">)</span><span class="si">}</span><span class="s2"> in aux "</span>
                              <span class="sa">f</span><span class="s2">"(available: </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">aux</span><span class="o">.</span><span class="n">keys</span><span class="p">())</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="s1">'none'</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_resolve_variables</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">variables</span><span class="p">,</span> <span class="n">eyes</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Resolve the names in `variables` to variables of the eyes and</span>
+<span class="sd">        channels in `aux`.</span>
+
+<span class="sd">        A variable of the eyes (e.g., ``"pupil"``) is taken as it is. Any</span>
+<span class="sd">        other name stands for the channel in `aux` with this name or, if</span>
+<span class="sd">        there is none, for all channels whose name starts with ``&lt;name&gt;_``</span>
+<span class="sd">        (e.g., ``"gyro"``: gyro_x, gyro_y, gyro_z) or ends with ``_&lt;name&gt;``</span>
+<span class="sd">        (e.g., ``"distance"``: left_distance, right_distance). If `eyes` is</span>
+<span class="sd">        given, channels of the other eyes (prefix ``&lt;eye&gt;_``) are left out.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        variables : str or list of str</span>
+<span class="sd">            names to resolve</span>
+<span class="sd">        eyes : str or list of str, optional</span>
+<span class="sd">            eyes to keep the channels of; default: all</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        panels : list of tuple</span>
+<span class="sd">            ``(name, channels)`` in the order of `variables`, where</span>
+<span class="sd">            `channels` is None for a variable of the eyes and the list of</span>
+<span class="sd">            channel names in `aux` otherwise</span>
+<span class="sd">        unknown : list of str</span>
+<span class="sd">            the names that are neither a variable of the eyes nor found in</span>
+<span class="sd">            `aux` (see :meth:`_unknown_variables_message`)</span>
+<span class="sd">        """</span>
+        <span class="n">variables</span> <span class="o">=</span> <span class="p">[</span><span class="n">variables</span><span class="p">]</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">variables</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">else</span> <span class="nb">list</span><span class="p">(</span><span class="n">variables</span><span class="p">)</span>
+        <span class="n">eyes</span> <span class="o">=</span> <span class="p">[</span><span class="n">eyes</span><span class="p">]</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">eyes</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">else</span> <span class="nb">list</span><span class="p">(</span><span class="n">eyes</span> <span class="ow">or</span> <span class="p">[])</span>
+        <span class="n">datavars</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get_available_variables</span><span class="p">()</span>
+        <span class="n">auxkeys</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">aux</span><span class="o">.</span><span class="n">keys</span><span class="p">())</span>
+        <span class="n">other_eyes</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">eyes</span><span class="p">)</span> <span class="o">-</span> <span class="nb">set</span><span class="p">(</span><span class="n">eyes</span><span class="p">)</span> <span class="k">if</span> <span class="n">eyes</span> <span class="k">else</span> <span class="nb">set</span><span class="p">()</span>
+        <span class="n">panels</span><span class="p">,</span> <span class="n">unknown</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">var</span> <span class="ow">in</span> <span class="n">variables</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">var</span> <span class="ow">in</span> <span class="n">datavars</span><span class="p">:</span>
+                <span class="n">panels</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">var</span><span class="p">,</span> <span class="kc">None</span><span class="p">))</span>
+                <span class="k">continue</span>
+            <span class="n">channels</span> <span class="o">=</span> <span class="p">[</span><span class="n">var</span><span class="p">]</span> <span class="k">if</span> <span class="n">var</span> <span class="ow">in</span> <span class="n">auxkeys</span> <span class="k">else</span> <span class="p">[</span>
+                <span class="n">k</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">auxkeys</span> <span class="k">if</span> <span class="n">k</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="n">var</span> <span class="o">+</span> <span class="s2">"_"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">k</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">"_"</span> <span class="o">+</span> <span class="n">var</span><span class="p">)]</span>
+            <span class="n">channels</span> <span class="o">=</span> <span class="p">[</span><span class="n">k</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">channels</span> <span class="k">if</span> <span class="n">k</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"_"</span><span class="p">,</span> <span class="mi">1</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">other_eyes</span><span class="p">]</span>
+            <span class="k">if</span> <span class="n">channels</span><span class="p">:</span>
+                <span class="n">panels</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">var</span><span class="p">,</span> <span class="n">channels</span><span class="p">))</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">unknown</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">var</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">panels</span><span class="p">,</span> <span class="n">unknown</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_unknown_variables_message</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">unknown</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Message for names in `unknown` that are neither a variable of the</span>
+<span class="sd">        eyes nor channels in `aux` (see :meth:`_resolve_variables`)."""</span>
+        <span class="n">available</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get_available_variables</span><span class="p">())</span> <span class="o">+</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">aux</span><span class="o">.</span><span class="n">keys</span><span class="p">())</span>
+        <span class="k">return</span> <span class="p">(</span><span class="sa">f</span><span class="s2">"no variable or aux channel </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="nb">repr</span><span class="p">,</span><span class="w"> </span><span class="n">unknown</span><span class="p">))</span><span class="si">}</span><span class="s2">; "</span>
+                <span class="sa">f</span><span class="s2">"available: </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">available</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_set_timebase</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">tx</span><span class="p">,</span> <span class="n">fs</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""</span>
@@ -2077,7 +2145,8 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        ----------</span>
 <span class="sd">        event : dict</span>
 <span class="sd">            description of the operation with keys "funcstring" (printable</span>
-<span class="sd">            call) and "funcname" (method name)</span>
+<span class="sd">            call) and "funcname" (method name), optionally "note" (e.g.,</span>
+<span class="sd">            the thresholds that the method used)</span>
 <span class="sd">        """</span>
         <span class="k">try</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">history</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">event</span><span class="p">)</span>
@@ -2094,7 +2163,8 @@ window.runMermaid = runMermaid;</script>
         <span class="nb">print</span><span class="p">(</span><span class="s2">"* "</span><span class="o">+</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
         <span class="k">try</span><span class="p">:</span>
             <span class="k">for</span> <span class="n">i</span><span class="p">,</span><span class="n">ev</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">history</span><span class="p">):</span>
-                <span class="nb">print</span><span class="p">(</span><span class="s2">" "</span><span class="o">*</span><span class="p">(</span><span class="n">i</span><span class="p">)</span><span class="o">+</span><span class="s2">"└ "</span> <span class="o">+</span> <span class="n">ev</span><span class="p">[</span><span class="s2">"funcstring"</span><span class="p">])</span>
+                <span class="nb">print</span><span class="p">(</span><span class="s2">" "</span><span class="o">*</span><span class="p">(</span><span class="n">i</span><span class="p">)</span><span class="o">+</span><span class="s2">"└ "</span> <span class="o">+</span> <span class="n">ev</span><span class="p">[</span><span class="s2">"funcstring"</span><span class="p">]</span>
+                      <span class="o">+</span> <span class="p">(</span><span class="sa">f</span><span class="s2">"  [</span><span class="si">{</span><span class="n">ev</span><span class="p">[</span><span class="s1">'note'</span><span class="p">]</span><span class="si">}</span><span class="s2">]"</span> <span class="k">if</span> <span class="n">ev</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"note"</span><span class="p">)</span> <span class="k">else</span> <span class="s2">""</span><span class="p">))</span>
         <span class="k">except</span><span class="p">:</span>
             <span class="nb">print</span><span class="p">(</span><span class="s2">"no history"</span><span class="p">)</span></div>
 
@@ -2602,12 +2672,15 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">          frame of glasses) or the other eye; the pupil is then far from</span>
 <span class="sd">          its usual position.</span>
 <span class="sd">        - ``left_pupilpx`` (with ``pupil="mm"``) or ``left_pupilmm`` (with</span>
-<span class="sd">          ``pupil="px"``): the pupil size in the other unit. In clean data,</span>
-<span class="sd">          the size in mm is the size in pixels times a factor that is</span>
-<span class="sd">          nearly constant over a recording; a change of the ratio indicates</span>
-<span class="sd">          artifacts.</span>
+<span class="sd">          ``pupil="px"``): the pupil size in the other unit (in mm only</span>
+<span class="sd">          where ``LPUPILV`` is 1). The size in mm is the size in pixels</span>
+<span class="sd">          times a factor that follows the distance of the head from the</span>
+<span class="sd">          camera; jumps of the factor that the distance does not explain</span>
+<span class="sd">          indicate artifacts.</span>
 <span class="sd">        - ``left_distance``: distance of the eye from the camera (mm,</span>
-<span class="sd">          ``LEYEZ``).</span>
+<span class="sd">          ``LEYEZ``), only where ``LPUPILV`` is also 1: without a valid</span>
+<span class="sd">          model of the eye (``LPUPILV`` is 0), ``LEYEZ`` holds meaningless</span>
+<span class="sd">          values (e.g., 2-3 m).</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
@@ -2680,17 +2753,23 @@ window.runMermaid = runMermaid;</script>
         <span class="n">distance</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="k">for</span> <span class="n">eye</span><span class="p">,</span> <span class="n">e</span> <span class="ow">in</span> <span class="p">((</span><span class="s2">"left"</span><span class="p">,</span> <span class="s2">"L"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"right"</span><span class="p">,</span> <span class="s2">"R"</span><span class="p">)):</span>
             <span class="n">found</span> <span class="o">=</span> <span class="n">flag</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">PV"</span><span class="p">)</span>  <span class="c1"># pupil found in the camera image</span>
+            <span class="c1"># the 3D eye model (pupil size in mm, distance of the eye) is valid</span>
+            <span class="n">model</span> <span class="o">=</span> <span class="n">found</span> <span class="o">&amp;</span> <span class="n">flag</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">PUPILV"</span><span class="p">)</span>
+            <span class="n">dist_mm</span> <span class="o">=</span> <span class="kc">None</span>
+            <span class="k">if</span> <span class="n">has</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">EYEZ"</span><span class="p">):</span>
+                <span class="n">z</span> <span class="o">=</span> <span class="n">col</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">EYEZ"</span><span class="p">)</span> <span class="o">*</span> <span class="mf">1000.</span>
+                <span class="n">dist_mm</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">model</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">z</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">),</span> <span class="n">z</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
             <span class="n">size</span> <span class="o">=</span> <span class="p">{}</span>
             <span class="k">if</span> <span class="n">has</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">PUPILD"</span><span class="p">):</span>
                 <span class="n">mm</span> <span class="o">=</span> <span class="n">col</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">PUPILD"</span><span class="p">)</span> <span class="o">*</span> <span class="mf">1000.</span>
-                <span class="n">size</span><span class="p">[</span><span class="s2">"mm"</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">found</span> <span class="o">&amp;</span> <span class="n">flag</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">PUPILV"</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">mm</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">),</span> <span class="n">mm</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
+                <span class="n">size</span><span class="p">[</span><span class="s2">"mm"</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">model</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">mm</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">),</span> <span class="n">mm</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">has</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">PD"</span><span class="p">):</span>
                 <span class="n">px</span> <span class="o">=</span> <span class="n">col</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">PD"</span><span class="p">)</span>
                 <span class="n">size</span><span class="p">[</span><span class="s2">"px"</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">found</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">px</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">),</span> <span class="n">px</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">pupil</span> <span class="ow">in</span> <span class="n">size</span><span class="p">:</span>
                 <span class="n">d</span><span class="p">[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">eye</span><span class="si">}</span><span class="s2">_pupil"</span><span class="p">]</span> <span class="o">=</span> <span class="n">size</span><span class="p">[</span><span class="n">pupil</span><span class="p">]</span>
-                <span class="k">if</span> <span class="n">has</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">EYEZ"</span><span class="p">):</span>
-                    <span class="n">distance</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">col</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">EYEZ"</span><span class="p">)[</span><span class="o">~</span><span class="n">np</span><span class="o">.</span><span class="n">isnan</span><span class="p">(</span><span class="n">size</span><span class="p">[</span><span class="n">pupil</span><span class="p">])])</span>
+                <span class="k">if</span> <span class="n">dist_mm</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                    <span class="n">distance</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">dist_mm</span><span class="p">[</span><span class="o">~</span><span class="n">np</span><span class="o">.</span><span class="n">isnan</span><span class="p">(</span><span class="n">size</span><span class="p">[</span><span class="n">pupil</span><span class="p">])])</span>
             <span class="k">if</span> <span class="n">gaze</span> <span class="ow">and</span> <span class="n">has</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">POGX"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">POGY"</span><span class="p">):</span>
                 <span class="n">valid</span> <span class="o">=</span> <span class="n">flag</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">POGV"</span><span class="p">)</span>
                 <span class="n">w</span><span class="p">,</span> <span class="n">h</span> <span class="o">=</span> <span class="n">screen_resolution</span> <span class="k">if</span> <span class="n">screen_resolution</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">(</span><span class="mf">1.</span><span class="p">,</span> <span class="mf">1.</span><span class="p">)</span>
@@ -2703,19 +2782,18 @@ window.runMermaid = runMermaid;</script>
                 <span class="n">other</span> <span class="o">=</span> <span class="s2">"px"</span> <span class="k">if</span> <span class="n">pupil</span> <span class="o">==</span> <span class="s2">"mm"</span> <span class="k">else</span> <span class="s2">"mm"</span>
                 <span class="k">if</span> <span class="n">other</span> <span class="ow">in</span> <span class="n">size</span><span class="p">:</span>
                     <span class="n">aux</span><span class="p">[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">eye</span><span class="si">}</span><span class="s2">_pupil</span><span class="si">{</span><span class="n">other</span><span class="si">}</span><span class="s2">"</span><span class="p">]</span> <span class="o">=</span> <span class="n">size</span><span class="p">[</span><span class="n">other</span><span class="p">]</span>
-                <span class="k">if</span> <span class="n">has</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">EYEZ"</span><span class="p">):</span>
-                    <span class="n">z</span> <span class="o">=</span> <span class="n">col</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">EYEZ"</span><span class="p">)</span> <span class="o">*</span> <span class="mf">1000.</span>
-                    <span class="n">aux</span><span class="p">[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">eye</span><span class="si">}</span><span class="s2">_distance"</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">found</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">z</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">),</span> <span class="n">z</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">dist_mm</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                    <span class="n">aux</span><span class="p">[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">eye</span><span class="si">}</span><span class="s2">_distance"</span><span class="p">]</span> <span class="o">=</span> <span class="n">dist_mm</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">d</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"'</span><span class="si">{</span><span class="n">fname</span><span class="si">}</span><span class="s2">' has no pupil or gaze data"</span><span class="p">)</span>
 
         <span class="n">info</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">res</span><span class="p">[</span><span class="s2">"info"</span><span class="p">],</span> <span class="n">pupil_units</span><span class="o">=</span><span class="n">pupil</span><span class="p">,</span>
                     <span class="n">gaze_units</span><span class="o">=</span><span class="s2">"px"</span> <span class="k">if</span> <span class="n">screen_resolution</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="s2">"fraction of the screen"</span><span class="p">)</span>
         <span class="n">dist</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">(</span><span class="n">distance</span><span class="p">)</span> <span class="k">if</span> <span class="n">distance</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([])</span>
-        <span class="n">dist</span> <span class="o">=</span> <span class="n">dist</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">dist</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">dist</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">)]</span>
+        <span class="n">dist</span> <span class="o">=</span> <span class="n">dist</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">dist</span><span class="p">)]</span>
         <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">dist</span><span class="p">):</span>
-            <span class="c1"># LEYEZ/REYEZ: distance of the eye from the camera (m)</span>
-            <span class="n">info</span><span class="p">[</span><span class="s2">"eye_distance_mm"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">dist</span><span class="p">)</span> <span class="o">*</span> <span class="mf">1000.</span><span class="p">)</span>
+            <span class="c1"># LEYEZ/REYEZ: distance of the eye from the camera</span>
+            <span class="n">info</span><span class="p">[</span><span class="s2">"eye_distance_mm"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">dist</span><span class="p">))</span>
 
         <span class="n">events</span> <span class="o">=</span> <span class="n">res</span><span class="p">[</span><span class="s2">"events"</span><span class="p">]</span>
         <span class="n">labels</span> <span class="o">=</span> <span class="n">events</span><span class="p">[</span><span class="s2">"label"</span><span class="p">]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="nb">str</span><span class="p">)</span>
@@ -4238,6 +4316,280 @@ window.runMermaid = runMermaid;</script>
         
         <span class="k">return</span> <span class="n">obj</span></div>
 
+
+<div class="viewcode-block" id="EyeData.mask_signal">
+<a class="viewcode-back" href="../../../api/generated/pypillometry.EyeData.html#pypillometry.EyeData.mask_signal">[docs]</a>
+    <span class="nd">@step</span>
+    <span class="nd">@keephistory</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">mask_signal</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">signal</span><span class="p">,</span> <span class="n">lower</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">upper</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">method</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"value"</span><span class="p">,</span>
+                    <span class="n">percentile</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span> <span class="n">eyes</span><span class="o">=</span><span class="p">[],</span> <span class="n">variables</span><span class="o">=</span><span class="p">[],</span>
+                    <span class="n">layer</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">margin</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+                    <span class="n">ignore_existing_mask</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span> <span class="n">store_as</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+                    <span class="n">inplace</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Mask the data where a quality signal is out of range.</span>
+
+<span class="sd">        The quality signal is a channel in ``d.aux`` (e.g., the distance of</span>
+<span class="sd">        the eye from the camera), a variable of the eyes or a signal you</span>
+<span class="sd">        compute. Samples where it (or a statistic of it, see `method`) is</span>
+<span class="sd">        below `lower` or above `upper` are masked in layer `layer` of the</span>
+<span class="sd">        selected eyes and variables. The layer replaces the one from an</span>
+<span class="sd">        earlier call with the same `layer` (so running the method again</span>
+<span class="sd">        with other thresholds gives the same result as running it once;</span>
+<span class="sd">        ``clear_layer(layer)`` removes it). Like all layers except</span>
+<span class="sd">        ``"interpolated"``, it makes the samples unusable under the</span>
+<span class="sd">        ``"default"`` policy. Samples where the signal is NaN are not</span>
+<span class="sd">        masked (there is no information about them).</span>
+
+<span class="sd">        The thresholds are found for each eye separately; those that were</span>
+<span class="sd">        used (e.g., the value of the 99th percentile) are noted in the</span>
+<span class="sd">        history (see :meth:`print_history`).</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        signal : str, callable, array or dict</span>
+<span class="sd">            the quality signal:</span>
+
+<span class="sd">            - a name, looked up like the `variables` of the plots (see</span>
+<span class="sd">              :meth:`~pypillometry.plot.AuxPlots.plot_timeseries`): a</span>
+<span class="sd">              variable of the eyes (e.g., ``"pupil"``) or a channel in</span>
+<span class="sd">              ``d.aux`` (e.g., ``"gaze_luminance"``), or the last or</span>
+<span class="sd">              first part of the names of channels, e.g. ``"distance"``</span>
+<span class="sd">              for ``left_distance`` and ``right_distance``. A channel</span>
+<span class="sd">              of an eye (``&lt;eye&gt;_...``) is used for this eye, other</span>
+<span class="sd">              channels for all eyes.</span>
+<span class="sd">            - a function ``f(d, eye)`` that returns the signal of `eye`</span>
+<span class="sd">              (one value per sample) or None (the eye is not checked),</span>
+<span class="sd">              e.g. ``lambda d, eye: d.data[f"{eye}_pupil"] /</span>
+<span class="sd">              d.aux[f"{eye}_pupilpx"]``</span>
+<span class="sd">            - an array (one value per sample) used for all eyes, or a</span>
+<span class="sd">              dict ``{eye: array}``</span>
+<span class="sd">        lower, upper : float, optional</span>
+<span class="sd">            thresholds: samples where the statistic of the signal is below</span>
+<span class="sd">            `lower` or above `upper` are masked; at least one is needed.</span>
+<span class="sd">            With `percentile`, they are fractions (0-1) of the distribution</span>
+<span class="sd">            of the statistic (e.g., ``upper=0.99``).</span>
+<span class="sd">        method : str</span>
+<span class="sd">            the statistic that the thresholds apply to:</span>
+
+<span class="sd">            - ``"value"`` (default): the signal itself</span>
+<span class="sd">            - ``"mad"``: the robust z-score, i.e. the distance from the</span>
+<span class="sd">              median in units of the median absolute deviation (scaled</span>
+<span class="sd">              to the SD for normal data), e.g. ``lower=-5, upper=5``</span>
+<span class="sd">            - ``"jump"``: the absolute change per second to the previous</span>
+<span class="sd">              or next sample (the larger one), so that both samples of a</span>
+<span class="sd">              jump are masked, e.g. ``upper=2000`` for a distance that</span>
+<span class="sd">              changes by more than 2000 mm/s</span>
+<span class="sd">        percentile : bool</span>
+<span class="sd">            `lower` and `upper` are percentiles (0-1) of the statistic</span>
+<span class="sd">        eyes : str or list</span>
+<span class="sd">            eyes to check (default: all)</span>
+<span class="sd">        variables : str or list</span>
+<span class="sd">            variables of the eyes to mask (default: all)</span>
+<span class="sd">        layer : str, optional</span>
+<span class="sd">            name of the layer; default: `signal` (needed if `signal` is not</span>
+<span class="sd">            a name). Not ``"interpolated"`` or ``"excluded"``.</span>
+<span class="sd">        margin : float, str, Quantity or tuple</span>
+<span class="sd">            time added before and after each masked stretch (plain numbers</span>
+<span class="sd">            in ms; a tuple ``(before, after)`` for different margins);</span>
+<span class="sd">            default 0</span>
+<span class="sd">        ignore_existing_mask : bool</span>
+<span class="sd">            if True (default), check all samples, also those that are</span>
+<span class="sd">            masked already (e.g., blinks); if False, only those that are</span>
+<span class="sd">            usable under the default policy for all masked variables of the</span>
+<span class="sd">            eye (the layer itself does not count). The thresholds of</span>
+<span class="sd">            `percentile` and ``"mad"`` come from the checked samples.</span>
+<span class="sd">        store_as : str, optional</span>
+<span class="sd">            store the signal in ``d.aux``: as ``&lt;eye&gt;_&lt;store_as&gt;`` if it</span>
+<span class="sd">            belongs to an eye, otherwise as `store_as` (which then needs</span>
+<span class="sd">            the form ``&lt;group&gt;_&lt;name&gt;``)</span>
+<span class="sd">        inplace : bool or None</span>
+<span class="sd">            if True, make change in-place and return the object;</span>
+<span class="sd">            if False, make and return copy before making changes;</span>
+<span class="sd">            if None, use the object-level setting</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        :class:`~pypillometry.EyeData`</span>
+<span class="sd">            the object with the samples masked (`self` or a copy,</span>
+<span class="sd">            depending on `inplace`)</span>
+
+<span class="sd">        Raises</span>
+<span class="sd">        ------</span>
+<span class="sd">        ValueError</span>
+<span class="sd">            if `signal` is not found, a name stands for several channels of</span>
+<span class="sd">            the same eye, no threshold is given, `method` is unknown, a</span>
+<span class="sd">            percentile is not between 0 and 1, `layer` is missing or not</span>
+<span class="sd">            allowed, or a signal does not have one value per sample</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; import numpy as np</span>
+<span class="sd">        &gt;&gt;&gt; import pypillometry as pp</span>
+<span class="sd">        &gt;&gt;&gt; d = pp.get_example_data("rlmw_002_short")</span>
+<span class="sd">        &gt;&gt;&gt; dist = np.full(len(d), 600.)         # e.g., the eye-camera distance in mm</span>
+<span class="sd">        &gt;&gt;&gt; dist[1000:1100] = 900.</span>
+<span class="sd">        &gt;&gt;&gt; d = d.mask_signal(dist, upper=750, layer="distance", margin=50)</span>
+<span class="sd">        &gt;&gt;&gt; blocks = d.get_layer_intervals("distance", "left", "pupil", units="samples")</span>
+<span class="sd">        &gt;&gt;&gt; blocks["left_pupil"].intervals    # 50 ms (25 samples) margin</span>
+<span class="sd">        [(975, 1125)]</span>
+
+<span class="sd">        With a channel in ``d.aux``, e.g. of a GazePoint recording</span>
+<span class="sd">        (``left_distance``, ``right_distance``, in mm), the percentiles</span>
+<span class="sd">        of the change of the distance, or a computed signal:</span>
+
+<span class="sd">        &gt;&gt;&gt; d = pp.get_example_data("robison_pvt")  # doctest: +SKIP</span>
+<span class="sd">        &gt;&gt;&gt; d = d.mask_signal("distance", lower=450, upper=750)  # doctest: +SKIP</span>
+<span class="sd">        &gt;&gt;&gt; d = d.mask_signal("distance", method="jump", upper=0.999, percentile=True,</span>
+<span class="sd">        ...                   layer="distance_jump")  # doctest: +SKIP</span>
+<span class="sd">        &gt;&gt;&gt; d = d.mask_signal(lambda d, eye: d.data[f"{eye}_pupil"] / d.aux[f"{eye}_pupilpx"],</span>
+<span class="sd">        ...                   method="mad", lower=-5, upper=5, layer="mmpx")  # doctest: +SKIP</span>
+<span class="sd">        &gt;&gt;&gt; d.print_history()  # the thresholds that were used  # doctest: +SKIP</span>
+<span class="sd">        """</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">.eyedatadict</span><span class="w"> </span><span class="kn">import</span> <span class="n">_without_layer</span>
+        <span class="k">if</span> <span class="n">lower</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">upper</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"mask_signal: give at least one of lower and upper"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">method</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"value"</span><span class="p">,</span> <span class="s2">"mad"</span><span class="p">,</span> <span class="s2">"jump"</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"method must be 'value', 'mad' or 'jump', got </span><span class="si">{</span><span class="n">method</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">percentile</span><span class="p">:</span>
+            <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="p">((</span><span class="s2">"lower"</span><span class="p">,</span> <span class="n">lower</span><span class="p">),</span> <span class="p">(</span><span class="s2">"upper"</span><span class="p">,</span> <span class="n">upper</span><span class="p">)):</span>
+                <span class="k">if</span> <span class="n">v</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">v</span> <span class="o">&lt;=</span> <span class="mi">1</span><span class="p">:</span>
+                    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"with percentile=True, </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> must be between 0 and 1, "</span>
+                                     <span class="sa">f</span><span class="s2">"got </span><span class="si">{</span><span class="n">v</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">layer</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">signal</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"mask_signal: layer is needed if signal is not a name"</span><span class="p">)</span>
+            <span class="n">layer</span> <span class="o">=</span> <span class="n">signal</span>
+        <span class="k">if</span> <span class="n">layer</span> <span class="ow">in</span> <span class="n">REC_LAYERS</span> <span class="ow">or</span> <span class="n">layer</span> <span class="o">==</span> <span class="s2">"interpolated"</span> <span class="ow">or</span> <span class="n">layer</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"_"</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"mask_signal: layer </span><span class="si">{</span><span class="n">layer</span><span class="si">!r}</span><span class="s2"> is not allowed"</span><span class="p">)</span>
+        <span class="n">before</span><span class="p">,</span> <span class="n">after</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_margin_samples</span><span class="p">(</span><span class="n">margin</span><span class="p">)</span>
+
+        <span class="n">obj</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_inplace</span><span class="p">(</span><span class="n">inplace</span><span class="p">)</span>
+        <span class="n">targets</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="n">eyes</span><span class="p">,</span> <span class="n">variables</span><span class="p">)</span>
+        <span class="n">sel_eyes</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="n">eye</span> <span class="k">for</span> <span class="n">eye</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">targets</span><span class="p">))</span>
+        <span class="n">signals</span><span class="p">,</span> <span class="n">common</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">_quality_signals</span><span class="p">(</span><span class="n">signal</span><span class="p">,</span> <span class="n">sel_eyes</span><span class="p">)</span>
+
+        <span class="n">n</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">obj</span><span class="p">)</span>
+        <span class="n">notes</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">eye</span> <span class="ow">in</span> <span class="n">sel_eyes</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">eye</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">signals</span><span class="p">:</span>
+                <span class="k">continue</span>
+            <span class="n">x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">signals</span><span class="p">[</span><span class="n">eye</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">x</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="p">(</span><span class="n">n</span><span class="p">,):</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"mask_signal: the signal of </span><span class="si">{</span><span class="n">eye</span><span class="si">}</span><span class="s2"> must have one value per "</span>
+                                 <span class="sa">f</span><span class="s2">"sample (</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2">), got shape </span><span class="si">{</span><span class="n">x</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+            <span class="n">keys</span> <span class="o">=</span> <span class="p">[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">v</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">e</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">targets</span> <span class="k">if</span> <span class="n">e</span> <span class="o">==</span> <span class="n">eye</span><span class="p">]</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">ignore_existing_mask</span><span class="p">:</span>
+                <span class="n">policy</span> <span class="o">=</span> <span class="n">_without_layer</span><span class="p">(</span><span class="s2">"default"</span><span class="p">,</span> <span class="n">layer</span><span class="p">)</span>
+                <span class="n">unusable</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">logical_or</span><span class="o">.</span><span class="n">reduce</span><span class="p">(</span>
+                    <span class="p">[</span><span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get_policy_mask</span><span class="p">(</span><span class="n">k</span><span class="p">,</span> <span class="n">policy</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">keys</span><span class="p">])</span>
+                <span class="n">x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">unusable</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span> <span class="n">x</span><span class="p">)</span>
+            <span class="n">stat</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">_signal_statistic</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">method</span><span class="p">)</span>
+            <span class="n">valid</span> <span class="o">=</span> <span class="o">~</span><span class="n">np</span><span class="o">.</span><span class="n">isnan</span><span class="p">(</span><span class="n">stat</span><span class="p">)</span>
+            <span class="n">lo</span><span class="p">,</span> <span class="n">hi</span> <span class="o">=</span> <span class="n">lower</span><span class="p">,</span> <span class="n">upper</span>
+            <span class="k">if</span> <span class="n">percentile</span><span class="p">:</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="n">valid</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
+                    <span class="n">lo</span> <span class="o">=</span> <span class="n">hi</span> <span class="o">=</span> <span class="kc">None</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="n">lo</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">lower</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">percentile</span><span class="p">(</span><span class="n">stat</span><span class="p">[</span><span class="n">valid</span><span class="p">],</span> <span class="mi">100</span> <span class="o">*</span> <span class="n">lower</span><span class="p">))</span>
+                    <span class="n">hi</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">upper</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">percentile</span><span class="p">(</span><span class="n">stat</span><span class="p">[</span><span class="n">valid</span><span class="p">],</span> <span class="mi">100</span> <span class="o">*</span> <span class="n">upper</span><span class="p">))</span>
+            <span class="n">bad</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">lo</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">bad</span><span class="p">[</span><span class="n">valid</span><span class="p">]</span> <span class="o">|=</span> <span class="n">stat</span><span class="p">[</span><span class="n">valid</span><span class="p">]</span> <span class="o">&lt;</span> <span class="n">lo</span>
+            <span class="k">if</span> <span class="n">hi</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">bad</span><span class="p">[</span><span class="n">valid</span><span class="p">]</span> <span class="o">|=</span> <span class="n">stat</span><span class="p">[</span><span class="n">valid</span><span class="p">]</span> <span class="o">&gt;</span> <span class="n">hi</span>
+            <span class="n">bad</span> <span class="o">=</span> <span class="n">_dilate_mask</span><span class="p">(</span><span class="n">bad</span><span class="p">,</span> <span class="n">before</span><span class="p">,</span> <span class="n">after</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">keys</span><span class="p">:</span>
+                <span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">set_layer</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">layer</span><span class="p">,</span> <span class="n">bad</span><span class="p">,</span> <span class="n">replace</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+            <span class="n">limits</span> <span class="o">=</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">k</span><span class="si">}</span><span class="s2">=</span><span class="si">{</span><span class="n">_round_values</span><span class="p">(</span><span class="n">v</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="p">((</span><span class="s2">"lower"</span><span class="p">,</span> <span class="n">lo</span><span class="p">),</span> <span class="p">(</span><span class="s2">"upper"</span><span class="p">,</span> <span class="n">hi</span><span class="p">))</span>
+                               <span class="k">if</span> <span class="n">v</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">eye</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">limits</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="s1">'no data'</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="mi">100</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">bad</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">% masked"</span><span class="p">)</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">"mask_signal: </span><span class="si">{</span><span class="n">notes</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">store_as</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">eye</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">common</span><span class="p">:</span>
+                <span class="n">obj</span><span class="o">.</span><span class="n">_set_aux</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">eye</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">store_as</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">signals</span><span class="p">[</span><span class="n">eye</span><span class="p">])</span>
+        <span class="k">if</span> <span class="n">store_as</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">common</span><span class="p">:</span>
+            <span class="n">obj</span><span class="o">.</span><span class="n">_set_aux</span><span class="p">(</span><span class="n">store_as</span><span class="p">,</span> <span class="n">signals</span><span class="p">[</span><span class="nb">next</span><span class="p">(</span><span class="nb">iter</span><span class="p">(</span><span class="n">common</span><span class="p">))])</span>
+        <span class="n">obj</span><span class="o">.</span><span class="n">_history_note</span> <span class="o">=</span> <span class="s2">"; "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">notes</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">obj</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_margin_samples</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">margin</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""(before, after) in samples from a margin (a time or a tuple of</span>
+<span class="sd">        two; plain numbers in ms), rounded up."""</span>
+        <span class="n">m</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_samples</span><span class="p">(</span><span class="n">margin</span><span class="p">,</span> <span class="n">rounding</span><span class="o">=</span><span class="s2">"up"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">ndim</span><span class="p">(</span><span class="n">m</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">m</span> <span class="o">=</span> <span class="p">(</span><span class="n">m</span><span class="p">,</span> <span class="n">m</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">m</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">2</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"margin must be a number or a (before, after) tuple, got </span><span class="si">{</span><span class="n">margin</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">min</span><span class="p">(</span><span class="n">m</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"margin must not be negative, got </span><span class="si">{</span><span class="n">margin</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">m</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_quality_signals</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">signal</span><span class="p">,</span> <span class="n">eyes</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""The quality signal of each of `eyes` for :meth:`mask_signal`.</span>
+
+<span class="sd">        Returns ``({eye: array}, common)``, where `common` is the set of eyes</span>
+<span class="sd">        that got a signal that does not belong to an eye (a channel without</span>
+<span class="sd">        an eye prefix or one array for all).</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">signal</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+            <span class="n">panels</span><span class="p">,</span> <span class="n">unknown</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_resolve_variables</span><span class="p">(</span><span class="n">signal</span><span class="p">,</span> <span class="n">eyes</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">unknown</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"mask_signal: </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_unknown_variables_message</span><span class="p">(</span><span class="n">unknown</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+            <span class="n">_</span><span class="p">,</span> <span class="n">channels</span> <span class="o">=</span> <span class="n">panels</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+            <span class="k">if</span> <span class="n">channels</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>   <span class="c1"># a variable of the eyes</span>
+                <span class="k">return</span> <span class="p">{</span><span class="n">e</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">signal</span><span class="si">}</span><span class="s2">"</span><span class="p">]</span> <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">eyes</span>
+                        <span class="k">if</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">signal</span><span class="si">}</span><span class="s2">"</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="p">},</span> <span class="nb">set</span><span class="p">()</span>
+            <span class="n">own</span> <span class="o">=</span> <span class="p">{}</span>
+            <span class="n">shared</span> <span class="o">=</span> <span class="p">[]</span>
+            <span class="k">for</span> <span class="n">ch</span> <span class="ow">in</span> <span class="n">channels</span><span class="p">:</span>
+                <span class="n">prefix</span> <span class="o">=</span> <span class="n">ch</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"_"</span><span class="p">,</span> <span class="mi">1</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+                <span class="k">if</span> <span class="n">prefix</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">eyes</span><span class="p">:</span>
+                    <span class="k">if</span> <span class="n">prefix</span> <span class="ow">in</span> <span class="n">own</span><span class="p">:</span>
+                        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"mask_signal: </span><span class="si">{</span><span class="n">signal</span><span class="si">!r}</span><span class="s2"> stands for several channels "</span>
+                                         <span class="sa">f</span><span class="s2">"of </span><span class="si">{</span><span class="n">prefix</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">own</span><span class="p">[</span><span class="n">prefix</span><span class="p">]</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">ch</span><span class="si">}</span><span class="s2">); give one"</span><span class="p">)</span>
+                    <span class="n">own</span><span class="p">[</span><span class="n">prefix</span><span class="p">]</span> <span class="o">=</span> <span class="n">ch</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="n">shared</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">ch</span><span class="p">)</span>
+            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">shared</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"mask_signal: </span><span class="si">{</span><span class="n">signal</span><span class="si">!r}</span><span class="s2"> stands for several channels "</span>
+                                 <span class="sa">f</span><span class="s2">"(</span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">shared</span><span class="p">)</span><span class="si">}</span><span class="s2">); give one"</span><span class="p">)</span>
+            <span class="n">out</span> <span class="o">=</span> <span class="p">{</span><span class="n">e</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">aux</span><span class="p">[</span><span class="n">ch</span><span class="p">]</span> <span class="k">for</span> <span class="n">e</span><span class="p">,</span> <span class="n">ch</span> <span class="ow">in</span> <span class="n">own</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
+            <span class="n">common</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+            <span class="k">if</span> <span class="n">shared</span><span class="p">:</span>
+                <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">eyes</span><span class="p">:</span>
+                    <span class="k">if</span> <span class="n">e</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">out</span><span class="p">:</span>
+                        <span class="n">out</span><span class="p">[</span><span class="n">e</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">aux</span><span class="p">[</span><span class="n">shared</span><span class="p">[</span><span class="mi">0</span><span class="p">]]</span>
+                        <span class="n">common</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">e</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">out</span><span class="p">,</span> <span class="n">common</span>
+        <span class="k">if</span> <span class="nb">callable</span><span class="p">(</span><span class="n">signal</span><span class="p">):</span>
+            <span class="n">out</span> <span class="o">=</span> <span class="p">{</span><span class="n">e</span><span class="p">:</span> <span class="n">signal</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">e</span><span class="p">)</span> <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">eyes</span><span class="p">}</span>
+            <span class="k">return</span> <span class="p">{</span><span class="n">e</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">e</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">out</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">v</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">},</span> <span class="nb">set</span><span class="p">()</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">signal</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+            <span class="k">return</span> <span class="p">{</span><span class="n">e</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">e</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">signal</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">eyes</span><span class="p">},</span> <span class="nb">set</span><span class="p">()</span>
+        <span class="k">return</span> <span class="p">{</span><span class="n">e</span><span class="p">:</span> <span class="n">signal</span> <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">eyes</span><span class="p">},</span> <span class="nb">set</span><span class="p">(</span><span class="n">eyes</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_signal_statistic</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">method</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""The statistic of the signal `x` (NaN: unknown) for :meth:`mask_signal`."""</span>
+        <span class="k">if</span> <span class="n">method</span> <span class="o">==</span> <span class="s2">"value"</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">x</span>
+        <span class="k">if</span> <span class="n">method</span> <span class="o">==</span> <span class="s2">"mad"</span><span class="p">:</span>
+            <span class="n">ok</span> <span class="o">=</span> <span class="o">~</span><span class="n">np</span><span class="o">.</span><span class="n">isnan</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">ok</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
+                <span class="k">return</span> <span class="n">x</span>
+            <span class="n">med</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">x</span><span class="p">[</span><span class="n">ok</span><span class="p">])</span>
+            <span class="n">mad</span> <span class="o">=</span> <span class="mf">1.4826</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">x</span><span class="p">[</span><span class="n">ok</span><span class="p">]</span> <span class="o">-</span> <span class="n">med</span><span class="p">))</span>
+            <span class="k">if</span> <span class="n">mad</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"mask_signal: the median absolute deviation of the signal is 0; "</span>
+                               <span class="s2">"nothing is masked"</span><span class="p">)</span>
+                <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">full_like</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
+            <span class="k">return</span> <span class="p">(</span><span class="n">x</span> <span class="o">-</span> <span class="n">med</span><span class="p">)</span> <span class="o">/</span> <span class="n">mad</span>
+        <span class="c1"># jump: change per second to the previous or the next sample</span>
+        <span class="n">speed</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">diff</span><span class="p">(</span><span class="n">x</span><span class="p">))</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">diff</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">tx</span><span class="p">)</span> <span class="o">*</span> <span class="mf">1000.</span>
+        <span class="k">with</span> <span class="n">np</span><span class="o">.</span><span class="n">errstate</span><span class="p">(</span><span class="n">invalid</span><span class="o">=</span><span class="s2">"ignore"</span><span class="p">):</span>
+            <span class="n">prev</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">r_</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span> <span class="n">speed</span><span class="p">]</span>
+            <span class="n">nxt</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">r_</span><span class="p">[</span><span class="n">speed</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">]</span>
+            <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isnan</span><span class="p">(</span><span class="n">prev</span><span class="p">),</span> <span class="n">nxt</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isnan</span><span class="p">(</span><span class="n">nxt</span><span class="p">),</span> <span class="n">prev</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">prev</span><span class="p">,</span> <span class="n">nxt</span><span class="p">)))</span>
 
 <div class="viewcode-block" id="EyeData.interpolate_intervals">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.EyeData.html#pypillometry.EyeData.interpolate_intervals">[docs]</a>

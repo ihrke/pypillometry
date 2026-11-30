@@ -2061,10 +2061,13 @@ window.runMermaid = runMermaid;</script>
         <span class="n">vel_onset_samples</span><span class="p">,</span> <span class="n">vel_offset_samples</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_convert_velocity_thresholds</span><span class="p">(</span>
             <span class="n">pupil_data</span><span class="p">,</span> <span class="n">winsize_ix</span><span class="p">,</span> <span class="n">vel_onset</span><span class="p">,</span> <span class="n">vel_offset</span>
         <span class="p">)</span>
+        <span class="c1"># samples that are masked for other reasons than blinks (e.g., by the</span>
+        <span class="c1"># user or mask_signal, excluded periods) keep their values but must</span>
+        <span class="c1"># not be anchor points (as for the Kalman interpolation)</span>
         <span class="n">syr</span><span class="p">,</span> <span class="n">interpolated</span><span class="p">,</span> <span class="n">skipped</span> <span class="o">=</span> <span class="n">preproc</span><span class="o">.</span><span class="n">interpolate_blinks_mahot</span><span class="p">(</span>
             <span class="n">pupil_data</span><span class="p">,</span> <span class="n">bls</span><span class="p">,</span> <span class="n">winsize_ix</span><span class="p">,</span> <span class="n">vel_onset_samples</span><span class="p">,</span> <span class="n">vel_offset_samples</span><span class="p">,</span>
             <span class="n">margin_ix</span><span class="p">,</span> <span class="n">blinkwindow_ix</span><span class="p">,</span> <span class="n">interp_type</span><span class="o">=</span><span class="n">interp_type</span><span class="p">,</span> <span class="n">tx</span><span class="o">=</span><span class="n">obj</span><span class="o">.</span><span class="n">tx</span><span class="p">,</span>
-            <span class="n">missing</span><span class="o">=</span><span class="n">obj</span><span class="o">.</span><span class="n">_excluded_mask</span><span class="p">(),</span> <span class="n">max_duration</span><span class="o">=</span><span class="n">max_ix</span><span class="p">)</span>
+            <span class="n">missing</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_other_unusable</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="n">eye</span><span class="p">),</span> <span class="n">max_duration</span><span class="o">=</span><span class="n">max_ix</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">ix</span><span class="p">,</span> <span class="p">(</span><span class="n">t1</span><span class="p">,</span> <span class="n">t2</span><span class="p">,</span> <span class="n">t3</span><span class="p">,</span> <span class="n">t4</span><span class="p">),</span> <span class="n">reason</span> <span class="ow">in</span> <span class="n">skipped</span><span class="p">:</span>
             <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Skipping blink </span><span class="si">{</span><span class="n">ix</span><span class="si">}</span><span class="s2"> for </span><span class="si">{</span><span class="n">eye</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">reason</span><span class="si">}</span><span class="s2"> "</span>
                            <span class="sa">f</span><span class="s2">"(t1=</span><span class="si">{</span><span class="n">t1</span><span class="si">}</span><span class="s2">, t2=</span><span class="si">{</span><span class="n">t2</span><span class="si">}</span><span class="s2">, t3=</span><span class="si">{</span><span class="n">t3</span><span class="si">}</span><span class="s2">, t4=</span><span class="si">{</span><span class="n">t4</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
@@ -2097,7 +2100,10 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">          the blink is replaced by a cubic curve through four anchor points</span>
 <span class="sd">          around it. Blinks that are so close that the anchor points of one</span>
 <span class="sd">          fall into the other are merged and interpolated together.</span>
-<span class="sd">          This procedure relies heavily on eye-balling (reconstructing</span>
+<span class="sd">          Blinks with an anchor point that is masked for another reason</span>
+<span class="sd">          (e.g., by :meth:`~pypillometry.EyeData.mask_intervals`, an</span>
+<span class="sd">          excluded period or interpolated before) are skipped with a</span>
+<span class="sd">          warning. This procedure relies heavily on eye-balling (reconstructing</span>
 <span class="sd">          visually convincing signal), so it can help to inspect the result</span>
 <span class="sd">          visually (e.g., using</span>
 <span class="sd">          :meth:`d.plot.plot_blinks() &lt;pypillometry.plot.PlotNamespace.plot_blinks&gt;`)</span>

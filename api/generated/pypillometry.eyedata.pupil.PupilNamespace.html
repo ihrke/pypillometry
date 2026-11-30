@@ -435,6 +435,7 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.merge_eyes.html">merge_eyes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.reset_time.html">reset_time</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.mask_intervals.html">mask_intervals</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.mask_signal.html">mask_signal</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.interpolate_intervals.html">interpolate_intervals</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.exclude_intervals.html">exclude_intervals</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.keep_intervals.html">keep_intervals</a></li>
@@ -491,6 +492,9 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.get_rlmw_002_short.html">get_rlmw_002_short</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.get_rlmw_010_edf.html">get_rlmw_010_edf</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.get_nback_001.html">get_nback_001</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.get_robison_pxb.html">get_robison_pxb</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.get_robison_pvt.html">get_robison_pvt</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.get_robison_cd.html">get_robison_cd</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../signal.html">Signal processing</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -858,7 +862,10 @@ offsets of each blink are refined using the velocity profile, and
 the blink is replaced by a cubic curve through four anchor points
 around it. Blinks that are so close that the anchor points of one
 fall into the other are merged and interpolated together.
-This procedure relies heavily on eye-balling (reconstructing
+Blinks with an anchor point that is masked for another reason
+(e.g., by <a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData.mask_intervals" title="pypillometry.EyeData.mask_intervals"><code class="xref py py-meth docutils literal notranslate"><span class="pre">mask_intervals()</span></code></a>, an
+excluded period or interpolated before) are skipped with a
+warning. This procedure relies heavily on eye-balling (reconstructing
 visually convincing signal), so it can help to inspect the result
 visually (e.g., using
 <a class="reference internal" href="../plotting.html#pypillometry.plot.PlotNamespace.plot_blinks" title="pypillometry.plot.PlotNamespace.plot_blinks"><code class="xref py py-meth docutils literal notranslate"><span class="pre">d.plot.plot_blinks()</span></code></a>)

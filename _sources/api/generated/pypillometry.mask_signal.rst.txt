@@ -1,0 +1,6 @@
+﻿mask\_signal
+============
+
+.. currentmodule:: pypillometry
+
+.. autofunction:: mask_signal

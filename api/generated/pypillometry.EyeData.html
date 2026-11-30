@@ -433,6 +433,7 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.merge_eyes.html">merge_eyes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.reset_time.html">reset_time</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.mask_intervals.html">mask_intervals</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.mask_signal.html">mask_signal</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.interpolate_intervals.html">interpolate_intervals</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.exclude_intervals.html">exclude_intervals</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.keep_intervals.html">keep_intervals</a></li>
@@ -489,6 +490,9 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.get_rlmw_002_short.html">get_rlmw_002_short</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.get_rlmw_010_edf.html">get_rlmw_010_edf</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.get_nback_001.html">get_nback_001</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.get_robison_pxb.html">get_robison_pxb</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.get_robison_pvt.html">get_robison_pvt</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.get_robison_cd.html">get_robison_cd</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../signal.html">Signal processing</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -867,52 +871,55 @@ stored in member <cite>aux</cite>; the names have the form <code class="docutils
 <tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeData.mask_intervals" title="pypillometry.EyeData.mask_intervals"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mask_intervals</span></code></a></p></td>
 <td><p>Apply Intervals as masks to selected data.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeData.merge_eyes" title="pypillometry.EyeData.merge_eyes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">merge_eyes</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeData.mask_signal" title="pypillometry.EyeData.mask_signal"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mask_signal</span></code></a></p></td>
+<td><p>Mask the data where a quality signal is out of range.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeData.merge_eyes" title="pypillometry.EyeData.merge_eyes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">merge_eyes</span></code></a></p></td>
 <td><p>Merge data from both eyes into a single variable.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeData.merge_masks" title="pypillometry.EyeData.merge_masks"><code class="xref py py-obj docutils literal notranslate"><span class="pre">merge_masks</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeData.merge_masks" title="pypillometry.EyeData.merge_masks"><code class="xref py py-obj docutils literal notranslate"><span class="pre">merge_masks</span></code></a></p></td>
 <td><p>Merge masks of all variables into a single joint mask.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeData.nevents" title="pypillometry.EyeData.nevents"><code class="xref py py-obj docutils literal notranslate"><span class="pre">nevents</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeData.nevents" title="pypillometry.EyeData.nevents"><code class="xref py py-obj docutils literal notranslate"><span class="pre">nevents</span></code></a></p></td>
 <td><p>Return number of events in data.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeData.print_history" title="pypillometry.EyeData.print_history"><code class="xref py py-obj docutils literal notranslate"><span class="pre">print_history</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeData.print_history" title="pypillometry.EyeData.print_history"><code class="xref py py-obj docutils literal notranslate"><span class="pre">print_history</span></code></a></p></td>
 <td><p>Pretty-print the history of the current dataset (which manipulations where done on it).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeData.quality_report" title="pypillometry.EyeData.quality_report"><code class="xref py py-obj docutils literal notranslate"><span class="pre">quality_report</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeData.quality_report" title="pypillometry.EyeData.quality_report"><code class="xref py py-obj docutils literal notranslate"><span class="pre">quality_report</span></code></a></p></td>
 <td><p>Report the quality of the data.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeData.remove_intervals" title="pypillometry.EyeData.remove_intervals"><code class="xref py py-obj docutils literal notranslate"><span class="pre">remove_intervals</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeData.remove_intervals" title="pypillometry.EyeData.remove_intervals"><code class="xref py py-obj docutils literal notranslate"><span class="pre">remove_intervals</span></code></a></p></td>
 <td><p>Remove the data in the given periods (e.g., breaks) and join the rest.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeData.reset_time" title="pypillometry.EyeData.reset_time"><code class="xref py py-obj docutils literal notranslate"><span class="pre">reset_time</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeData.reset_time" title="pypillometry.EyeData.reset_time"><code class="xref py py-obj docutils literal notranslate"><span class="pre">reset_time</span></code></a></p></td>
 <td><p>Resets time so that time <cite>t0</cite> becomes time zero.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeData.scale" title="pypillometry.EyeData.scale"><code class="xref py py-obj docutils literal notranslate"><span class="pre">scale</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeData.scale" title="pypillometry.EyeData.scale"><code class="xref py py-obj docutils literal notranslate"><span class="pre">scale</span></code></a></p></td>
 <td><p>Scale the signal: subtract <cite>center</cite> and divide by <cite>scale</cite>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeData.set_blinks" title="pypillometry.EyeData.set_blinks"><code class="xref py py-obj docutils literal notranslate"><span class="pre">set_blinks</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeData.set_blinks" title="pypillometry.EyeData.set_blinks"><code class="xref py py-obj docutils literal notranslate"><span class="pre">set_blinks</span></code></a></p></td>
 <td><p>Set blinks for specified eyes and variables (in-place).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeData.set_events" title="pypillometry.EyeData.set_events"><code class="xref py py-obj docutils literal notranslate"><span class="pre">set_events</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeData.set_events" title="pypillometry.EyeData.set_events"><code class="xref py py-obj docutils literal notranslate"><span class="pre">set_events</span></code></a></p></td>
 <td><p>Replace the events of the dataset (in-place).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeData.set_experimental_setup" title="pypillometry.EyeData.set_experimental_setup"><code class="xref py py-obj docutils literal notranslate"><span class="pre">set_experimental_setup</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeData.set_experimental_setup" title="pypillometry.EyeData.set_experimental_setup"><code class="xref py py-obj docutils literal notranslate"><span class="pre">set_experimental_setup</span></code></a></p></td>
 <td><p>Set or update the experimental setup geometry (in-place).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeData.split_excluded" title="pypillometry.EyeData.split_excluded"><code class="xref py py-obj docutils literal notranslate"><span class="pre">split_excluded</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeData.split_excluded" title="pypillometry.EyeData.split_excluded"><code class="xref py py-obj docutils literal notranslate"><span class="pre">split_excluded</span></code></a></p></td>
 <td><p>Split the data at the excluded periods (see <a class="reference internal" href="pypillometry.exclude_intervals.html#pypillometry.exclude_intervals" title="pypillometry.exclude_intervals"><code class="xref py py-meth docutils literal notranslate"><span class="pre">exclude_intervals()</span></code></a>).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeData.stat_per_event" title="pypillometry.EyeData.stat_per_event"><code class="xref py py-obj docutils literal notranslate"><span class="pre">stat_per_event</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeData.stat_per_event" title="pypillometry.EyeData.stat_per_event"><code class="xref py py-obj docutils literal notranslate"><span class="pre">stat_per_event</span></code></a></p></td>
 <td><p>Return result of applying a statistical function to data in a given interval relative to event-onsets.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeData.summary" title="pypillometry.EyeData.summary"><code class="xref py py-obj docutils literal notranslate"><span class="pre">summary</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeData.summary" title="pypillometry.EyeData.summary"><code class="xref py py-obj docutils literal notranslate"><span class="pre">summary</span></code></a></p></td>
 <td><p>Return a summary of the dataset as a dictionary.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeData.unscale" title="pypillometry.EyeData.unscale"><code class="xref py py-obj docutils literal notranslate"><span class="pre">unscale</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeData.unscale" title="pypillometry.EyeData.unscale"><code class="xref py py-obj docutils literal notranslate"><span class="pre">unscale</span></code></a></p></td>
 <td><p>Scale back to original values using either values provided as arguments or the values stored in <cite>params[&quot;scale&quot;]</cite> by <a class="reference internal" href="pypillometry.scale.html#pypillometry.scale" title="pypillometry.scale"><code class="xref py py-meth docutils literal notranslate"><span class="pre">scale()</span></code></a>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeData.write_file" title="pypillometry.EyeData.write_file"><code class="xref py py-obj docutils literal notranslate"><span class="pre">write_file</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeData.write_file" title="pypillometry.EyeData.write_file"><code class="xref py py-obj docutils literal notranslate"><span class="pre">write_file</span></code></a></p></td>
 <td><p>Save to file (using <a class="reference internal" href="pypillometry.write_file.html#pypillometry.write_file" title="pypillometry.write_file"><code class="xref py py-func docutils literal notranslate"><span class="pre">write_file()</span></code></a>).</p></td>
 </tr>
 </tbody>
@@ -1049,12 +1056,15 @@ The eye tracker sometimes follows another dark spot (e.g., the
 frame of glasses) or the other eye; the pupil is then far from
 its usual position.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">left_pupilpx</span></code> (with <code class="docutils literal notranslate"><span class="pre">pupil=&quot;mm&quot;</span></code>) or <code class="docutils literal notranslate"><span class="pre">left_pupilmm</span></code> (with
-<code class="docutils literal notranslate"><span class="pre">pupil=&quot;px&quot;</span></code>): the pupil size in the other unit. In clean data,
-the size in mm is the size in pixels times a factor that is
-nearly constant over a recording; a change of the ratio indicates
-artifacts.</p></li>
+<code class="docutils literal notranslate"><span class="pre">pupil=&quot;px&quot;</span></code>): the pupil size in the other unit (in mm only
+where <code class="docutils literal notranslate"><span class="pre">LPUPILV</span></code> is 1). The size in mm is the size in pixels
+times a factor that follows the distance of the head from the
+camera; jumps of the factor that the distance does not explain
+indicate artifacts.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">left_distance</span></code>: distance of the eye from the camera (mm,
-<code class="docutils literal notranslate"><span class="pre">LEYEZ</span></code>).</p></li>
+<code class="docutils literal notranslate"><span class="pre">LEYEZ</span></code>), only where <code class="docutils literal notranslate"><span class="pre">LPUPILV</span></code> is also 1: without a valid
+model of the eye (<code class="docutils literal notranslate"><span class="pre">LPUPILV</span></code> is 0), <code class="docutils literal notranslate"><span class="pre">LEYEZ</span></code> holds meaningless
+values (e.g., 2-3 m).</p></li>
 </ul>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -1155,7 +1165,8 @@ already on the eye-tracker clock; otherwise, see
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>event</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><em>dict</em></a>) – description of the operation with keys “funcstring” (printable
-call) and “funcname” (method name)</p>
+call) and “funcname” (method name), optionally “note” (e.g.,
+the thresholds that the method used)</p>
 </dd>
 </dl>
 </dd></dl>
@@ -2105,7 +2116,7 @@ one row per channel and layer (see
 </dd>
 <dt><a class="reference internal" href="#pypillometry.EyeData.get_layer_intervals" title="pypillometry.EyeData.get_layer_intervals"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_layer_intervals</span></code></a></dt><dd><p>the stretches of a layer as Intervals</p>
 </dd>
-<dt><a class="reference internal" href="../plotting.html#pypillometry.plot.PlotNamespace.plot_masked" title="pypillometry.plot.PlotNamespace.plot_masked"><code class="xref py py-obj docutils literal notranslate"><span class="pre">plot.PlotNamespace.plot_masked</span></code></a></dt><dd><p>plot of the unusable stretches</p>
+<dt><code class="xref py py-obj docutils literal notranslate"><span class="pre">plot.PlotNamespace.plot_masked</span></code></dt><dd><p>plot of the unusable stretches</p>
 </dd>
 </dl>
 </div>
@@ -2256,6 +2267,126 @@ if <cite>None</cite>, use the object-level setting (specified in the constructor
 </div>
 <p>Chain with other operations:</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">d</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">mask_intervals</span><span class="p">(</span><span class="n">blinks</span><span class="p">)</span><span class="o">.</span><span class="n">pupil</span><span class="o">.</span><span class="n">lowpass_filter</span><span class="p">(</span><span class="n">cutoff</span><span class="o">=</span><span class="mi">5</span><span class="p">)</span>
+</pre></div>
+</div>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pypillometry.EyeData.mask_signal">
+<span class="sig-name descname"><span class="pre">mask_signal</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">signal</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lower</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">upper</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'value'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">percentile</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eyes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">[]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">variables</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">[]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">layer</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">margin</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ignore_existing_mask</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">store_as</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">inplace</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/eyedata/eyedata.html#EyeData.mask_signal"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.EyeData.mask_signal" title="Link to this definition">#</a></dt>
+<dd><p>Mask the data where a quality signal is out of range.</p>
+<p>The quality signal is a channel in <code class="docutils literal notranslate"><span class="pre">d.aux</span></code> (e.g., the distance of
+the eye from the camera), a variable of the eyes or a signal you
+compute. Samples where it (or a statistic of it, see <cite>method</cite>) is
+below <cite>lower</cite> or above <cite>upper</cite> are masked in layer <cite>layer</cite> of the
+selected eyes and variables. The layer replaces the one from an
+earlier call with the same <cite>layer</cite> (so running the method again
+with other thresholds gives the same result as running it once;
+<code class="docutils literal notranslate"><span class="pre">clear_layer(layer)</span></code> removes it). Like all layers except
+<code class="docutils literal notranslate"><span class="pre">&quot;interpolated&quot;</span></code>, it makes the samples unusable under the
+<code class="docutils literal notranslate"><span class="pre">&quot;default&quot;</span></code> policy. Samples where the signal is NaN are not
+masked (there is no information about them).</p>
+<p>The thresholds are found for each eye separately; those that were
+used (e.g., the value of the 99th percentile) are noted in the
+history (see <a class="reference internal" href="#pypillometry.EyeData.print_history" title="pypillometry.EyeData.print_history"><code class="xref py py-meth docutils literal notranslate"><span class="pre">print_history()</span></code></a>).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>signal</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>callable</em><em>, </em><em>array</em><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><em>dict</em></a>) – <p>the quality signal:</p>
+<ul>
+<li><p>a name, looked up like the <cite>variables</cite> of the plots (see
+<code class="xref py py-meth docutils literal notranslate"><span class="pre">plot_timeseries()</span></code>): a
+variable of the eyes (e.g., <code class="docutils literal notranslate"><span class="pre">&quot;pupil&quot;</span></code>) or a channel in
+<code class="docutils literal notranslate"><span class="pre">d.aux</span></code> (e.g., <code class="docutils literal notranslate"><span class="pre">&quot;gaze_luminance&quot;</span></code>), or the last or
+first part of the names of channels, e.g. <code class="docutils literal notranslate"><span class="pre">&quot;distance&quot;</span></code>
+for <code class="docutils literal notranslate"><span class="pre">left_distance</span></code> and <code class="docutils literal notranslate"><span class="pre">right_distance</span></code>. A channel
+of an eye (<code class="docutils literal notranslate"><span class="pre">&lt;eye&gt;_...</span></code>) is used for this eye, other
+channels for all eyes.</p></li>
+<li><p>a function <code class="docutils literal notranslate"><span class="pre">f(d,</span> <span class="pre">eye)</span></code> that returns the signal of <cite>eye</cite>
+(one value per sample) or None (the eye is not checked),
+e.g. <code class="docutils literal notranslate"><span class="pre">lambda</span> <span class="pre">d,</span> <span class="pre">eye:</span> <span class="pre">d.data[f&quot;{eye}_pupil&quot;]</span> <span class="pre">/</span>
+<span class="pre">d.aux[f&quot;{eye}_pupilpx&quot;]</span></code></p></li>
+<li><p>an array (one value per sample) used for all eyes, or a
+dict <code class="docutils literal notranslate"><span class="pre">{eye:</span> <span class="pre">array}</span></code></p></li>
+</ul>
+</p></li>
+<li><p><strong>lower</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>optional</em>) – thresholds: samples where the statistic of the signal is below
+<cite>lower</cite> or above <cite>upper</cite> are masked; at least one is needed.
+With <cite>percentile</cite>, they are fractions (0-1) of the distribution
+of the statistic (e.g., <code class="docutils literal notranslate"><span class="pre">upper=0.99</span></code>).</p></li>
+<li><p><strong>upper</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>optional</em>) – thresholds: samples where the statistic of the signal is below
+<cite>lower</cite> or above <cite>upper</cite> are masked; at least one is needed.
+With <cite>percentile</cite>, they are fractions (0-1) of the distribution
+of the statistic (e.g., <code class="docutils literal notranslate"><span class="pre">upper=0.99</span></code>).</p></li>
+<li><p><strong>method</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – <p>the statistic that the thresholds apply to:</p>
+<ul>
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;value&quot;</span></code> (default): the signal itself</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;mad&quot;</span></code>: the robust z-score, i.e. the distance from the
+median in units of the median absolute deviation (scaled
+to the SD for normal data), e.g. <code class="docutils literal notranslate"><span class="pre">lower=-5,</span> <span class="pre">upper=5</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;jump&quot;</span></code>: the absolute change per second to the previous
+or next sample (the larger one), so that both samples of a
+jump are masked, e.g. <code class="docutils literal notranslate"><span class="pre">upper=2000</span></code> for a distance that
+changes by more than 2000 mm/s</p></li>
+</ul>
+</p></li>
+<li><p><strong>percentile</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – <cite>lower</cite> and <cite>upper</cite> are percentiles (0-1) of the statistic</p></li>
+<li><p><strong>eyes</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a>) – eyes to check (default: all)</p></li>
+<li><p><strong>variables</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a>) – variables of the eyes to mask (default: all)</p></li>
+<li><p><strong>layer</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span>) – name of the layer; default: <cite>signal</cite> (needed if <cite>signal</cite> is not
+a name). Not <code class="docutils literal notranslate"><span class="pre">&quot;interpolated&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;excluded&quot;</span></code>.</p></li>
+<li><p><strong>margin</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><a class="reference internal" href="pypillometry.Quantity.html#pypillometry.Quantity" title="pypillometry.Quantity"><em>Quantity</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><em>tuple</em></a>) – time added before and after each masked stretch (plain numbers
+in ms; a tuple <code class="docutils literal notranslate"><span class="pre">(before,</span> <span class="pre">after)</span></code> for different margins);
+default 0</p></li>
+<li><p><strong>ignore_existing_mask</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – if True (default), check all samples, also those that are
+masked already (e.g., blinks); if False, only those that are
+usable under the default policy for all masked variables of the
+eye (the layer itself does not count). The thresholds of
+<cite>percentile</cite> and <code class="docutils literal notranslate"><span class="pre">&quot;mad&quot;</span></code> come from the checked samples.</p></li>
+<li><p><strong>store_as</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span>) – store the signal in <code class="docutils literal notranslate"><span class="pre">d.aux</span></code>: as <code class="docutils literal notranslate"><span class="pre">&lt;eye&gt;_&lt;store_as&gt;</span></code> if it
+belongs to an eye, otherwise as <cite>store_as</cite> (which then needs
+the form <code class="docutils literal notranslate"><span class="pre">&lt;group&gt;_&lt;name&gt;</span></code>)</p></li>
+<li><p><strong>inplace</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em> or </em><em>None</em>) – if True, make change in-place and return the object;
+if False, make and return copy before making changes;
+if None, use the object-level setting</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="#pypillometry.EyeData" title="pypillometry.EyeData"><code class="xref py py-class docutils literal notranslate"><span class="pre">EyeData</span></code></a></p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>the object with the samples masked (<cite>self</cite> or a copy,
+depending on <cite>inplace</cite>)</p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – if <cite>signal</cite> is not found, a name stands for several channels of
+the same eye, no threshold is given, <cite>method</cite> is unknown, a
+percentile is not between 0 and 1, <cite>layer</cite> is missing or not
+allowed, or a signal does not have one value per sample</p>
+</dd>
+</dl>
+<p class="rubric">Examples</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">pypillometry</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pp</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">d</span> <span class="o">=</span> <span class="n">pp</span><span class="o">.</span><span class="n">get_example_data</span><span class="p">(</span><span class="s2">"rlmw_002_short"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">dist</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">d</span><span class="p">),</span> <span class="mf">600.</span><span class="p">)</span>         <span class="c1"># e.g., the eye-camera distance in mm</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">dist</span><span class="p">[</span><span class="mi">1000</span><span class="p">:</span><span class="mi">1100</span><span class="p">]</span> <span class="o">=</span> <span class="mf">900.</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">d</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">mask_signal</span><span class="p">(</span><span class="n">dist</span><span class="p">,</span> <span class="n">upper</span><span class="o">=</span><span class="mi">750</span><span class="p">,</span> <span class="n">layer</span><span class="o">=</span><span class="s2">"distance"</span><span class="p">,</span> <span class="n">margin</span><span class="o">=</span><span class="mi">50</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">blocks</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">get_layer_intervals</span><span class="p">(</span><span class="s2">"distance"</span><span class="p">,</span> <span class="s2">"left"</span><span class="p">,</span> <span class="s2">"pupil"</span><span class="p">,</span> <span class="n">units</span><span class="o">=</span><span class="s2">"samples"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">blocks</span><span class="p">[</span><span class="s2">"left_pupil"</span><span class="p">]</span><span class="o">.</span><span class="n">intervals</span>    <span class="c1"># 50 ms (25 samples) margin</span>
+<span class="go">[(975, 1125)]</span>
+</pre></div>
+</div>
+<p>With a channel in <code class="docutils literal notranslate"><span class="pre">d.aux</span></code>, e.g. of a GazePoint recording
+(<code class="docutils literal notranslate"><span class="pre">left_distance</span></code>, <code class="docutils literal notranslate"><span class="pre">right_distance</span></code>, in mm), the percentiles
+of the change of the distance, or a computed signal:</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">d</span> <span class="o">=</span> <span class="n">pp</span><span class="o">.</span><span class="n">get_example_data</span><span class="p">(</span><span class="s2">"robison_pvt"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">d</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">mask_signal</span><span class="p">(</span><span class="s2">"distance"</span><span class="p">,</span> <span class="n">lower</span><span class="o">=</span><span class="mi">450</span><span class="p">,</span> <span class="n">upper</span><span class="o">=</span><span class="mi">750</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">d</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">mask_signal</span><span class="p">(</span><span class="s2">"distance"</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">"jump"</span><span class="p">,</span> <span class="n">upper</span><span class="o">=</span><span class="mf">0.999</span><span class="p">,</span> <span class="n">percentile</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+<span class="gp">... </span>                  <span class="n">layer</span><span class="o">=</span><span class="s2">"distance_jump"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">d</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">mask_signal</span><span class="p">(</span><span class="k">lambda</span> <span class="n">d</span><span class="p">,</span> <span class="n">eye</span><span class="p">:</span> <span class="n">d</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">eye</span><span class="si">}</span><span class="s2">_pupil"</span><span class="p">]</span> <span class="o">/</span> <span class="n">d</span><span class="o">.</span><span class="n">aux</span><span class="p">[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">eye</span><span class="si">}</span><span class="s2">_pupilpx"</span><span class="p">],</span>
+<span class="gp">... </span>                  <span class="n">method</span><span class="o">=</span><span class="s2">"mad"</span><span class="p">,</span> <span class="n">lower</span><span class="o">=-</span><span class="mi">5</span><span class="p">,</span> <span class="n">upper</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">layer</span><span class="o">=</span><span class="s2">"mmpx"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">d</span><span class="o">.</span><span class="n">print_history</span><span class="p">()</span>  <span class="c1"># the thresholds that were used</span>
 </pre></div>
 </div>
 </dd></dl>
@@ -2938,6 +3069,7 @@ change the time (e.g., <a class="reference internal" href="pypillometry.crop.htm
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.EyeData.mask"><code class="docutils literal notranslate"><span class="pre">mask()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.EyeData.mask_as_intervals"><code class="docutils literal notranslate"><span class="pre">mask_as_intervals()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.EyeData.mask_intervals"><code class="docutils literal notranslate"><span class="pre">mask_intervals()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.EyeData.mask_signal"><code class="docutils literal notranslate"><span class="pre">mask_signal()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.EyeData.merge_eyes"><code class="docutils literal notranslate"><span class="pre">merge_eyes()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.EyeData.merge_masks"><code class="docutils literal notranslate"><span class="pre">merge_masks()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.EyeData.nevents"><code class="docutils literal notranslate"><span class="pre">nevents()</span></code></a></li>

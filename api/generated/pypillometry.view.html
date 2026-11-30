@@ -433,6 +433,7 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.merge_eyes.html">merge_eyes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.reset_time.html">reset_time</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.mask_intervals.html">mask_intervals</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.mask_signal.html">mask_signal</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.interpolate_intervals.html">interpolate_intervals</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.exclude_intervals.html">exclude_intervals</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.keep_intervals.html">keep_intervals</a></li>
@@ -489,6 +490,9 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.get_rlmw_002_short.html">get_rlmw_002_short</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.get_rlmw_010_edf.html">get_rlmw_010_edf</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.get_nback_001.html">get_nback_001</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.get_robison_pxb.html">get_robison_pxb</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.get_robison_pvt.html">get_robison_pvt</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.get_robison_cd.html">get_robison_cd</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../signal.html">Signal processing</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -693,7 +697,7 @@
 <h1>view<a class="headerlink" href="#view" title="Link to this heading">#</a></h1>
 <dl class="py function">
 <dt class="sig sig-object py" id="pypillometry.view">
-<span class="sig-prename descclassname"><span class="pre">pypillometry.</span></span><span class="sig-name descname"><span class="pre">view</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">variables</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eyes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">time</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">overlay</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">overlay_pupil</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">overlay_x</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">overlay_y</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">extra_plots</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">highlight</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">highlight_color</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'lightblue'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/viewer.html#view"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.view" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">pypillometry.</span></span><span class="sig-name descname"><span class="pre">view</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">variables</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eyes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">time</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">overlay</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">overlay_pupil</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">overlay_x</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">overlay_y</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">extra_plots</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">highlight</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">highlight_color</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'lightblue'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">show_layers</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">layers_kw</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/viewer.html#view"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.view" title="Link to this definition">#</a></dt>
 <dd><p>View eye-tracking data or numpy arrays with GPU-accelerated rendering.</p>
 <p>Opens an interactive viewer window using VisPy for fast GPU-based
 rendering. Suitable for long recordings (60+ minutes at 1000 Hz).</p>
@@ -714,9 +718,22 @@ arrays or lists of arrays. Example: <code class="docutils literal notranslate"><
 creates two subplots with x,y overlaid in “upper” and z in “lower”</p></li>
 </ul>
 </p></li>
-<li><p><strong>variables</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em> of </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – For EyeData objects only. Filter which modalities to display.
-Valid values: ‘pupil’, ‘x’, ‘y’. Default: show all available.
-Example: <code class="docutils literal notranslate"><span class="pre">variables=['pupil']</span></code> shows only pupil data.</p></li>
+<li><p><strong>variables</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em> of </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – For EyeData objects only. Filter which modalities to display:
+‘pupil’, ‘x’, ‘y’, other variables of the eyes (e.g.,
+<code class="docutils literal notranslate"><span class="pre">&quot;pupilsmooth&quot;</span></code> for <code class="docutils literal notranslate"><span class="pre">data[&quot;left_pupilsmooth&quot;]</span></code>, one subplot
+with all eyes) and channels in <code class="docutils literal notranslate"><span class="pre">data.aux</span></code> (see
+<code class="xref py py-attr docutils literal notranslate"><span class="pre">EyeData.aux</span></code>). Default: show
+pupil, x and y (no other variables of the eyes and no channels
+of <code class="docutils literal notranslate"><span class="pre">data.aux</span></code>).
+A name that is not a variable of the eyes is looked up in
+<code class="docutils literal notranslate"><span class="pre">data.aux</span></code>: the channel with this name, or all channels whose
+name starts with <code class="docutils literal notranslate"><span class="pre">&lt;name&gt;_</span></code> or ends with <code class="docutils literal notranslate"><span class="pre">_&lt;name&gt;</span></code> (e.g.,
+“distance”: left_distance, right_distance), shown together in a
+subplot below the eyes (highlight key <code class="docutils literal notranslate"><span class="pre">'extra_&lt;name&gt;'</span></code>); channels
+of eyes not in <cite>eyes</cite> are left out. Names found in neither are
+skipped with a warning.
+Example: <code class="docutils literal notranslate"><span class="pre">variables=['pupil',</span> <span class="pre">'distance']</span></code>,
+<code class="docutils literal notranslate"><span class="pre">variables=['pupil',</span> <span class="pre">'pupilsmooth']</span></code>.</p></li>
 <li><p><strong>eyes</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em> of </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – For EyeData objects only. Filter which eyes to display.
 Example: <code class="docutils literal notranslate"><span class="pre">eyes=['left']</span></code> shows only left eye data.
 If not provided, all available eyes are detected and displayed.</p></li>
@@ -724,11 +741,23 @@ If not provided, all available eyes are detected and displayed.</p></li>
 index (0, 1, 2, …). Should have same length as data arrays.
 Ignored for EyeData objects, where <cite>data.tx</cite> (converted to seconds)
 is used.</p></li>
-<li><p><strong>overlay</strong> (<a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData" title="pypillometry.EyeData"><em>EyeData</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em> of </em><a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData" title="pypillometry.EyeData"><em>EyeData</em></a><em>, </em><em>optional</em>) – (EyeData only) other versions of the data to overlay (e.g., with
-the blinks interpolated in another way): their pupil and gaze are
-drawn on the plots of the same variable, one line per eye, labelled
-with their name (<code class="docutils literal notranslate"><span class="pre">data.name</span></code>) and the eye. They must have the
-same number of samples as <cite>data</cite>.</p></li>
+<li><p><strong>overlay</strong> (<a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData" title="pypillometry.EyeData"><em>EyeData</em></a><em>, </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><em>dict</em></a><em> of </em><em>arrays</em><em> or </em><em>a list</em><em> of </em><em>them</em><em>, </em><em>optional</em>) – <p>(EyeData only) other versions of the data to overlay, with the
+same number of samples as <cite>data</cite>:</p>
+<ul>
+<li><p><strong>EyeData</strong>: e.g., with the blinks interpolated in another way;
+its variables are drawn on the plots of the same variable
+(pupil, x, y and the other shown variables), one line per eye,
+labelled with its name (<code class="docutils literal notranslate"><span class="pre">data.name</span></code>) and the eye</p></li>
+<li><p><strong>dict</strong> <code class="docutils literal notranslate"><span class="pre">{key:</span> <span class="pre">array}</span></code>: the key (also the label) says where
+the array is drawn: <code class="docutils literal notranslate"><span class="pre">&quot;&lt;eye&gt;_&lt;variable&gt;&quot;</span></code> (e.g.,
+<code class="docutils literal notranslate"><span class="pre">&quot;left_pupilsmooth&quot;</span></code>) and <code class="docutils literal notranslate"><span class="pre">&quot;&lt;variable&gt;&quot;</span></code> (e.g., <code class="docutils literal notranslate"><span class="pre">&quot;x&quot;</span></code>) on
+the plot of the variable; <code class="docutils literal notranslate"><span class="pre">&quot;&lt;eye&gt;&quot;</span></code> (e.g., <code class="docutils literal notranslate"><span class="pre">&quot;left&quot;</span></code>) on the
+pupil plot (or on the only plot, if only one variable is
+shown); other keys, and variables without a plot of their own
+(e.g., <code class="docutils literal notranslate"><span class="pre">&quot;pupilsmooth&quot;</span></code> with <code class="docutils literal notranslate"><span class="pre">variables=&quot;pupil&quot;</span></code>), on the
+pupil plot</p></li>
+</ul>
+</p></li>
 <li><p><strong>overlay_pupil</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><em>dict</em></a><em>, </em><em>optional</em>) – <p>(EyeData only) Additional timeseries to overlay on the pupil plot.
 Keys are labels for legend, values are either:</p>
 <ul>
@@ -760,6 +789,17 @@ For raw arrays without <cite>time</cite>, the x-axis is in sample indices and
 only Intervals in sample indices can be shown.</p>
 </p></li>
 <li><p><strong>highlight_color</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – Color for highlighted regions (default: ‘lightblue’)</p></li>
+<li><p><strong>show_layers</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>optional</em>) – (EyeData only) start with a panel at the bottom that shows the mask layers
+of the shown channels (blinks, interpolated samples, user masks,
+excluded periods, …) and the samples that are unusable under the
+default mask policy, one row each (as
+<code class="xref py py-meth docutils literal notranslate"><span class="pre">plot_masked()</span></code>); each channel
+has a lane in each row. The <code class="docutils literal notranslate"><span class="pre">L</span></code> key shows or hides the panel
+(also when the viewer was started without it); the other plots
+take its space while it is hidden. Default False.</p></li>
+<li><p><strong>layers_kw</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><em>dict</em></a><em>, </em><em>optional</em>) – (EyeData only) options of the layer panel: <cite>layers</cite>, <cite>policies</cite>,
+<cite>show_nan</cite> and <cite>colors</cite> (see
+<code class="xref py py-meth docutils literal notranslate"><span class="pre">plot_masked()</span></code>)</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
@@ -794,6 +834,7 @@ if no selections were made.</p>
 the mouse</p></li>
 <li><p>Shift + Space: Reset Y-axis of the plot under the mouse</p></li>
 <li><p>M: Toggle mask regions (EyeData only)</p></li>
+<li><p>L: Show/hide the panel with the mask layers (EyeData only)</p></li>
 <li><p>O: Toggle event markers (EyeData only)</p></li>
 <li><p>S: Enter/exit selection mode (drag to mark a region)</p></li>
 <li><p>D/Backspace: Remove last selection</p></li>
@@ -807,6 +848,8 @@ the mouse</p></li>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">pp</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">pp</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">variables</span><span class="o">=</span><span class="p">[</span><span class="s1">'pupil'</span><span class="p">])</span>  <span class="c1"># Only show pupil plots</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">pp</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">eyes</span><span class="o">=</span><span class="p">[</span><span class="s1">'left'</span><span class="p">])</span>  <span class="c1"># Only show left eye data</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">pp</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">variables</span><span class="o">=</span><span class="p">[</span><span class="s1">'pupil'</span><span class="p">,</span> <span class="s1">'distance'</span><span class="p">])</span>  <span class="c1"># with channels in aux</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">pp</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">show_layers</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>  <span class="c1"># with the mask layers</span>
 </pre></div>
 </div>
 <p>View numpy arrays:</p>

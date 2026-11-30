@@ -49,6 +49,7 @@
       ~HeadMountedEyeData.mask
       ~HeadMountedEyeData.mask_as_intervals
       ~HeadMountedEyeData.mask_intervals
+      ~HeadMountedEyeData.mask_signal
       ~HeadMountedEyeData.merge_eyes
       ~HeadMountedEyeData.merge_masks
       ~HeadMountedEyeData.nevents

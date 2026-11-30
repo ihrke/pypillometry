@@ -433,6 +433,7 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.merge_eyes.html">merge_eyes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.reset_time.html">reset_time</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.mask_intervals.html">mask_intervals</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.mask_signal.html">mask_signal</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.interpolate_intervals.html">interpolate_intervals</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.exclude_intervals.html">exclude_intervals</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.keep_intervals.html">keep_intervals</a></li>
@@ -489,6 +490,9 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.get_rlmw_002_short.html">get_rlmw_002_short</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.get_rlmw_010_edf.html">get_rlmw_010_edf</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.get_nback_001.html">get_nback_001</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.get_robison_pxb.html">get_robison_pxb</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.get_robison_pvt.html">get_robison_pvt</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.get_robison_cd.html">get_robison_cd</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../signal.html">Signal processing</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -723,7 +727,10 @@ and masked: they replace the
 <code class="docutils literal notranslate"><span class="pre">&quot;divergence&quot;</span></code> layer of x and y of both eyes (so running the method
 again with another threshold gives the same result as running it
 once; <code class="docutils literal notranslate"><span class="pre">clear_layer(&quot;divergence&quot;)</span></code> removes them). Read the
-divergences with <code class="docutils literal notranslate"><span class="pre">get_layer_intervals(&quot;divergence&quot;)</span></code>.</p>
+divergences with <code class="docutils literal notranslate"><span class="pre">get_layer_intervals(&quot;divergence&quot;)</span></code>. Samples
+where the distance is unknown (NaN) are not masked. It is a special
+case of <a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData.mask_signal" title="pypillometry.EyeData.mask_signal"><code class="xref py py-meth docutils literal notranslate"><span class="pre">mask_signal()</span></code></a>, which notes the
+threshold that was used in the history.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -735,10 +742,11 @@ If thr_type is “pixel”: maximum allowed distance in pixels.</p></li>
 <li><p>”pixel”: threshold is the maximum allowed distance in pixels</p></li>
 </ul>
 </p></li>
-<li><p><strong>store_as</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – Variable name to store the distance timeseries. If None, distance is not stored.
-The distance is stored once, under the eye <code class="docutils literal notranslate"><span class="pre">&quot;both&quot;</span></code>
-(<code class="docutils literal notranslate"><span class="pre">both_&lt;store_as&gt;</span></code>), masked where one of the coordinates is
-masked or the eyes diverge.</p></li>
+<li><p><strong>store_as</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – Name of the channel in <code class="docutils literal notranslate"><span class="pre">d.aux</span></code> to store the distance in; if
+None, it is not stored. A name without <code class="docutils literal notranslate"><span class="pre">_</span></code> gets the prefix
+<code class="docutils literal notranslate"><span class="pre">gaze_</span></code> (e.g., <code class="docutils literal notranslate"><span class="pre">&quot;divergence&quot;</span></code>: <code class="docutils literal notranslate"><span class="pre">gaze_divergence</span></code>). The
+distance is NaN where one of the coordinates is NaN, or, with
+<code class="docutils literal notranslate"><span class="pre">ignore_existing_mask=False</span></code>, unusable.</p></li>
 <li><p><strong>ignore_existing_mask</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – If True (default), check all data points including those already masked (e.g., from blinks).
 If False, only check the data points that are usable under the
 default mask policy for divergences (the divergence layer itself
@@ -773,8 +781,10 @@ If thr_type is not “percentile” or “pixel”.</p>
 <span class="go">['left_x']</span>
 </pre></div>
 </div>
-<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="c1"># Mask divergences beyond 100 pixels</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">d</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">gaze</span><span class="o">.</span><span class="n">mask_divergences</span><span class="p">(</span><span class="n">threshold</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">thr_type</span><span class="o">=</span><span class="s2">"pixel"</span><span class="p">)</span>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="c1"># Mask divergences beyond 100 pixels, store the distance</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">d</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">gaze</span><span class="o">.</span><span class="n">mask_divergences</span><span class="p">(</span><span class="n">threshold</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">thr_type</span><span class="o">=</span><span class="s2">"pixel"</span><span class="p">,</span> <span class="n">store_as</span><span class="o">=</span><span class="s2">"divergence"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="s2">"gaze_divergence"</span> <span class="ow">in</span> <span class="n">d</span><span class="o">.</span><span class="n">aux</span>
+<span class="go">True</span>
 </pre></div>
 </div>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="c1"># Only check non-masked data points</span>

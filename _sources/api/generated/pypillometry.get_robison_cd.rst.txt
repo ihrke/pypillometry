@@ -1,0 +1,6 @@
+﻿get\_robison\_cd
+================
+
+.. currentmodule:: pypillometry
+
+.. autofunction:: get_robison_cd

@@ -557,17 +557,21 @@ exists on the channels the method checks.</p>
 <td><p>the two eyes point to different places (x, y)</p></td>
 <td><p><a class="reference internal" href="../api/generated/pypillometry.eyedata.gaze.GazeNamespace.html#pypillometry.eyedata.gaze.GazeNamespace.mask_divergences" title="pypillometry.eyedata.gaze.GazeNamespace.mask_divergences"><code class="xref py py-meth docutils literal notranslate"><span class="pre">mask_divergences()</span></code></a></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;user&quot;</span></code></p></td>
+<tr class="row-odd"><td><p>your own (e.g. <code class="docutils literal notranslate"><span class="pre">&quot;distance&quot;</span></code>)</p></td>
+<td><p>a quality signal (e.g., a channel in <code class="docutils literal notranslate"><span class="pre">d.aux</span></code>) is out of range</p></td>
+<td><p><a class="reference internal" href="../api/generated/pypillometry.EyeData.html#pypillometry.EyeData.mask_signal" title="pypillometry.EyeData.mask_signal"><code class="xref py py-meth docutils literal notranslate"><span class="pre">mask_signal()</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;user&quot;</span></code></p></td>
 <td><p>marked by hand</p></td>
 <td><p><a class="reference internal" href="../api/generated/pypillometry.EyeData.html#pypillometry.EyeData.mask_intervals" title="pypillometry.EyeData.mask_intervals"><code class="xref py py-meth docutils literal notranslate"><span class="pre">mask_intervals()</span></code></a>, <a class="reference internal" href="../api/generated/pypillometry.EyeData.html#pypillometry.EyeData.merge_masks" title="pypillometry.EyeData.merge_masks"><code class="xref py py-meth docutils literal notranslate"><span class="pre">merge_masks()</span></code></a>
 (and assigning masked arrays, see <a class="reference internal" href="#details">Details</a>)</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;interpolated&quot;</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;interpolated&quot;</span></code></p></td>
 <td><p>the value was reconstructed (makes a sample <em>usable</em>)</p></td>
 <td><p><a class="reference internal" href="../api/generated/pypillometry.eyedata.pupil.PupilNamespace.html#pypillometry.eyedata.pupil.PupilNamespace.blinks_interpolate" title="pypillometry.eyedata.pupil.PupilNamespace.blinks_interpolate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">blinks_interpolate()</span></code></a>,
 <a class="reference internal" href="../api/generated/pypillometry.EyeData.html#pypillometry.EyeData.interpolate_intervals" title="pypillometry.EyeData.interpolate_intervals"><code class="xref py py-meth docutils literal notranslate"><span class="pre">interpolate_intervals()</span></code></a></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;excluded&quot;</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;excluded&quot;</span></code></p></td>
 <td><p>not part of the analysis (e.g., breaks), for all channels at once</p></td>
 <td><p><a class="reference internal" href="../api/generated/pypillometry.EyeData.html#pypillometry.EyeData.exclude_intervals" title="pypillometry.EyeData.exclude_intervals"><code class="xref py py-meth docutils literal notranslate"><span class="pre">exclude_intervals()</span></code></a>,
 <a class="reference internal" href="../api/generated/pypillometry.EyeData.html#pypillometry.EyeData.keep_intervals" title="pypillometry.EyeData.keep_intervals"><code class="xref py py-meth docutils literal notranslate"><span class="pre">keep_intervals()</span></code></a></p></td>
@@ -582,8 +586,11 @@ detected on the pupil: the gaze is usually NaN during blinks anyway.
 Off-screen gaze does not mark the pupil, because whether the pupil size is
 still valid then depends on the setup (see <a class="reference internal" href="#common-tasks">Common tasks</a> to mark it).</p>
 <p>You can add layers of your own, e.g.,
-<code class="docutils literal notranslate"><span class="pre">d.data.set_layer(&quot;left_pupil&quot;,</span> <span class="pre">&quot;saccade&quot;,</span> <span class="pre">mask)</span></code>; they mask samples
-only where you name them in a policy (<code class="docutils literal notranslate"><span class="pre">policy=[&quot;saccade&quot;]</span></code>).</p>
+<code class="docutils literal notranslate"><span class="pre">d.data.set_layer(&quot;left_pupil&quot;,</span> <span class="pre">&quot;saccade&quot;,</span> <span class="pre">mask)</span></code>, or with
+<a class="reference internal" href="../api/generated/pypillometry.EyeData.html#pypillometry.EyeData.mask_signal" title="pypillometry.EyeData.mask_signal"><code class="xref py py-meth docutils literal notranslate"><span class="pre">mask_signal()</span></code></a>; like the standard layers, they make samples
+unusable under the <code class="docutils literal notranslate"><span class="pre">&quot;default&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">&quot;strict&quot;</span></code> policies. To leave a
+layer out, use a policy of your own, e.g.,
+<code class="docutils literal notranslate"><span class="pre">MaskPolicy(&quot;*&quot;,</span> <span class="pre">unless=&quot;interpolated&quot;,</span> <span class="pre">exclude=&quot;saccade&quot;)</span></code>.</p>
 </section>
 <section id="which-samples-are-used-policies">
 <h2>Which samples are used: policies<a class="headerlink" href="#which-samples-are-used-policies" title="Link to this heading">#</a></h2>
@@ -602,7 +609,7 @@ which samples are <em>unusable</em>:</p>
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;default&quot;</span></code></p></td>
 <td><p>NaN and all layers (blinks, off-screen, divergence, user,
-excluded), <strong>but interpolated samples are used</strong></p></td>
+excluded and your own), <strong>but interpolated samples are used</strong></p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;strict&quot;</span></code></p></td>
 <td><p>the same, and the interpolated samples</p></td>
@@ -652,6 +659,29 @@ periods of each eye to its pupil:</p>
 <p>(Where these periods overlap an interpolated blink, the samples stay
 usable under the default policy; use <code class="docutils literal notranslate"><span class="pre">policy=&quot;strict&quot;</span></code> to leave them
 out as well.)</p>
+<p><strong>Mask the data where a quality signal is out of range.</strong> Many eye
+trackers record more than pupil and gaze, e.g. the distance of the eye
+from the camera or the position of the pupil in the camera image
+(GazePoint, in <code class="docutils literal notranslate"><span class="pre">d.aux</span></code>). <a class="reference internal" href="../api/generated/pypillometry.EyeData.html#pypillometry.EyeData.mask_signal" title="pypillometry.EyeData.mask_signal"><code class="xref py py-meth docutils literal notranslate"><span class="pre">mask_signal()</span></code></a> masks the data
+where such a signal (or a signal you compute) is out of range, in a layer
+of its own (by default named after the signal):</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">d</span> <span class="o">=</span> <span class="n">pp</span><span class="o">.</span><span class="n">get_example_data</span><span class="p">(</span><span class="s2">"robison_pvt"</span><span class="p">)</span>
+<span class="c1"># eye too close or too far (left_distance for the left eye, ...)</span>
+<span class="n">d</span><span class="o">.</span><span class="n">mask_signal</span><span class="p">(</span><span class="s2">"distance"</span><span class="p">,</span> <span class="n">lower</span><span class="o">=</span><span class="mi">450</span><span class="p">,</span> <span class="n">upper</span><span class="o">=</span><span class="mi">750</span><span class="p">,</span> <span class="n">margin</span><span class="o">=</span><span class="mi">50</span><span class="p">)</span>
+<span class="c1"># implausible jumps of the distance: the 0.1 % largest changes per second</span>
+<span class="n">d</span><span class="o">.</span><span class="n">mask_signal</span><span class="p">(</span><span class="s2">"distance"</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">"jump"</span><span class="p">,</span> <span class="n">upper</span><span class="o">=</span><span class="mf">0.999</span><span class="p">,</span> <span class="n">percentile</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+              <span class="n">layer</span><span class="o">=</span><span class="s2">"distance_jump"</span><span class="p">)</span>
+<span class="c1"># outliers of the pupil position in the camera image (robust z-score)</span>
+<span class="n">d</span><span class="o">.</span><span class="n">mask_signal</span><span class="p">(</span><span class="s2">"camx"</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">"mad"</span><span class="p">,</span> <span class="n">lower</span><span class="o">=-</span><span class="mi">5</span><span class="p">,</span> <span class="n">upper</span><span class="o">=</span><span class="mi">5</span><span class="p">)</span>
+<span class="c1"># a computed signal: the mm/pixel ratio of the pupil size</span>
+<span class="n">d</span><span class="o">.</span><span class="n">mask_signal</span><span class="p">(</span><span class="k">lambda</span> <span class="n">d</span><span class="p">,</span> <span class="n">eye</span><span class="p">:</span> <span class="n">d</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">eye</span><span class="si">}</span><span class="s2">_pupil"</span><span class="p">]</span> <span class="o">/</span> <span class="n">d</span><span class="o">.</span><span class="n">aux</span><span class="p">[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">eye</span><span class="si">}</span><span class="s2">_pupilpx"</span><span class="p">],</span>
+              <span class="n">method</span><span class="o">=</span><span class="s2">"mad"</span><span class="p">,</span> <span class="n">lower</span><span class="o">=-</span><span class="mi">5</span><span class="p">,</span> <span class="n">upper</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">layer</span><span class="o">=</span><span class="s2">"mmpx"</span><span class="p">)</span>
+<span class="n">d</span><span class="o">.</span><span class="n">print_history</span><span class="p">()</span>        <span class="c1"># the thresholds that were used</span>
+</pre></div>
+</div>
+<p>Samples where the signal is NaN are not masked. Running it again with the
+same layer replaces the layer; <a class="reference internal" href="../api/generated/pypillometry.eyedata.gaze.GazeNamespace.html#pypillometry.eyedata.gaze.GazeNamespace.mask_divergences" title="pypillometry.eyedata.gaze.GazeNamespace.mask_divergences"><code class="xref py py-meth docutils literal notranslate"><span class="pre">mask_divergences()</span></code></a> works
+the same way with the distance between the gaze of the two eyes.</p>
 <p><strong>Exclude the parts that are not part of the experiment</strong>, e.g. breaks or
 the calibration (see <a class="reference internal" href="data_model.html#data-model-masks"><span class="std std-ref">Masks, layers and policies</span></a>). Do this before detecting
 blinks, so that blinks are cut at these periods:</p>
@@ -703,7 +733,7 @@ from the object; keep a copy (<code class="docutils literal notranslate"><span c
 <tr class="row-even"><td><p><a class="reference internal" href="../api/generated/pypillometry.EyeData.html#pypillometry.EyeData.get_excluded" title="pypillometry.EyeData.get_excluded"><code class="xref py py-meth docutils literal notranslate"><span class="pre">get_excluded()</span></code></a>, <a class="reference internal" href="../api/generated/pypillometry.EyeData.html#pypillometry.EyeData.get_included" title="pypillometry.EyeData.get_included"><code class="xref py py-meth docutils literal notranslate"><span class="pre">get_included()</span></code></a></p></td>
 <td><p>the excluded periods and the periods between them</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../api/plotting.html#pypillometry.plot.PlotNamespace.plot_masked" title="pypillometry.plot.PlotNamespace.plot_masked"><code class="xref py py-meth docutils literal notranslate"><span class="pre">plot_masked()</span></code></a></p></td>
+<tr class="row-odd"><td><p><code class="xref py py-meth docutils literal notranslate"><span class="pre">plot_masked()</span></code></p></td>
 <td><p>plot of the unusable stretches (with <code class="docutils literal notranslate"><span class="pre">policy=</span></code>)</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="../api/generated/pypillometry.EyeData.html#pypillometry.EyeData.quality_report" title="pypillometry.EyeData.quality_report"><code class="xref py py-meth docutils literal notranslate"><span class="pre">quality_report()</span></code></a></p></td>

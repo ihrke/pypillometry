@@ -931,7 +931,8 @@ window.runMermaid = runMermaid;</script>
 <span class="k">def</span><span class="w"> </span><span class="nf">view</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">variables</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">eyes</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">time</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">overlay</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
          <span class="n">overlay_pupil</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">overlay_x</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">overlay_y</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
          <span class="n">extra_plots</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-         <span class="n">highlight</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">highlight_color</span><span class="o">=</span><span class="s1">'lightblue'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="s1">'Intervals'</span><span class="p">]]:</span>
+         <span class="n">highlight</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">highlight_color</span><span class="o">=</span><span class="s1">'lightblue'</span><span class="p">,</span>
+         <span class="n">show_layers</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">layers_kw</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="s1">'Intervals'</span><span class="p">]]:</span>
 <span class="w">    </span><span class="sd">"""View eye-tracking data or numpy arrays with GPU-accelerated rendering.</span>
 <span class="sd">    </span>
 <span class="sd">    Opens an interactive viewer window using VisPy for fast GPU-based</span>
@@ -956,9 +957,22 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">          arrays or lists of arrays. Example: ``{"upper": [x, y], "lower": z}``</span>
 <span class="sd">          creates two subplots with x,y overlaid in "upper" and z in "lower"</span>
 <span class="sd">    variables : list of str, optional</span>
-<span class="sd">        For EyeData objects only. Filter which modalities to display.</span>
-<span class="sd">        Valid values: 'pupil', 'x', 'y'. Default: show all available.</span>
-<span class="sd">        Example: ``variables=['pupil']`` shows only pupil data.</span>
+<span class="sd">        For EyeData objects only. Filter which modalities to display:</span>
+<span class="sd">        'pupil', 'x', 'y', other variables of the eyes (e.g.,</span>
+<span class="sd">        ``"pupilsmooth"`` for ``data["left_pupilsmooth"]``, one subplot</span>
+<span class="sd">        with all eyes) and channels in ``data.aux`` (see</span>
+<span class="sd">        :attr:`EyeData.aux &lt;pypillometry.EyeData.aux&gt;`). Default: show</span>
+<span class="sd">        pupil, x and y (no other variables of the eyes and no channels</span>
+<span class="sd">        of ``data.aux``).</span>
+<span class="sd">        A name that is not a variable of the eyes is looked up in</span>
+<span class="sd">        ``data.aux``: the channel with this name, or all channels whose</span>
+<span class="sd">        name starts with ``&lt;name&gt;_`` or ends with ``_&lt;name&gt;`` (e.g.,</span>
+<span class="sd">        "distance": left_distance, right_distance), shown together in a</span>
+<span class="sd">        subplot below the eyes (highlight key ``'extra_&lt;name&gt;'``); channels</span>
+<span class="sd">        of eyes not in `eyes` are left out. Names found in neither are</span>
+<span class="sd">        skipped with a warning.</span>
+<span class="sd">        Example: ``variables=['pupil', 'distance']``,</span>
+<span class="sd">        ``variables=['pupil', 'pupilsmooth']``.</span>
 <span class="sd">    eyes : list of str, optional</span>
 <span class="sd">        For EyeData objects only. Filter which eyes to display.</span>
 <span class="sd">        Example: ``eyes=['left']`` shows only left eye data.</span>
@@ -968,12 +982,22 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        index (0, 1, 2, ...). Should have same length as data arrays.</span>
 <span class="sd">        Ignored for EyeData objects, where `data.tx` (converted to seconds)</span>
 <span class="sd">        is used.</span>
-<span class="sd">    overlay : EyeData or list of EyeData, optional</span>
-<span class="sd">        (EyeData only) other versions of the data to overlay (e.g., with</span>
-<span class="sd">        the blinks interpolated in another way): their pupil and gaze are</span>
-<span class="sd">        drawn on the plots of the same variable, one line per eye, labelled</span>
-<span class="sd">        with their name (``data.name``) and the eye. They must have the</span>
-<span class="sd">        same number of samples as `data`.</span>
+<span class="sd">    overlay : EyeData, dict of arrays or a list of them, optional</span>
+<span class="sd">        (EyeData only) other versions of the data to overlay, with the</span>
+<span class="sd">        same number of samples as `data`:</span>
+
+<span class="sd">        - **EyeData**: e.g., with the blinks interpolated in another way;</span>
+<span class="sd">          its variables are drawn on the plots of the same variable</span>
+<span class="sd">          (pupil, x, y and the other shown variables), one line per eye,</span>
+<span class="sd">          labelled with its name (``data.name``) and the eye</span>
+<span class="sd">        - **dict** ``{key: array}``: the key (also the label) says where</span>
+<span class="sd">          the array is drawn: ``"&lt;eye&gt;_&lt;variable&gt;"`` (e.g.,</span>
+<span class="sd">          ``"left_pupilsmooth"``) and ``"&lt;variable&gt;"`` (e.g., ``"x"``) on</span>
+<span class="sd">          the plot of the variable; ``"&lt;eye&gt;"`` (e.g., ``"left"``) on the</span>
+<span class="sd">          pupil plot (or on the only plot, if only one variable is</span>
+<span class="sd">          shown); other keys, and variables without a plot of their own</span>
+<span class="sd">          (e.g., ``"pupilsmooth"`` with ``variables="pupil"``), on the</span>
+<span class="sd">          pupil plot</span>
 <span class="sd">    overlay_pupil : dict, optional</span>
 <span class="sd">        (EyeData only) Additional timeseries to overlay on the pupil plot.</span>
 <span class="sd">        Keys are labels for legend, values are either:</span>
@@ -1009,6 +1033,19 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        only Intervals in sample indices can be shown.</span>
 <span class="sd">    highlight_color : str, optional</span>
 <span class="sd">        Color for highlighted regions (default: 'lightblue')</span>
+<span class="sd">    show_layers : bool, optional</span>
+<span class="sd">        (EyeData only) start with a panel at the bottom that shows the mask layers</span>
+<span class="sd">        of the shown channels (blinks, interpolated samples, user masks,</span>
+<span class="sd">        excluded periods, ...) and the samples that are unusable under the</span>
+<span class="sd">        default mask policy, one row each (as</span>
+<span class="sd">        :meth:`~pypillometry.plot.PlotNamespace.plot_masked`); each channel</span>
+<span class="sd">        has a lane in each row. The ``L`` key shows or hides the panel</span>
+<span class="sd">        (also when the viewer was started without it); the other plots</span>
+<span class="sd">        take its space while it is hidden. Default False.</span>
+<span class="sd">    layers_kw : dict, optional</span>
+<span class="sd">        (EyeData only) options of the layer panel: `layers`, `policies`,</span>
+<span class="sd">        `show_nan` and `colors` (see</span>
+<span class="sd">        :meth:`~pypillometry.plot.PlotNamespace.plot_masked`)</span>
 <span class="sd">    </span>
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
@@ -1042,6 +1079,7 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">      the mouse</span>
 <span class="sd">    - Shift + Space: Reset Y-axis of the plot under the mouse</span>
 <span class="sd">    - M: Toggle mask regions (EyeData only)</span>
+<span class="sd">    - L: Show/hide the panel with the mask layers (EyeData only)</span>
 <span class="sd">    - O: Toggle event markers (EyeData only)</span>
 <span class="sd">    - S: Enter/exit selection mode (drag to mark a region)</span>
 <span class="sd">    - D/Backspace: Remove last selection</span>
@@ -1057,6 +1095,8 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    &gt;&gt;&gt; pp.view(data)  # doctest: +SKIP</span>
 <span class="sd">    &gt;&gt;&gt; pp.view(data, variables=['pupil'])  # Only show pupil plots  # doctest: +SKIP</span>
 <span class="sd">    &gt;&gt;&gt; pp.view(data, eyes=['left'])  # Only show left eye data  # doctest: +SKIP</span>
+<span class="sd">    &gt;&gt;&gt; pp.view(data, variables=['pupil', 'distance'])  # with channels in aux  # doctest: +SKIP</span>
+<span class="sd">    &gt;&gt;&gt; pp.view(data, show_layers=True)  # with the mask layers  # doctest: +SKIP</span>
 <span class="sd">    </span>
 <span class="sd">    View numpy arrays:</span>
 <span class="sd">    </span>
@@ -1095,8 +1135,16 @@ window.runMermaid = runMermaid;</script>
                             <span class="sa">f</span><span class="s2">"got </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">value</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">; use overlay= for EyeData"</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">overlay</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">mode</span> <span class="o">!=</span> <span class="s1">'eyedata'</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">"overlay= can only be used when viewing an EyeData object"</span><span class="p">)</span>
-    <span class="n">from_overlay</span> <span class="o">=</span> <span class="p">(</span><span class="n">_overlays_from_eyedata</span><span class="p">(</span><span class="n">overlay</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">plot_spec</span><span class="o">.</span><span class="n">tx</span><span class="p">),</span> <span class="n">eyes</span><span class="p">)</span>
-                    <span class="k">if</span> <span class="n">overlay</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">{})</span>
+    <span class="n">from_overlay</span><span class="p">,</span> <span class="n">overlay_arrays</span> <span class="o">=</span> <span class="p">({},</span> <span class="p">{})</span> <span class="k">if</span> <span class="n">overlay</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> \
+        <span class="n">_split_overlay</span><span class="p">(</span><span class="n">overlay</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">plot_spec</span><span class="o">.</span><span class="n">tx</span><span class="p">),</span> <span class="n">eyes</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">show_layers</span> <span class="ow">and</span> <span class="n">mode</span> <span class="o">!=</span> <span class="s1">'eyedata'</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">"show_layers= can only be used when viewing an EyeData object"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">layers_kw</span><span class="p">:</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">..plot.generic</span><span class="w"> </span><span class="kn">import</span> <span class="n">GenericPlots</span>
+        <span class="n">unknown</span> <span class="o">=</span> <span class="p">[</span><span class="n">k</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">layers_kw</span> <span class="k">if</span> <span class="n">k</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">GenericPlots</span><span class="o">.</span><span class="n">_LAYERS_KW</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">unknown</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"layers_kw: unknown option(s) </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="nb">repr</span><span class="p">,</span><span class="w"> </span><span class="n">unknown</span><span class="p">))</span><span class="si">}</span><span class="s2">; "</span>
+                            <span class="sa">f</span><span class="s2">"possible: </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">GenericPlots</span><span class="o">.</span><span class="n">_LAYERS_KW</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
     
     <span class="c1"># Save LC_TIME locale before Qt initialization (Qt may change it)</span>
     <span class="c1"># This prevents issues with date parsing in EDF files after viewer is opened</span>
@@ -1115,16 +1163,29 @@ window.runMermaid = runMermaid;</script>
     <span class="kn">from</span><span class="w"> </span><span class="nn">.canvas</span><span class="w"> </span><span class="kn">import</span> <span class="n">ViewerCanvas</span>
     
     <span class="c1"># Build overlays dict (only used for EyeData mode)</span>
-    <span class="n">overlays</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="n">overlays</span> <span class="o">=</span> <span class="p">{</span><span class="n">var</span><span class="p">:</span> <span class="nb">dict</span><span class="p">(</span><span class="n">arrays</span><span class="p">)</span> <span class="k">for</span> <span class="n">var</span><span class="p">,</span> <span class="n">arrays</span> <span class="ow">in</span> <span class="n">from_overlay</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
     <span class="k">for</span> <span class="n">var</span><span class="p">,</span> <span class="n">given</span> <span class="ow">in</span> <span class="p">((</span><span class="s1">'pupil'</span><span class="p">,</span> <span class="n">overlay_pupil</span><span class="p">),</span> <span class="p">(</span><span class="s1">'x'</span><span class="p">,</span> <span class="n">overlay_x</span><span class="p">),</span> <span class="p">(</span><span class="s1">'y'</span><span class="p">,</span> <span class="n">overlay_y</span><span class="p">)):</span>
-        <span class="n">merged</span> <span class="o">=</span> <span class="p">{</span><span class="o">**</span><span class="n">from_overlay</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">var</span><span class="p">,</span> <span class="p">{}),</span> <span class="o">**</span><span class="p">(</span><span class="n">given</span> <span class="ow">or</span> <span class="p">{})}</span>
-        <span class="k">if</span> <span class="n">merged</span><span class="p">:</span>
-            <span class="n">overlays</span><span class="p">[</span><span class="n">var</span><span class="p">]</span> <span class="o">=</span> <span class="n">merged</span>
+        <span class="k">if</span> <span class="n">given</span><span class="p">:</span>
+            <span class="n">overlays</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">var</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">given</span><span class="p">)</span>
     
+    <span class="k">if</span> <span class="n">mode</span> <span class="o">==</span> <span class="s1">'eyedata'</span> <span class="ow">and</span> <span class="n">eyes</span><span class="p">:</span>
+        <span class="c1"># unknown eyes raise a KeyError (with the available channels)</span>
+        <span class="n">eyes</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="n">e</span> <span class="k">for</span> <span class="n">e</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">plot_spec</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="n">eyes</span><span class="p">)))</span>
+
+    <span class="c1"># channels in aux among `variables` become extra subplots</span>
+    <span class="n">aux_plots</span><span class="p">,</span> <span class="n">extra_labels</span> <span class="o">=</span> <span class="p">{},</span> <span class="p">{}</span>
+    <span class="k">if</span> <span class="n">mode</span> <span class="o">==</span> <span class="s1">'eyedata'</span> <span class="ow">and</span> <span class="n">variables</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">variables</span><span class="p">,</span> <span class="n">aux_plots</span> <span class="o">=</span> <span class="n">_aux_variables</span><span class="p">(</span><span class="n">plot_spec</span><span class="p">,</span> <span class="n">variables</span><span class="p">,</span> <span class="n">eyes</span><span class="p">)</span>
+
     <span class="c1"># Normalize and validate extra_plots (only for EyeData mode)</span>
     <span class="n">normalized_extra_plots</span> <span class="o">=</span> <span class="kc">None</span>
-    <span class="k">if</span> <span class="n">extra_plots</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">mode</span> <span class="o">==</span> <span class="s1">'eyedata'</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">aux_plots</span><span class="p">:</span>
         <span class="n">normalized_extra_plots</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="k">for</span> <span class="n">label</span><span class="p">,</span> <span class="n">channels</span> <span class="ow">in</span> <span class="n">aux_plots</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">normalized_extra_plots</span><span class="p">[</span><span class="n">label</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">channels</span><span class="o">.</span><span class="n">values</span><span class="p">())</span>
+            <span class="n">extra_labels</span><span class="p">[</span><span class="n">label</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">channels</span><span class="o">.</span><span class="n">keys</span><span class="p">())</span>
+    <span class="k">if</span> <span class="n">extra_plots</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">mode</span> <span class="o">==</span> <span class="s1">'eyedata'</span><span class="p">:</span>
+        <span class="n">normalized_extra_plots</span> <span class="o">=</span> <span class="n">normalized_extra_plots</span> <span class="ow">or</span> <span class="p">{}</span>
         <span class="n">eyedata_len</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">plot_spec</span><span class="o">.</span><span class="n">tx</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">label</span><span class="p">,</span> <span class="n">arr_or_list</span> <span class="ow">in</span> <span class="n">extra_plots</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
             <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">arr_or_list</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
@@ -1147,12 +1208,10 @@ window.runMermaid = runMermaid;</script>
                         <span class="sa">f</span><span class="s2">"but EyeData has length </span><span class="si">{</span><span class="n">eyedata_len</span><span class="si">}</span><span class="s2">"</span>
                     <span class="p">)</span>
             <span class="n">normalized_extra_plots</span><span class="p">[</span><span class="n">label</span><span class="p">]</span> <span class="o">=</span> <span class="n">arrays</span>
+            <span class="n">extra_labels</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">label</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
     
     <span class="c1"># Create the viewer based on mode</span>
     <span class="k">if</span> <span class="n">mode</span> <span class="o">==</span> <span class="s1">'eyedata'</span><span class="p">:</span>
-        <span class="k">if</span> <span class="n">eyes</span><span class="p">:</span>
-            <span class="c1"># unknown eyes raise a KeyError (with the available channels)</span>
-            <span class="n">eyes</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="n">e</span> <span class="k">for</span> <span class="n">e</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">plot_spec</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="n">eyes</span><span class="p">)))</span>
         <span class="n">canvas</span> <span class="o">=</span> <span class="n">ViewerCanvas</span><span class="p">(</span>
             <span class="n">plot_spec</span><span class="p">,</span>  <span class="c1"># EyeData object</span>
             <span class="n">mode</span><span class="o">=</span><span class="s1">'eyedata'</span><span class="p">,</span>
@@ -1160,10 +1219,14 @@ window.runMermaid = runMermaid;</script>
             <span class="n">variables</span><span class="o">=</span><span class="n">variables</span><span class="p">,</span>
             <span class="n">eyes</span><span class="o">=</span><span class="n">eyes</span><span class="p">,</span>
             <span class="n">overlays</span><span class="o">=</span><span class="n">overlays</span><span class="p">,</span>
+            <span class="n">overlay_arrays</span><span class="o">=</span><span class="n">overlay_arrays</span><span class="p">,</span>
             <span class="n">extra_plots</span><span class="o">=</span><span class="n">normalized_extra_plots</span><span class="p">,</span>
+            <span class="n">extra_labels</span><span class="o">=</span><span class="n">extra_labels</span><span class="p">,</span>
             <span class="n">highlight</span><span class="o">=</span><span class="n">highlight</span><span class="p">,</span> 
             <span class="n">highlight_color</span><span class="o">=</span><span class="n">highlight_color</span><span class="p">,</span>
-            <span class="n">sample_index</span><span class="o">=</span><span class="kc">False</span>
+            <span class="n">sample_index</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+            <span class="n">show_layers</span><span class="o">=</span><span class="n">show_layers</span><span class="p">,</span>
+            <span class="n">layers_kw</span><span class="o">=</span><span class="n">layers_kw</span><span class="p">,</span>
         <span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="c1"># Array mode</span>
@@ -1411,11 +1474,78 @@ window.runMermaid = runMermaid;</script>
 
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_aux_variables</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">variables</span><span class="p">,</span> <span class="n">eyes</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Split `variables` into the variables of the eyes and channels in</span>
+<span class="sd">    `data.aux` (see :meth:`EyeData._resolve_variables`); names found in</span>
+<span class="sd">    neither are skipped with a warning.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    (list of str, dict)</span>
+<span class="sd">        The variables of the eyes and ``{name: {channel: array}}`` for the</span>
+<span class="sd">        names found in `aux`.</span>
+<span class="sd">    """</span>
+    <span class="n">panels</span><span class="p">,</span> <span class="n">unknown</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">_resolve_variables</span><span class="p">(</span><span class="n">variables</span><span class="p">,</span> <span class="n">eyes</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">unknown</span><span class="p">:</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">loguru</span><span class="w"> </span><span class="kn">import</span> <span class="n">logger</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="sa">f</span><span class="s2">"view: </span><span class="si">{</span><span class="n">data</span><span class="o">.</span><span class="n">_unknown_variables_message</span><span class="p">(</span><span class="n">unknown</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="n">keep</span> <span class="o">=</span> <span class="p">[</span><span class="n">var</span> <span class="k">for</span> <span class="n">var</span><span class="p">,</span> <span class="n">channels</span> <span class="ow">in</span> <span class="n">panels</span> <span class="k">if</span> <span class="n">channels</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">]</span>
+    <span class="n">plots</span> <span class="o">=</span> <span class="p">{</span><span class="n">var</span><span class="p">:</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">aux</span><span class="p">[</span><span class="n">k</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">channels</span><span class="p">}</span>
+             <span class="k">for</span> <span class="n">var</span><span class="p">,</span> <span class="n">channels</span> <span class="ow">in</span> <span class="n">panels</span> <span class="k">if</span> <span class="n">channels</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">}</span>
+    <span class="k">return</span> <span class="n">keep</span><span class="p">,</span> <span class="n">plots</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_split_overlay</span><span class="p">(</span><span class="n">overlay</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="n">eyes</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""`overlay` (EyeData, dict of arrays or a list of them) as overlays</span>
+<span class="sd">    from EyeData objects (``{variable: {label: array}}``, see</span>
+<span class="sd">    `_overlays_from_eyedata`) and the arrays of the dicts (``{key:</span>
+<span class="sd">    array}``; where they are drawn is decided by the viewer, see</span>
+<span class="sd">    `_overlay_panel`). Raises a TypeError for other objects and a</span>
+<span class="sd">    ValueError for arrays that do not have `n` samples."""</span>
+    <span class="n">items</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">overlay</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">overlay</span><span class="p">,</span> <span class="p">(</span><span class="nb">list</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">))</span> <span class="k">else</span> <span class="p">[</span><span class="n">overlay</span><span class="p">]</span>
+    <span class="n">objs</span><span class="p">,</span> <span class="n">arrays</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">items</span><span class="p">:</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+            <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">arr</span> <span class="ow">in</span> <span class="n">item</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+                    <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"overlay: the keys of a dict must be str, got </span><span class="si">{</span><span class="n">key</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+                <span class="n">arr</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ma</span><span class="o">.</span><span class="n">filled</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ma</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">arr</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span> \
+                    <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">ma</span><span class="o">.</span><span class="n">isMaskedArray</span><span class="p">(</span><span class="n">arr</span><span class="p">)</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">arr</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">arr</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="p">(</span><span class="n">n</span><span class="p">,):</span>
+                    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"overlay </span><span class="si">{</span><span class="n">key</span><span class="si">!r}</span><span class="s2"> has shape </span><span class="si">{</span><span class="n">arr</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2">, the data "</span>
+                                     <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2"> samples"</span><span class="p">)</span>
+                <span class="n">arrays</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">arr</span>
+        <span class="k">elif</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="s1">'tx'</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="s1">'data'</span><span class="p">):</span>
+            <span class="n">objs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">item</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"overlay must be EyeData, a dict of arrays or a list of them, "</span>
+                            <span class="sa">f</span><span class="s2">"got </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">item</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">(</span><span class="n">_overlays_from_eyedata</span><span class="p">(</span><span class="n">objs</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="n">eyes</span><span class="p">)</span> <span class="k">if</span> <span class="n">objs</span> <span class="k">else</span> <span class="p">{}),</span> <span class="n">arrays</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_overlay_panel</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">panels</span><span class="p">,</span> <span class="n">eyes</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Plot (variable) on which the overlay array `key` is drawn (see</span>
+<span class="sd">    `view`): `panels` are the shown variables of the eyes, `eyes` the</span>
+<span class="sd">    eyes of the data. None if there is no plot for it."""</span>
+    <span class="k">if</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">panels</span><span class="p">:</span>                       <span class="c1"># "x", "pupilsmooth"</span>
+        <span class="k">return</span> <span class="n">key</span>
+    <span class="n">eye</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">var</span> <span class="o">=</span> <span class="n">key</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s1">'_'</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">eye</span> <span class="ow">in</span> <span class="n">eyes</span> <span class="ow">and</span> <span class="n">var</span> <span class="ow">in</span> <span class="n">panels</span><span class="p">:</span>       <span class="c1"># "left_pupilsmooth"</span>
+        <span class="k">return</span> <span class="n">var</span>
+    <span class="k">if</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">eyes</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">panels</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>    <span class="c1"># "left" with one plot</span>
+        <span class="k">return</span> <span class="n">panels</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="c1"># "left", "left_other", other names: the pupil plot</span>
+    <span class="k">if</span> <span class="s1">'pupil'</span> <span class="ow">in</span> <span class="n">panels</span><span class="p">:</span>
+        <span class="k">return</span> <span class="s1">'pupil'</span>
+    <span class="k">return</span> <span class="n">panels</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">panels</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span> <span class="k">else</span> <span class="kc">None</span>
+
+
 <span class="k">def</span><span class="w"> </span><span class="nf">_overlays_from_eyedata</span><span class="p">(</span><span class="n">overlay</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="n">eyes</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Overlays (``{variable: {label: array}}``) from an EyeData object or a</span>
-<span class="sd">    list of them: their pupil, x and y for each eye (of `eyes`, if given),</span>
-<span class="sd">    labelled with the name of the object and the eye. Raises a TypeError</span>
-<span class="sd">    for other objects and a ValueError if they do not have `n` samples."""</span>
+<span class="sd">    list of them: all their variables for each eye (of `eyes`, if given),</span>
+<span class="sd">    labelled with the name of the object and the eye (the viewer draws</span>
+<span class="sd">    those of the shown variables). Raises a TypeError for other objects</span>
+<span class="sd">    and a ValueError if they do not have `n` samples."""</span>
     <span class="n">objs</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">overlay</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">overlay</span><span class="p">,</span> <span class="p">(</span><span class="nb">list</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">))</span> <span class="k">else</span> <span class="p">[</span><span class="n">overlay</span><span class="p">]</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">eyes</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
         <span class="n">eyes</span> <span class="o">=</span> <span class="p">[</span><span class="n">eyes</span><span class="p">]</span>
@@ -1429,7 +1559,7 @@ window.runMermaid = runMermaid;</script>
         <span class="n">name</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">name</span>
         <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">keys</span><span class="p">():</span>
             <span class="n">eye</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">var</span> <span class="o">=</span> <span class="n">key</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s1">'_'</span><span class="p">)</span>
-            <span class="k">if</span> <span class="n">var</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'pupil'</span><span class="p">,</span> <span class="s1">'x'</span><span class="p">,</span> <span class="s1">'y'</span><span class="p">)</span> <span class="ow">or</span> <span class="p">(</span><span class="n">eyes</span> <span class="ow">and</span> <span class="n">eye</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">eyes</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">eyes</span> <span class="ow">and</span> <span class="n">eye</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">eyes</span><span class="p">:</span>
                 <span class="k">continue</span>
             <span class="n">label</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">eye</span><span class="si">}</span><span class="s2">"</span>
             <span class="k">if</span> <span class="n">label</span> <span class="ow">in</span> <span class="n">out</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">var</span><span class="p">,</span> <span class="p">{}):</span>        <span class="c1"># the same name twice</span>

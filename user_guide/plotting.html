@@ -515,7 +515,7 @@ blinks:</p>
 many panels and figures they draw:</p>
 <ul>
 <li><p><strong>One panel</strong> (e.g., <a class="reference internal" href="../api/plotting.html#pypillometry.plot.PlotNamespace.plot_pupil" title="pypillometry.plot.PlotNamespace.plot_pupil"><code class="xref py py-meth docutils literal notranslate"><span class="pre">plot_pupil()</span></code></a>,
-<a class="reference internal" href="../api/plotting.html#pypillometry.plot.PlotNamespace.plot_masked" title="pypillometry.plot.PlotNamespace.plot_masked"><code class="xref py py-meth docutils literal notranslate"><span class="pre">plot_masked()</span></code></a>, <a class="reference internal" href="../api/plotting.html#pypillometry.plot.PlotNamespace.plot_scanpath" title="pypillometry.plot.PlotNamespace.plot_scanpath"><code class="xref py py-meth docutils literal notranslate"><span class="pre">plot_scanpath()</span></code></a>,
+<code class="xref py py-meth docutils literal notranslate"><span class="pre">plot_masked()</span></code>, <a class="reference internal" href="../api/plotting.html#pypillometry.plot.PlotNamespace.plot_scanpath" title="pypillometry.plot.PlotNamespace.plot_scanpath"><code class="xref py py-meth docutils literal notranslate"><span class="pre">plot_scanpath()</span></code></a>,
 <a class="reference internal" href="../api/generated/pypillometry.Events.html#pypillometry.Events.plot" title="pypillometry.Events.plot"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Events.plot()</span></code></a>, <a class="reference internal" href="../api/generated/pypillometry.Intervals.html#pypillometry.Intervals.plot" title="pypillometry.Intervals.plot"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Intervals.plot()</span></code></a>, the plots of the segments
 and of ROIs): the plot is drawn on <code class="docutils literal notranslate"><span class="pre">ax=</span></code> (default: the current axes),
 and the axes are returned. Several plots can be combined in one figure
@@ -552,8 +552,8 @@ of each function). In a notebook, end a line with a plotting function with
 <tr class="row-even"><td><p><a class="reference internal" href="../api/plotting.html#pypillometry.plot.PlotNamespace.plot_timeseries" title="pypillometry.plot.PlotNamespace.plot_timeseries"><code class="xref py py-obj docutils literal notranslate"><span class="pre">EyeData.plot.plot_timeseries</span></code></a></p></td>
 <td><p>Plot a part of the data.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../api/plotting.html#pypillometry.plot.PlotNamespace.plot_masked" title="pypillometry.plot.PlotNamespace.plot_masked"><code class="xref py py-obj docutils literal notranslate"><span class="pre">EyeData.plot.plot_masked</span></code></a></p></td>
-<td><p>Plot masked intervals for specified eyes and variables.</p></td>
+<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">EyeData.plot.plot_masked</span></code></p></td>
+<td><p></p></td>
 </tr>
 </tbody>
 </table>
@@ -636,7 +636,7 @@ check blink detection and interpolation:</p>
 <img alt="../_images/plotting-51.png" class="plot-directive" src="../_images/plotting-51.png" />
 </figure>
 <p>The plots with a time axis (<a class="reference internal" href="../api/plotting.html#pypillometry.plot.PlotNamespace.plot_pupil" title="pypillometry.plot.PlotNamespace.plot_pupil"><code class="xref py py-meth docutils literal notranslate"><span class="pre">plot_pupil()</span></code></a>,
-<a class="reference internal" href="../api/plotting.html#pypillometry.plot.PlotNamespace.plot_timeseries" title="pypillometry.plot.PlotNamespace.plot_timeseries"><code class="xref py py-meth docutils literal notranslate"><span class="pre">plot_timeseries()</span></code></a>, <a class="reference internal" href="../api/plotting.html#pypillometry.plot.PlotNamespace.plot_masked" title="pypillometry.plot.PlotNamespace.plot_masked"><code class="xref py py-meth docutils literal notranslate"><span class="pre">plot_masked()</span></code></a>
+<a class="reference internal" href="../api/plotting.html#pypillometry.plot.PlotNamespace.plot_timeseries" title="pypillometry.plot.PlotNamespace.plot_timeseries"><code class="xref py py-meth docutils literal notranslate"><span class="pre">plot_timeseries()</span></code></a>, <code class="xref py py-meth docutils literal notranslate"><span class="pre">plot_masked()</span></code>
 and the <code class="docutils literal notranslate"><span class="pre">*_segments</span></code> plots) shade <a class="reference internal" href="../api/generated/pypillometry.Intervals.html#pypillometry.Intervals" title="pypillometry.Intervals"><code class="xref py py-class docutils literal notranslate"><span class="pre">Intervals</span></code></a> or <a class="reference internal" href="../api/generated/pypillometry.Epochs.html#pypillometry.Epochs" title="pypillometry.Epochs"><code class="xref py py-class docutils literal notranslate"><span class="pre">Epochs</span></code></a>
 with <code class="docutils literal notranslate"><span class="pre">highlight=</span></code>. They are converted to the units of the time axis. A
 list of them gets one color each from <code class="docutils literal notranslate"><span class="pre">highlight_color=</span></code>:</p>

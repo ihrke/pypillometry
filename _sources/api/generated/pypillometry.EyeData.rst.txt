@@ -48,6 +48,7 @@
       ~EyeData.mask
       ~EyeData.mask_as_intervals
       ~EyeData.mask_intervals
+      ~EyeData.mask_signal
       ~EyeData.merge_eyes
       ~EyeData.merge_masks
       ~EyeData.nevents

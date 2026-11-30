@@ -842,6 +842,9 @@ window.runMermaid = runMermaid;</script>
 <span class="n">STANDARD_LAYERS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"blink"</span><span class="p">,</span> <span class="s2">"interpolated"</span><span class="p">,</span> <span class="s2">"offscreen"</span><span class="p">,</span> <span class="s2">"divergence"</span><span class="p">,</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"excluded"</span><span class="p">)</span>
 <span class="c1">#: layers stored in `EyeDataDict.rec_layers` (recording-wide)</span>
 <span class="n">REC_LAYERS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"excluded"</span><span class="p">,)</span>
+<span class="c1">#: stands for all layers in a policy (except internal ones, whose names</span>
+<span class="c1">#: start with "_")</span>
+<span class="n">ALL_LAYERS</span> <span class="o">=</span> <span class="s2">"*"</span>
 
 
 <div class="viewcode-block" id="MaskPolicy">
@@ -854,17 +857,19 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    `layers` is set and none of the layers in `unless` is set. Recording-wide</span>
 <span class="sd">    layers (e.g., ``"excluded"``) mask a sample regardless of `unless`.</span>
 
-<span class="sd">    The predefined policies are in `POLICIES`: ``"default"`` (NaN, blinks,</span>
-<span class="sd">    off-screen gaze, eye divergences, user masks and</span>
-<span class="sd">    excluded periods are masked; interpolated samples are used),</span>
-<span class="sd">    ``"strict"`` (interpolated samples are masked too) and ``"raw"``</span>
-<span class="sd">    (nothing is masked, not even NaN). All processing and analysis methods</span>
-<span class="sd">    take the policy as their `policy` argument.</span>
+<span class="sd">    The predefined policies are in `POLICIES`: ``"default"`` (NaN and all</span>
+<span class="sd">    layers are masked: blinks, off-screen gaze, eye divergences, user</span>
+<span class="sd">    masks, excluded periods and the layers of</span>
+<span class="sd">    :meth:`~pypillometry.EyeData.mask_signal` or your own; interpolated</span>
+<span class="sd">    samples are used), ``"strict"`` (interpolated samples are masked too)</span>
+<span class="sd">    and ``"raw"`` (nothing is masked, not even NaN). All processing and</span>
+<span class="sd">    analysis methods take the policy as their `policy` argument.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    layers : str or list of str</span>
-<span class="sd">        layers that make a sample unusable</span>
+<span class="sd">        layers that make a sample unusable; ``"*"`` stands for all layers</span>
+<span class="sd">        (except internal ones, whose names start with ``_``)</span>
 <span class="sd">    unless : str or list of str</span>
 <span class="sd">        layers that make a sample usable again (e.g., ``"interpolated"``:</span>
 <span class="sd">        the value was reconstructed)</span>
@@ -872,30 +877,35 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        NaN values are unusable</span>
 <span class="sd">    name : str, optional</span>
 <span class="sd">        name of the policy</span>
+<span class="sd">    exclude : str or list of str</span>
+<span class="sd">        layers that do not make a sample unusable, even with ``"*"``</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>
 <span class="sd">    &gt;&gt;&gt; d.mask("left", "pupil", policy=MaskPolicy(["blink"]))  # doctest: +SKIP</span>
 <span class="sd">    """</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">layers</span><span class="o">=</span><span class="p">(),</span> <span class="n">unless</span><span class="o">=</span><span class="p">(),</span> <span class="n">nan</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">layers</span><span class="o">=</span><span class="p">(),</span> <span class="n">unless</span><span class="o">=</span><span class="p">(),</span> <span class="n">nan</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+                 <span class="n">exclude</span><span class="o">=</span><span class="p">()):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">layers</span> <span class="o">=</span> <span class="p">(</span><span class="n">layers</span><span class="p">,)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">layers</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">else</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">layers</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">unless</span> <span class="o">=</span> <span class="p">(</span><span class="n">unless</span><span class="p">,)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">unless</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">else</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">unless</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">nan</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">nan</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">name</span> <span class="o">=</span> <span class="n">name</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">exclude</span> <span class="o">=</span> <span class="p">(</span><span class="n">exclude</span><span class="p">,)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">exclude</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">else</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">exclude</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">return</span> <span class="p">(</span><span class="sa">f</span><span class="s2">"MaskPolicy(layers=</span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">layers</span><span class="p">)</span><span class="si">}</span><span class="s2">, unless=</span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">unless</span><span class="p">)</span><span class="si">}</span><span class="s2">, "</span>
-                <span class="sa">f</span><span class="s2">"nan=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">nan</span><span class="si">}</span><span class="s2">"</span> <span class="o">+</span> <span class="p">(</span><span class="sa">f</span><span class="s2">", name=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">!r}</span><span class="s2">)"</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span> <span class="k">else</span> <span class="s2">")"</span><span class="p">))</span></div>
+                <span class="sa">f</span><span class="s2">"nan=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">nan</span><span class="si">}</span><span class="s2">"</span>
+                <span class="o">+</span> <span class="p">(</span><span class="sa">f</span><span class="s2">", exclude=</span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">exclude</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">exclude</span> <span class="k">else</span> <span class="s2">""</span><span class="p">)</span>
+                <span class="o">+</span> <span class="p">(</span><span class="sa">f</span><span class="s2">", name=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">!r}</span><span class="s2">)"</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span> <span class="k">else</span> <span class="s2">")"</span><span class="p">))</span></div>
 
 
 
-<span class="c1"># the layers of missing data</span>
-<span class="n">_MISSING</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"blink"</span><span class="p">,</span> <span class="s2">"offscreen"</span><span class="p">,</span> <span class="s2">"divergence"</span><span class="p">,</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"excluded"</span><span class="p">)</span>
-<span class="c1">#: predefined policies (see :class:`MaskPolicy`)</span>
+<span class="c1">#: predefined policies (see :class:`MaskPolicy`): all layers are missing</span>
+<span class="c1">#: data except "interpolated" (the value was reconstructed)</span>
 <span class="n">POLICIES</span> <span class="o">=</span> <span class="p">{</span>
-    <span class="s2">"default"</span><span class="p">:</span> <span class="n">MaskPolicy</span><span class="p">(</span><span class="n">_MISSING</span><span class="p">,</span> <span class="n">unless</span><span class="o">=</span><span class="s2">"interpolated"</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"default"</span><span class="p">),</span>
-    <span class="s2">"strict"</span><span class="p">:</span> <span class="n">MaskPolicy</span><span class="p">(</span><span class="n">_MISSING</span> <span class="o">+</span> <span class="p">(</span><span class="s2">"interpolated"</span><span class="p">,),</span> <span class="n">name</span><span class="o">=</span><span class="s2">"strict"</span><span class="p">),</span>
+    <span class="s2">"default"</span><span class="p">:</span> <span class="n">MaskPolicy</span><span class="p">(</span><span class="n">ALL_LAYERS</span><span class="p">,</span> <span class="n">unless</span><span class="o">=</span><span class="s2">"interpolated"</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"default"</span><span class="p">),</span>
+    <span class="s2">"strict"</span><span class="p">:</span> <span class="n">MaskPolicy</span><span class="p">(</span><span class="n">ALL_LAYERS</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"strict"</span><span class="p">),</span>
     <span class="s2">"raw"</span><span class="p">:</span> <span class="n">MaskPolicy</span><span class="p">(</span><span class="n">nan</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"raw"</span><span class="p">),</span>
 <span class="p">}</span>
 
@@ -916,7 +926,8 @@ window.runMermaid = runMermaid;</script>
 <span class="w">    </span><span class="sd">"""`policy` without the layer `name` (e.g., the layer that a detector is</span>
 <span class="sd">    about to replace)."""</span>
     <span class="n">policy</span> <span class="o">=</span> <span class="n">_as_policy</span><span class="p">(</span><span class="n">policy</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">MaskPolicy</span><span class="p">([</span><span class="n">n</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">policy</span><span class="o">.</span><span class="n">layers</span> <span class="k">if</span> <span class="n">n</span> <span class="o">!=</span> <span class="n">name</span><span class="p">],</span> <span class="n">policy</span><span class="o">.</span><span class="n">unless</span><span class="p">,</span> <span class="n">policy</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">MaskPolicy</span><span class="p">([</span><span class="n">n</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">policy</span><span class="o">.</span><span class="n">layers</span> <span class="k">if</span> <span class="n">n</span> <span class="o">!=</span> <span class="n">name</span><span class="p">],</span> <span class="n">policy</span><span class="o">.</span><span class="n">unless</span><span class="p">,</span> <span class="n">policy</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
+                      <span class="n">exclude</span><span class="o">=</span><span class="n">policy</span><span class="o">.</span><span class="n">exclude</span> <span class="o">+</span> <span class="p">(</span><span class="n">name</span><span class="p">,))</span>
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">_PolicyMask</span><span class="p">(</span><span class="n">Mapping</span><span class="p">):</span>
@@ -1392,6 +1403,15 @@ window.runMermaid = runMermaid;</script>
         <span class="k">return</span> <span class="n">bits</span></div>
 
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">_masking_bits</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">policy</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Bit mask of the layers that make a sample unusable under `policy`</span>
+<span class="sd">        (``"*"`` resolved to the registered layers, without `exclude`)."""</span>
+        <span class="n">policy</span> <span class="o">=</span> <span class="n">_as_policy</span><span class="p">(</span><span class="n">policy</span><span class="p">)</span>
+        <span class="n">names</span> <span class="o">=</span> <span class="p">[</span><span class="n">n</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">policy</span><span class="o">.</span><span class="n">layers</span> <span class="k">if</span> <span class="n">n</span> <span class="o">!=</span> <span class="n">ALL_LAYERS</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">ALL_LAYERS</span> <span class="ow">in</span> <span class="n">policy</span><span class="o">.</span><span class="n">layers</span><span class="p">:</span>
+            <span class="n">names</span> <span class="o">+=</span> <span class="p">[</span><span class="n">n</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">layer_names</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">n</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"_"</span><span class="p">)]</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">layer_bits</span><span class="p">([</span><span class="n">n</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">names</span> <span class="k">if</span> <span class="n">n</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">policy</span><span class="o">.</span><span class="n">exclude</span><span class="p">])</span>
+
 <div class="viewcode-block" id="EyeDataDict.get_layer">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.EyeDataDict.html#pypillometry.EyeDataDict.get_layer">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">get_layer</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">NDArray</span><span class="p">:</span>
@@ -1507,17 +1527,19 @@ window.runMermaid = runMermaid;</script>
         <span class="n">policy</span> <span class="o">=</span> <span class="n">_as_policy</span><span class="p">(</span><span class="n">policy</span><span class="p">)</span>
         <span class="n">unknown</span> <span class="o">=</span> <span class="p">[</span><span class="n">name</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">policy</span><span class="o">.</span><span class="n">layers</span> <span class="o">+</span> <span class="n">policy</span><span class="o">.</span><span class="n">unless</span>
                    <span class="k">if</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">STANDARD_LAYERS</span> <span class="ow">and</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">layer_names</span>
+                   <span class="ow">and</span> <span class="n">name</span> <span class="o">!=</span> <span class="n">ALL_LAYERS</span>
                    <span class="ow">and</span> <span class="ow">not</span> <span class="n">name</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"_"</span><span class="p">)]</span>  <span class="c1"># internal layers</span>
         <span class="k">if</span> <span class="n">unknown</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"unknown layer(s) </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">unknown</span><span class="p">)</span><span class="si">}</span><span class="s2">; registered layers: "</span>
                              <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">layer_names</span><span class="p">)</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="s1">'none'</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
         <span class="n">layers</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">layers</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
-        <span class="n">masked</span> <span class="o">=</span> <span class="p">(</span><span class="n">layers</span> <span class="o">&amp;</span> <span class="bp">self</span><span class="o">.</span><span class="n">layer_bits</span><span class="p">(</span><span class="n">policy</span><span class="o">.</span><span class="n">layers</span><span class="p">))</span> <span class="o">!=</span> <span class="mi">0</span>
+        <span class="n">bits</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_masking_bits</span><span class="p">(</span><span class="n">policy</span><span class="p">)</span>
+        <span class="n">masked</span> <span class="o">=</span> <span class="p">(</span><span class="n">layers</span> <span class="o">&amp;</span> <span class="n">bits</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">0</span>
         <span class="n">unless</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">layer_bits</span><span class="p">(</span><span class="n">policy</span><span class="o">.</span><span class="n">unless</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">unless</span><span class="p">:</span>
             <span class="n">masked</span> <span class="o">&amp;=</span> <span class="p">(</span><span class="n">layers</span> <span class="o">&amp;</span> <span class="n">unless</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span>
         <span class="c1"># recording-wide layers (e.g., excluded): `unless` does not apply</span>
-        <span class="n">masked</span> <span class="o">|=</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">rec_layers</span> <span class="o">&amp;</span> <span class="bp">self</span><span class="o">.</span><span class="n">layer_bits</span><span class="p">(</span><span class="n">policy</span><span class="o">.</span><span class="n">layers</span><span class="p">))</span> <span class="o">!=</span> <span class="mi">0</span>
+        <span class="n">masked</span> <span class="o">|=</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">rec_layers</span> <span class="o">&amp;</span> <span class="n">bits</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">0</span>
         <span class="k">if</span> <span class="n">policy</span><span class="o">.</span><span class="n">nan</span><span class="p">:</span>
             <span class="n">masked</span> <span class="o">|=</span> <span class="n">np</span><span class="o">.</span><span class="n">isnan</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="n">key</span><span class="p">])</span>
         <span class="k">return</span> <span class="n">masked</span></div>
@@ -1579,7 +1601,8 @@ window.runMermaid = runMermaid;</script>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Mask must have shape </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
         <span class="n">mask</span> <span class="o">=</span> <span class="n">mask</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">bool</span><span class="p">)</span>
         <span class="n">default</span> <span class="o">=</span> <span class="n">POLICIES</span><span class="p">[</span><span class="s2">"default"</span><span class="p">]</span>
-        <span class="n">bits</span> <span class="o">=</span> <span class="n">LAYER_DTYPE</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">layer_bits</span><span class="p">(</span><span class="n">default</span><span class="o">.</span><span class="n">layers</span><span class="p">))</span>
+        <span class="c1"># the layers of missing data (not those that make samples usable)</span>
+        <span class="n">bits</span> <span class="o">=</span> <span class="n">LAYER_DTYPE</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_masking_bits</span><span class="p">(</span><span class="n">default</span><span class="p">)</span> <span class="o">&amp;</span> <span class="o">~</span><span class="bp">self</span><span class="o">.</span><span class="n">layer_bits</span><span class="p">(</span><span class="n">default</span><span class="o">.</span><span class="n">unless</span><span class="p">))</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">layers</span><span class="p">[</span><span class="n">key</span><span class="p">][</span><span class="o">~</span><span class="n">mask</span><span class="p">]</span> <span class="o">&amp;=</span> <span class="o">~</span><span class="n">bits</span>
         <span class="n">new</span> <span class="o">=</span> <span class="n">mask</span> <span class="o">&amp;</span> <span class="o">~</span><span class="bp">self</span><span class="o">.</span><span class="n">get_policy_mask</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">new</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
@@ -1756,7 +1779,7 @@ window.runMermaid = runMermaid;</script>
         <span class="n">nd</span><span class="o">.</span><span class="n">layer_names</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">layer_names</span><span class="p">)</span>
         <span class="n">pol</span> <span class="o">=</span> <span class="n">_as_policy</span><span class="p">(</span><span class="n">policy</span><span class="p">)</span>
         <span class="c1"># layers that make a sample unusable under the policy</span>
-        <span class="n">masking</span> <span class="o">=</span> <span class="n">LAYER_DTYPE</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">layer_bits</span><span class="p">(</span><span class="n">pol</span><span class="o">.</span><span class="n">layers</span><span class="p">)</span> <span class="o">&amp;</span> <span class="o">~</span><span class="bp">self</span><span class="o">.</span><span class="n">layer_bits</span><span class="p">(</span><span class="n">pol</span><span class="o">.</span><span class="n">unless</span><span class="p">))</span>
+        <span class="n">masking</span> <span class="o">=</span> <span class="n">LAYER_DTYPE</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_masking_bits</span><span class="p">(</span><span class="n">pol</span><span class="p">)</span> <span class="o">&amp;</span> <span class="o">~</span><span class="bp">self</span><span class="o">.</span><span class="n">layer_bits</span><span class="p">(</span><span class="n">pol</span><span class="o">.</span><span class="n">unless</span><span class="p">))</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">rec_layers</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">nd</span><span class="o">.</span><span class="n">rec_layers</span> <span class="o">=</span> <span class="n">_decimate_layers</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">rec_layers</span><span class="p">,</span> <span class="n">factor</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
@@ -1771,7 +1794,8 @@ window.runMermaid = runMermaid;</script>
             <span class="c1"># layers that cover more than half of it do not make it unusable,</span>
             <span class="c1"># it gets the masking layers of its samples (if there are none,</span>
             <span class="c1"># all its values are NaN, and so is the new value)</span>
-            <span class="n">todo</span> <span class="o">=</span> <span class="n">allmasked</span> <span class="o">&amp;</span> <span class="o">~</span><span class="n">nd</span><span class="o">.</span><span class="n">get_policy_mask</span><span class="p">(</span><span class="n">k</span><span class="p">,</span> <span class="n">MaskPolicy</span><span class="p">(</span><span class="n">pol</span><span class="o">.</span><span class="n">layers</span><span class="p">,</span> <span class="n">pol</span><span class="o">.</span><span class="n">unless</span><span class="p">,</span> <span class="n">nan</span><span class="o">=</span><span class="kc">False</span><span class="p">))</span>
+            <span class="n">todo</span> <span class="o">=</span> <span class="n">allmasked</span> <span class="o">&amp;</span> <span class="o">~</span><span class="n">nd</span><span class="o">.</span><span class="n">get_policy_mask</span><span class="p">(</span><span class="n">k</span><span class="p">,</span> <span class="n">MaskPolicy</span><span class="p">(</span><span class="n">pol</span><span class="o">.</span><span class="n">layers</span><span class="p">,</span> <span class="n">pol</span><span class="o">.</span><span class="n">unless</span><span class="p">,</span> <span class="n">nan</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+                                                              <span class="n">exclude</span><span class="o">=</span><span class="n">pol</span><span class="o">.</span><span class="n">exclude</span><span class="p">))</span>
             <span class="k">if</span> <span class="n">todo</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
                 <span class="n">present</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">bitwise_or</span><span class="o">.</span><span class="n">reduceat</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">layers</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">&amp;</span> <span class="n">masking</span><span class="p">,</span>
                                                  <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">v</span><span class="p">),</span> <span class="n">factor</span><span class="p">))</span>
