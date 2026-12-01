@@ -1,7 +1,7 @@
 """
 Openly available datasets: download, load and convert whole studies.
 
-Each dataset is an :class:`OpenDataset` with the same methods (subjects,
+Each dataset is a :class:`Dataset` with the same methods (subjects,
 tasks, tables, loading, downloading, converting), so that one set of
 functions works for all studies::
 
@@ -23,21 +23,25 @@ kept in a cache (see :func:`default_cache_dir`). Please cite the study
 Adding a dataset
 ----------------
 A new dataset is a module in ``pypillometry/datasets`` with a subclass of
-:class:`OpenDataset` (see :mod:`pypillometry.datasets.robison2022`), plus
+:class:`Dataset` (see :mod:`pypillometry.datasets.robison2022`), plus
 its manifest in ``pypillometry/datasets/manifests/<name>.tsv`` made with
-:func:`make_manifest`; the module is imported below.
+:func:`make_manifest`; the class is added to the list below. For your own
+study, a subclass in your own code is enough (see :class:`Dataset`).
 """
 
-from ._base import OpenDataset, default_cache_dir, _REGISTRY
+from ._base import Dataset, default_cache_dir
 from ._manifest import make_manifest, read_manifest
 
-# the datasets (each module registers its class)
+# the datasets that come with pypillometry
 from .robison2022 import RobisonBrewer2022
+from .rlmw import RLMW
+
+_REGISTRY = {cls.name: cls for cls in (RobisonBrewer2022, RLMW)}
 
 __all__ = [
-    "list_datasets", "get", "OpenDataset", "default_cache_dir",
+    "list_datasets", "get", "Dataset", "default_cache_dir",
     "make_manifest", "read_manifest",
-    "RobisonBrewer2022",
+    "RobisonBrewer2022", "RLMW",
 ]
 
 
@@ -67,20 +71,20 @@ def list_datasets():
     return RecordDict(rows, index_names=("dataset",))
 
 
-def get(name: str, cache_dir=None) -> OpenDataset:
+def get(name: str, path=None) -> Dataset:
     """A dataset by name (see :func:`list_datasets`).
 
     Parameters
     ----------
     name : str
         name of the dataset (e.g., ``"robison2022"``)
-    cache_dir : str, optional
-        directory for the downloaded files; default
+    path : str, optional
+        folder for the downloaded files; default
         :func:`default_cache_dir`
 
     Returns
     -------
-    OpenDataset
+    Dataset
 
     Examples
     --------
@@ -91,4 +95,4 @@ def get(name: str, cache_dir=None) -> OpenDataset:
     """
     if name not in _REGISTRY:
         raise ValueError(f"Unknown dataset '{name}'; available: {list(_REGISTRY)}")
-    return _REGISTRY[name](cache_dir=cache_dir)
+    return _REGISTRY[name](path=path)

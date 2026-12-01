@@ -134,7 +134,7 @@ class TestExampleData(unittest.TestCase):
             return local
 
         with tempfile.TemporaryDirectory() as cache, \
-             mock.patch.object(pp.datasets.OpenDataset, "fetch", fake_fetch):
+             mock.patch.object(pp.datasets.Dataset, "fetch", fake_fetch):
             for task in ("pxb", "pvt", "cd"):
                 d = pp.get_example_data(f"robison_{task}", cache_dir=cache)
                 self.assertEqual(d.name, f"robison_{task}")

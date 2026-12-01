@@ -8,7 +8,7 @@ aggregated pupil measures; all on OSF (https://osf.io/db8qh/).
 """
 
 from ..eyedata import EyeData
-from ._base import OpenDataset
+from ._base import Dataset
 
 _TAB = {"sep": "\t"}
 
@@ -22,7 +22,7 @@ def _eye(path, description):
     return {"path": f"Data/Eye data/{path}", "description": description, "read": _TAB}
 
 
-class RobisonBrewer2022(OpenDataset):
+class RobisonBrewer2022(Dataset):
     """Robison & Brewer (2022): pupil size of ~260 participants in three tasks.
 
     Undergraduate students did a 3-minute baseline (fixation on a grey
@@ -55,9 +55,9 @@ class RobisonBrewer2022(OpenDataset):
 
     Parameters
     ----------
-    cache_dir : str, optional
-        directory for the downloaded files (see
-        :class:`~pypillometry.datasets.OpenDataset`)
+    path : str, optional
+        folder for the downloaded files (see
+        :class:`~pypillometry.datasets.Dataset`)
 
     Examples
     --------
@@ -69,6 +69,7 @@ class RobisonBrewer2022(OpenDataset):
     """
 
     name = "robison2022"
+    source = "osf:db8qh"
     title = "Working memory, attention control and pupillary arousal"
     description = ("Pupil size of both eyes of ~260 participants in a baseline, "
                    "a psychomotor vigilance and a change detection task, with "
@@ -120,6 +121,7 @@ class RobisonBrewer2022(OpenDataset):
     participants_table = "demographics"
     trials_tables = {"pvt": "pvt_trials", "cd": "cd_trials"}
 
-    def _read(self, fname, subject, task):
-        return EyeData.from_gazepoint(fname, gaze=False, label_prefix="VAR ")
+    def read_recording(self, files, subject, task):
+        return EyeData.from_gazepoint(files["recording"], gaze=False,
+                                      label_prefix="VAR ")
 

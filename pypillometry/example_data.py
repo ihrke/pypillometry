@@ -187,49 +187,11 @@ def get_example_data(key: str, cache_dir=None) -> EyeData:
 
 
 def _read_rlmw_asc(fname_samples, fname_events, name):
-    """EyeData from the samples and events ASC files of the "rlmw" task.
-
-    Events are the "MSG" lines after "experiment_start"; missing values
-    ("   ." for gaze, 0 for pupil) are set to NaN; time is reset to start
-    at 0 and the original data are kept (`keep_orig=True`).
-    """
-    import pandas as pd
-    from .eyedata.experimental_setup import ExperimentalSetup
-
-    df = pd.read_table(fname_samples, index_col=False,
-                       names=["time", "left_x", "left_y", "left_p",
-                              "right_x", "right_y", "right_p"])
-
-    # Eyelink puts "   ." when no gaze position is available
-    def gaze(col):
-        x = df[col].values
-        x[x == "   ."] = np.nan
-        return x.astype(float)
-
-    # Eyelink codes missing pupil data (e.g., blinks) as 0
-    def pupil(col):
-        return np.where(df[col] == 0, np.nan, df[col])
-
-    # events: the "MSG" lines after "experiment_start"
-    with open(fname_events) as f:
-        events = [ev for ev in f if ev.startswith("MSG")]
-    start = np.where(["experiment_start" in ev for ev in events])[0][0]
-    df_ev = pd.DataFrame([ev.split() for ev in events[start + 1:]])[[1, 2]]
-    df_ev.columns = ["time", "event"]
-
-    setup = ExperimentalSetup(
-        screen_resolution=(1280, 1024),
-        physical_screen_size=("30 cm", "20 cm"),
-        eye_to_screen_center="60 cm",
-    )
-    return EyeData(time=df.time, name=name,
-                   experimental_setup=setup,
-                   left_x=gaze("left_x"), left_y=gaze("left_y"),
-                   left_pupil=pupil("left_p"),
-                   right_x=gaze("right_x"), right_y=gaze("right_y"),
-                   right_pupil=pupil("right_p"),
-                   event_onsets=df_ev.time, event_labels=df_ev.event,
-                   keep_orig=True).reset_time()
+    """EyeData from the samples and events ASC files of the "rlmw" task
+    (see `pypillometry.datasets.rlmw`); the original
+    data are kept (`keep_orig=True`)."""
+    from .datasets.rlmw import _read_rlmw_asc as read_rlmw_asc
+    return read_rlmw_asc(fname_samples, fname_events, name, keep_orig=True)
 
 
 def get_rlmw_002(cache_dir=None):
@@ -390,9 +352,9 @@ def _get_robison(task, cache_dir=None):
     ("pxb", "pvt" or "cd"), loaded with :mod:`pypillometry.datasets` (see
     :func:`get_robison_pxb`)."""
     from .datasets import RobisonBrewer2022
-    if cache_dir is not None:
-        cache_dir = os.path.join(cache_dir, "datasets", RobisonBrewer2022.name)
-    d = RobisonBrewer2022(cache_dir=cache_dir).load(_ROBISON_SUBJECT, task)
+    path = (None if cache_dir is None
+            else os.path.join(cache_dir, "datasets", RobisonBrewer2022.name))
+    d = RobisonBrewer2022(path=path).load(_ROBISON_SUBJECT, task)
     d.name = f"robison_{task}"
     return d
 

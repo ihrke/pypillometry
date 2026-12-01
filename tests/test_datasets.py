@@ -1,4 +1,4 @@
-"""The open datasets (pp.datasets): shared machinery and the datasets."""
+"""The datasets (pp.datasets): shared machinery and the datasets."""
 import hashlib
 import os
 import shutil
@@ -8,18 +8,37 @@ import numpy as np
 import pytest
 
 import pypillometry as pp
-from pypillometry.datasets import OpenDataset, _base
+from pypillometry.datasets import Dataset, _base
 from pypillometry.datasets._manifest import make_manifest, read_manifest
 
 
 def _sha256(fname):
     with open(fname, "rb") as f:
-        return "sha256:" + hashlib.sha256(f.read()).hexdigest()
+        return hashlib.sha256(f.read()).hexdigest()
 
 
-class Dummy(OpenDataset, register=False):
-    """Two tasks, three subjects (subject 10 has no task b), one table."""
+def _write_recording(p, value):
+    p.parent.mkdir(parents=True, exist_ok=True)
+    pp.EyeData(sampling_rate=10, left_pupil=np.full(20, float(value)),
+               name="raw", inplace=False).write_file(str(p))
+
+
+def _make_repo(repo):
+    """Two tasks, three subjects (subject 10 has no task b), tables, trials."""
+    for task, subjects in (("a", ["2", "10", "1"]), ("b", ["1", "2"])):
+        for s in subjects:
+            _write_recording(repo / "rec" / task / f"sub-{s}.pypil", s)
+    (repo / "people.tsv").write_text("Subject\tage\n1\t20\n2\t30\n10\t40\n")
+    (repo / "trials_a.tsv").write_text("subject\ttrial\trt\n1\t1\t.3\n1\t2\t.4\n2\t1\t.5\n")
+    (repo / "beh").mkdir()
+    (repo / "beh" / "b_1.csv").write_text("# header\ntrial,rt\n1,.1\n2,.2\n")
+    (repo / "beh" / "b_2.csv").write_text("# header\ntrial,rt\n1,.3\n")
+    (repo / "other.txt").write_text("not a recording")
+
+
+class Dummy(Dataset):
     name = "dummy"
+    source = "osf:test"
     title = "Dummy"
     citation = "Doe (2020)."
     doi = "10.1/x"
@@ -31,36 +50,26 @@ class Dummy(OpenDataset, register=False):
               "trials_a": {"path": "trials_a.tsv", "description": "trials",
                            "read": {"sep": "\t"}}}
     participants_table = "people"
-    trials_tables = {"a": "trials_a"}
+    trials_tables = {"a": "trials_a",
+                     "b": {"pattern": r"beh/b_(?P<subject>\d+)\.csv",
+                           "read": {"comment": "#"}}}
 
-    def _read(self, fname, subject, task):
-        return pp.EyeData.from_file(fname)
+    def read_recording(self, files, subject, task):
+        return pp.EyeData.from_file(files["recording"])
 
 
 @pytest.fixture
 def remote(tmp_path):
-    """The 'repository' (a folder), its manifest and a dataset served from it."""
+    """A remote dataset, served from a folder (the 'repository')."""
     repo = tmp_path / "repo"
-    files = {}
-    for task, subjects in (("a", ["2", "10", "1"]), ("b", ["1", "2"])):
-        for s in subjects:
-            p = repo / "rec" / task / f"sub-{s}.pypil"
-            p.parent.mkdir(parents=True, exist_ok=True)
-            d = pp.EyeData(sampling_rate=10, left_pupil=np.full(20, float(s)),
-                           name="raw", inplace=False)
-            d.write_file(str(p))
-            files[f"rec/{task}/sub-{s}.pypil"] = p
-    (repo / "people.tsv").write_text("Subject\tage\n1\t20\n2\t30\n10\t40\n")
-    (repo / "trials_a.tsv").write_text("subject\ttrial\trt\n1\t1\t.3\n1\t2\t.4\n2\t1\t.5\n")
-    (repo / "other.txt").write_text("not a recording")
-    for name in ("people.tsv", "trials_a.tsv", "other.txt"):
-        files[name] = repo / name
-
+    _make_repo(repo)
+    files = {str(p.relative_to(repo)).replace(os.sep, "/"): p
+             for p in repo.rglob("*") if p.is_file()}
     manifest = tmp_path / "dummy.tsv"
     with open(manifest, "w") as f:
         f.write("# test\npath\tsize\thash\turl\n")
         for path, p in sorted(files.items()):
-            f.write(f"{path}\t{os.path.getsize(p)}\t{_sha256(p)}\t"
+            f.write(f"{path}\t{os.path.getsize(p)}\tsha256:{_sha256(p)}\t"
                     f"https://example.org/{path}\n")
 
     downloaded = []
@@ -70,8 +79,8 @@ def remote(tmp_path):
         downloaded.append(path)
         shutil.copy(repo / path, output_file)
 
-    def make(cache=None):
-        ds = Dummy(cache_dir=str(cache or tmp_path / "cache"))
+    def make(path=None):
+        ds = Dummy(path=str(path or tmp_path / "cache"))
         ds.manifest_file = str(manifest)
         ds._downloader = downloader
         return ds
@@ -87,6 +96,7 @@ class TestRecordings:
         rec = ds.recordings()
         assert list(zip(rec.subject, rec.task)) == [
             ("1", "a"), ("1", "b"), ("2", "a"), ("2", "b"), ("10", "a")]
+        assert list(rec.columns) == ["subject", "task", "recording", "size", "cached"]
         assert not rec.cached.any()
         rec = ds.recordings(subjects=[2, 10], tasks="a")
         assert list(rec.subject) == ["2", "10"]
@@ -108,6 +118,8 @@ class TestRecordings:
             ds.load(10, "b")
         with pytest.raises(ValueError, match="Unknown task"):
             ds.load(1, "c")
+        with pytest.raises(ValueError, match="Give the task"):
+            ds.load(1)
 
     def test_checksum(self, remote):
         make, repo, downloaded = remote
@@ -134,14 +146,14 @@ class TestRecordings:
         make, _, downloaded = remote
         ds = make()
         paths = ds.download(subjects="1", n_jobs=2)
-        assert sorted(downloaded) == ["people.tsv", "rec/a/sub-1.pypil",
+        assert sorted(downloaded) == ["beh/b_1.csv", "people.tsv", "rec/a/sub-1.pypil",
                                       "rec/b/sub-1.pypil", "trials_a.tsv"]
-        assert all(os.path.isfile(p) for p in paths) and len(paths) == 4
+        assert all(os.path.isfile(p) for p in paths) and len(paths) == 5
         ds.download(subjects="1")
-        assert len(downloaded) == 4                    # nothing new
+        assert len(downloaded) == 5                    # nothing new
         ds.download(tables=False)
-        assert len(downloaded) == 7
-        assert ds.files().cached.sum() == 7            # not other.txt
+        assert len(downloaded) == 8
+        assert ds.files().cached.sum() == 8            # not beh/b_2.csv, other.txt
         assert list(ds.files("other").path) == ["other.txt"]
 
     def test_convert(self, remote, tmp_path):
@@ -166,9 +178,122 @@ class TestTables:
         assert list(ds.trials("a", subject=1).rt) == [.3, .4]
         assert len(ds.trials("a")) == 3
         with pytest.raises(ValueError, match="No trial table"):
-            ds.trials("b")
+            ds.trials("c")
         with pytest.raises(ValueError, match="Unknown table"):
             ds.table("nothing")
+
+    def test_trials_per_subject_files(self, remote):
+        ds = remote[0]()
+        df = ds.trials("b")
+        assert list(df.columns) == ["subject", "trial", "rt"]
+        assert list(df.subject) == ["1", "1", "2"] and list(df.rt) == [.1, .2, .3]
+        assert list(ds.trials("b", subject=2).rt) == [.3]
+        assert len(ds.trials("b", subject="7")) == 0
+
+
+class TestLocal:
+    """A local study: a folder, a minimal subclass."""
+
+    def test_minimal_subclass(self, tmp_path):
+        _make_repo(tmp_path)
+
+        class MyStudy(Dataset):
+            recording_pattern = r"rec/(?P<task>\w)/sub-(?P<subject>\d+)\.pypil"
+
+            def read_recording(self, files, subject, task):
+                return pp.EyeData.from_file(files["recording"])
+
+        ds = MyStudy(str(tmp_path))
+        assert ds.name == "mystudy" and ds.is_local
+        assert ds.tasks == {"a": "", "b": ""}           # found in the files
+        assert ds.subjects("b") == ["1", "2"]
+        assert ds.recordings().cached.all()
+        d = ds.load(10, "a")
+        assert d.name == "mystudy_sub-10_task-a"
+        assert ds.fetch("other.txt") == str(tmp_path / "other.txt")
+        assert all(os.path.isfile(p) for p in ds.download())   # nothing to download
+        assert "source:     local" in repr(ds)
+        # new files are found after refresh()
+        _write_recording(tmp_path / "rec" / "b" / "sub-10.pypil", 10)
+        assert ds.subjects("b") == ["1", "2"]
+        ds.refresh()
+        assert ds.subjects("b") == ["1", "2", "10"]
+
+    def test_needs_folder(self, tmp_path):
+        class MyStudy(Dataset):
+            recording_pattern = r"(?P<subject>\d+)\.pypil"
+        with pytest.raises(ValueError, match="local dataset"):
+            MyStudy()
+        with pytest.raises(ValueError, match="does not exist"):
+            MyStudy(str(tmp_path / "missing"))
+
+    def test_several_files_no_tasks(self, tmp_path):
+        """A recording made of two files; one task (None); zero-padded IDs."""
+        for s in ("001", "002", "010"):
+            (tmp_path / f"{s}_samples.txt").write_text(s)
+            if s != "010":                              # incomplete: skipped
+                (tmp_path / f"{s}_events.txt").write_text(f"events {s}")
+        (tmp_path / "q.tsv").write_text("Username\tscore\n1\t5\n2\t7\n")
+
+        class TwoFiles(Dataset):
+            recording_pattern = {"samples": r"(?P<subject>\d+)_samples\.txt",
+                                 "events": r"(?P<subject>\d+)_events\.txt"}
+            tables = {"q": {"path": "q.tsv", "read": {"sep": "\t"},
+                            "subject_column": "Username", "subject_digits": 3}}
+
+            def read_recording(self, files, subject, task):
+                assert task is None
+                with open(files["events"]) as f:
+                    events = f.read()
+                return pp.EyeData(sampling_rate=10, left_pupil=np.ones(5),
+                                  name=events, inplace=False)
+
+        ds = TwoFiles(str(tmp_path))
+        assert not ds.has_tasks and ds.tasks == {}
+        assert ds.subjects() == ["001", "002"]
+        rec = ds.recordings()
+        assert list(rec.columns) == ["subject", "samples", "events", "size", "cached"]
+        d = ds.load(2)                                  # 2 -> "002"
+        assert d.name == "twofiles_sub-002" and "task" not in d.info
+        assert list(ds.load_all()) == ["001", "002"]
+        files = ds.convert(str(tmp_path / "out"))
+        assert [os.path.basename(f) for f in files] == ["sub-001.pypil", "sub-002.pypil"]
+        assert list(ds.table("q").Username) == ["001", "002"]
+        with pytest.raises(ValueError, match="no tasks"):
+            ds.load(1, "a")
+
+    def test_ambiguous_files(self, tmp_path):
+        (tmp_path / "1_a.txt").write_text("")
+        (tmp_path / "1_b.txt").write_text("")
+
+        class Ambiguous(Dataset):
+            recording_pattern = r"(?P<subject>\d+)_\w\.txt"
+
+        with pytest.raises(ValueError, match="Two files"):
+            Ambiguous(str(tmp_path)).subjects()
+
+
+class TestRemoteManifest:
+    """A remote dataset without a shipped manifest: listed and cached."""
+
+    def test_listing_is_cached(self, tmp_path):
+        class OSFStudy(Dataset):
+            source = "osf:abcde"
+            recording_pattern = r"(?P<subject>\d+)\.txt"
+
+        listing = {"1.txt": {"id": "osfstorage/a", "size": 1, "md5": "", "sha256": "x"},
+                   "2.txt": {"id": "osfstorage/b", "size": 1, "md5": "", "sha256": "y"}}
+        with mock.patch("pypillometry.io.get_osf_project_files",
+                        side_effect=lambda _: dict(listing)) as get:
+            ds = OSFStudy(str(tmp_path))
+            assert ds.subjects() == ["1", "2"]
+            assert OSFStudy(str(tmp_path)).subjects() == ["1", "2"]   # cached
+            assert get.call_count == 1
+            assert os.path.exists(tmp_path / _base.CACHED_MANIFEST)
+            assert ds.files().url[0] == "https://osf.io/download/a/"
+            listing["3.txt"] = {"id": "osfstorage/c", "size": 1, "md5": "", "sha256": "z"}
+            ds.refresh()
+            assert ds.subjects() == ["1", "2", "3"] and get.call_count == 2
 
 
 class TestDescription:
@@ -180,11 +305,9 @@ class TestDescription:
         assert "Dummy ('dummy')" in repr(ds)
         with pytest.raises(NotImplementedError):
             ds.preprocessing()
-        with pytest.raises(NotImplementedError):          # not yet
-            pp.datasets.RobisonBrewer2022().preprocessing()
 
     def test_registry(self):
-        assert "dummy" not in pp.datasets.list_datasets()   # register=False
+        assert list(pp.datasets.list_datasets()) == ["robison2022", "rlmw"]
         assert isinstance(pp.datasets.get("robison2022"), pp.datasets.RobisonBrewer2022)
         with pytest.raises(ValueError, match="Unknown dataset"):
             pp.datasets.get("nothing")
@@ -196,7 +319,7 @@ class TestDescription:
                 "/c", "pypillometry", "datasets", "x")
         with mock.patch.dict("os.environ", {_base.DATA_DIR_ENV: "/data"}):
             assert pp.datasets.default_cache_dir("x") == os.path.join("/data", "x")
-            assert pp.datasets.get("robison2022").cache_dir == os.path.join(
+            assert pp.datasets.get("robison2022").path == os.path.join(
                 "/data", "robison2022")
 
 
@@ -232,20 +355,36 @@ class TestManifest:
             make_manifest("zenodo:1", fname)
 
 
-class TestRobisonBrewer2022:
-    """From the shipped manifest (no download)."""
+class TestShippedDatasets:
+    """From the shipped manifests (no download)."""
 
-    def test_recordings(self):
+    @pytest.mark.parametrize("name", ["robison2022", "rlmw"])
+    def test_manifest(self, name):
+        ds = pp.datasets.get(name)
+        assert all(ds.manifest[p]["hash"] for p in ds.manifest)
+        for spec in ds.tables.values():
+            assert spec["path"] in ds.manifest
+        for task, spec in ds.trials_tables.items():
+            assert spec in ds.tables if isinstance(spec, str) else ds._trial_files(task)
+        with pytest.raises(NotImplementedError):          # not yet
+            ds.preprocessing()
+
+    def test_robison(self):
         ds = pp.datasets.RobisonBrewer2022()
         assert {t: len(ds.subjects(t)) for t in ds.tasks} == {"pxb": 260, "pvt": 257, "cd": 255}
-        assert list(ds.recordings("1727").path) == [
+        assert list(ds.recordings("1727").recording) == [
             "Data/Eye data/pxb/raw/pxb_1727.tsv",
             "Data/Eye data/pvt/raw/pvt_eye_1727.tsv",
             "Data/Eye data/cd/raw/cd_eye_1727.tsv"]
-        assert all(ds.manifest[p]["hash"] for p in ds.manifest)
 
-    def test_tables_in_manifest(self):
-        ds = pp.datasets.RobisonBrewer2022()
-        for name, spec in ds.tables.items():
-            assert spec["path"] in ds.manifest, name
-        assert set(ds.trials_tables.values()) <= set(ds.tables)
+    def test_rlmw(self):
+        ds = pp.datasets.RLMW()
+        subjects = ds.subjects()
+        assert len(subjects) == 50 and "000" not in subjects
+        assert subjects[0] == "001" and subjects[-1] == "050"
+        assert not ds.has_tasks
+        rec = ds.recordings(2)
+        assert list(rec.samples) == ["data/eyedata/asc/002_rlmw_samples.asc"]
+        assert list(rec.events) == ["data/eyedata/asc/002_rlmw_events.asc"]
+        assert len(ds._trial_files(None, 2)) == 1
+        assert set(pp.datasets.rlmw.QUALITY_NOTES) == set(subjects)
