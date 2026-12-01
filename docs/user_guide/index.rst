@@ -110,6 +110,13 @@ If you have not used the package before, start with the
       Load a whole study from a local folder or from OSF with a
       configuration file.
 
+   .. grid-item-card:: :fas:`database` Open datasets
+      :link: open_datasets
+      :link-type: doc
+
+      Whole studies with openly available data: download, load and
+      convert them with the same functions for each study.
+
    .. grid-item-card:: :fas:`sliders` Settings and logging
       :link: settings
       :link-type: doc
@@ -135,4 +142,5 @@ If you have not used the package before, start with the
    modeling
    simulation
    studies
+   open_datasets
    settings

@@ -52,8 +52,38 @@ Files from public `figshare <https://figshare.com>`_ items.
    get_figshare_files
    fetch_figshare_file
 
+Open datasets
+-------------
+
+Whole studies, ``pp.datasets``; see :doc:`/user_guide/open_datasets`.
+
+.. currentmodule:: pypillometry.datasets
+
+.. autosummary::
+   :toctree: generated
+   :template: function.rst
+   :nosignatures:
+
+   list_datasets
+   get
+   default_cache_dir
+   make_manifest
+   read_manifest
+
+.. autosummary::
+   :toctree: generated
+   :template: class.rst
+   :nosignatures:
+
+   OpenDataset
+   RobisonBrewer2022
+
+.. currentmodule:: pypillometry
+
 Example datasets
 ----------------
+
+Single recordings for the tutorials.
 
 .. autosummary::
    :toctree: generated
