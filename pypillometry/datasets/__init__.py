@@ -12,7 +12,6 @@ functions works for all studies::
     ds                                        # summary: tasks, subjects, size
     ds.participants()                         # demographics
     d = ds.load("1727", "pvt")                # one recording (raw)
-    d = d | ds.preprocessing()                # suggested preprocessing
     ds.download(tasks="pxb")                  # all files of a task
     ds.convert("pypil_files", tasks="pxb")    # as pypillometry files
 

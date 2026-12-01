@@ -60,15 +60,9 @@ preprocessed. ``d.info`` holds the dataset, subject and task.
 
     d = ds.load("1727", "pvt")
 
-Each dataset suggests a preprocessing, as a :class:`~pypillometry.Pipeline`
-that you apply yourself. It is a starting point: look at its steps, check
-the result and adapt it to your analysis.
-
-.. code-block:: python
-
-    preproc = ds.preprocessing()
-    print(preproc)
-    d = d | preproc
+A dataset can suggest a preprocessing, as a :class:`~pypillometry.Pipeline`
+that you apply yourself (``d | ds.preprocessing()``); none of the current
+datasets has one yet.
 
 For many recordings, :meth:`~OpenDataset.iterload` loads one at a time (so
 that not all of them are in memory) and :meth:`~OpenDataset.load_all` all at
@@ -79,7 +73,6 @@ recordings that cannot be read are skipped with a warning.
 
     means = {}
     for subject, task, d in ds.iterload(tasks="pxb", on_error="skip"):
-        d = d | preproc
         means[subject] = d.data["left_pupil"].mean()
 
 Downloading and converting

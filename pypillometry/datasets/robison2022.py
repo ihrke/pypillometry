@@ -66,7 +66,6 @@ class RobisonBrewer2022(OpenDataset):
     >>> list(ds.tasks)
     ['pxb', 'pvt', 'cd']
     >>> d = ds.load("1727", "pvt")  # doctest: +SKIP
-    >>> d = d | ds.preprocessing()  # doctest: +SKIP
     """
 
     name = "robison2022"
@@ -124,31 +123,3 @@ class RobisonBrewer2022(OpenDataset):
     def _read(self, fname, subject, task):
         return EyeData.from_gazepoint(fname, gaze=False, label_prefix="VAR ")
 
-    def preprocessing(self, task=None):
-        """Suggested preprocessing: mask bad samples, interpolate blinks.
-
-        1. mask samples where the eye is too close or too far from the
-           tracker (``distance`` outside 450-750 mm, with 50 ms margin)
-        2. mask outliers of the pupil position in the camera image
-           (``camx``, robust z-score beyond 5)
-        3. detect blinks, merge close ones and interpolate them
-
-        This is a starting point; check the result (e.g., with
-        :func:`~pypillometry.view`) and adapt the steps to your analysis.
-
-        Parameters
-        ----------
-        task : str, optional
-            not used (the same for all tasks)
-
-        Returns
-        -------
-        Pipeline
-            apply with ``d | pipeline``
-        """
-        from .. import mask_signal, pupil
-        return (mask_signal("distance", lower=450, upper=750, margin=50)
-                | mask_signal("camx", method="mad", lower=-5, upper=5)
-                | pupil.blinks_detect()
-                | pupil.blinks_merge_close()
-                | pupil.blinks_interpolate())

@@ -180,6 +180,8 @@ class TestDescription:
         assert "Dummy ('dummy')" in repr(ds)
         with pytest.raises(NotImplementedError):
             ds.preprocessing()
+        with pytest.raises(NotImplementedError):          # not yet
+            pp.datasets.RobisonBrewer2022().preprocessing()
 
     def test_registry(self):
         assert "dummy" not in pp.datasets.list_datasets()   # register=False
@@ -247,7 +249,3 @@ class TestRobisonBrewer2022:
         for name, spec in ds.tables.items():
             assert spec["path"] in ds.manifest, name
         assert set(ds.trials_tables.values()) <= set(ds.tables)
-
-    def test_preprocessing(self):
-        p = pp.datasets.RobisonBrewer2022().preprocessing()
-        assert isinstance(p, pp.Pipeline) and len(p) == 5

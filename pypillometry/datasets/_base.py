@@ -68,8 +68,8 @@ class OpenDataset:
       (demographics, behaviour, ...)
     - :meth:`load` one recording, :meth:`iterload` or :meth:`load_all` many,
       as :class:`~pypillometry.EyeData`, raw (not preprocessed)
-    - :meth:`preprocessing`: suggested preprocessing (a
-      :class:`~pypillometry.Pipeline`, applied with ``d | pipeline``)
+    - :meth:`preprocessing`: suggested preprocessing, if the dataset has
+      one (a :class:`~pypillometry.Pipeline`, applied with ``d | pipeline``)
     - :meth:`download`: the raw files, :meth:`convert`: write pypillometry
       files
     - :meth:`cite`, :meth:`info`
@@ -422,7 +422,7 @@ class OpenDataset:
         --------
         >>> ds = pp.datasets.get("robison2022")  # doctest: +SKIP
         >>> for subject, task, d in ds.iterload(tasks="pvt"):  # doctest: +SKIP
-        ...     d = d | ds.preprocessing()
+        ...     print(subject, d.data["left_pupil"].mean())
         """
         if on_error not in ("raise", "skip"):
             raise ValueError(f"on_error must be 'raise' or 'skip', not '{on_error}'")
