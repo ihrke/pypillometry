@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>pypillometry.eyedata.head_mounted &#8212; pypillometry v2.3.0</title>
+    <title>pypillometry.eyedata.head_mounted &#8212; pypillometry v2.3.1</title>
   
   
   
@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../_static/documentation_options.js?v=387c4177"></script>
+    <script src="../../../_static/documentation_options.js?v=9c04c56e"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -414,7 +414,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v2.3.0" />
+  <meta name="docsearch:version" content="v2.3.1" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -1405,7 +1405,8 @@ window.runMermaid = runMermaid;</script>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">scene_video</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">size</span> <span class="o">=</span> <span class="s2">""</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">scene_size</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="s2">" (</span><span class="si">{}</span><span class="s2">x</span><span class="si">{}</span><span class="s2">)"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="o">*</span><span class="bp">self</span><span class="o">.</span><span class="n">scene_size</span><span class="p">)</span>
             <span class="n">rows</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="s2">"Scene video"</span><span class="p">,</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">scene_video</span><span class="p">)</span> <span class="o">+</span> <span class="n">size</span><span class="p">))</span>
-        <span class="n">context</span><span class="p">[</span><span class="s2">"overview"</span><span class="p">]</span> <span class="o">=</span> <span class="n">context</span><span class="p">[</span><span class="s2">"overview"</span><span class="p">]</span> <span class="o">+</span> <span class="n">rows</span>
+        <span class="k">if</span> <span class="n">rows</span><span class="p">:</span>
+            <span class="n">context</span><span class="p">[</span><span class="s2">"overview"</span><span class="p">]</span> <span class="o">=</span> <span class="n">context</span><span class="p">[</span><span class="s2">"overview"</span><span class="p">]</span> <span class="o">+</span> <span class="p">[(</span><span class="s2">"Scene"</span><span class="p">,</span> <span class="n">rows</span><span class="p">)]</span>
         <span class="n">context</span><span class="p">[</span><span class="s2">"image"</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_scene_frame_html</span><span class="p">()</span>
         <span class="k">return</span> <span class="n">context</span>
 

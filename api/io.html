@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Reading and writing data &#8212; pypillometry v2.3.0</title>
+    <title>Reading and writing data &#8212; pypillometry v2.3.1</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../_static/documentation_options.js?v=387c4177"></script>
+    <script src="../_static/documentation_options.js?v=9c04c56e"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -59,7 +59,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v2.3.0" />
+  <meta name="docsearch:version" content="v2.3.1" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -478,12 +478,18 @@
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.download.html">download</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.fetch_url.html">fetch_url</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.local_copy.html">local_copy</a></li>
-<li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.load_study_local.html">load_study_local</a></li>
-<li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.load_study_osf.html">load_study_osf</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.get_osf_project_files.html">get_osf_project_files</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.osf_authenticate.html">osf_authenticate</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.get_figshare_files.html">get_figshare_files</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.fetch_figshare_file.html">fetch_figshare_file</a></li>
+<li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.datasets.list_datasets.html">list_datasets</a></li>
+<li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.datasets.get.html">get</a></li>
+<li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.datasets.default_cache_dir.html">default_cache_dir</a></li>
+<li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.datasets.make_manifest.html">make_manifest</a></li>
+<li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.datasets.read_manifest.html">read_manifest</a></li>
+<li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.datasets.Dataset.html">Dataset</a></li>
+<li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.datasets.RobisonBrewer2022.html">RobisonBrewer2022</a></li>
+<li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.datasets.RLMW.html">RLMW</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.get_available_datasets.html">get_available_datasets</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.get_example_data.html">get_example_data</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.get_rlmw_002.html">get_rlmw_002</a></li>
@@ -727,17 +733,11 @@ objects with <a class="reference internal" href="generated/pypillometry.EyeData.
 </table>
 </div>
 </section>
-<section id="studies-and-osf">
-<h2>Studies and OSF<a class="headerlink" href="#studies-and-osf" title="Link to this heading">#</a></h2>
-<p>See <a class="reference internal" href="../user_guide/studies.html"><span class="doc">Studies with many participants</span></a>.</p>
+<section id="osf">
+<h2>OSF<a class="headerlink" href="#osf" title="Link to this heading">#</a></h2>
+<p>Files from <a class="reference external" href="https://osf.io">OSF</a> projects.</p>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/pypillometry.load_study_local.html#pypillometry.load_study_local" title="pypillometry.load_study_local"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_study_local</span></code></a></p></td>
-<td><p>Read a study from a local directory (or an SSH URL) using the configuration file.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/pypillometry.load_study_osf.html#pypillometry.load_study_osf" title="pypillometry.load_study_osf"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_study_osf</span></code></a></p></td>
-<td><p>Read a study from OSF using the configuration file.</p></td>
-</tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pypillometry.get_osf_project_files.html#pypillometry.get_osf_project_files" title="pypillometry.get_osf_project_files"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_osf_project_files</span></code></a></p></td>
 <td><p>Get all file IDs from an OSF project.</p></td>
 </tr>
@@ -763,8 +763,47 @@ objects with <a class="reference internal" href="generated/pypillometry.EyeData.
 </table>
 </div>
 </section>
+<section id="datasets-and-studies">
+<h2>Datasets and studies<a class="headerlink" href="#datasets-and-studies" title="Link to this heading">#</a></h2>
+<p>Whole studies, <code class="docutils literal notranslate"><span class="pre">pp.datasets</span></code>; see <a class="reference internal" href="../user_guide/datasets.html"><span class="doc">Datasets and studies</span></a>.</p>
+<div class="pst-scrollable-table-container"><table class="autosummary longtable table">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/pypillometry.datasets.list_datasets.html#pypillometry.datasets.list_datasets" title="pypillometry.datasets.list_datasets"><code class="xref py py-obj docutils literal notranslate"><span class="pre">list_datasets</span></code></a></p></td>
+<td><p>The available datasets.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/pypillometry.datasets.get.html#pypillometry.datasets.get" title="pypillometry.datasets.get"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get</span></code></a></p></td>
+<td><p>A dataset by name (see <a class="reference internal" href="generated/pypillometry.datasets.list_datasets.html#pypillometry.datasets.list_datasets" title="pypillometry.datasets.list_datasets"><code class="xref py py-func docutils literal notranslate"><span class="pre">list_datasets()</span></code></a>).</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/pypillometry.datasets.default_cache_dir.html#pypillometry.datasets.default_cache_dir" title="pypillometry.datasets.default_cache_dir"><code class="xref py py-obj docutils literal notranslate"><span class="pre">default_cache_dir</span></code></a></p></td>
+<td><p>Where the remote dataset <cite>name</cite> is stored by default.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/pypillometry.datasets.make_manifest.html#pypillometry.datasets.make_manifest" title="pypillometry.datasets.make_manifest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">make_manifest</span></code></a></p></td>
+<td><p>Write the manifest of a dataset (for adding a new dataset).</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/pypillometry.datasets.read_manifest.html#pypillometry.datasets.read_manifest" title="pypillometry.datasets.read_manifest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_manifest</span></code></a></p></td>
+<td><p>The files in a manifest (see <a class="reference internal" href="generated/pypillometry.datasets.make_manifest.html#pypillometry.datasets.make_manifest" title="pypillometry.datasets.make_manifest"><code class="xref py py-func docutils literal notranslate"><span class="pre">make_manifest()</span></code></a>).</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="pst-scrollable-table-container"><table class="autosummary longtable table">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset" title="pypillometry.datasets.Dataset"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Dataset</span></code></a></p></td>
+<td><p>A study with many recordings: download, load and convert them.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/pypillometry.datasets.RobisonBrewer2022.html#pypillometry.datasets.RobisonBrewer2022" title="pypillometry.datasets.RobisonBrewer2022"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RobisonBrewer2022</span></code></a></p></td>
+<td><p>Robison &amp; Brewer (2022): pupil size of ~260 participants in three tasks.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/pypillometry.datasets.RLMW.html#pypillometry.datasets.RLMW" title="pypillometry.datasets.RLMW"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RLMW</span></code></a></p></td>
+<td><p>RLMW: reinforcement learning and mind wandering (EyeLink, 500 Hz).</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
 <section id="example-datasets">
 <h2>Example datasets<a class="headerlink" href="#example-datasets" title="Link to this heading">#</a></h2>
+<p>Single recordings for the tutorials.</p>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pypillometry.get_available_datasets.html#pypillometry.get_available_datasets" title="pypillometry.get_available_datasets"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_available_datasets</span></code></a></p></td>
@@ -848,8 +887,11 @@ objects with <a class="reference internal" href="generated/pypillometry.EyeData.
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#files-and-urls">Files and URLs</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#studies-and-osf">Studies and OSF</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#osf">OSF</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#figshare">figshare</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#datasets-and-studies">Datasets and studies</a><ul class="pst-show_toc_level nav section-nav flex-column">
+</ul>
+</li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#example-datasets">Example datasets</a></li>
 </ul>
   </nav></div>

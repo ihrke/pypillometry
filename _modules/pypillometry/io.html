@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>pypillometry.io &#8212; pypillometry v2.3.0</title>
+    <title>pypillometry.io &#8212; pypillometry v2.3.1</title>
   
   
   
@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../_static/documentation_options.js?v=387c4177"></script>
+    <script src="../../_static/documentation_options.js?v=9c04c56e"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -414,7 +414,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v2.3.0" />
+  <meta name="docsearch:version" content="v2.3.1" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -814,7 +814,7 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">  and :meth:`~pypillometry.EyeData.from_file`)</span>
 <span class="sd">- files from URLs (HTTP(S), SSH, OSF) and the download cache:</span>
 <span class="sd">  :func:`fetch_url`, :func:`local_copy`, :func:`download`,</span>
-<span class="sd">  :func:`osf_authenticate`</span>
+<span class="sd">  :func:`osf_authenticate`, :func:`get_osf_project_files`</span>
 <span class="sd">- files from public figshare items: :func:`get_figshare_files`,</span>
 <span class="sd">  :func:`fetch_figshare_file`</span>
 
@@ -848,8 +848,8 @@ window.runMermaid = runMermaid;</script>
 
 <span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span>
     <span class="s2">"osf_authenticate"</span><span class="p">,</span> <span class="s2">"download"</span><span class="p">,</span> <span class="s2">"fetch_url"</span><span class="p">,</span> <span class="s2">"local_copy"</span><span class="p">,</span> <span class="s2">"write_file"</span><span class="p">,</span>
-    <span class="s2">"read_file"</span><span class="p">,</span> <span class="s2">"read_eyelink"</span><span class="p">,</span> <span class="s2">"read_tobii_prolab"</span><span class="p">,</span> <span class="s2">"get_figshare_files"</span><span class="p">,</span>
-    <span class="s2">"fetch_figshare_file"</span><span class="p">,</span>
+    <span class="s2">"read_file"</span><span class="p">,</span> <span class="s2">"read_eyelink"</span><span class="p">,</span> <span class="s2">"read_tobii_prolab"</span><span class="p">,</span> <span class="s2">"get_osf_project_files"</span><span class="p">,</span>
+    <span class="s2">"get_figshare_files"</span><span class="p">,</span> <span class="s2">"fetch_figshare_file"</span><span class="p">,</span>
 <span class="p">]</span>
 
 
@@ -1285,6 +1285,107 @@ window.runMermaid = runMermaid;</script>
         <span class="n">shutil</span><span class="o">.</span><span class="n">rmtree</span><span class="p">(</span><span class="n">cache_file</span><span class="p">)</span>
     <span class="n">os</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">part</span><span class="p">,</span> <span class="n">cache_file</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">cache_file</span></div>
+
+
+
+<div class="viewcode-block" id="get_osf_project_files">
+<a class="viewcode-back" href="../../api/generated/pypillometry.get_osf_project_files.html#pypillometry.get_osf_project_files">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_osf_project_files</span><span class="p">(</span><span class="n">osf_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">session</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="s2">"requests.Session"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Get all file IDs from an OSF project.</span>
+<span class="sd">    </span>
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    osf_id : str</span>
+<span class="sd">        The OSF project ID</span>
+<span class="sd">    session : requests.Session, optional</span>
+<span class="sd">        Authenticated session for accessing private projects. If None, uses unauthenticated requests.</span>
+<span class="sd">        </span>
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    dict</span>
+<span class="sd">        Dictionary mapping file paths to their IDs, download URLs, file sizes</span>
+<span class="sd">        and checksums (``md5``, ``sha256``; empty if OSF does not provide them)</span>
+<span class="sd">    """</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">tqdm</span><span class="w"> </span><span class="kn">import</span> <span class="n">tqdm</span>
+    <span class="n">files</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="n">estimated_files</span> <span class="o">=</span> <span class="mi">100</span>  <span class="c1"># Start with estimate of 100 files</span>
+    
+    <span class="k">def</span><span class="w"> </span><span class="nf">process_files</span><span class="p">(</span><span class="n">url</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">current_path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span> <span class="n">pbar</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Recursively process files and folders from an OSF API URL.</span>
+<span class="sd">        </span>
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        url : str</span>
+<span class="sd">            The OSF API URL to process</span>
+<span class="sd">        current_path : str</span>
+<span class="sd">            Current path in the project structure</span>
+<span class="sd">        pbar : tqdm</span>
+<span class="sd">            Progress bar instance</span>
+<span class="sd">        """</span>
+        <span class="kn">import</span><span class="w"> </span><span class="nn">requests</span>
+        <span class="k">nonlocal</span> <span class="n">estimated_files</span>
+        
+        <span class="k">if</span> <span class="n">session</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">response</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">url</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">response</span> <span class="o">=</span> <span class="n">requests</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">url</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">response</span><span class="o">.</span><span class="n">status_code</span> <span class="o">!=</span> <span class="mi">200</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Could not access project files: </span><span class="si">{</span><span class="n">response</span><span class="o">.</span><span class="n">status_code</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+            
+        <span class="n">data</span> <span class="o">=</span> <span class="n">response</span><span class="o">.</span><span class="n">json</span><span class="p">()</span>
+        <span class="k">if</span> <span class="s1">'data'</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">data</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Unexpected API response structure: </span><span class="si">{</span><span class="n">data</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+            
+        <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">data</span><span class="p">[</span><span class="s1">'data'</span><span class="p">]:</span>
+            <span class="k">if</span> <span class="s1">'attributes'</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">item</span> <span class="ow">or</span> <span class="s1">'links'</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">item</span><span class="p">:</span>
+                <span class="k">continue</span>
+                
+            <span class="n">attrs</span> <span class="o">=</span> <span class="n">item</span><span class="p">[</span><span class="s1">'attributes'</span><span class="p">]</span>
+            <span class="k">if</span> <span class="s1">'name'</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">attrs</span> <span class="ow">or</span> <span class="s1">'kind'</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">attrs</span><span class="p">:</span>
+                <span class="k">continue</span>
+                
+            <span class="n">name</span> <span class="o">=</span> <span class="n">attrs</span><span class="p">[</span><span class="s1">'name'</span><span class="p">]</span>
+            <span class="n">full_path</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">current_path</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
+            
+            <span class="k">if</span> <span class="n">attrs</span><span class="p">[</span><span class="s1">'kind'</span><span class="p">]</span> <span class="o">==</span> <span class="s1">'file'</span><span class="p">:</span>
+                <span class="k">if</span> <span class="s1">'download'</span> <span class="ow">in</span> <span class="n">item</span><span class="p">[</span><span class="s1">'links'</span><span class="p">]:</span>
+                    <span class="c1"># Get file size from attributes</span>
+                    <span class="n">size</span> <span class="o">=</span> <span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'size'</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+                    <span class="n">hashes</span> <span class="o">=</span> <span class="p">(</span><span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'extra'</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'hashes'</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
+                    <span class="n">files</span><span class="p">[</span><span class="n">full_path</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+                        <span class="s1">'id'</span><span class="p">:</span> <span class="n">item</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'id'</span><span class="p">,</span> <span class="s1">''</span><span class="p">),</span>
+                        <span class="s1">'download_url'</span><span class="p">:</span> <span class="n">item</span><span class="p">[</span><span class="s1">'links'</span><span class="p">][</span><span class="s1">'download'</span><span class="p">],</span>
+                        <span class="s1">'size'</span><span class="p">:</span> <span class="n">size</span><span class="p">,</span>
+                        <span class="s1">'md5'</span><span class="p">:</span> <span class="n">hashes</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'md5'</span><span class="p">)</span> <span class="ow">or</span> <span class="s1">''</span><span class="p">,</span>
+                        <span class="s1">'sha256'</span><span class="p">:</span> <span class="n">hashes</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'sha256'</span><span class="p">)</span> <span class="ow">or</span> <span class="s1">''</span><span class="p">,</span>
+                    <span class="p">}</span>
+                    <span class="n">pbar</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+                    <span class="c1"># If we're close to the estimate, increase it</span>
+                    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">files</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="n">estimated_files</span> <span class="o">*</span> <span class="mf">0.8</span><span class="p">:</span>
+                        <span class="n">estimated_files</span> <span class="o">*=</span> <span class="mi">2</span>
+                        <span class="n">pbar</span><span class="o">.</span><span class="n">total</span> <span class="o">=</span> <span class="n">estimated_files</span>
+                    <span class="n">pbar</span><span class="o">.</span><span class="n">set_description</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Processing: </span><span class="si">{</span><span class="n">full_path</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+            <span class="k">elif</span> <span class="n">attrs</span><span class="p">[</span><span class="s1">'kind'</span><span class="p">]</span> <span class="o">==</span> <span class="s1">'folder'</span><span class="p">:</span>
+                <span class="c1"># Use the 'upload' link and replace query params to list folder contents</span>
+                <span class="c1"># The 'new_folder' link requires write permissions (403 for public access)</span>
+                <span class="k">if</span> <span class="s1">'upload'</span> <span class="ow">in</span> <span class="n">item</span><span class="p">[</span><span class="s1">'links'</span><span class="p">]:</span>
+                    <span class="c1"># upload link looks like: .../folder_id/?kind=file</span>
+                    <span class="c1"># we need: .../folder_id/ (without query params)</span>
+                    <span class="n">folder_url</span> <span class="o">=</span> <span class="n">item</span><span class="p">[</span><span class="s1">'links'</span><span class="p">][</span><span class="s1">'upload'</span><span class="p">]</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">'?'</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+                    <span class="n">process_files</span><span class="p">(</span><span class="n">folder_url</span><span class="p">,</span> <span class="n">full_path</span><span class="p">,</span> <span class="n">pbar</span><span class="p">)</span>
+                
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'links'</span><span class="p">),</span> <span class="nb">dict</span><span class="p">)</span> <span class="ow">and</span> <span class="n">data</span><span class="p">[</span><span class="s1">'links'</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'next'</span><span class="p">):</span>
+            <span class="n">process_files</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="s1">'links'</span><span class="p">][</span><span class="s1">'next'</span><span class="p">],</span> <span class="n">current_path</span><span class="p">,</span> <span class="n">pbar</span><span class="p">)</span>
+    
+    <span class="c1"># Process files with progress bar starting at estimated count</span>
+    <span class="n">root_url</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"https://api.osf.io/v2/nodes/</span><span class="si">{</span><span class="n">osf_id</span><span class="si">}</span><span class="s2">/files/osfstorage/"</span>
+    <span class="k">with</span> <span class="n">tqdm</span><span class="p">(</span><span class="n">total</span><span class="o">=</span><span class="n">estimated_files</span><span class="p">,</span> <span class="n">desc</span><span class="o">=</span><span class="s2">"Processing files"</span><span class="p">,</span>
+              <span class="n">disable</span><span class="o">=</span><span class="ow">not</span> <span class="n">_show_progress</span><span class="p">())</span> <span class="k">as</span> <span class="n">pbar</span><span class="p">:</span>
+        <span class="n">process_files</span><span class="p">(</span><span class="n">root_url</span><span class="p">,</span> <span class="s2">""</span><span class="p">,</span> <span class="n">pbar</span><span class="p">)</span>
+    
+    <span class="k">return</span> <span class="n">files</span></div>
 
 
 

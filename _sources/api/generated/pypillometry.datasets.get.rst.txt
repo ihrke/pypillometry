@@ -1,0 +1,6 @@
+﻿get
+===
+
+.. currentmodule:: pypillometry.datasets
+
+.. autofunction:: get

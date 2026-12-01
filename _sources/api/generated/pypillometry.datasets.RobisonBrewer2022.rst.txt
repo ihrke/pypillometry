@@ -1,0 +1,41 @@
+﻿RobisonBrewer2022
+=================
+
+.. currentmodule:: pypillometry.datasets
+
+.. autoclass:: RobisonBrewer2022
+   :members:
+   :inherited-members:
+   :show-inheritance:
+
+   
+   
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+      :nosignatures:
+   
+      ~RobisonBrewer2022.cite
+      ~RobisonBrewer2022.convert
+      ~RobisonBrewer2022.download
+      ~RobisonBrewer2022.fetch
+      ~RobisonBrewer2022.files
+      ~RobisonBrewer2022.info
+      ~RobisonBrewer2022.iterload
+      ~RobisonBrewer2022.load
+      ~RobisonBrewer2022.load_all
+      ~RobisonBrewer2022.local_path
+      ~RobisonBrewer2022.participants
+      ~RobisonBrewer2022.preprocessing
+      ~RobisonBrewer2022.read_recording
+      ~RobisonBrewer2022.recordings
+      ~RobisonBrewer2022.refresh
+      ~RobisonBrewer2022.subjects
+      ~RobisonBrewer2022.table
+      ~RobisonBrewer2022.trials
+   
+   
+
+
+   .. rubric:: Details

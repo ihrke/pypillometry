@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>get_robison_pxb &#8212; pypillometry v2.3.0</title>
+    <title>get_robison_pxb &#8212; pypillometry v2.3.1</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../_static/documentation_options.js?v=387c4177"></script>
+    <script src="../../_static/documentation_options.js?v=9c04c56e"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -59,7 +59,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v2.3.0" />
+  <meta name="docsearch:version" content="v2.3.1" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -478,12 +478,18 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.download.html">download</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.fetch_url.html">fetch_url</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.local_copy.html">local_copy</a></li>
-<li class="toctree-l2"><a class="reference internal" href="pypillometry.load_study_local.html">load_study_local</a></li>
-<li class="toctree-l2"><a class="reference internal" href="pypillometry.load_study_osf.html">load_study_osf</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.get_osf_project_files.html">get_osf_project_files</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.osf_authenticate.html">osf_authenticate</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.get_figshare_files.html">get_figshare_files</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.fetch_figshare_file.html">fetch_figshare_file</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.list_datasets.html">list_datasets</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.get.html">get</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.default_cache_dir.html">default_cache_dir</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.make_manifest.html">make_manifest</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.read_manifest.html">read_manifest</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.Dataset.html">Dataset</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.RobisonBrewer2022.html">RobisonBrewer2022</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.RLMW.html">RLMW</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.get_available_datasets.html">get_available_datasets</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.get_example_data.html">get_example_data</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.get_rlmw_002.html">get_rlmw_002</a></li>
@@ -700,13 +706,14 @@
 <span class="sig-prename descclassname"><span class="pre">pypillometry.</span></span><span class="sig-name descname"><span class="pre">get_robison_pxb</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">cache_dir</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/example_data.html#get_robison_pxb"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.get_robison_pxb" title="Link to this definition">#</a></dt>
 <dd><p>Load the “robison_pxb” example dataset (downloaded from OSF): a
 3-minute baseline (fixation on a grey screen).</p>
-<p>The raw recordings of one participant (1727) of Robison &amp; Brewer
-(2022) are on OSF (<a class="reference external" href="https://osf.io/db8qh/">https://osf.io/db8qh/</a>), recorded with a GazePoint
-GP3 at 60 Hz; the participant did the baseline (<code class="docutils literal notranslate"><span class="pre">robison_pxb</span></code>), the
-psychomotor vigilance task (<code class="docutils literal notranslate"><span class="pre">robison_pvt</span></code>) and the change detection
-task (<code class="docutils literal notranslate"><span class="pre">robison_cd</span></code>). The file is downloaded into <cite>cache_dir</cite> on the
-first call and reused later, and read with
-<a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData.from_gazepoint" title="pypillometry.EyeData.from_gazepoint"><code class="xref py py-meth docutils literal notranslate"><span class="pre">from_gazepoint()</span></code></a>:</p>
+<p>The raw recording of one participant (1727) of Robison &amp; Brewer
+(2022), recorded with a GazePoint GP3 at 60 Hz; the participant did the
+baseline (<code class="docutils literal notranslate"><span class="pre">robison_pxb</span></code>), the psychomotor vigilance task
+(<code class="docutils literal notranslate"><span class="pre">robison_pvt</span></code>) and the change detection task (<code class="docutils literal notranslate"><span class="pre">robison_cd</span></code>). It is
+loaded with <a class="reference internal" href="pypillometry.datasets.RobisonBrewer2022.html#pypillometry.datasets.RobisonBrewer2022" title="pypillometry.datasets.RobisonBrewer2022"><code class="xref py py-class docutils literal notranslate"><span class="pre">pp.datasets.RobisonBrewer2022</span></code></a>, which has all participants
+(and the demographics and behaviour): the file is downloaded from OSF
+(<a class="reference external" href="https://osf.io/db8qh/">https://osf.io/db8qh/</a>) into <cite>cache_dir</cite> on the first call, reused
+later, and read with <a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData.from_gazepoint" title="pypillometry.EyeData.from_gazepoint"><code class="xref py py-meth docutils literal notranslate"><span class="pre">from_gazepoint()</span></code></a>:</p>
 <ul class="simple">
 <li><p>pupil diameter of both eyes in mm; samples without a valid pupil
 (e.g., blinks) are NaN (masked)</p></li>
@@ -715,7 +722,7 @@ first call and reused later, and read with
 <code class="docutils literal notranslate"><span class="pre">left_camx</span></code>, <code class="docutils literal notranslate"><span class="pre">left_camy</span></code>, <code class="docutils literal notranslate"><span class="pre">left_pupilpx</span></code>, <code class="docutils literal notranslate"><span class="pre">left_distance</span></code>)</p></li>
 <li><p>events: every change of the label sent by the task, without the
 prefix <code class="docutils literal notranslate"><span class="pre">&quot;VAR</span> <span class="pre">&quot;</span></code> (e.g., <code class="docutils literal notranslate"><span class="pre">&quot;TRIAL</span> <span class="pre">3&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;CURRENTOBJECT</span> <span class="pre">FIXATION&quot;</span></code>)</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">d.info</span></code>: the study, subject and task</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">d.info</span></code>: the dataset, study, subject and task</p></li>
 </ul>
 <p>The data are not preprocessed. Usually called via
 <a class="reference internal" href="pypillometry.get_example_data.html#pypillometry.get_example_data" title="pypillometry.get_example_data"><code class="xref py py-func docutils literal notranslate"><span class="pre">get_example_data()</span></code></a>.</p>
@@ -725,8 +732,9 @@ pupillary measures of arousal. <em>Journal of Experimental Psychology:
 Learning, Memory, and Cognition</em>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>cache_dir</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – directory for the downloaded file; default
-<code class="docutils literal notranslate"><span class="pre">$XDG_CACHE_HOME/pypillometry</span></code> (<code class="docutils literal notranslate"><span class="pre">~/.cache/pypillometry</span></code>)</p>
+<dd class="field-odd"><p><strong>cache_dir</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – directory for the downloaded files (the file is stored in its
+<code class="docutils literal notranslate"><span class="pre">datasets/robison2022</span></code> folder); default
+<a class="reference internal" href="pypillometry.datasets.default_cache_dir.html#pypillometry.datasets.default_cache_dir" title="pypillometry.datasets.default_cache_dir"><code class="xref py py-func docutils literal notranslate"><span class="pre">pp.datasets.default_cache_dir(&quot;robison2022&quot;)</span></code></a></p>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
 <dd class="field-even"><p><a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData" title="pypillometry.EyeData">EyeData</a></p>

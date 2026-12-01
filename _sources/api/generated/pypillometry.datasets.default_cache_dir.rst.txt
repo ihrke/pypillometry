@@ -1,0 +1,6 @@
+﻿default\_cache\_dir
+===================
+
+.. currentmodule:: pypillometry.datasets
+
+.. autofunction:: default_cache_dir

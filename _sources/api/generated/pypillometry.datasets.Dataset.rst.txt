@@ -1,0 +1,41 @@
+﻿Dataset
+=======
+
+.. currentmodule:: pypillometry.datasets
+
+.. autoclass:: Dataset
+   :members:
+   :inherited-members:
+   :show-inheritance:
+
+   
+   
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+      :nosignatures:
+   
+      ~Dataset.cite
+      ~Dataset.convert
+      ~Dataset.download
+      ~Dataset.fetch
+      ~Dataset.files
+      ~Dataset.info
+      ~Dataset.iterload
+      ~Dataset.load
+      ~Dataset.load_all
+      ~Dataset.local_path
+      ~Dataset.participants
+      ~Dataset.preprocessing
+      ~Dataset.read_recording
+      ~Dataset.recordings
+      ~Dataset.refresh
+      ~Dataset.subjects
+      ~Dataset.table
+      ~Dataset.trials
+   
+   
+
+
+   .. rubric:: Details

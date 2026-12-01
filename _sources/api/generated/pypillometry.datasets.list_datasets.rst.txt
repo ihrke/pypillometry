@@ -1,0 +1,6 @@
+﻿list\_datasets
+==============
+
+.. currentmodule:: pypillometry.datasets
+
+.. autofunction:: list_datasets

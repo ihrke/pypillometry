@@ -1,0 +1,6 @@
+﻿make\_manifest
+==============
+
+.. currentmodule:: pypillometry.datasets
+
+.. autofunction:: make_manifest

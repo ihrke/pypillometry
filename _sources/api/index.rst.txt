@@ -61,7 +61,7 @@ together, see the :doc:`/user_guide/index`.
       :link: io
       :link-type: doc
 
-      Files, URLs, OSF, studies and example datasets.
+      Files, URLs, OSF, figshare, datasets and example data.
 
    .. grid-item-card:: Signal processing
       :link: signal

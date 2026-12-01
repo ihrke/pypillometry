@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Importing data from Eyelink ASC files &#8212; pypillometry v2.3.0</title>
+    <title>Importing data from Eyelink ASC files &#8212; pypillometry v2.3.1</title>
   
   
   
@@ -43,7 +43,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../_static/documentation_options.js?v=387c4177"></script>
+    <script src="../_static/documentation_options.js?v=9c04c56e"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -62,7 +62,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v2.3.0" />
+  <meta name="docsearch:version" content="v2.3.1" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -1596,7 +1596,7 @@ MSG     2784000 !CAL -32.9, -10.4        -0,   1559
 <section id="Generalize-to-multiple-similar-datasets">
 <h2>Generalize to multiple similar datasets<a class="headerlink" href="#Generalize-to-multiple-similar-datasets" title="Link to this heading">#</a></h2>
 <p>Now that we have found a way to create our <code class="docutils literal notranslate"><span class="pre">EyeData</span></code> object from the raw files, we can wrap the code from this notebook into a function that creates such objects for any file with the same structure.</p>
-<p>NOTE: You may want to consider using a <a class="reference internal" href="../user_guide/studies.html"><span class="doc">configuration file to facilitate loading and sharing your study data</span></a>.</p>
+<p>NOTE: For a study with many participants, a small class around a function like this loads, downloads and converts all recordings (see <a class="reference internal" href="../user_guide/datasets.html"><span class="doc">Datasets and studies</span></a>).</p>
 <p>The function takes the name of an EDF file as input, runs all the code above and returns the final <code class="docutils literal notranslate"><span class="pre">EyeData</span></code> object. For convenience, we assume that <code class="docutils literal notranslate"><span class="pre">edf2asc</span></code> has already been run so that the <code class="docutils literal notranslate"><span class="pre">.asc</span></code> files are available (see above).</p>
 <div class="nbinput nblast docutils container">
 <div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[17]:

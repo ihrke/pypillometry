@@ -1,0 +1,41 @@
+﻿RLMW
+====
+
+.. currentmodule:: pypillometry.datasets
+
+.. autoclass:: RLMW
+   :members:
+   :inherited-members:
+   :show-inheritance:
+
+   
+   
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+      :nosignatures:
+   
+      ~RLMW.cite
+      ~RLMW.convert
+      ~RLMW.download
+      ~RLMW.fetch
+      ~RLMW.files
+      ~RLMW.info
+      ~RLMW.iterload
+      ~RLMW.load
+      ~RLMW.load_all
+      ~RLMW.local_path
+      ~RLMW.participants
+      ~RLMW.preprocessing
+      ~RLMW.read_recording
+      ~RLMW.recordings
+      ~RLMW.refresh
+      ~RLMW.subjects
+      ~RLMW.table
+      ~RLMW.trials
+   
+   
+
+
+   .. rubric:: Details

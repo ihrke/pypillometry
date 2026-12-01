@@ -1,0 +1,6 @@
+﻿read\_manifest
+==============
+
+.. currentmodule:: pypillometry.datasets
+
+.. autofunction:: read_manifest

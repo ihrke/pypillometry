@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>pypillometry.eyedata.eyedata &#8212; pypillometry v2.3.0</title>
+    <title>pypillometry.eyedata.eyedata &#8212; pypillometry v2.3.1</title>
   
   
   
@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../_static/documentation_options.js?v=387c4177"></script>
+    <script src="../../../_static/documentation_options.js?v=9c04c56e"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -414,7 +414,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v2.3.0" />
+  <meta name="docsearch:version" content="v2.3.1" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -2901,28 +2901,25 @@ window.runMermaid = runMermaid;</script>
 
         <span class="n">size_str</span> <span class="o">=</span> <span class="n">sizeof_fmt</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">get_size</span><span class="p">()))</span>
 
-        <span class="n">overview</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="n">recording</span> <span class="o">=</span> <span class="p">[</span>
             <span class="p">(</span><span class="s2">"Samples"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">summary</span><span class="p">[</span><span class="s1">'n'</span><span class="p">]</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2">"</span><span class="p">),</span>
-            <span class="p">(</span><span class="s2">"Sampling rate"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">summary</span><span class="p">[</span><span class="s1">'sampling_rate'</span><span class="p">]</span><span class="si">}</span><span class="s2"> Hz"</span><span class="p">),</span>
-            <span class="p">(</span>
-                <span class="s2">"Duration"</span><span class="p">,</span>
-                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">summary</span><span class="p">[</span><span class="s1">'duration_minutes'</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> min "</span>
-                <span class="sa">f</span><span class="s2">"(start </span><span class="si">{</span><span class="n">summary</span><span class="p">[</span><span class="s1">'start_min'</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">, end </span><span class="si">{</span><span class="n">summary</span><span class="p">[</span><span class="s1">'end_min'</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">)"</span><span class="p">,</span>
-            <span class="p">),</span>
-            <span class="p">(</span><span class="s2">"Eyes"</span><span class="p">,</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">summary</span><span class="p">[</span><span class="s2">"eyes"</span><span class="p">])),</span>
-            <span class="p">(</span><span class="s2">"Variables"</span><span class="p">,</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">summary</span><span class="p">[</span><span class="s2">"data"</span><span class="p">])),</span>
-            <span class="p">(</span><span class="s2">"Events"</span><span class="p">,</span> <span class="n">summary</span><span class="p">[</span><span class="s2">"nevents"</span><span class="p">]),</span>
-            <span class="p">(</span><span class="s2">"Size"</span><span class="p">,</span> <span class="n">size_str</span><span class="p">),</span>
+            <span class="p">(</span><span class="s2">"Sampling rate"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">float</span><span class="p">(</span><span class="n">summary</span><span class="p">[</span><span class="s1">'sampling_rate'</span><span class="p">])</span><span class="si">:</span><span class="s2">.4g</span><span class="si">}</span><span class="s2"> Hz"</span><span class="p">),</span>
+            <span class="p">(</span><span class="s2">"Duration"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">summary</span><span class="p">[</span><span class="s1">'duration_minutes'</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> min"</span><span class="p">),</span>
+            <span class="p">(</span><span class="s2">"Start–end"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">summary</span><span class="p">[</span><span class="s1">'start_min'</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">–</span><span class="si">{</span><span class="n">summary</span><span class="p">[</span><span class="s1">'end_min'</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> min"</span><span class="p">),</span>
         <span class="p">]</span>
         <span class="k">if</span> <span class="s2">"excluded_minutes"</span> <span class="ow">in</span> <span class="n">summary</span><span class="p">:</span>
-            <span class="n">overview</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="p">(</span><span class="s2">"Excluded"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">summary</span><span class="p">[</span><span class="s1">'excluded_minutes'</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> min "</span>
-                                <span class="sa">f</span><span class="s2">"(</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">get_excluded</span><span class="p">())</span><span class="si">}</span><span class="s2"> periods)"</span><span class="p">))</span>
-
+            <span class="n">recording</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="s2">"Excluded"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">summary</span><span class="p">[</span><span class="s1">'excluded_minutes'</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> min "</span>
+                              <span class="sa">f</span><span class="s2">"(</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">get_excluded</span><span class="p">())</span><span class="si">}</span><span class="s2"> periods)"</span><span class="p">))</span>
+        <span class="n">recording</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="s2">"Size"</span><span class="p">,</span> <span class="n">size_str</span><span class="p">))</span>
+        <span class="n">channels</span> <span class="o">=</span> <span class="p">[(</span><span class="s2">"Eyes"</span><span class="p">,</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">summary</span><span class="p">[</span><span class="s2">"eyes"</span><span class="p">])),</span>
+                    <span class="p">(</span><span class="s2">"Variables"</span><span class="p">,</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">summary</span><span class="p">[</span><span class="s2">"data"</span><span class="p">]))]</span>
+        <span class="k">if</span> <span class="s2">"aux"</span> <span class="ow">in</span> <span class="n">summary</span><span class="p">:</span>
+            <span class="n">channels</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="s2">"Aux channels"</span><span class="p">,</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">summary</span><span class="p">[</span><span class="s2">"aux"</span><span class="p">])))</span>
+        <span class="n">events</span> <span class="o">=</span> <span class="p">[(</span><span class="s2">"Events"</span><span class="p">,</span> <span class="n">summary</span><span class="p">[</span><span class="s2">"nevents"</span><span class="p">])]</span>
         <span class="k">if</span> <span class="n">blink_stats_raw</span><span class="p">:</span>
-            <span class="n">counts</span> <span class="o">=</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
-                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">stats</span><span class="p">[</span><span class="s1">'n'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">stats</span> <span class="ow">in</span> <span class="n">blink_stats_raw</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
-            <span class="p">)</span>
-            <span class="n">overview</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="p">(</span><span class="s2">"Blinks"</span><span class="p">,</span> <span class="n">counts</span><span class="p">))</span>
+            <span class="n">events</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="s2">"Blinks"</span><span class="p">,</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">stats</span><span class="p">[</span><span class="s1">'n'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">stats</span> <span class="ow">in</span> <span class="n">blink_stats_raw</span><span class="o">.</span><span class="n">items</span><span class="p">())))</span>
+        <span class="n">overview</span> <span class="o">=</span> <span class="p">[(</span><span class="s2">"Recording"</span><span class="p">,</span> <span class="n">recording</span><span class="p">),</span> <span class="p">(</span><span class="s2">"Channels"</span><span class="p">,</span> <span class="n">channels</span><span class="p">),</span> <span class="p">(</span><span class="s2">"Events"</span><span class="p">,</span> <span class="n">events</span><span class="p">)]</span>
 
         <span class="n">blink_stats</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">stats</span> <span class="ow">in</span> <span class="n">blink_stats_raw</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
@@ -2948,9 +2945,6 @@ window.runMermaid = runMermaid;</script>
             <span class="k">if</span> <span class="n">image</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="n">sparklines</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">"label"</span><span class="p">:</span> <span class="n">label</span><span class="p">,</span> <span class="s2">"image"</span><span class="p">:</span> <span class="n">image</span><span class="p">})</span>
 
-        <span class="k">if</span> <span class="s2">"aux"</span> <span class="ow">in</span> <span class="n">summary</span><span class="p">:</span>
-            <span class="n">pos</span> <span class="o">=</span> <span class="p">[</span><span class="n">k</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">overview</span><span class="p">]</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="s2">"Variables"</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span>
-            <span class="n">overview</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span><span class="n">pos</span><span class="p">,</span> <span class="p">(</span><span class="s2">"Aux channels"</span><span class="p">,</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">summary</span><span class="p">[</span><span class="s2">"aux"</span><span class="p">])))</span>
         <span class="n">aux_sparklines</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">aux</span><span class="o">.</span><span class="n">keys</span><span class="p">():</span>
             <span class="n">image</span> <span class="o">=</span> <span class="n">sparkline</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">aux</span><span class="p">[</span><span class="n">key</span><span class="p">])</span>
