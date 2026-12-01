@@ -3,7 +3,7 @@
 
 {#- Grid of (label, value) pairs. -#}
 {% macro overview_grid(items, min_width=220) %}
-  <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax({{ min_width }}px,1fr)); gap:8px; margin-bottom:10px;">
+  <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min({{ min_width }}px,100%),1fr)); gap:8px; margin-bottom:10px;">
     {% for label, value in items %}
     <div style="{{ card }}">
       <div style="font-size:0.85em; color:#666; text-transform:uppercase;">{{ label }}</div>
@@ -18,12 +18,12 @@
   {% if items %}
   <details {% if open %}open {% endif %}style="margin-bottom:8px;">
     <summary style="cursor:pointer; font-weight:600;">{{ title }}</summary>
-    <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax({{ min_width }}px,1fr)); gap:8px; margin-top:8px;">
+    <div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(min({{ min_width }}px,100%),1fr)); gap:8px; margin-top:8px;">
       {% for item in items %}
       <div style="{{ card }} text-align:center;">
         <div style="font-size:0.85em; color:#666; margin-bottom:4px;">{{ item.label }}</div>
         {% if item.image %}
-        <img src="{{ item.image }}" alt="{{ item.label }} sparkline" style="height:60px; width:100%; object-fit:cover;">
+        <img src="{{ item.image }}" alt="{{ item.label }} sparkline" style="height:60px; width:100%; object-fit:fill;">
         {% endif %}
       </div>
       {% endfor %}

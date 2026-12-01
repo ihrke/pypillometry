@@ -2,28 +2,29 @@
 {#- `accent` (optional): dict with the colours of a highlighted display
     (border, background, badge, badge_text) and the text of its badge (label),
     e.g. for simulated data -#}
-<div style="font-family:system-ui, sans-serif; border:{% if accent %}2px solid {{ accent.border }}; background:{{ accent.background }}{% else %}1px solid #ddd{% endif %}; border-radius:6px; padding:12px; max-width: min(600px, 50vw); min-width: 300px;">
+<div style="font-family:system-ui, sans-serif; border:{% if accent %}2px solid {{ accent.border }}; background:{{ accent.background }}{% else %}1px solid #ddd{% endif %}; border-radius:6px; padding:12px; box-sizing:border-box; width:100%; min-width:0;">
   <h3 style="margin-top:0;">{{ class_name }} — <span style="color:#555;">{{ name }}</span>
     {%- if accent %}
     <span style="font-size:0.6em; font-weight:700; letter-spacing:0.05em; vertical-align:middle; margin-left:6px; padding:2px 8px; border-radius:10px; background:{{ accent.badge }}; color:{{ accent.badge_text }};">{{ accent.label }}</span>
     {%- endif %}
   </h3>
 
-  {{ m.overview_grid(overview) }}
+  {{ m.overview_grid(overview, min_width=170) }}
 
   {% if image %}
   <figure style="margin:0 0 10px 0;">
-    <img src="{{ image.src }}" alt="{{ image.caption }}" style="max-width:100%; border-radius:4px;">
+    <img src="{{ image.src }}" alt="{{ image.caption }}" style="max-width:min(100%, 600px); border-radius:4px;">
     <figcaption style="font-size:0.85em; color:#666;">{{ image.caption }}</figcaption>
   </figure>
   {% endif %}
 
-  {{ m.sparkline_grid("Signal overview", sparklines) }}
+  {{ m.sparkline_grid("Signal overview", sparklines, min_width=180) }}
 
-  {{ m.sparkline_grid("Additional channels (aux)", aux_sparklines, open=False) }}
+  {{ m.sparkline_grid("Additional channels (aux)", aux_sparklines, min_width=180, open=False) }}
 
+  <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr)); gap:8px 16px; align-items:start;">
   {% if blink_stats %}
-  <details open style="margin-bottom:8px;">
+  <details open>
     <summary style="cursor:pointer; font-weight:600;">Blink statistics</summary>
     <table style="border-collapse:collapse; width:100%; margin-top:8px;">
       <thead>
@@ -49,17 +50,17 @@
   {% endif %}
 
   {% if simulation %}
-  <details style="margin-bottom:8px;">
+  <details>
     <summary style="cursor:pointer; font-weight:600;">Simulation and ground truth</summary>
-    <pre style="margin-top:8px; background:#f9f9f9; padding:8px; border-radius:4px;">{{ simulation }}</pre>
+    <pre style="margin:8px 0 0 0; overflow-x:auto; background:#f9f9f9; padding:8px; border-radius:4px;">{{ simulation }}</pre>
     {% if truth %}<div style="font-size:0.9em;"><b>Truth:</b> {{ truth }}</div>{% endif %}
   </details>
   {% endif %}
 
   {% if glimpse %}
-  <details style="margin-top:8px;">
+  <details>
     <summary style="cursor:pointer; font-weight:600;">Data glimpse</summary>
-    <pre style="margin-top:8px; background:#f9f9f9; padding:8px; border-radius:4px;">{{ glimpse }}</pre>
+    <pre style="margin:8px 0 0 0; overflow-x:auto; background:#f9f9f9; padding:8px; border-radius:4px;">{{ glimpse }}</pre>
   </details>
   {% endif %}
 
@@ -73,5 +74,6 @@
     </ol>
   </details>
   {% endif %}
+  </div>
 </div>
 
