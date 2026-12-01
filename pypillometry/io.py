@@ -13,7 +13,7 @@ Reading and writing data.
   and :meth:`~pypillometry.EyeData.from_file`)
 - files from URLs (HTTP(S), SSH, OSF) and the download cache:
   :func:`fetch_url`, :func:`local_copy`, :func:`download`,
-  :func:`osf_authenticate`
+  :func:`osf_authenticate`, :func:`get_osf_project_files`
 - files from public figshare items: :func:`get_figshare_files`,
   :func:`fetch_figshare_file`
 
@@ -47,8 +47,8 @@ _HDF5_EXTENSIONS = (".h5", ".hdf5")
 
 __all__ = [
     "osf_authenticate", "download", "fetch_url", "local_copy", "write_file",
-    "read_file", "read_eyelink", "read_tobii_prolab", "get_figshare_files",
-    "fetch_figshare_file",
+    "read_file", "read_eyelink", "read_tobii_prolab", "get_osf_project_files",
+    "get_figshare_files", "fetch_figshare_file",
 ]
 
 
@@ -476,6 +476,104 @@ def fetch_url(
         shutil.rmtree(cache_file)
     os.replace(part, cache_file)
     return cache_file
+
+
+def get_osf_project_files(osf_id: str, session: Optional["requests.Session"] = None) -> Dict[str, Dict[str, str]]:
+    """
+    Get all file IDs from an OSF project.
+    
+    Parameters
+    ----------
+    osf_id : str
+        The OSF project ID
+    session : requests.Session, optional
+        Authenticated session for accessing private projects. If None, uses unauthenticated requests.
+        
+    Returns
+    -------
+    Dict[str, Dict[str, str]]
+        Dictionary mapping file paths to their IDs, download URLs, file sizes
+        and checksums (``md5``, ``sha256``; empty if OSF does not provide them)
+    """
+    from tqdm import tqdm
+    files = {}
+    estimated_files = 100  # Start with estimate of 100 files
+    
+    def process_files(url: str, current_path: str = "", pbar=None) -> None:
+        """
+        Recursively process files and folders from an OSF API URL.
+        
+        Parameters
+        ----------
+        url : str
+            The OSF API URL to process
+        current_path : str
+            Current path in the project structure
+        pbar : tqdm
+            Progress bar instance
+        """
+        import requests
+        nonlocal estimated_files
+        
+        if session is not None:
+            response = session.get(url)
+        else:
+            response = requests.get(url)
+        if response.status_code != 200:
+            raise ValueError(f"Could not access project files: {response.status_code}")
+            
+        data = response.json()
+        if 'data' not in data:
+            raise ValueError(f"Unexpected API response structure: {data}")
+            
+        for item in data['data']:
+            if 'attributes' not in item or 'links' not in item:
+                continue
+                
+            attrs = item['attributes']
+            if 'name' not in attrs or 'kind' not in attrs:
+                continue
+                
+            name = attrs['name']
+            full_path = os.path.join(current_path, name)
+            
+            if attrs['kind'] == 'file':
+                if 'download' in item['links']:
+                    # Get file size from attributes
+                    size = attrs.get('size', 0)
+                    hashes = (attrs.get('extra') or {}).get('hashes') or {}
+                    files[full_path] = {
+                        'id': item.get('id', ''),
+                        'download_url': item['links']['download'],
+                        'size': size,
+                        'md5': hashes.get('md5') or '',
+                        'sha256': hashes.get('sha256') or '',
+                    }
+                    pbar.update(1)
+                    # If we're close to the estimate, increase it
+                    if len(files) >= estimated_files * 0.8:
+                        estimated_files *= 2
+                        pbar.total = estimated_files
+                    pbar.set_description(f"Processing: {full_path}")
+            elif attrs['kind'] == 'folder':
+                # Use the 'upload' link and replace query params to list folder contents
+                # The 'new_folder' link requires write permissions (403 for public access)
+                if 'upload' in item['links']:
+                    # upload link looks like: .../folder_id/?kind=file
+                    # we need: .../folder_id/ (without query params)
+                    folder_url = item['links']['upload'].split('?')[0]
+                    process_files(folder_url, full_path, pbar)
+                
+        if isinstance(data.get('links'), dict) and data['links'].get('next'):
+            process_files(data['links']['next'], current_path, pbar)
+    
+    # Process files with progress bar starting at estimated count
+    root_url = f"https://api.osf.io/v2/nodes/{osf_id}/files/osfstorage/"
+    with tqdm(total=estimated_files, desc="Processing files",
+              disable=not _show_progress()) as pbar:
+        process_files(root_url, "", pbar)
+    
+    return files
 
 
 _FIGSHARE_API = "https://api.figshare.com/v2"

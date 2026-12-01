@@ -24,7 +24,7 @@ EyeData
 pupil, gaze
     Pipeline steps for pupil and gaze data, used as ``d | pp.pupil.<step>()``.
     General steps (``crop``, ``downsample``, ...) are at the top level.
-read_eyelink, read_tobii_prolab, read_gazepoint, read_file, load_study_local, get_example_data
+read_eyelink, read_tobii_prolab, read_gazepoint, read_file, get_example_data
     Reading and writing data.
 datasets
     Openly available datasets (whole studies): download, load and convert
@@ -85,9 +85,8 @@ from .quality import QualityReport, QualityMetric
 from .io import (
     read_eyelink, read_tobii_prolab, read_gazepoint, read_file, write_file, download,
     fetch_url, local_copy,
-    osf_authenticate, get_figshare_files, fetch_figshare_file,
+    osf_authenticate, get_osf_project_files, get_figshare_files, fetch_figshare_file,
 )
-from .study import load_study_local, load_study_osf, get_osf_project_files
 from .example_data import (
     get_available_datasets, get_example_data, get_rlmw_002,
     get_rlmw_002_short, get_rlmw_010_edf, get_nback_001,
@@ -142,8 +141,7 @@ __all__ = [
     # reading and writing data
     "read_eyelink", "read_tobii_prolab", "read_gazepoint", "read_file", "write_file",
     "download", "fetch_url", "local_copy", "osf_authenticate", "get_figshare_files",
-    "fetch_figshare_file",
-    "load_study_local", "load_study_osf", "get_osf_project_files",
+    "fetch_figshare_file", "get_osf_project_files",
     "get_available_datasets", "get_example_data", "get_rlmw_002",
     "get_rlmw_002_short", "get_rlmw_010_edf", "get_nback_001",
     "get_robison_pxb", "get_robison_pvt", "get_robison_cd",

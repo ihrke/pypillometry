@@ -7,7 +7,7 @@ import numpy as np
 import pickle
 import requests
 from unittest.mock import patch, MagicMock
-from pypillometry.io import write_file, read_file, read_eyelink, download
+from pypillometry.io import write_file, read_file, read_eyelink, download, get_osf_project_files
 
 TEST_EDF = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "test.edf")
 
@@ -434,6 +434,39 @@ class TestIO(unittest.TestCase):
         with self.assertRaises(RuntimeError), _c_time_locale():
             raise RuntimeError
         self.assertEqual(locale.setlocale(locale.LC_TIME), before)
+
+
+class TestOSFProjectFiles(unittest.TestCase):
+    """get_osf_project_files walks folders and pages and keeps the checksums."""
+
+    def test_listing(self):
+        from unittest.mock import MagicMock
+
+        def item(name, kind, **extra):
+            links = ({"download": f"https://osf.io/download/{name}/"} if kind == "file"
+                     else {"upload": f"https://api/{name}/?kind=file"})
+            return {"id": f"osfstorage/{name}", "links": links,
+                    "attributes": {"name": name, "kind": kind, "size": 3, **extra}}
+
+        pages = {
+            "https://api.osf.io/v2/nodes/abcde/files/osfstorage/": {
+                "data": [item("a.txt", "file",
+                              extra={"hashes": {"md5": "m", "sha256": "s"}}),
+                         item("sub", "folder")],
+                "links": {"next": "https://api/page2"}},
+            "https://api/page2": {"data": [item("b.txt", "file")], "links": {}},
+            "https://api/sub/": {"data": [item("c.txt", "file")], "links": {}},
+        }
+
+        def get(url, *args, **kwargs):
+            return MagicMock(status_code=200, json=lambda: pages[url])
+
+        with patch("requests.get", side_effect=get):
+            files = get_osf_project_files("abcde")
+        self.assertEqual(set(files), {"a.txt", "b.txt", os.path.join("sub", "c.txt")})
+        self.assertEqual((files["a.txt"]["md5"], files["a.txt"]["sha256"]), ("m", "s"))
+        self.assertEqual(files["b.txt"]["sha256"], "")      # OSF gave no hashes
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -209,7 +209,7 @@ class TestManifest:
             "c.txt": {"id": "osfstorage/ghi", "size": 0, "md5": "", "sha256": ""},
         }
         fname = str(tmp_path / "m.tsv")
-        with mock.patch("pypillometry.study.get_osf_project_files",
+        with mock.patch("pypillometry.io.get_osf_project_files",
                         return_value=listing) as get:
             make_manifest("osf:xyz", fname)
         get.assert_called_once_with("xyz")

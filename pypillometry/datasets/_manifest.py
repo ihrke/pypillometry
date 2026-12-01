@@ -19,7 +19,7 @@ _COLUMNS = ("path", "size", "hash", "url")
 
 
 def _osf_rows(project: str) -> list:
-    from ..study import get_osf_project_files
+    from ..io import get_osf_project_files
     rows = []
     for path, f in get_osf_project_files(project).items():
         file_id = f["id"].rsplit("/", 1)[-1]
