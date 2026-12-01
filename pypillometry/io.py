@@ -478,7 +478,7 @@ def fetch_url(
     return cache_file
 
 
-def get_osf_project_files(osf_id: str, session: Optional["requests.Session"] = None) -> Dict[str, Dict[str, str]]:
+def get_osf_project_files(osf_id: str, session: Optional["requests.Session"] = None) -> dict:
     """
     Get all file IDs from an OSF project.
     
@@ -491,7 +491,7 @@ def get_osf_project_files(osf_id: str, session: Optional["requests.Session"] = N
         
     Returns
     -------
-    Dict[str, Dict[str, str]]
+    dict
         Dictionary mapping file paths to their IDs, download URLs, file sizes
         and checksums (``md5``, ``sha256``; empty if OSF does not provide them)
     """
