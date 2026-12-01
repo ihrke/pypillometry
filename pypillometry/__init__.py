@@ -26,6 +26,9 @@ pupil, gaze
     General steps (``crop``, ``downsample``, ...) are at the top level.
 read_eyelink, read_tobii_prolab, read_gazepoint, read_file, load_study_local, get_example_data
     Reading and writing data.
+datasets
+    Openly available datasets (whole studies): download, load and convert
+    them with the same functions for each study (``pp.datasets.get(name)``).
 Events, Intervals, Epochs
     Event markers, time intervals and event-related segments.
 TimescaleModel, TimescaleGroup
@@ -90,6 +93,8 @@ from .example_data import (
     get_rlmw_002_short, get_rlmw_010_edf, get_nback_001,
     get_robison_pxb, get_robison_pvt, get_robison_cd,
 )
+# Openly available datasets (whole studies): pp.datasets.get("robison2022")
+from . import datasets
 
 # ---------------------------------------------------------------------------
 # Signal processing for numpy arrays: pp.signal.<function>
@@ -141,7 +146,7 @@ __all__ = [
     "load_study_local", "load_study_osf", "get_osf_project_files",
     "get_available_datasets", "get_example_data", "get_rlmw_002",
     "get_rlmw_002_short", "get_rlmw_010_edf", "get_nback_001",
-    "get_robison_pxb", "get_robison_pvt", "get_robison_cd",
+    "get_robison_pxb", "get_robison_pvt", "get_robison_cd", "datasets",
     # models and simulation
     "TimescaleModel", "TimescaleGroup",
     # viewer

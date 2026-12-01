@@ -29,6 +29,7 @@ dependencies = [
     "pandas",
     "jinja2",
     "requests",
+    "pooch",
     "loguru",
     "tqdm",
     "numba",
@@ -61,6 +62,7 @@ include = ["pypillometry*"]
 "pypillometry.templates" = ["*.html"]
 "pypillometry.data" = ["*.asc"]
 "pypillometry.stan" = ["*.stan"]
+"pypillometry.datasets" = ["manifests/*.tsv"]
 
 [tool.pytest.ini_options]
 # tests/ and the docstring examples of the package (tests/data: fixture scripts)
