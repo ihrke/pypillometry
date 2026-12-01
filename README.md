@@ -73,7 +73,8 @@ walks through this example step by step.
 ## Features
 
 - **Reading data** from Eyelink EDF and ASC files, saved pickle files, and
-  whole studies from a local folder or [OSF](https://osf.io)
+  whole studies (open datasets and your own) from a local folder,
+  [OSF](https://osf.io) or figshare
 - **Binocular data**: pupil size and gaze of both eyes in one object
 - **Blinks**: detection, merging and interpolation (Mathôt, 2013)
 - **Filtering**: low-pass filtering, smoothing, downsampling, scaling

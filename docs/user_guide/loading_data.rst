@@ -229,7 +229,7 @@ with ``pypilview`` (see :doc:`/getting_started/cli`).
 Whole studies
 -------------
 
-For studies with many participants, a small configuration file describes
-where the raw data are and how to read them. :func:`load_study_local` and
-:func:`load_study_osf` then load all participants at once (see
-:doc:`studies`).
+For studies with many participants, :mod:`pp.datasets
+<pypillometry.datasets>` loads, downloads and converts all recordings with
+the same functions: open datasets that come with pypillometry, and your
+own study, described by a small class (see :doc:`datasets`).

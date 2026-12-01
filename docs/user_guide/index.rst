@@ -103,19 +103,12 @@ If you have not used the package before, start with the
       Simulate recordings step by step and keep the ground truth with
       the data.
 
-   .. grid-item-card:: :fas:`folder-tree` Studies with many participants
-      :link: studies
+   .. grid-item-card:: :fas:`database` Datasets and studies
+      :link: datasets
       :link-type: doc
 
-      Load a whole study from a local folder or from OSF with a
-      configuration file.
-
-   .. grid-item-card:: :fas:`database` Open datasets
-      :link: open_datasets
-      :link-type: doc
-
-      Whole studies with openly available data: download, load and
-      convert them with the same functions for each study.
+      Whole studies: open datasets that are downloaded when needed, and
+      your own study, with the same functions for each.
 
    .. grid-item-card:: :fas:`sliders` Settings and logging
       :link: settings
@@ -141,6 +134,5 @@ If you have not used the package before, start with the
    interactive
    modeling
    simulation
-   studies
-   open_datasets
+   datasets
    settings

@@ -24,18 +24,16 @@ Files and URLs
    fetch_url
    local_copy
 
-Studies and OSF
----------------
+OSF
+---
 
-See :doc:`/user_guide/studies`.
+Files from `OSF <https://osf.io>`_ projects.
 
 .. autosummary::
    :toctree: generated
    :template: function.rst
    :nosignatures:
 
-   load_study_local
-   load_study_osf
    get_osf_project_files
    osf_authenticate
 
@@ -52,10 +50,10 @@ Files from public `figshare <https://figshare.com>`_ items.
    get_figshare_files
    fetch_figshare_file
 
-Open datasets
--------------
+Datasets and studies
+--------------------
 
-Whole studies, ``pp.datasets``; see :doc:`/user_guide/open_datasets`.
+Whole studies, ``pp.datasets``; see :doc:`/user_guide/datasets`.
 
 .. currentmodule:: pypillometry.datasets
 
@@ -75,8 +73,9 @@ Whole studies, ``pp.datasets``; see :doc:`/user_guide/open_datasets`.
    :template: class.rst
    :nosignatures:
 
-   OpenDataset
+   Dataset
    RobisonBrewer2022
+   RLMW
 
 .. currentmodule:: pypillometry
 

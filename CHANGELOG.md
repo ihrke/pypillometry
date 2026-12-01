@@ -4,8 +4,8 @@
 
 ### Added
 
-- `pp.datasets`: openly available studies (whole datasets), downloaded from their repository with `pooch` (cached, checked against checksums) and with the same methods for each study: `subjects()`, `recordings()`, `participants()`, `table()`, `trials()`, `load()` (raw), `iterload()`, `load_all()`, `download()`, `convert()` (to `.pypil`), `preprocessing()` (a suggested `Pipeline`, if the dataset has one), `cite()`; `pp.datasets.list_datasets()`, `pp.datasets.get(name)`; storage in `$PYPILLOMETRY_DATA_DIR` or `~/.cache/pypillometry/datasets`
-- `pp.datasets.RobisonBrewer2022` (`"robison2022"`): Robison & Brewer (2022), ~260 participants in three tasks (GazePoint GP3), with demographics and behaviour
+- `pp.datasets`: whole studies with the same methods for each: `subjects()`, `recordings()`, `participants()`, `table()`, `trials()`, `load()` (raw), `iterload()`, `load_all()`, `download()`, `convert()` (to `.pypil`), `preprocessing()` (a suggested `Pipeline`, if the dataset has one), `cite()`; `pp.datasets.list_datasets()`, `pp.datasets.get(name)`. Open datasets are downloaded from their repository with `pooch` (cached in `$PYPILLOMETRY_DATA_DIR` or `~/.cache/pypillometry/datasets`, checked against checksums); your own study (local folder or OSF project) is a small subclass of `pp.datasets.Dataset` (a pattern for the recordings and `read_recording()`)
+- open datasets `pp.datasets.RobisonBrewer2022` (`"robison2022"`): Robison & Brewer (2022), ~260 participants in three tasks (GazePoint GP3), with demographics and behaviour; `pp.datasets.RLMW` (`"rlmw"`): reinforcement learning and mind wandering, 50 participants (EyeLink), with behaviour and questionnaires
 - `get_osf_project_files()`: the md5 and sha256 checksums of each file
 - `d.mask_signal()`: mask the data where a quality signal (channel in `d.aux`, variable of the eyes or a computed signal) is out of range (bounds, percentiles, robust z-score or jumps), in a layer of its own; the thresholds used are noted in the history
 - `MaskPolicy`: `"*"` stands for all layers, `exclude=` leaves layers out
@@ -29,6 +29,7 @@
 - `d.plot.plot_timeseries(eyes=...)`: channels in `d.aux` of the other eyes (e.g. `right_distance`) are left out
 - `d.plot.plot_masked()` shows each mask layer (blinks, interpolated, user, excluded, ...), the missing values and the unusable samples under mask policies (`policies=`, default `"default"`) as rows, with one lane per channel; `plot_range` is its first argument, `merge`, `show_labels`, `policy` and the matplotlib keyword arguments are gone
 - new dependency: `pooch`
+- removed `load_study_local()`, `load_study_osf()` and the configuration files (`pypillometry_conf.py`): use a `pp.datasets.Dataset` subclass instead; `get_osf_project_files()` moved to `pypillometry.io` (still `pp.get_osf_project_files()`)
 - `read_gazepoint()`, `EyeData.from_gazepoint()`: the time comes from the sample counter `CNT` (`TIME` jitters, which looked like missing samples)
 
 ### Fixed
