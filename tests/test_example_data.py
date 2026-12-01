@@ -120,22 +120,30 @@ class TestExampleData(unittest.TestCase):
         np.testing.assert_array_equal(meta["accuracy"][2:], [1, 1, 1, 1, 1, np.nan])
 
     def test_get_robison(self):
-        """Loader reads the GazePoint file (download mocked)"""
+        """Loader reads the GazePoint file via pp.datasets (download mocked)"""
         from tests.test_gazepoint import _recording, _write
         import pathlib
         downloaded = []
 
-        def fake_download(url, fname, **kwargs):
-            downloaded.append(url)
-            _write(pathlib.Path(fname), _recording())
+        def fake_fetch(ds, path, progressbar=None):
+            local = ds.local_path(path)
+            if not os.path.exists(local):
+                downloaded.append(path)
+                os.makedirs(os.path.dirname(local), exist_ok=True)
+                _write(pathlib.Path(local), _recording())
+            return local
 
         with tempfile.TemporaryDirectory() as cache, \
-             mock.patch.object(pp.io, "download", fake_download):
+             mock.patch.object(pp.datasets.OpenDataset, "fetch", fake_fetch):
             for task in ("pxb", "pvt", "cd"):
                 d = pp.get_example_data(f"robison_{task}", cache_dir=cache)
                 self.assertEqual(d.name, f"robison_{task}")
                 self.assertEqual((d.info["task"], d.info["subject"]), (task, "1727"))
+                self.assertEqual(d.info["dataset"], "robison2022")
             pp.get_example_data("robison_cd", cache_dir=cache)
+            self.assertTrue(os.path.exists(os.path.join(
+                cache, "datasets", "robison2022", "Data", "Eye data", "cd", "raw",
+                "cd_eye_1727.tsv")))
         self.assertEqual(len(downloaded), 3)    # the last call: cached
         self.assertEqual(set(d.data.keys()), {"left_pupil", "right_pupil"})  # no gaze
         self.assertIn("left_distance", d.aux)

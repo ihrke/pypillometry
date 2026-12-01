@@ -27,21 +27,8 @@ __all__ = [
 ]
 
 # Robison & Brewer (2022): one participant (1727, little missing data in all
-# three tasks) of the raw GazePoint recordings on https://osf.io/db8qh/
-_ROBISON = {
-    "study": "Robison, M. K., & Brewer, G. A. (2022). Individual differences in "
-             "working memory capacity, attention control, fluid intelligence, and "
-             "pupillary measures of arousal. Journal of Experimental Psychology: "
-             "Learning, Memory, and Cognition.",
-    "osf": "https://osf.io/db8qh/",
-    "subject": "1727",
-    "tracker": "GazePoint GP3, 60 Hz",
-}
-_ROBISON_TASKS = {
-    "pxb": "pre-experimental baseline (3 min fixation on a grey screen)",
-    "pvt": "psychomotor vigilance task",
-    "cd": "colour change detection",
-}
+# three tasks) of pp.datasets.RobisonBrewer2022
+_ROBISON_SUBJECT = "1727"
 
 example_datasets = {
     "rlmw_002": {
@@ -399,27 +386,27 @@ def get_nback_001(cache_dir=None):
 
 
 def _get_robison(task, cache_dir=None):
-    """EyeData of the participant of Robison & Brewer (2022) in `task`
-    ("pxb", "pvt" or "cd"), read from the GazePoint file on OSF (see
+    """EyeData of one participant of Robison & Brewer (2022) in `task`
+    ("pxb", "pvt" or "cd"), loaded with :mod:`pypillometry.datasets` (see
     :func:`get_robison_pxb`)."""
-    key = f"robison_{task}"
-    cache_dir = cache_dir or _user_cache_dir()
-    fname = fetch_url(example_datasets[key]["files"]["data"],
-                      cache_file=os.path.join(
-                          cache_dir, f"robison_brewer_{task}_{_ROBISON['subject']}.tsv"))
-    d = EyeData.from_gazepoint(fname, gaze=False, label_prefix="VAR ", name=key)
-    d.info.update(_ROBISON, task=task, task_name=_ROBISON_TASKS[task])
+    from .datasets import RobisonBrewer2022
+    if cache_dir is not None:
+        cache_dir = os.path.join(cache_dir, "datasets", RobisonBrewer2022.name)
+    d = RobisonBrewer2022(cache_dir=cache_dir).load(_ROBISON_SUBJECT, task)
+    d.name = f"robison_{task}"
     return d
 
 
 _ROBISON_DOC = """
-    The raw recordings of one participant (1727) of Robison & Brewer
-    (2022) are on OSF (https://osf.io/db8qh/), recorded with a GazePoint
-    GP3 at 60 Hz; the participant did the baseline (``robison_pxb``), the
-    psychomotor vigilance task (``robison_pvt``) and the change detection
-    task (``robison_cd``). The file is downloaded into `cache_dir` on the
-    first call and reused later, and read with
-    :meth:`~pypillometry.EyeData.from_gazepoint`:
+    The raw recording of one participant (1727) of Robison & Brewer
+    (2022), recorded with a GazePoint GP3 at 60 Hz; the participant did the
+    baseline (``robison_pxb``), the psychomotor vigilance task
+    (``robison_pvt``) and the change detection task (``robison_cd``). It is
+    loaded with :class:`pp.datasets.RobisonBrewer2022
+    <pypillometry.datasets.RobisonBrewer2022>`, which has all participants
+    (and the demographics and behaviour): the file is downloaded from OSF
+    (https://osf.io/db8qh/) into `cache_dir` on the first call, reused
+    later, and read with :meth:`~pypillometry.EyeData.from_gazepoint`:
 
     - pupil diameter of both eyes in mm; samples without a valid pupil
       (e.g., blinks) are NaN (masked)
@@ -428,7 +415,7 @@ _ROBISON_DOC = """
       ``left_camx``, ``left_camy``, ``left_pupilpx``, ``left_distance``)
     - events: every change of the label sent by the task, without the
       prefix ``"VAR "`` (e.g., ``"TRIAL 3"``, ``"CURRENTOBJECT FIXATION"``)
-    - ``d.info``: the study, subject and task
+    - ``d.info``: the dataset, study, subject and task
 
     The data are not preprocessed. Usually called via
     :func:`~pypillometry.get_example_data`.
@@ -441,8 +428,10 @@ _ROBISON_DOC = """
     Parameters
     ----------
     cache_dir : str, optional
-        directory for the downloaded file; default
-        ``$XDG_CACHE_HOME/pypillometry`` (``~/.cache/pypillometry``)
+        directory for the downloaded files (the file is stored in its
+        ``datasets/robison2022`` folder); default
+        :func:`pp.datasets.default_cache_dir("robison2022")
+        <pypillometry.datasets.default_cache_dir>`
 
     Returns
     -------
