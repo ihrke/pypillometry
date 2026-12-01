@@ -39,7 +39,8 @@ def get_osf_project_files(osf_id: str, session: Optional["requests.Session"] = N
     Returns
     -------
     Dict[str, Dict[str, str]]
-        Dictionary mapping file paths to their IDs, download URLs, and file sizes
+        Dictionary mapping file paths to their IDs, download URLs, file sizes
+        and checksums (``md5``, ``sha256``; empty if OSF does not provide them)
     """
     from tqdm import tqdm
     files = {}
@@ -87,10 +88,13 @@ def get_osf_project_files(osf_id: str, session: Optional["requests.Session"] = N
                 if 'download' in item['links']:
                     # Get file size from attributes
                     size = attrs.get('size', 0)
+                    hashes = (attrs.get('extra') or {}).get('hashes') or {}
                     files[full_path] = {
                         'id': item.get('id', ''),
                         'download_url': item['links']['download'],
-                        'size': size
+                        'size': size,
+                        'md5': hashes.get('md5') or '',
+                        'sha256': hashes.get('sha256') or '',
                     }
                     pbar.update(1)
                     # If we're close to the estimate, increase it
