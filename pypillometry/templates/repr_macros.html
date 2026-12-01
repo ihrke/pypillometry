@@ -9,6 +9,28 @@
   </div>
 {% endmacro %}
 
+{#- Boxes of (label, value) pairs that go side by side and wrap: a list of
+    (title, items). -#}
+{% macro overview_boxes(groups) %}
+  <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
+    {% for title, items in groups if items %}
+    {#- boxes with more text get more of the width -#}
+    {% set n = items|map(attribute=1)|map("string")|map("length")|sum %}
+    <div style="flex:{{ [1, [4, n // 30]|min]|max }} 1 170px; background:#f6f6f6; border:1px solid #e6e6e6; border-radius:4px; padding:3px 8px 4px 8px;">
+      <div style="font-size:0.75em; color:#888; text-transform:uppercase; letter-spacing:0.04em; font-weight:600; margin-bottom:1px;">{{ title }}</div>
+      <table style="border-collapse:collapse; background:transparent; font-size:inherit; line-height:inherit; margin:0;">
+        {% for label, value in items %}
+        <tr style="background:transparent;">
+          <td style="color:#666; padding:0 10px 0 0; text-align:left; vertical-align:top; white-space:nowrap; border:none;">{{ label }}</td>
+          <td style="font-weight:600; padding:0; text-align:left; vertical-align:top; border:none;">{{ value }}</td>
+        </tr>
+        {% endfor %}
+      </table>
+    </div>
+    {% endfor %}
+  </div>
+{% endmacro %}
+
 {#- Collapsible grid of sparklines (dicts with "label" and "image", a data URI or None). -#}
 {% macro sparkline_grid(title, items, min_width=150, height=32, open=True) %}
   {% if items %}

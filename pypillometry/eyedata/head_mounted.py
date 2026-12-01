@@ -584,7 +584,8 @@ class HeadMountedEyeData(EyeData):
         if self.scene_video is not None:
             size = "" if self.scene_size is None else " ({}x{})".format(*self.scene_size)
             rows.append(("Scene video", os.path.basename(self.scene_video) + size))
-        context["overview"] = context["overview"] + rows
+        if rows:
+            context["overview"] = context["overview"] + [("Scene", rows)]
         context["image"] = self._scene_frame_html()
         return context
 

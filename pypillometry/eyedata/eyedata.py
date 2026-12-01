@@ -2029,28 +2029,25 @@ class EyeData(state.VersionedState):
 
         size_str = sizeof_fmt(int(self.get_size()))
 
-        overview = [
+        recording = [
             ("Samples", f"{summary['n']:,}"),
-            ("Sampling rate", f"{summary['sampling_rate']} Hz"),
-            (
-                "Duration",
-                f"{summary['duration_minutes']:.2f} min "
-                f"(start {summary['start_min']:.2f}, end {summary['end_min']:.2f})",
-            ),
-            ("Eyes", ", ".join(summary["eyes"])),
-            ("Variables", ", ".join(summary["data"])),
-            ("Events", summary["nevents"]),
-            ("Size", size_str),
+            ("Sampling rate", f"{float(summary['sampling_rate']):.4g} Hz"),
+            ("Duration", f"{summary['duration_minutes']:.2f} min"),
+            ("Start–end", f"{summary['start_min']:.2f}–{summary['end_min']:.2f} min"),
         ]
         if "excluded_minutes" in summary:
-            overview.insert(3, ("Excluded", f"{summary['excluded_minutes']:.2f} min "
-                                f"({len(self.get_excluded())} periods)"))
-
+            recording.append(("Excluded", f"{summary['excluded_minutes']:.2f} min "
+                              f"({len(self.get_excluded())} periods)"))
+        recording.append(("Size", size_str))
+        channels = [("Eyes", ", ".join(summary["eyes"])),
+                    ("Variables", ", ".join(summary["data"]))]
+        if "aux" in summary:
+            channels.append(("Aux channels", ", ".join(summary["aux"])))
+        events = [("Events", summary["nevents"])]
         if blink_stats_raw:
-            counts = ", ".join(
-                f"{key}: {stats['n']}" for key, stats in blink_stats_raw.items()
-            )
-            overview.insert(-1, ("Blinks", counts))
+            events.append(("Blinks", ", ".join(
+                f"{key}: {stats['n']}" for key, stats in blink_stats_raw.items())))
+        overview = [("Recording", recording), ("Channels", channels), ("Events", events)]
 
         blink_stats = []
         for key, stats in blink_stats_raw.items():
@@ -2076,9 +2073,6 @@ class EyeData(state.VersionedState):
             if image is not None:
                 sparklines.append({"label": label, "image": image})
 
-        if "aux" in summary:
-            pos = [k for k, _ in overview].index("Variables") + 1
-            overview.insert(pos, ("Aux channels", ", ".join(summary["aux"])))
         aux_sparklines = []
         for key in self.aux.keys():
             image = sparkline(self.aux[key])
