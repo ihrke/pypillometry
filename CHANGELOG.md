@@ -4,39 +4,40 @@
 
 ### Added
 
-- `pp.datasets`: whole studies with the same methods for each: `subjects()`, `recordings()`, `participants()`, `table()`, `trials()`, `load()` (raw), `iterload()`, `load_all()`, `download()`, `convert()` (to `.pypil`), `preprocessing()` (a suggested `Pipeline`, if the dataset has one), `cite()`; `pp.datasets.list_datasets()`, `pp.datasets.get(name)`. Open datasets are downloaded from their repository with `pooch` (cached in `$PYPILLOMETRY_DATA_DIR` or `~/.cache/pypillometry/datasets`, checked against checksums); your own study (local folder or OSF project) is a small subclass of `pp.datasets.Dataset` (a pattern for the recordings and `read_recording()`)
-- open datasets `pp.datasets.RobisonBrewer2022` (`"robison2022"`): Robison & Brewer (2022), ~260 participants in three tasks (GazePoint GP3), with demographics and behaviour; `pp.datasets.RLMW` (`"rlmw"`): reinforcement learning and mind wandering, 50 participants (EyeLink), with behaviour and questionnaires
+- `pp.datasets`: support for whole studies 
+- open datasets: 
+  - `"robison2022"`: Robison & Brewer (2022)
+  - `"rlmw"`: reinforcement learning and mind wandering
 - `get_osf_project_files()`: the md5 and sha256 checksums of each file
-- `d.mask_signal()`: mask the data where a quality signal (channel in `d.aux`, variable of the eyes or a computed signal) is out of range (bounds, percentiles, robust z-score or jumps), in a layer of its own; the thresholds used are noted in the history
+- `d.mask_signal()`: mask the data based on a quality signal 
 - `MaskPolicy`: `"*"` stands for all layers, `exclude=` leaves layers out
-- `EyeData.aux`: additional channels for all data objects (was only `HeadMountedEyeData`); `EyeData(..., aux=...)`
-- `d.plot.plot_timeseries()` and `d.plot.plot_pupil_covariate()` plot channels in `d.aux` for all data objects
-- `pp.view(d, variables=[...])` also shows channels in `d.aux` (e.g. `variables=["pupil", "distance"]`); unknown names give a warning
-- `d.plot.plot_timeseries_segments()`: channels in `d.aux` in `variables`; `ylim` can be a dict with limits per subplot
-- Example datasets `robison_pxb`, `robison_pvt`, `robison_cd`: one participant of Robison & Brewer (2022) in three tasks (GazePoint GP3, from `pp.datasets.RobisonBrewer2022`)
-- `d.plot.plot_timeseries(show_layers=True)`, `d.plot.plot_pupil(show_layers=True)`: a panel below the data with the mask layers (as `plot_masked()`); options in `layers_kw`
-- `pp.view(d, overlay={key: array})`: overlay plain arrays; the key says on which plot (`"left_pupilsmooth"`, `"x"`, `"left"` = left pupil; other names on the pupil plot); dicts and EyeData can be mixed in a list
-- `pp.view(d, show_layers=True)`: the same panel in the viewer; the `L` key shows or hides it (also when started without it)
-- `EyeData.from_gazepoint(camera=True)`: position of the pupil in the camera image, pupil size in the other unit and distance of the eye in `d.aux` (the distance only where GazePoint's eye model is valid)
+- `EyeData.aux`: additional channels 
+- `d.plot.plot_timeseries()` and `d.plot.plot_pupil_covariate()` plot channels in `d.aux`
+- `pp.view(d, variables=[...])` also shows channels in `d.aux` 
+- `d.plot.plot_timeseries_segments()`: channels in `d.aux` in `variables`
+- Example datasets `robison_pxb`, `robison_pvt`, `robison_cd`
+- `d.plot.plot_timeseries(show_layers=True)`
+- `pp.view(d, overlay={key: array})`: overlay plain arrays
+- `pp.view(d, show_layers=True)`
+- `EyeData.from_gazepoint(camera=True)`
 
 ### Changed behaviour
 
-- the HTML display of data objects in notebooks is compact and uses the full width (was at most 600 px wide and tall): the overview is grouped in boxes (recording, channels, events) that go side by side, the sparklines are small, and everything rearranges when the window gets narrow
-- the mask policies `"default"` and `"strict"` mask all layers except `"interpolated"`, also layers of your own (before: only the standard layers)
-- `d.gaze.mask_divergences(store_as=...)` stores the distance in `d.aux` as `gaze_<store_as>` (before: as variable of an eye `"both"` in `d.data`); its threshold is noted in the history
-- file format 4 (adds `aux`): older files are upgraded when loaded; files written now cannot be read by pypillometry <= 2.3.0
-- `d.plot.plot_timeseries_segments(ylim=(lo, hi))`: the limits apply only to the subplots of the eyes, not to channels in `d.aux`
-- `d.plot.plot_timeseries(eyes=...)`: channels in `d.aux` of the other eyes (e.g. `right_distance`) are left out
-- `d.plot.plot_masked()` shows each mask layer (blinks, interpolated, user, excluded, ...), the missing values and the unusable samples under mask policies (`policies=`, default `"default"`) as rows, with one lane per channel; `plot_range` is its first argument, `merge`, `show_labels`, `policy` and the matplotlib keyword arguments are gone
-- new dependency: `pooch`
-- removed `load_study_local()`, `load_study_osf()` and the configuration files (`pypillometry_conf.py`): use a `pp.datasets.Dataset` subclass instead; `get_osf_project_files()` moved to `pypillometry.io` (still `pp.get_osf_project_files()`)
-- `read_gazepoint()`, `EyeData.from_gazepoint()`: the time comes from the sample counter `CNT` (`TIME` jitters, which looked like missing samples)
+- the HTML display of data objects in notebooks is more compact
+- the mask policies `"default"` and `"strict"` mask all layers except `"interpolated"`
+- `d.gaze.mask_divergences(store_as=...)` stores the distance in `d.aux` 
+- file format 4 (adds `aux`)
+- `d.plot.plot_masked()` shows each mask layer 
+- new dependency: `pooch` (downloads)
+- removed `load_study_local()` etc
+- `read_gazepoint()`, `EyeData.from_gazepoint()`
 
 ### Fixed
 
-- `TimescaleModel.fit()`, `fit_bank()`: the fit failed with `RuntimeError: too many iterations` when scipy's `nnls` gave up on the starting values from the variogram; it now falls back to bounded least squares (`lsq_linear`)
-- `pp.view(d, variables=[...])`: variables of the eyes other than pupil, x and y (e.g. `"pupilsmooth"` for `d["left_pupilsmooth"]`) were silently not shown; they get a subplot of their own; `overlay=` with EyeData also overlays them (before: only pupil, x and y)
-- `d.pupil.blinks_interpolate()` (Mahot): samples that are masked for other reasons than blinks (e.g., by the user, interpolated before) are no anchor points; before, only NaN and excluded periods were left out, so a blink next to a masked wrong-scale episode was interpolated towards it. Such blinks are now skipped with a warning
+- `TimescaleModel.fit()`, `fit_bank()`: fix occasional RuntimeError
+- `pp.view(d, variables=[...])`: variables of the eyes other than pupil, x and y 
+- `d.pupil.blinks_interpolate()` (Mahot): bugfix
+
 
 ## 2.3.0 (2026-11-26)
 
