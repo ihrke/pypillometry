@@ -1,29 +1,25 @@
 {#- Shared macros for the HTML displays of EyeData and SegmentedEyeData. -#}
-{% set card = "background:#f6f6f6; border-radius:4px; padding:6px 8px; border:1px solid #e0e0e0;" %}
 
-{#- Grid of (label, value) pairs. -#}
-{% macro overview_grid(items, min_width=220) %}
-  <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min({{ min_width }}px,100%),1fr)); gap:8px; margin-bottom:10px;">
+{#- (label, value) pairs that wrap like text. -#}
+{% macro overview_grid(items) %}
+  <div style="display:flex; flex-wrap:wrap; gap:2px 16px; margin-bottom:6px;">
     {% for label, value in items %}
-    <div style="{{ card }}">
-      <div style="font-size:0.85em; color:#666; text-transform:uppercase;">{{ label }}</div>
-      <div style="font-weight:600;">{{ value }}</div>
-    </div>
+    <div style="white-space:nowrap;"><span style="font-size:0.8em; color:#777; text-transform:uppercase; letter-spacing:0.02em;">{{ label }}</span> <span style="font-weight:600;">{{ value }}</span></div>
     {% endfor %}
   </div>
 {% endmacro %}
 
 {#- Collapsible grid of sparklines (dicts with "label" and "image", a data URI or None). -#}
-{% macro sparkline_grid(title, items, min_width=220, open=True) %}
+{% macro sparkline_grid(title, items, min_width=150, height=32, open=True) %}
   {% if items %}
-  <details {% if open %}open {% endif %}style="margin-bottom:8px;">
+  <details {% if open %}open {% endif %}style="margin-bottom:4px;">
     <summary style="cursor:pointer; font-weight:600;">{{ title }}</summary>
-    <div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(min({{ min_width }}px,100%),1fr)); gap:8px; margin-top:8px;">
+    <div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(min({{ min_width }}px,100%),1fr)); gap:4px; margin-top:4px;">
       {% for item in items %}
-      <div style="{{ card }} text-align:center;">
-        <div style="font-size:0.85em; color:#666; margin-bottom:4px;">{{ item.label }}</div>
+      <div style="background:#f6f6f6; border:1px solid #e6e6e6; border-radius:3px; padding:1px 4px 2px 4px;">
+        <div style="font-size:0.8em; color:#666; line-height:1.3;">{{ item.label }}</div>
         {% if item.image %}
-        <img src="{{ item.image }}" alt="{{ item.label }} sparkline" style="height:60px; width:100%; object-fit:fill;">
+        <img src="{{ item.image }}" alt="{{ item.label }} sparkline" style="display:block; height:{{ height }}px; width:100%; object-fit:fill;">
         {% endif %}
       </div>
       {% endfor %}

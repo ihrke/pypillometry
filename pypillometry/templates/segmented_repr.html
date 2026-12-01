@@ -1,15 +1,15 @@
 {% import "repr_macros.html" as m %}
-<div style="font-family:system-ui, sans-serif; border:1px solid #ddd; border-radius:6px; padding:12px; box-sizing:border-box; width:100%; min-width:0;">
-  <h3 style="margin-top:0;">{{ class_name }} — <span style="color:#555;">{{ name }}</span></h3>
+<div style="font-family:system-ui, sans-serif; border:1px solid #ddd; border-radius:6px; padding:6px 10px; font-size:13px; line-height:1.35; box-sizing:border-box; width:100%; min-width:0;">
+  <div style="font-size:1.1em; font-weight:700; margin:0 0 4px 0;">{{ class_name }} — <span style="color:#555;">{{ name }}</span></div>
 
-  {{ m.overview_grid(overview, min_width=140) }}
+  {{ m.overview_grid(overview) }}
 
-  {{ m.sparkline_grid("Channels (mean over " ~ columns ~ "; red line = event onset)", channels, min_width=180) }}
+  {{ m.sparkline_grid("Channels (mean over " ~ columns ~ "; red line = event onset)", channels) }}
 
   {% if epochs %}
-  <details style="margin-top:8px;">
+  <details style="margin-top:2px;">
     <summary style="cursor:pointer; font-weight:600;">Epochs</summary>
-    <pre style="margin:8px 0 0 0; overflow-x:auto; background:#f9f9f9; padding:8px; border-radius:4px;">{{ epochs }}</pre>
+    <pre style="margin:4px 0; font-size:0.9em; overflow-x:auto; background:#f9f9f9; padding:6px; border-radius:4px;">{{ epochs }}</pre>
   </details>
   {% endif %}
 </div>

@@ -56,9 +56,9 @@ def sparkline(values, x=None, mark_x=None, max_points=200):
             return None
         if len(values) > max_points:
             values, x = _bin_means(values, max_points), _bin_means(x, max_points)
-        fig = Figure(figsize=(1.8, 0.6), dpi=100)
-        ax = fig.subplots()
-        ax.plot(x, values, color="#1f77b4", linewidth=1)
+        fig = Figure(figsize=(2.0, 0.4), dpi=150)
+        ax = fig.add_axes([0, 0.05, 1, 0.9])
+        ax.plot(x, values, color="#1f77b4", linewidth=0.8)
         if mark_x is not None:
             ax.axvline(x=mark_x, color="#d62728", linewidth=1, linestyle="--", alpha=0.7)
         ax.set_xlim(x[0], x[-1])

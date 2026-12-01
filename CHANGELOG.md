@@ -18,7 +18,7 @@
 
 ### Changed behaviour
 
-- the HTML display of data objects in notebooks uses the full width (was at most 600 px): the overview, the sparklines and the collapsible sections are grids that rearrange when the window gets narrow, so the display is much less tall
+- the HTML display of data objects in notebooks is compact and uses the full width (was at most 600 px wide and tall): the overview is a line of label-value pairs, the sparklines are small, and everything rearranges when the window gets narrow
 - the mask policies `"default"` and `"strict"` mask all layers except `"interpolated"`, also layers of your own (before: only the standard layers)
 - `d.gaze.mask_divergences(store_as=...)` stores the distance in `d.aux` as `gaze_<store_as>` (before: as variable of an eye `"both"` in `d.data`); its threshold is noted in the history
 - file format 4 (adds `aux`): older files are upgraded when loaded; files written now cannot be read by pypillometry <= 2.3.0

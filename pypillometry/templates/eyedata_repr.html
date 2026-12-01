@@ -2,46 +2,46 @@
 {#- `accent` (optional): dict with the colours of a highlighted display
     (border, background, badge, badge_text) and the text of its badge (label),
     e.g. for simulated data -#}
-<div style="font-family:system-ui, sans-serif; border:{% if accent %}2px solid {{ accent.border }}; background:{{ accent.background }}{% else %}1px solid #ddd{% endif %}; border-radius:6px; padding:12px; box-sizing:border-box; width:100%; min-width:0;">
-  <h3 style="margin-top:0;">{{ class_name }} — <span style="color:#555;">{{ name }}</span>
+<div style="font-family:system-ui, sans-serif; border:{% if accent %}2px solid {{ accent.border }}; background:{{ accent.background }}{% else %}1px solid #ddd{% endif %}; border-radius:6px; padding:6px 10px; font-size:13px; line-height:1.35; box-sizing:border-box; width:100%; min-width:0;">
+  <div style="font-size:1.1em; font-weight:700; margin:0 0 4px 0;">{{ class_name }} — <span style="color:#555;">{{ name }}</span>
     {%- if accent %}
     <span style="font-size:0.6em; font-weight:700; letter-spacing:0.05em; vertical-align:middle; margin-left:6px; padding:2px 8px; border-radius:10px; background:{{ accent.badge }}; color:{{ accent.badge_text }};">{{ accent.label }}</span>
     {%- endif %}
-  </h3>
+  </div>
 
-  {{ m.overview_grid(overview, min_width=170) }}
+  {{ m.overview_grid(overview) }}
 
   {% if image %}
-  <figure style="margin:0 0 10px 0;">
-    <img src="{{ image.src }}" alt="{{ image.caption }}" style="max-width:min(100%, 600px); border-radius:4px;">
+  <figure style="margin:0 0 6px 0;">
+    <img src="{{ image.src }}" alt="{{ image.caption }}" style="max-width:min(100%, 400px); border-radius:4px;">
     <figcaption style="font-size:0.85em; color:#666;">{{ image.caption }}</figcaption>
   </figure>
   {% endif %}
 
-  {{ m.sparkline_grid("Signal overview", sparklines, min_width=180) }}
+  {{ m.sparkline_grid("Signal overview", sparklines) }}
 
-  {{ m.sparkline_grid("Additional channels (aux)", aux_sparklines, min_width=180, open=False) }}
+  {{ m.sparkline_grid("Additional channels (aux)", aux_sparklines, open=False) }}
 
-  <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr)); gap:8px 16px; align-items:start;">
+  <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr)); gap:2px 16px; align-items:start;">
   {% if blink_stats %}
   <details open>
     <summary style="cursor:pointer; font-weight:600;">Blink statistics</summary>
-    <table style="border-collapse:collapse; width:100%; margin-top:8px;">
+    <table style="border-collapse:collapse; margin-top:4px; font-size:0.95em;">
       <thead>
         <tr style="background:#f0f0f0;">
-          <th style="text-align:left; padding:4px 8px;">Eye</th>
-          <th style="padding:4px 8px;">Count</th>
-          <th style="padding:4px 8px;">Mean ± SD (ms)</th>
-          <th style="padding:4px 8px;">Range (ms)</th>
+          <th style="text-align:left; padding:1px 8px;">Eye</th>
+          <th style="padding:1px 8px;">Count</th>
+          <th style="padding:1px 8px;">Mean ± SD (ms)</th>
+          <th style="padding:1px 8px;">Range (ms)</th>
         </tr>
       </thead>
       <tbody>
         {% for row in blink_stats %}
         <tr>
-          <th style="text-align:left; padding:4px 8px;">{{ row.eye }}</th>
-          <td style="text-align:center; padding:4px 8px;">{{ row.count }}</td>
-          <td style="text-align:center; padding:4px 8px;">{{ row.mean_sd }}</td>
-          <td style="text-align:center; padding:4px 8px;">{{ row.range }}</td>
+          <th style="text-align:left; padding:1px 8px;">{{ row.eye }}</th>
+          <td style="text-align:center; padding:1px 8px;">{{ row.count }}</td>
+          <td style="text-align:center; padding:1px 8px;">{{ row.mean_sd }}</td>
+          <td style="text-align:center; padding:1px 8px;">{{ row.range }}</td>
         </tr>
         {% endfor %}
       </tbody>
@@ -52,22 +52,22 @@
   {% if simulation %}
   <details>
     <summary style="cursor:pointer; font-weight:600;">Simulation and ground truth</summary>
-    <pre style="margin:8px 0 0 0; overflow-x:auto; background:#f9f9f9; padding:8px; border-radius:4px;">{{ simulation }}</pre>
-    {% if truth %}<div style="font-size:0.9em;"><b>Truth:</b> {{ truth }}</div>{% endif %}
+    <pre style="margin:4px 0; font-size:0.9em; overflow-x:auto; background:#f9f9f9; padding:6px; border-radius:4px;">{{ simulation }}</pre>
+    {% if truth %}<div style="font-size:0.9em; margin-bottom:4px;"><b>Truth:</b> {{ truth }}</div>{% endif %}
   </details>
   {% endif %}
 
   {% if glimpse %}
   <details>
     <summary style="cursor:pointer; font-weight:600;">Data glimpse</summary>
-    <pre style="margin:8px 0 0 0; overflow-x:auto; background:#f9f9f9; padding:8px; border-radius:4px;">{{ glimpse }}</pre>
+    <pre style="margin:4px 0; font-size:0.9em; overflow-x:auto; background:#f9f9f9; padding:6px; border-radius:4px;">{{ glimpse }}</pre>
   </details>
   {% endif %}
 
   {% if history %}
   <details>
     <summary style="cursor:pointer; font-weight:600;">Recent history</summary>
-    <ol style="margin-top:8px;">
+    <ol style="margin:4px 0; padding-left:22px; font-size:0.9em;">
       {% for item in history %}
       <li>{{ item }}</li>
       {% endfor %}
