@@ -146,7 +146,7 @@ __all__ = [
     "load_study_local", "load_study_osf", "get_osf_project_files",
     "get_available_datasets", "get_example_data", "get_rlmw_002",
     "get_rlmw_002_short", "get_rlmw_010_edf", "get_nback_001",
-    "get_robison_pxb", "get_robison_pvt", "get_robison_cd", "datasets",
+    "get_robison_pxb", "get_robison_pvt", "get_robison_cd",
     # models and simulation
     "TimescaleModel", "TimescaleGroup",
     # viewer

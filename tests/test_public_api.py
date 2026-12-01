@@ -76,6 +76,7 @@ SHADOWED = {
 # top level (pp.signal.smooth_window, not pp.smooth_window). The longest
 # matching prefix wins (pp.signal.gaussmarkov.OU, not pp.signal.OU).
 SUBMODULE_API = {"pypillometry.sim": "pypillometry.sim",
+                 "pypillometry.datasets": "pypillometry.datasets",
                  "pypillometry.sim.tasks": "pypillometry.sim.tasks",
                  "pypillometry.signal": "pypillometry.signal",
                  "pypillometry.signal.gaussmarkov": "pypillometry.signal.gaussmarkov"}
