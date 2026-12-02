@@ -31,7 +31,7 @@ class GazeNamespace(Namespace["EyeData"]):
     def mask_divergences(self, threshold: float = .99, thr_type: str = "percentile",
                            variables: str|list = ["x", "y"], margin=0,
                            store_as: str|None = None,
-                           ignore_existing_mask: bool = True, inplace=None):
+                           ignore_existing_mask: bool = True, inplace=None) -> "EyeData":
         """
         Calculate Euclidean distance between left and right eye coordinates and detect divergences.
         
@@ -154,7 +154,8 @@ class GazeNamespace(Namespace["EyeData"]):
     @step
     @keephistory
     def mask_offscreen(self, eyes: str|list = [], variables: str|list = ["x", "y"],
-                             margin=0, ignore_existing_mask: bool = False, inplace=None):
+                             margin=0, ignore_existing_mask: bool = False,
+                             inplace=None) -> "EyeData":
         """
         Detect and mask gaze coordinates that fall outside the screen boundaries.
         
