@@ -55,8 +55,11 @@ A typical sequence is
              | pp.pupil.blinks_merge_close(distance=100 * u.ms)
              | pp.pupil.blinks_interpolate())
 
-:meth:`~EyeData.pupil.blinks_detect` finds missing samples and sharp
-drops in the pupil's velocity profile. The detected blinks are stored in the
+:meth:`~EyeData.pupil.blinks_detect` finds runs of missing samples with
+the marks of the lid next to them (a fast fall of the pupil before, a fast
+rise after the dropout); other dropouts (e.g., loss of tracking) stay
+missing but are not blinks. The detected blinks, with these flanks, are
+stored in the
 object (the ``"blink"`` layer, which masks them) and the object is
 returned (``d.pupil.blinks_detect()`` works in place). Check them with
 :meth:`~EyeData.get_blinks` (a dict with one :class:`Intervals`

@@ -37,6 +37,8 @@ Blinks
    :nosignatures:
 
    velocity_savgol
+   detect_blinks
+   flank_run
    detect_blinks_velocity
    detect_blinks_zero
    blink_onsets_mahot
