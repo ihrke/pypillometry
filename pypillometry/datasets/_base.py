@@ -97,8 +97,9 @@ class Dataset:
       as :class:`~pypillometry.EyeData`, raw (not preprocessed)
     - :meth:`exclude`, :meth:`select`, :meth:`excluded`: leave out
       subjects or recordings (with a reason)
-    - :meth:`preprocessing`: suggested preprocessing, if the dataset has
-      one (a :class:`~pypillometry.Pipeline`, applied with ``d | pipeline``)
+    - :meth:`preprocess`: suggested preprocessing of one recording, if the
+      dataset has one; :meth:`preprocessed`: the dataset with all recordings
+      preprocessed (and cached)
     - :meth:`download`: the raw files, :meth:`convert`: write pypillometry
       files
     - :meth:`cite`, :meth:`info`
@@ -242,24 +243,50 @@ class Dataset:
         raise NotImplementedError(f"{type(self).__name__} does not implement "
                                   "read_recording()")
 
-    def preprocessing(self, task: Optional[str] = None):
-        """Suggested preprocessing of the recordings.
+    def preprocess(self, d, subject: str, task: Optional[str], **kwargs):
+        """Preprocess one recording.
 
-        A :class:`~pypillometry.Pipeline` that is applied with
-        ``d | pipeline``. It is a starting point (see its steps with
-        ``print(pipeline)``), not part of loading: :meth:`load` gives the
-        raw data.
+        Implemented by datasets that have a suggested preprocessing; used by
+        :meth:`preprocessed` (not by :meth:`load`, which gives the raw
+        data). It can differ between subjects (e.g., other parameters for
+        a difficult recording) and can exclude a recording with
+        ``raise Exclude("reason")`` (e.g., too much missing data after
+        preprocessing); thresholds for this are best given as keyword
+        arguments, which :meth:`preprocessed` passes on.
 
         Parameters
         ----------
-        task : str, optional
-            the task (if the suggestion differs between tasks)
+        d : EyeData
+            the raw recording (from :meth:`load`)
+        subject : str
+            the subject ID
+        task : str or None
+            the task (None if the dataset has no tasks)
+        **kwargs
+            the keyword arguments of :meth:`preprocessed`
 
         Returns
         -------
-        Pipeline
+        EyeData
+            the preprocessed recording
+
+        Raises
+        ------
+        Exclude
+            to leave the recording out, with the reason
+
+        Examples
+        --------
+        ::
+
+            def preprocess(self, d, subject, task, max_missing=50):
+                d = d | pp.pupil.blinks_detect() | pp.pupil.blinks_interpolate()
+                q = d.quality_report()["pupil"]["left"]["missing_pct"].value
+                if q > max_missing:
+                    raise Exclude(f"{q:.0f}% missing (> {max_missing}%)")
+                return d
         """
-        raise NotImplementedError(f"no suggested preprocessing for '{self.name}'")
+        raise NotImplementedError(f"no preprocessing for '{self.name}'")
 
     # ------------------------------------------------------------------
     # files

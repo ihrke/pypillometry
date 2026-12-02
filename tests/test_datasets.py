@@ -363,7 +363,7 @@ class TestDescription:
         assert ds.cite() == "Doe (2020). https://doi.org/10.1/x"
         assert "Dummy ('dummy')" in repr(ds)
         with pytest.raises(NotImplementedError):
-            ds.preprocessing()
+            ds.preprocess(None, "1", None)
 
     def test_registry(self):
         assert list(pp.datasets.list_datasets()) == ["robison2022", "rlmw"]
@@ -426,7 +426,7 @@ class TestShippedDatasets:
         for task, spec in ds.trials_tables.items():
             assert spec in ds.tables if isinstance(spec, str) else ds._trial_files(task)
         with pytest.raises(NotImplementedError):          # not yet
-            ds.preprocessing()
+            ds.preprocess(None, "1", None)
 
     def test_robison(self):
         ds = pp.datasets.RobisonBrewer2022()
