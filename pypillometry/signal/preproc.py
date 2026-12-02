@@ -261,7 +261,8 @@ def _threshold_runs(crossing, min_len) -> tuple[np.ndarray, np.ndarray]:
 
 
 def flank_run(vel, unusable, edge, direction, low, high, min_len=1,
-              tolerance=0, sign=None, max_len=None, bridge=0) -> tuple[int, int, bool] | None:
+              tolerance=0, sign=None, max_len=None, bridge=0,
+              max_gap=0) -> tuple[int, int, bool] | None:
     """
     The run of fast change that touches a gap: a flank of a blink (the
     closing before the gap, the reopening after it) or of another transient.
@@ -303,6 +304,10 @@ def flank_run(vel, unusable, edge, direction, low, high, min_len=1,
     bridge : int
         the run goes on across up to this many samples below `low` if it
         continues after them (noise in slow parts of a transient)
+    max_gap : int
+        the run goes on across up to this many unusable samples in a row
+        (e.g., a short dropout during the reopening) if it continues right
+        after them; they do not count as below `low` or beyond `high`
 
     Returns
     -------
@@ -327,10 +332,17 @@ def flank_run(vel, unusable, edge, direction, low, high, min_len=1,
     n_high = 0
     stop = i - direction                        # the last sample of the run
     below = 0                                   # samples below `low` in a row
-    while 0 <= i < n and not unusable[i] and abs(i - start) < limit:
-        if sign * vel[i] >= low:
+    gap = 0                                     # unusable samples in a row
+    while 0 <= i < n and abs(i - start) < limit:
+        if unusable[i]:
+            gap += 1
+            if gap > max_gap:
+                break
+        elif sign * vel[i] >= low:
             n_high += sign * vel[i] >= high
-            stop, below = i, 0
+            stop, below, gap = i, 0, 0
+        elif gap:                               # no continuation after a gap
+            break
         else:
             below += 1
             if below > bridge:
@@ -345,7 +357,7 @@ def flank_run(vel, unusable, edge, direction, low, high, min_len=1,
 
 def detect_blinks(sy, smooth_winsize, flank_low, flank_high, min_len, max_len=None,
                   flank_min_len=5, require="either", tolerance=0,
-                  unusable=None) -> tuple[np.ndarray, np.ndarray]:
+                  unusable=None, max_gap=0) -> tuple[np.ndarray, np.ndarray]:
     """
     Blinks in the pupil signal `sy`: runs of missing samples (NaN) whose
     flanks look like a blink (for dips without missing samples, see
@@ -384,6 +396,9 @@ def detect_blinks(sy, smooth_winsize, flank_low, flank_high, min_len, max_len=No
     unusable : np.ndarray of bool, optional
         samples masked for other reasons: they are not part of a dropout
         and no flank is found in them
+    max_gap : int
+        a flank goes on across up to this many missing or masked samples in
+        a row (see :func:`flank_run`)
 
     Returns
     -------
@@ -418,9 +433,9 @@ def detect_blinks(sy, smooth_winsize, flank_low, flank_high, min_len, max_len=No
                 blinks.append((s, e))
             continue
         before = flank_run(vel_back, no_data, s - 1, -1, flank_low, flank_high,
-                           flank_min_len, tolerance)
+                           flank_min_len, tolerance, max_gap=max_gap)
         after = flank_run(vel_fwd, no_data, e + 1, +1, flank_low, flank_high,
-                          flank_min_len, tolerance)
+                          flank_min_len, tolerance, max_gap=max_gap)
         # no data on both sides (e.g., between masked periods): no blink
         evidence = [f[2] for f in (before, after) if f is not None]
         if not evidence:
@@ -446,7 +461,7 @@ def detect_blinks(sy, smooth_winsize, flank_low, flank_high, min_len, max_len=No
 
 
 def detect_transients(sy, smooth_winsize, low, high, min_len=5, free_high=None,
-                      max_len=None, tolerance=0, unusable=None):
+                      max_len=None, tolerance=0, unusable=None, max_gap=0):
     """
     Transients in the pupil signal `sy`: fast changes that are artifacts.
 
@@ -486,7 +501,11 @@ def detect_transients(sy, smooth_winsize, low, high, min_len=5, free_high=None,
         (noise in its slow parts)
     unusable : np.ndarray of bool, optional
         samples masked for other reasons: they are not part of a transient
-        and a transient stops at them
+        and a transient stops at them (unless they are bridged)
+    max_gap : int
+        a transient goes on across up to this many missing or masked
+        samples in a row (e.g., a short dropout during the reopening; see
+        :func:`flank_run`)
 
     Returns
     -------
@@ -502,7 +521,7 @@ def detect_transients(sy, smooth_winsize, low, high, min_len=5, free_high=None,
     vel_back, vel_fwd, invalid = _velocity_profiles(sy, smooth_winsize)
     if vel_back is None:
         return empty
-    kw = dict(tolerance=tolerance, max_len=max_len, bridge=tolerance)
+    kw = dict(tolerance=tolerance, max_len=max_len, bridge=tolerance, max_gap=max_gap)
     out = []
     # the flanks of dropouts (an artifact can go either way)
     starts, ends = _threshold_runs(missing, 1)
@@ -524,18 +543,23 @@ def detect_transients(sy, smooth_winsize, low, high, min_len=5, free_high=None,
             runs_s, runs_e = _threshold_runs((sign * vel >= free_high) & ~invalid, min_len)
             for a, b in zip(runs_s.tolist(), runs_e.tolist()):
                 first = flank_run(vel, invalid, a, -1, low, free_high, sign=sign,
-                                  max_len=max_len, bridge=tolerance)[0]
+                                  max_len=max_len, bridge=tolerance, max_gap=max_gap)[0]
                 last = flank_run(vel, invalid, b, +1, low, free_high, sign=sign,
-                                 max_len=max_len, bridge=tolerance)[1]
+                                 max_len=max_len, bridge=tolerance, max_gap=max_gap)[1]
                 out.append((first, last))
     if not out:
         return empty
     # merge the ones that overlap or are closer than a window (e.g., the
-    # rise and the fall of a spike); not across missing samples
+    # rise and the fall of a spike); across at most `max_gap` missing or
+    # masked samples in a row
+    def gap_ok(a, b):
+        runs_s, runs_e = _threshold_runs(invalid[a:b], 1)
+        return not len(runs_s) or (runs_e - runs_s + 1).max() <= max_gap
+
     out = np.array(sorted(out), dtype=int)
     merged = [list(out[0])]
     for a, b in out[1:].tolist():
-        if a <= merged[-1][1] + smooth_winsize and not invalid[merged[-1][1] + 1:a].any():
+        if a <= merged[-1][1] + smooth_winsize and gap_ok(merged[-1][1] + 1, a):
             merged[-1][1] = max(merged[-1][1], b)
         else:
             merged.append([a, b])

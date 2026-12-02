@@ -630,3 +630,55 @@ class TestMaskTransients:
         # a standard layer: a policy may name it before it is set
         d = self.data()
         d.pupil.blinks_detect(policy=pp.MaskPolicy("*", exclude=["transient"]))
+
+
+class TestMaxGap:
+    """flanks and transients go on across short runs of missing or masked
+    samples (max_gap)"""
+
+    def test_flank_run(self):
+        from pypillometry.signal.preproc import flank_run
+        vel = np.array([0, 3, 3, 0, 0, 3, 3, 0, 0, 0], dtype=float)
+        unusable = np.zeros(10, dtype=bool)
+        unusable[3:5] = True
+        assert flank_run(vel, unusable, 1, +1, 1, 2, sign=1)[:2] == (1, 2)
+        assert flank_run(vel, unusable, 1, +1, 1, 2, sign=1, max_gap=1)[:2] == (1, 2)
+        run = flank_run(vel, unusable, 1, +1, 1, 2, min_len=4, sign=1, max_gap=2)
+        assert run == (1, 6, True)                    # the gap does not count
+        # no continuation right after the gap: the run ends before it
+        vel[5] = 0
+        assert flank_run(vel, unusable, 1, +1, 1, 2, sign=1, max_gap=2)[:2] == (1, 2)
+
+    @staticmethod
+    def signal():
+        rng = np.random.default_rng(3)
+        x = 1000 + rng.normal(0, 0.2, 3000)
+        x[970:1000] -= np.linspace(0, 300, 30)
+        x[1000:1050] = np.nan
+        x[1050:1080] -= np.linspace(300, 10, 30)      # fast reopening
+        x[1080:1180] -= np.linspace(10, 0, 100)       # slow end (0.05/ms): below `vel`
+        x[1100:1102] = np.nan                         # a short dropout in it
+        return x
+
+    def test_blink_goes_on(self):
+        d = pp.EyeData(left_pupil=self.signal(), sampling_rate=500, inplace=False)
+        def blinks(**kw):
+            # absolute thresholds: the gap, not the noise, ends the flank
+            return d.pupil.blinks_detect(inplace=False, flank_vel=1.0, flank_vel_min=0.02,
+                                         **kw).get_blinks(
+                "left", "pupil", units="samples")["left_pupil"].intervals
+        assert blinks(max_gap=0)[0][1] <= 1100        # stops at the gap
+        assert blinks()[0][1] >= 1150                 # default 5 ms: goes on
+
+    def test_transient_goes_on_masked(self):
+        x = self.signal()
+        x[1100:1102] = x[1099]                        # data, but masked
+        d = pp.EyeData(left_pupil=x, sampling_rate=500, inplace=False)
+        d.data.set_layer("left_pupil", "user", np.isin(np.arange(3000), [1100, 1101]))
+        def last(**kw):
+            m = d.pupil.mask_transients(inplace=False, vel=1.0, vel_min=0.02, free_vel=None,
+                                        **kw).data.get_layer(
+                "left_pupil", "transient")
+            return np.flatnonzero(m[:2000])[-1]
+        assert last(max_gap=0) < 1100
+        assert last() >= 1150

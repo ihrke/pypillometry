@@ -8,7 +8,7 @@
 - `ds.preprocessed()`: all recordings preprocessed (with an optional cache folder), recordings can be excluded while preprocessing (`pp.datasets.Exclude`)
 - `dsp.preprocess_info()`: what the preprocessing stored in `d.info["preprocess"]` (e.g. tuned parameters), for all recordings
 - `pp.__version__` and `--version` for the command-line tools
-- `d.pupil.mask_transients()`: masks fast changes of the pupil that are artifacts (the flanks of all dropouts, and free transients such as partial blinks, jumps or spikes) as layer `"transient"`, with hysteresis instead of fixed margins; for analyses that reconstruct all masked samples
+- `d.pupil.mask_transients()`: masks fast changes of the pupil that are artifacts (the flanks of all dropouts, and free transients such as partial blinks, jumps or spikes) as layer `"transient"`, with hysteresis instead of fixed margins (across up to `max_gap`, 5 ms, of missing or masked samples); for analyses that reconstruct all masked samples
 - `d.pupil.blinks_detect_partial()`: partial blinks (a fast fall and rise without missing samples) as layer `"partial_blink"`; `blinks_interpolate(partial=True)` interpolates them too; `plot_blink_clusters()` and the quality report show them
 - `d.gaze.mask_offscreen()`, `d.gaze.mask_divergences()`: `variables=` (e.g. also mask the pupil) and `margin=`, as in `d.mask_signal()`
 - HTML display of datasets in notebooks (`Dataset`, `PreprocessedDataset`)
@@ -18,7 +18,7 @@
 ### Changed behaviour
 
 - `Dataset.preprocess(d, **kwargs)` replaces `Dataset.preprocessing()`
-- `d.pupil.blinks_detect()`: a dropout is a blink only with a closing before or a reopening after it (`require="either"`, `"both"`, or `"none"` for every dropout); the flanks are found from the velocity with hysteresis (`flank_vel`, `flank_vel_min`, `flank_min_duration`) and belong to the blink; other dropouts stay missing; `strategies=`, `vel_onset`, `vel_offset` and their `_min_duration` are removed (partial blinks: `blinks_detect_partial()`); `policy=` replaces `ignore_existing_mask` (which masked samples the detection leaves out); `blink_val` is removed (NaN and 0 are missing), also from `blinks_optimize_parameters()`
+- `d.pupil.blinks_detect()`: a dropout is a blink only with a closing before or a reopening after it (`require="either"`, `"both"`, or `"none"` for every dropout); the flanks are found from the velocity with hysteresis (`flank_vel`, `flank_vel_min`, `flank_min_duration`; across up to `max_gap`, 5 ms, of missing or masked samples) and belong to the blink; other dropouts stay missing; `strategies=`, `vel_onset`, `vel_offset` and their `_min_duration` are removed (partial blinks: `blinks_detect_partial()`); `policy=` replaces `ignore_existing_mask` (which masked samples the detection leaves out); `blink_val` is removed (NaN and 0 are missing), also from `blinks_optimize_parameters()`
 - `pp.signal.detect_blinks_zero()`, `detect_blinks_velocity()` and `helper_merge_blinks()` are removed (replaced by `detect_blinks()` and `detect_partial_blinks()`)
 - the HTML quality report shows its sections side by side (wrapping with the width)
 - the text and HTML display of `EyeData` show the masks and layers of each channel (x and y as "gaze" when they are the same) instead of the blink statistics; `d.summary()["layers"]`; `d.blink_stats()` has the partial blinks under `"partial"`

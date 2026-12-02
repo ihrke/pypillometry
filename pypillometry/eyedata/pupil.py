@@ -515,7 +515,7 @@ class PupilNamespace(Namespace["EyeData"]):
     def blinks_detect(self, eyes=[], min_duration:float=20, max_duration: float=2000,
                       require: str="either",
                       flank_vel="5sd", flank_vel_min="2sd", flank_min_duration: float=10.0,
-                      winsize: float=45, margin=0, policy="strict",
+                      max_gap: float=5, winsize: float=45, margin=0, policy="strict",
                       inplace=None) -> "EyeData":
         """
         Detect blinks in the pupillary signal.
@@ -589,6 +589,10 @@ class PupilNamespace(Namespace["EyeData"]):
         flank_min_duration : float, str or Quantity
             how long (in ms, or with units) a flank has to be beyond
             `flank_vel` (default 10 ms; against noise)
+        max_gap : float, str or Quantity
+            a flank goes on across missing or masked samples up to this long
+            (in ms, or with units; default 5 ms), e.g. a short dropout
+            during the reopening or a sample removed by another criterion
         winsize : float, str or Quantity
             size of the Savitzky-Golay window of the velocity (in ms, or with
             units; default 45 ms), rounded to the nearest odd number of
@@ -635,6 +639,7 @@ class PupilNamespace(Namespace["EyeData"]):
         winsize_ix = _velocity_window(self._d, winsize)
         min_duration_ix = max(2, self._d._samples(min_duration, rounding="nearest"))
         flank_min_samples = max(1, self._d._samples(flank_min_duration, rounding="nearest"))
+        max_gap_ix = self._d._samples(max_gap, rounding="nearest")
         max_duration_ix = (None if max_duration is None
                            else self._d._samples(max_duration))
         margin_ix = self._d._samples(margin, rounding="up")
@@ -675,7 +680,7 @@ class PupilNamespace(Namespace["EyeData"]):
             blinks, other = preproc.detect_blinks(
                 raw, winsize_ix, flank_low, flank_high, min_duration_ix, max_duration_ix,
                 flank_min_samples, require=require,
-                tolerance=tolerance_ix, unusable=unusable)
+                tolerance=tolerance_ix, unusable=unusable, max_gap=max_gap_ix)
             logger.debug(f"{eye}_pupil: {len(blinks)} blinks, {len(other)} dropouts "
                          "that are not blinks")
             if len(other):
@@ -808,8 +813,9 @@ class PupilNamespace(Namespace["EyeData"]):
     @step
     @keephistory
     def mask_transients(self, eyes=[], method: str="velocity", vel="5sd", vel_min="2sd",
-                        free_vel="10sd", min_duration: float=10.0, winsize: float=45,
-                        max_flank: float=1000, policy="strict", inplace=None):
+                        free_vel="10sd", min_duration: float=10.0, max_gap: float=5,
+                        winsize: float=45, max_flank: float=1000, policy="strict",
+                        inplace=None):
         """
         Mask transients: fast changes of the pupil that are artifacts.
 
@@ -858,6 +864,10 @@ class PupilNamespace(Namespace["EyeData"]):
         min_duration : float, str or Quantity
             how long (in ms, or with units) the velocity has to be beyond
             `vel` or `free_vel` (default 10 ms; against noise)
+        max_gap : float, str or Quantity
+            a transient goes on across missing or masked samples up to this
+            long (in ms, or with units; default 5 ms), e.g. a short dropout
+            during the reopening or a sample removed by another criterion
         winsize : float, str or Quantity
             size of the Savitzky-Golay window of the velocity (in ms, or
             with units; default 45 ms)
@@ -867,7 +877,8 @@ class PupilNamespace(Namespace["EyeData"]):
         policy : str or MaskPolicy
             samples masked under this policy (default ``"strict"``; the
             ``"transient"`` layer itself does not count) are not part of a
-            transient, and a transient stops at them; see
+            transient, and a transient stops at them (unless they are
+            shorter than `max_gap`); see
             :meth:`blinks_detect`
         inplace : bool or None
             if `True`, make change in-place and return the object;
@@ -896,6 +907,7 @@ class PupilNamespace(Namespace["EyeData"]):
         min_ix = max(1, self._d._samples(min_duration, rounding="nearest"))
         max_ix = None if max_flank is None else self._d._samples(max_flank)
         tolerance_ix = self._d._samples(10, rounding="nearest")
+        max_gap_ix = self._d._samples(max_gap, rounding="nearest")
         policy = _without_layer(policy, "transient")
         n = len(obj)
         for eye in eyes:
@@ -913,7 +925,8 @@ class PupilNamespace(Namespace["EyeData"]):
             raw = np.where(raw == 0, np.nan, raw)
             found = preproc.detect_transients(
                 raw, winsize_ix, low, high, min_ix, free_high=free_high, max_len=max_ix,
-                tolerance=tolerance_ix, unusable=np.isnan(pupil_data) & ~np.isnan(raw))
+                tolerance=tolerance_ix, unusable=np.isnan(pupil_data) & ~np.isnan(raw),
+                max_gap=max_gap_ix)
             mask = np.zeros(n, dtype=bool)
             for a, b in found.tolist():
                 mask[a:b + 1] = True
