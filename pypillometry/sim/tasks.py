@@ -17,7 +17,7 @@ __all__ = ["pvt", "sart", "ftrsgt", "nback"]
 
 
 def pvt(duration="10 min", isi="uniform(2 s, 10 s)", rt="lognormal(300 ms, 80 ms)",
-        p_respond=0.99, timeout="30 s"):
+        p_respond=0.99, timeout="30 s") -> Task:
     """
     Psychomotor vigilance task: a visual target at random intervals, which
     stays until the response.
@@ -47,7 +47,7 @@ def pvt(duration="10 min", isi="uniform(2 s, 10 s)", rt="lognormal(300 ms, 80 ms
 
 
 def sart(n=225, soa="1150 ms", p_nogo=1 / 9, rt="lognormal(350 ms, 70 ms)",
-         p_go=0.97, p_commission=0.3):
+         p_go=0.97, p_commission=0.3) -> Task:
     """
     Sustained attention to response task: digits followed by a mask; press
     for every digit except 3 (no-go).
@@ -84,7 +84,7 @@ def sart(n=225, soa="1150 ms", p_nogo=1 / 9, rt="lognormal(350 ms, 70 ms)",
 
 def ftrsgt(duration="20 min", soa="750 ms", asynchrony="normal(-40 ms, 40 ms)",
            probe_interval="uniform(40 s, 80 s)", rating_rt="lognormal(3 s, 1.5 s)",
-           ratings=(1, 2, 3, 4)):
+           ratings=(1, 2, 3, 4)) -> Task:
     """
     Finger-tapping random-sequence generation task: tap with the left or
     right finger in synchrony with a beep, in a random sequence, with
@@ -126,7 +126,7 @@ def ftrsgt(duration="20 min", soa="750 ms", asynchrony="normal(-40 ms, 40 ms)",
 
 def nback(level=2, n=120, soa="2500 ms", p_target=1 / 3,
           letters="BCDFGHJKLMNPQRSTVWXZ", rt="lognormal(650 ms, 150 ms)", p_respond=0.97,
-          p_correct=(0.9, 0.95)):
+          p_correct=(0.9, 0.95)) -> Task:
     """
     n-back task: a letter every `soa`; respond to every letter with
     "match" (same letter as `level` letters before) or "nomatch".

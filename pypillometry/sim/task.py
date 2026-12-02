@@ -3,11 +3,15 @@
 """
 import copy
 from dataclasses import dataclass, replace
+from typing import TYPE_CHECKING, Any, Self
 
 import numpy as np
 
 from .dist import parse_dist
 from .steps import SimStep
+
+if TYPE_CHECKING:
+    from matplotlib.figure import Figure
 
 __all__ = ["Task"]
 
@@ -17,24 +21,24 @@ _MODALITY_COLORS = {"visual": "#4c72b0", "auditory": "#dd8452", "motor": "#55a86
 UNTIL_RESPONSE = "until response"
 
 
-def _color(modality):
+def _color(modality) -> str:
     return _MODALITY_COLORS.get(modality, "#8172b3")
 
 
-def _p(p, condition):
+def _p(p, condition) -> float:
     """probability of an event in a condition (dict: 0 for conditions not given)"""
     if isinstance(p, dict):
         return float(p.get(condition, 0.0))
     return float(p)
 
 
-def _fmt_p(p):
+def _fmt_p(p) -> str:
     if isinstance(p, dict):
         return " / ".join(f"{c} {v:g}" for c, v in p.items())
     return f"{p:g}"
 
 
-def _fmt_time(spec):
+def _fmt_time(spec) -> str:
     return str(parse_dist(spec))
 
 
@@ -87,15 +91,15 @@ class Task(SimStep):
     stage = "events"
 
     # -- building ---------------------------------------------------------------
-    def _with(self, **changes):
+    def _with(self, **changes) -> Self:
         return replace(copy.deepcopy(self), **changes)
 
-    def _current(self):
+    def _current(self) -> dict:
         if not self.blocks or "rest" in self.blocks[-1]:
             raise ValueError("start a block with .block() first")
         return self.blocks[-1]
 
-    def block(self, n=None, duration=None, soa=None, isi=None, conditions=None):
+    def block(self, n=None, duration=None, soa=None, isi=None, conditions=None) -> Self:
         """
         Start a block of trials.
 
@@ -138,7 +142,7 @@ class Task(SimStep):
                  "isi": isi, "conditions": conditions, "events": []}
         return self._with(blocks=self.blocks + (block,))
 
-    def rest(self, duration):
+    def rest(self, duration) -> Self:
         """
         Add a pause without events.
 
@@ -154,7 +158,7 @@ class Task(SimStep):
         parse_dist(duration)
         return self._with(blocks=self.blocks + ({"rest": duration},))
 
-    def _add_event(self, event):
+    def _add_event(self, event) -> Self:
         out = self._with()
         block = out._current()
         labels = [e["label"] for e in block["events"]]
@@ -178,7 +182,7 @@ class Task(SimStep):
         return out
 
     def stimulus(self, label, modality="visual", at=0, after=None, duration=None,
-                 timeout="30 s", p=1.0, luminance=None, meta=None):
+                 timeout="30 s", p=1.0, luminance=None, meta=None) -> Self:
         """
         Add a stimulus to each trial of the current block.
 
@@ -224,7 +228,8 @@ class Task(SimStep):
                                 "timeout": timeout, "p": p, "luminance": luminance,
                                 "meta": _meta_spec(meta)})
 
-    def response(self, label, after=None, rt=0, p=1.0, modality="motor", meta=None):
+    def response(self, label, after=None, rt=0, p=1.0, modality="motor",
+                 meta=None) -> Self:
         """
         Add a response to each trial of the current block.
 
@@ -255,7 +260,7 @@ class Task(SimStep):
                                 "at": rt, "after": after, "duration": None, "timeout": None,
                                 "p": p, "luminance": None, "meta": _meta_spec(meta)})
 
-    def repeat(self, n=None, duration=None):
+    def repeat(self, n=None, duration=None) -> Self:
         """
         Repeat the blocks of the task.
 
@@ -277,10 +282,10 @@ class Task(SimStep):
         return self._with(repeat_n=None if n is None else int(n), repeat_duration=duration)
 
     # -- events -----------------------------------------------------------------
-    def apply(self, run, rng):
+    def apply(self, run, rng) -> None:
         run.events = self.generate(rng)[0]
 
-    def generate(self, rng):
+    def generate(self, rng) -> tuple[dict[str, np.ndarray], float]:
         """
         Simulate the events of the task.
 
@@ -320,7 +325,7 @@ class Task(SimStep):
         return _table(rows), t
 
     # -- display ----------------------------------------------------------------
-    def __repr__(self):
+    def __repr__(self) -> str:
         lines = [f"Task({self.name!r}): {len(self.blocks)} block(s)"
                  + (f", starts at {_fmt_time(self.start)}" if self.start != 0 else "")
                  + (f", repeated {self.repeat_n} times" if self.repeat_n else "")
@@ -332,7 +337,7 @@ class Task(SimStep):
                 lines.append(f"     - {_event_text(e)}")
         return "\n".join(lines)
 
-    def plot(self, axes=None, figsize=None):
+    def plot(self, axes=None, figsize=None) -> "Figure":
         """
         Schematic of the trials of each block of the task.
 
@@ -365,7 +370,7 @@ class Task(SimStep):
             fig.tight_layout()
         return fig
 
-    def _repr_html_(self):
+    def _repr_html_(self) -> str:
         parts = [f'<div style="font-family:system-ui, sans-serif; border:2px solid #f0a04b; '
                  f'background:#fff7ec; border-radius:6px; padding:12px; max-width:min(640px, 60vw);">'
                  f'<h3 style="margin-top:0;">Task — <span style="color:#555;">{_esc(self.name)}'
@@ -387,7 +392,7 @@ class Task(SimStep):
 
 
 # -- helpers: generation --------------------------------------------------------
-def _meta_spec(meta):
+def _meta_spec(meta) -> dict[str, Any] | None:
     """metadata specification with string keys for weighted values"""
     if meta is None:
         return None
@@ -397,7 +402,7 @@ def _meta_spec(meta):
     return out
 
 
-def _plain_spec(spec):
+def _plain_spec(spec) -> Any:
     if isinstance(spec, dict) and "nback" not in spec:
         return {str(k): (_plain_spec(v) if isinstance(v, (dict, list, tuple)) else v)
                 for k, v in spec.items()}
@@ -408,7 +413,7 @@ def _plain_spec(spec):
     return spec
 
 
-def _choose(spec, rng):
+def _choose(spec, rng) -> Any:
     """one value from a value, list or dict value -> probability"""
     if isinstance(spec, (list, tuple)):
         return spec[rng.integers(len(spec))]
@@ -419,7 +424,7 @@ def _choose(spec, rng):
     return spec
 
 
-def _meta_value(name, spec, condition, conditions, rng, history):
+def _meta_value(name, spec, condition, conditions, rng, history) -> Any:
     if isinstance(spec, dict) and "nback" in spec:
         k, values = spec["nback"], list(spec["values"])
         hist = history.setdefault(name, [])
@@ -437,7 +442,7 @@ def _meta_value(name, spec, condition, conditions, rng, history):
     return _choose(spec, rng)
 
 
-def _run_block(block, b, t, trial, rng, rows):
+def _run_block(block, b, t, trial, rng, rows) -> tuple[float, int]:
     conditions = block["conditions"]
     names = list(conditions) if conditions else [""]
     probs = np.array([conditions[c] for c in names]) if conditions else np.ones(1)
@@ -498,7 +503,7 @@ def _run_block(block, b, t, trial, rng, rows):
     return onset, trial
 
 
-def _number(v):
+def _number(v) -> Any:
     """numbers given as strings (e.g., keys of weighted metadata) as numbers"""
     if isinstance(v, str):
         try:
@@ -508,7 +513,7 @@ def _number(v):
     return v
 
 
-def _table(rows):
+def _table(rows) -> dict[str, np.ndarray]:
     """dict of columns from the event rows, sorted by onset"""
     rows = sorted(rows, key=lambda r: r["onset"])
     names = ["onset", "label", *_COLUMNS]
@@ -529,11 +534,11 @@ def _table(rows):
 
 
 # -- helpers: display -----------------------------------------------------------
-def _esc(s):
+def _esc(s) -> str:
     return str(s).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
-def _block_text(block):
+def _block_text(block) -> str:
     if "rest" in block:
         return f"rest {_fmt_time(block['rest'])}"
     parts = []
@@ -551,7 +556,7 @@ def _block_text(block):
     return ", ".join(parts)
 
 
-def _event_text(e):
+def _event_text(e) -> str:
     out = f"{e['kind']} {e['label']!r} ({e['modality']})"
     out += (f" after {e['after']!r}" if e["after"] is not None else "")
     if e["kind"] == "response" and e["after"] is not None:
@@ -569,7 +574,7 @@ def _event_text(e):
     return out
 
 
-def _layout(block):
+def _layout(block) -> dict[str, tuple[float, float, float, float]]:
     """nominal onsets of the events of a trial: label -> (lo, mean, hi, end)"""
     pos = {}
     for e in block["events"]:
@@ -591,7 +596,7 @@ def _layout(block):
     return pos
 
 
-def _extent(block, pos):
+def _extent(block, pos) -> tuple[float, float]:
     lo = min(0.0, *(p[0] for p in pos.values()))
     hi = max(0.0, *(max(p[2], p[3]) for p in pos.values()))
     if block["soa"] is not None:
@@ -601,7 +606,7 @@ def _extent(block, pos):
     return lo, hi + 0.05 * (hi - lo)
 
 
-def _plot_block(ax, block, title):
+def _plot_block(ax, block, title) -> None:
     events = block["events"]
     pos = _layout(block)
     lo, hi = _extent(block, pos)
@@ -634,7 +639,7 @@ def _plot_block(ax, block, title):
         ax.spines[side].set_visible(False)
 
 
-def _block_svg(block, width=520, lane=18):
+def _block_svg(block, width=520, lane=18) -> str:
     events = block["events"]
     pos = _layout(block)
     lo, hi = _extent(block, pos)
