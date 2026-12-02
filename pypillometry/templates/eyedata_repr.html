@@ -23,29 +23,30 @@
   {{ m.sparkline_grid("Additional channels (aux)", aux_sparklines, open=False) }}
 
   <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr)); gap:2px 16px; align-items:start;">
-  {% if blink_stats %}
+  {% if layer_table %}
   <details open>
-    <summary style="cursor:pointer; font-weight:600;">Blink statistics</summary>
+    <summary style="cursor:pointer; font-weight:600;">Masks and layers</summary>
     <table style="border-collapse:collapse; margin-top:4px; font-size:0.95em;">
       <thead>
         <tr style="background:#f0f0f0;">
-          <th style="text-align:left; padding:1px 8px;">Eye</th>
-          <th style="padding:1px 8px;">Count</th>
-          <th style="padding:1px 8px;">Mean ± SD (ms)</th>
-          <th style="padding:1px 8px;">Range (ms)</th>
+          <th style="text-align:left; padding:1px 8px;">Channel</th>
+          {% for name in layer_names %}
+          <th style="padding:1px 8px;{% if name == 'masked' %} border-left:1px solid #ddd;{% endif %}">{{ name }}</th>
+          {% endfor %}
         </tr>
       </thead>
       <tbody>
-        {% for row in blink_stats %}
+        {% for row in layer_table %}
         <tr>
-          <th style="text-align:left; padding:1px 8px;">{{ row.eye }}</th>
-          <td style="text-align:center; padding:1px 8px;">{{ row.count }}</td>
-          <td style="text-align:center; padding:1px 8px;">{{ row.mean_sd }}</td>
-          <td style="text-align:center; padding:1px 8px;">{{ row.range }}</td>
+          <th style="text-align:left; padding:1px 8px; white-space:nowrap;">{{ row.row }}</th>
+          {% for c in row.cells %}
+          <td style="text-align:center; padding:1px 8px; white-space:nowrap;{% if loop.last %} border-left:1px solid #ddd; font-weight:600;{% endif %}"{% if c and c.tip %} title="{{ c.tip }}"{% endif %}>{% if c %}{{ c.percent }}{% if c.n is not none %} <span style="color:#888;">({{ c.n }})</span>{% endif %}{% else %}<span style="color:#ccc;">–</span>{% endif %}</td>
+          {% endfor %}
         </tr>
         {% endfor %}
       </tbody>
     </table>
+    <div style="color:#888; font-size:0.85em; margin-top:2px;">percent of the samples (number of stretches); masked: unusable under the default policy</div>
   </details>
   {% endif %}
 

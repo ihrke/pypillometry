@@ -90,6 +90,33 @@ def test_blink_stats_is_a_shortcut():
     assert d.summary()["nblinks"] == {"left_pupil": 2}
 
 
+def test_blink_stats_with_partial_blinks():
+    d = data()
+    d.data.set_layer("left_pupil", "partial_blink", np.isin(np.arange(12), [5, 6]))
+    stats = d.blink_stats()
+    assert stats["left_pupil"]["n"] == 2 and stats["left_pupil"]["partial"]["n"] == 1
+
+
+def test_layers_in_summary_and_repr():
+    d = pp.get_example_data("rlmw_002_short")
+    d = d | pp.pupil.blinks_detect() | pp.gaze.mask_offscreen()
+    rows = d.summary()["layers"]
+    # x and y have the same layers: one row "gaze" per eye
+    assert list(rows) == ["left gaze", "left pupil", "right gaze", "right pupil"]
+    assert list(rows["left pupil"]) == ["blink", "masked"]
+    st = d.layer_stats()
+    assert rows["left gaze"]["offscreen"]["n"] == st["left_x"]["offscreen"]["n"]
+    text = repr(d)
+    assert "left pupil : blink" in text and "nblinks" not in text
+    html = d._repr_html_()
+    assert "Masks and layers" in html and "left gaze" in html
+    # x and y differ: separate rows
+    d.data.set_layer("left_y", "user", np.arange(len(d)) < 100)
+    assert {"left x", "left y"} <= set(d.summary()["layers"])
+    # no masks
+    assert pp.EyeData(left_pupil=np.ones(100), sampling_rate=100).summary()["layers"] == {}
+
+
 def test_quality_report_agrees():
     """the percentages of the quality report are those of layer_stats"""
     d = pp.get_example_data("rlmw_002_short")

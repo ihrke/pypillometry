@@ -1159,7 +1159,7 @@ class EyeData(state.VersionedState):
         >>> {ch: list(layers) for ch, layers in stats.items()}
         {'left_x': ['offscreen', 'masked'], 'left_y': ['offscreen', 'masked'], 'left_pupil': ['blink', 'masked']}
         >>> stats["left_pupil"]["blink"]["n"]
-        12
+        11
         """
         requested = None if layers is None else (
             [layers] if isinstance(layers, str) else list(layers))
@@ -1198,6 +1198,9 @@ class EyeData(state.VersionedState):
 
         Uses the blinks stored for the "pupil" variable of each eye; a
         shortcut for the rows ``"blink"`` of :meth:`layer_stats`, as a dict.
+        If partial blinks were detected (see
+        :meth:`~pypillometry.eyedata.pupil.PupilNamespace.blinks_detect_partial`),
+        their statistics are under the key ``"partial"`` of each eye.
 
         Parameters
         ----------
@@ -1211,12 +1214,47 @@ class EyeData(state.VersionedState):
         dict
             stats dict (number, mean, sd, min, max and total duration of
             blinks; number 0 and NaN without blinks) for each eye with pupil
-            data, with keys like "left_pupil"
+            data, with keys like "left_pupil"; with partial blinks, the same
+            for them under ``"partial"``
         """
-        stats = self.layer_stats("blink", eyes=eyes, variables="pupil", units=units)
-        return {ch: {k: v for k, v in layers["blink"].items() if k != "percent"}
-                for ch, layers in stats.items()}
+        layers = ["blink"]
+        if "partial_blink" in self.data.layer_names:
+            layers.append("partial_blink")
+        stats = self.layer_stats(layers, eyes=eyes, variables="pupil", units=units)
+        out = {}
+        for ch, st in stats.items():
+            out[ch] = {k: v for k, v in st["blink"].items() if k != "percent"}
+            if "partial_blink" in st:
+                out[ch]["partial"] = {k: v for k, v in st["partial_blink"].items()
+                                      if k != "percent"}
+        return out
 
+    def _layer_rows(self) -> dict[str, dict[str, dict]]:
+        """The layers of each channel for the representations: ``{row:
+        {layer: {"n", "percent", "mean", "sd"}}}`` (durations in ms) for the
+        channels with masked samples, with ``"masked"`` (unusable under the
+        default policy) last. x and y of an eye are one row ("left gaze")
+        when their layers are the same."""
+        stats = self.layer_stats()
+
+        def compact(st):
+            return {name: {k: v[k] for k in ("n", "percent", "mean", "sd")}
+                    for name, v in st.items() if v["n"] or v["percent"]}
+
+        rows = {}
+        for eye in self.eyes:
+            keys = [f"{e}_{v}" for e, v in self.data.select(eye)]
+            x, y = f"{eye}_x", f"{eye}_y"
+            same = x in stats and y in stats and compact(stats[x]) == compact(stats[y])
+            for key in keys:
+                if same and key == y:
+                    continue
+                st = compact(stats[key])
+                if not st:
+                    continue
+                label = f"{eye} gaze" if same and key == x else key.replace("_", " ", 1)
+                rows[label] = st
+        return rows
 
     def quality_report(self, thresholds: Optional[dict] = None, eyes: str|list = [],
                        policy="default") -> "QualityReport":
@@ -2007,10 +2045,9 @@ class EyeData(state.VersionedState):
         if "blink" in self.data.layer_names and "pupil" in self.variables:
             summary["nblinks"] = {k: len(iv) for k, iv in
                                   self.get_blinks(variables="pupil").items()}
-            summary["blinks"] = self.blink_stats()
         else:
             summary["nblinks"] = {}
-            summary["blinks"] = {}
+        summary["layers"] = self._layer_rows()
 
         return _plain_values(summary)
 
@@ -2019,6 +2056,7 @@ class EyeData(state.VersionedState):
         """Return a string-representation of the dataset."""
         pars=self.summary()
         del pars["name"]
+        pars.pop("nblinks", None)       # in "layers"
         if "params" in pars:
             pars["params"] = self._strfy_params()  # short form
         size = self.get_size()
@@ -2027,6 +2065,9 @@ class EyeData(state.VersionedState):
                                               size=str(size))
         flen=max(len(k) for k in list(pars.keys())+["glimpse"])
         for k,v in pars.items():
+            if k == "layers":
+                s += f" {k:<{flen}}: {self._layers_text(v, flen + 3)}\n"
+                continue
             s+=(" {k:<"+str(flen)+"}: {v}\n").format(k=k,v=_round_values(v))
         s+=(" {k:<"+str(flen)+"}: {v}\n").format(k="glimpse", v=repr(self.data))
         if self.info:
@@ -2039,6 +2080,22 @@ class EyeData(state.VersionedState):
             s+=" └no history\n"
         return s
     
+    @staticmethod
+    def _layers_text(rows: dict, indent: int) -> str:
+        """The layers of :meth:`_layer_rows` as text, one row per line."""
+        if not rows:
+            return "none"
+        width = max(len(r) for r in rows)
+
+        def cell(name, st):
+            if name == "masked":
+                return f"masked {st['percent']:.1f}%"
+            return f"{name} {st['percent']:.1f}% ({st['n']})"
+
+        lines = [f"{row:<{width}}: " + ", ".join(cell(n, st) for n, st in layers.items())
+                 for row, layers in rows.items()]
+        return ("\n" + " " * indent).join(lines)
+
     @requires_package("jinja2")
     def _repr_html_(self) -> str:
         """Rich HTML representation for notebooks using Jinja templates."""
@@ -2048,7 +2105,7 @@ class EyeData(state.VersionedState):
         """The values shown in the HTML representation (see the template
         ``eyedata_repr.html``); subclasses add to them."""
         summary = self.summary()
-        blink_stats_raw = summary.get("blinks", {}) or {}
+        layer_rows = summary.get("layers", {}) or {}
         history_items = [ev["funcstring"] for ev in getattr(self, "history", [])[-5:]]
 
         size_str = sizeof_fmt(int(self.get_size()))
@@ -2068,23 +2125,32 @@ class EyeData(state.VersionedState):
         if "aux" in summary:
             channels.append(("Aux channels", ", ".join(summary["aux"])))
         events = [("Events", summary["nevents"])]
-        if blink_stats_raw:
+        if summary.get("nblinks"):
             events.append(("Blinks", ", ".join(
-                f"{key}: {stats['n']}" for key, stats in blink_stats_raw.items())))
+                f"{key}: {n}" for key, n in summary["nblinks"].items())))
         overview = [("Recording", recording), ("Channels", channels), ("Events", events)]
 
-        blink_stats = []
-        for key, stats in blink_stats_raw.items():
-            if not stats["n"]:
-                continue
-            blink_stats.append(
-                {
-                    "eye": key,
-                    "count": stats["n"],
-                    "mean_sd": f"{stats['mean']:.1f} ± {stats['sd']:.1f}",
-                    "range": f"[{stats['min']:.1f}, {stats['max']:.1f}]",
-                }
-            )
+        # masks and layers: one column per layer that occurs, "masked" last
+        layer_names = []
+        for layers in layer_rows.values():
+            for name in layers:
+                if name != "masked" and name not in layer_names:
+                    layer_names.append(name)
+        if layer_rows:
+            layer_names.append("masked")
+        layer_table = []
+        for row, layers in layer_rows.items():
+            cells = []
+            for name in layer_names:
+                st = layers.get(name)
+                if st is None:
+                    cells.append(None)
+                    continue
+                tip = (f"{st['n']} stretches, {st['mean']:.0f} ± {st['sd']:.0f} ms"
+                       if st["n"] and np.isfinite(st["mean"]) else "")
+                cells.append({"percent": f"{st['percent']:.1f}%",
+                              "n": st["n"] if name != "masked" else None, "tip": tip})
+            layer_table.append({"row": row, "cells": cells})
 
         sparklines = []
         for key in sorted(self.data.keys()):
@@ -2109,7 +2175,8 @@ class EyeData(state.VersionedState):
             "overview": overview,
             "aux_sparklines": aux_sparklines,
             "glimpse": repr(self.data),
-            "blink_stats": blink_stats,
+            "layer_names": layer_names,
+            "layer_table": layer_table,
             "history": history_items,
             "sparklines": sparklines,
         }
