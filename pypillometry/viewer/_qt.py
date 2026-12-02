@@ -5,6 +5,7 @@ the same one (see :func:`use_vispy`).
 """
 import importlib
 import sys
+from types import ModuleType
 
 _BINDINGS = ("PyQt6", "PySide6", "PyQt5", "PySide2")
 _binding = None
@@ -34,12 +35,12 @@ def binding() -> str:
     return _binding
 
 
-def qt(module: str):
+def qt(module: str) -> ModuleType:
     """the Qt module `module` (e.g. ``"QtWidgets"``) of the binding"""
     return importlib.import_module(f"{binding()}.{module}")
 
 
-def use_vispy():
+def use_vispy() -> None:
     """set vispy to the binding"""
     import vispy
     vispy.use(app=binding().lower())

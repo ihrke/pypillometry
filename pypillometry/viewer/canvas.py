@@ -54,7 +54,7 @@ class ViewerCanvas(SceneCanvas):
     def __init__(self, data, mode='eyedata', time_seconds=None, variables=None,
                  eyes=None, overlays=None, extra_plots=None, extra_labels=None, highlight=None, highlight_color='lightblue',
                  sample_index=False, show_layers=False, layers_kw=None,
-                 overlay_arrays=None):
+                 overlay_arrays=None) -> None:
         """Initialize the viewer canvas.
         
         Parameters
@@ -236,7 +236,7 @@ class ViewerCanvas(SceneCanvas):
                     grouped.setdefault(var, []).append(key)
         return grouped
     
-    def _place_overlay_arrays(self, arrays):
+    def _place_overlay_arrays(self, arrays) -> None:
         """Add the overlay `arrays` (``{key: array}``) to the overlays of
         the plots their keys name (see `_overlay_panel`)."""
         from . import _overlay_panel
@@ -273,7 +273,7 @@ class ViewerCanvas(SceneCanvas):
                 pass
         return '#666666'  # Fallback color
     
-    def _create_subplots(self):
+    def _create_subplots(self) -> None:
         row = 0
         
         if self.mode == 'eyedata':
@@ -327,7 +327,8 @@ class ViewerCanvas(SceneCanvas):
             self._x_axis = x_axis
             self._x_axis_row = row
     
-    def _add_subplot(self, row: int, label: str, var_type: str):
+    def _add_subplot(self, row: int, label: str,
+                     var_type: str) -> tuple[scene.AxisWidget, scene.ViewBox]:
         """Add a single subplot with y-axis and viewbox."""
         y_axis = scene.AxisWidget(
             orientation='left',
@@ -358,7 +359,7 @@ class ViewerCanvas(SceneCanvas):
         self.view_types.append(var_type)
         return y_axis, viewbox
     
-    def _plot_all_data(self):
+    def _plot_all_data(self) -> None:
         time = self.time_seconds
         
         n_points = len(time)
@@ -369,7 +370,7 @@ class ViewerCanvas(SceneCanvas):
         else:
             self._plot_arrays(time, lod_factors)
     
-    def _get_lod_factors(self, n_points: int) -> tuple:
+    def _get_lod_factors(self, n_points: int) -> tuple[int, ...]:
         """Determine LOD factors based on data length."""
         if n_points > 1000000:
             return (1, 10, 100, 1000)
@@ -380,7 +381,7 @@ class ViewerCanvas(SceneCanvas):
         else:
             return (1,)
     
-    def _plot_eyedata(self, time: np.ndarray, lod_factors: tuple):
+    def _plot_eyedata(self, time: np.ndarray, lod_factors: tuple) -> None:
         """Plot EyeData modalities with masks and events."""
         event_times = None
         event_labels = None
@@ -477,7 +478,7 @@ class ViewerCanvas(SceneCanvas):
                 )
                 self.lod_lines.append(lod_line)
     
-    def _plot_arrays(self, time: np.ndarray, lod_factors: tuple):
+    def _plot_arrays(self, time: np.ndarray, lod_factors: tuple) -> None:
         """Plot raw numpy arrays."""
         # Colors for array lines
         array_colors = [
@@ -518,7 +519,7 @@ class ViewerCanvas(SceneCanvas):
                 )
                 self.lod_lines.append(lod_line)
     
-    def _plot_overlays(self):
+    def _plot_overlays(self) -> None:
         """Plot overlay timeseries on top of existing data."""
         if not self.overlays:
             return
@@ -586,7 +587,7 @@ class ViewerCanvas(SceneCanvas):
                 # Store info for legend
                 self.overlay_info.append((label, color, var_type))
     
-    def _create_legend(self):
+    def _create_legend(self) -> None:
         """Create a fixed legend bar below the plots with eye colors and overlays."""
         # Get the row after x-axis
         legend_row = getattr(self, '_x_axis_row', len(self.view_types)) + 1
@@ -679,7 +680,7 @@ class ViewerCanvas(SceneCanvas):
                 parent=legend_view.scene
             )
     
-    def _set_initial_view(self):
+    def _set_initial_view(self) -> None:
         total_duration = self.data_max - self.data_min
         
         if self.mode == 'arrays':
@@ -698,7 +699,7 @@ class ViewerCanvas(SceneCanvas):
         self.navigation.set_view(x_min, x_max)
         self._set_view_range(x_min, x_max)
     
-    def _set_view_range(self, x_min: float, x_max: float):
+    def _set_view_range(self, x_min: float, x_max: float) -> None:
         for viewbox, var_type in zip(self.viewboxes, self.view_types):
             y_min, y_max = self._get_y_range(var_type, x_min, x_max)
             self._safe_set_camera_range(viewbox.camera, x_min, x_max, y_min, y_max)
@@ -707,7 +708,7 @@ class ViewerCanvas(SceneCanvas):
         self._last_x_range = (x_min, x_max)
     
     def _safe_set_camera_range(self, camera, x_min: float, x_max: float, 
-                                y_min: float, y_max: float):
+                                y_min: float, y_max: float) -> None:
         """Set camera range with validation to avoid singular matrix errors.
         
         VisPy's PanZoomCamera can fail with singular matrix errors when:
@@ -743,7 +744,8 @@ class ViewerCanvas(SceneCanvas):
             # Camera in bad state, just skip this update
             pass
     
-    def _get_y_range(self, var_type: str, x_min: float, x_max: float) -> tuple:
+    def _get_y_range(self, var_type: str, x_min: float,
+                     x_max: float) -> tuple[float, float]:
         if var_type == 'layers':
             return (-0.6, len(self.layer_rows) - 0.4)
         time = self.time_seconds
@@ -777,7 +779,7 @@ class ViewerCanvas(SceneCanvas):
         return (y_min - padding, y_max + padding)
     
     def _get_y_range_eyedata(self, var_type: str, start_idx: int, end_idx: int, 
-                              y_min: float, y_max: float) -> tuple:
+                              y_min: float, y_max: float) -> tuple[float, float]:
         """Get y-range for EyeData mode."""
         time = self.time_seconds
         modalities = self.available_modalities.get(var_type, [])
@@ -822,13 +824,13 @@ class ViewerCanvas(SceneCanvas):
         return y_min, y_max
     
     def _get_y_range_arrays(self, var_type: str, start_idx: int, end_idx: int,
-                            y_min: float, y_max: float) -> tuple:
+                            y_min: float, y_max: float) -> tuple[float, float]:
         """Get y-range for array mode."""
         arrays = self.plot_spec.get(var_type, [])
         return self._get_y_range_from_arrays(arrays, start_idx, end_idx, y_min, y_max)
     
     def _get_y_range_from_arrays(self, arrays: list, start_idx: int, end_idx: int,
-                                  y_min: float, y_max: float) -> tuple:
+                                  y_min: float, y_max: float) -> tuple[float, float]:
         """Get y-range from a list of arrays."""
         for arr in arrays:
             if hasattr(arr, 'data'):
@@ -850,7 +852,7 @@ class ViewerCanvas(SceneCanvas):
         
         return y_min, y_max
     
-    def _update_lod_visuals(self, x_min: float, x_max: float):
+    def _update_lod_visuals(self, x_min: float, x_max: float) -> None:
         for lod_line in self.lod_lines:
             lod_line.update_for_view(x_min, x_max)
         
@@ -872,7 +874,7 @@ class ViewerCanvas(SceneCanvas):
         for event_vis in self.event_markers:
             event_vis.update_for_view(x_min, x_max, y_bottom=y_bottom)
     
-    def _toggle_events(self):
+    def _toggle_events(self) -> None:
         """Toggle event markers visibility."""
         self.events_visible = not self.events_visible
         for event_vis in self.event_markers:
@@ -885,7 +887,7 @@ class ViewerCanvas(SceneCanvas):
         
         self.update()
     
-    def _toggle_masks(self):
+    def _toggle_masks(self) -> None:
         """Toggle mask regions and masked signal visibility."""
         self.masks_visible = not self.masks_visible
         for mask_vis in self.mask_regions:
@@ -894,7 +896,7 @@ class ViewerCanvas(SceneCanvas):
             lod_line.set_mask_visible(self.masks_visible)
         self.update()
     
-    def _toggle_layers(self):
+    def _toggle_layers(self) -> None:
         """Show or hide the layer panel (built when it is first shown); the
         other panels take its space while it is hidden."""
         if self.mode != 'eyedata' or not self.layer_keys:
@@ -947,13 +949,13 @@ class ViewerCanvas(SceneCanvas):
         _share_fonts(self)
         return True
 
-    def _move_x_axis(self, row: int):
+    def _move_x_axis(self, row: int) -> None:
         """Put the x-axis into `row` of the grid."""
         self.grid.remove_widget(self._x_axis)
         self.grid.add_widget(self._x_axis, row=row, col=1)
         self._x_axis_row = row
 
-    def _show_layer_panel(self):
+    def _show_layer_panel(self) -> None:
         """Put the layer panel (built on first use) into the grid."""
         self._move_x_axis(self._layer_row + 1)
         if self.layer_panel is None:
@@ -971,7 +973,7 @@ class ViewerCanvas(SceneCanvas):
         x_min, x_max = self._last_x_range
         self._set_view_range(x_min, x_max)
 
-    def _hide_layer_panel(self):
+    def _hide_layer_panel(self) -> None:
         """Take the layer panel out of the grid (it is kept for later)."""
         y_axis, viewbox = self.layer_panel
         idx = self.viewboxes.index(viewbox)
@@ -985,7 +987,7 @@ class ViewerCanvas(SceneCanvas):
         self.layers_visible = False
         self._rebuild_legend()
 
-    def _rebuild_legend(self):
+    def _rebuild_legend(self) -> None:
         """Create the legend again (its entries depend on the layer panel)."""
         old = getattr(self, '_legend_view', None)
         if old is not None:
@@ -995,12 +997,12 @@ class ViewerCanvas(SceneCanvas):
         self._create_legend()
         _share_fonts(self)
 
-    def _create_selection_regions(self):
+    def _create_selection_regions(self) -> None:
         """Create SelectionRegion visual for each viewbox."""
         for viewbox, var_type in zip(self.viewboxes, self.view_types):
             self.selection_regions[var_type] = SelectionRegion(viewbox)
     
-    def _create_highlight_regions(self):
+    def _create_highlight_regions(self) -> None:
         """Create highlight regions from the highlight parameter."""
         if self.highlight is None:
             return
@@ -1031,12 +1033,14 @@ class ViewerCanvas(SceneCanvas):
                 )
                 self.highlight_regions[var_type] = highlight_region
     
-    def _local_pos(self, viewbox, canvas_pos):
+    def _local_pos(self, viewbox, canvas_pos) -> np.ndarray:
         """`canvas_pos` in the coordinates of `viewbox` (pixels from its
         top left corner)."""
         return self.scene.node_transform(viewbox).map(canvas_pos)[:2]
 
-    def _get_viewbox_at_pos(self, canvas_pos):
+    def _get_viewbox_at_pos(
+            self, canvas_pos
+    ) -> tuple[int, scene.ViewBox, float] | tuple[None, None, None]:
         """Find which viewbox contains the given canvas position and return x in data coords.
 
         Uses the positions of the views in the layout (the panels can
@@ -1110,7 +1114,7 @@ class ViewerCanvas(SceneCanvas):
         except Exception:
             return None
     
-    def _zoom_y_axis(self, vb_idx: int, factor: float, center_y: Optional[float] = None):
+    def _zoom_y_axis(self, vb_idx: int, factor: float, center_y: Optional[float] = None) -> None:
         """Zoom Y-axis of specific viewbox by factor, centered on center_y.
         
         Parameters
@@ -1162,7 +1166,7 @@ class ViewerCanvas(SceneCanvas):
         except Exception as e:
             print(f"_zoom_y_axis error: {e}")
     
-    def _zoom_x_axis(self, factor: float, center_x: Optional[float] = None):
+    def _zoom_x_axis(self, factor: float, center_x: Optional[float] = None) -> None:
         """Zoom X-axis by factor, centered on center_x.
         
         Parameters
@@ -1216,7 +1220,7 @@ class ViewerCanvas(SceneCanvas):
         except Exception:
             pass
     
-    def _reset_y_axis(self, vb_idx: int):
+    def _reset_y_axis(self, vb_idx: int) -> None:
         """Reset Y-axis of specific viewbox to auto-fit."""
         if vb_idx is None or vb_idx >= len(self.viewboxes):
             return
@@ -1246,7 +1250,7 @@ class ViewerCanvas(SceneCanvas):
         except Exception:
             pass
     
-    def _start_selection_mode(self):
+    def _start_selection_mode(self) -> None:
         """Enter selection mode - cursor becomes crosshair."""
         self.selection_mode = True
         self.selection_drag_start = None
@@ -1256,7 +1260,7 @@ class ViewerCanvas(SceneCanvas):
         name = getattr(self.eyedata, "name", "Arrays") if self.eyedata else "Arrays"
         self.title = f'Viewer - {name} [SELECTION MODE - drag to select region]'
     
-    def _exit_selection_mode(self):
+    def _exit_selection_mode(self) -> None:
         """Exit selection mode - restore normal cursor."""
         self.selection_mode = False
         self.selection_drag_start = None
@@ -1267,13 +1271,13 @@ class ViewerCanvas(SceneCanvas):
         name = getattr(self.eyedata, "name", "Arrays") if self.eyedata else "Arrays"
         self.title = f'Viewer - {name}'
     
-    def _clear_preview(self):
+    def _clear_preview(self) -> None:
         """Remove the selection preview rectangle."""
         if self.selection_preview is not None:
             self.selection_preview.parent = None
             self.selection_preview = None
     
-    def _remove_last_selection(self):
+    def _remove_last_selection(self) -> bool:
         """Remove the last selection from the most recently modified viewbox."""
         # Try to remove from the viewbox that had the last selection
         for var_type in reversed(self.view_types):
@@ -1284,7 +1288,7 @@ class ViewerCanvas(SceneCanvas):
                 return True
         return False
     
-    def get_selections(self) -> Dict[str, List[tuple]]:
+    def get_selections(self) -> dict[str, list[tuple[float, float]]]:
         """Get all selections as dict of var_type -> list of (start, end) tuples in seconds."""
         result = {}
         for var_type, region in self.selection_regions.items():
@@ -1292,7 +1296,7 @@ class ViewerCanvas(SceneCanvas):
                 result[var_type] = region.get_intervals()
         return result
     
-    def on_mouse_press(self, event):
+    def on_mouse_press(self, event) -> None:
         """Handle mouse press events for selection mode - start drag."""
         if not self.selection_mode:
             return
@@ -1314,7 +1318,7 @@ class ViewerCanvas(SceneCanvas):
         name = getattr(self.eyedata, "name", "Arrays") if self.eyedata else "Arrays"
         self.title = f'Viewer - {name} [Drag to select...]'
     
-    def on_mouse_move(self, event):
+    def on_mouse_move(self, event) -> None:
         """Handle mouse move events for selection preview and position tracking."""
         # Always track mouse position for Y-axis zoom
         self._mouse_pos = event.pos
@@ -1336,7 +1340,7 @@ class ViewerCanvas(SceneCanvas):
         self._update_preview(start_viewbox, start_x, current_x)
         self.update()
     
-    def on_mouse_release(self, event):
+    def on_mouse_release(self, event) -> None:
         """Handle mouse release events for selection mode - complete drag."""
         if not self.selection_mode or self.selection_drag_start is None:
             return
@@ -1370,7 +1374,7 @@ class ViewerCanvas(SceneCanvas):
         self.title = f'Viewer - {name} [SELECTION MODE - drag to select region]'
         self.update()
     
-    def on_mouse_wheel(self, event):
+    def on_mouse_wheel(self, event) -> None:
         """Handle mouse wheel events for axis zooming.
         
         - Scroll wheel (no modifier): X-axis zoom centered on mouse X position
@@ -1416,7 +1420,7 @@ class ViewerCanvas(SceneCanvas):
             center_x = self._get_mouse_x_in_data_coords()
             self._zoom_x_axis(factor, center_x)
     
-    def _update_preview(self, viewbox, x_start, x_end):
+    def _update_preview(self, viewbox, x_start, x_end) -> None:
         """Update the selection preview rectangle."""
         from vispy import scene
         from vispy.color import Color
@@ -1451,7 +1455,7 @@ class ViewerCanvas(SceneCanvas):
             self.selection_preview.set_data(vertices=vertices, faces=faces, color=rgba)
             self.selection_preview.parent = viewbox.scene
     
-    def _show_help(self):
+    def _show_help(self) -> None:
         """Show help dialog with keybindings."""
         try:
             QMessageBox = _qt.qt("QtWidgets").QMessageBox
@@ -1511,7 +1515,7 @@ class ViewerCanvas(SceneCanvas):
         msg.setStandardButtons(QMessageBox.StandardButton.Ok)
         msg.exec()
     
-    def on_key_press(self, event):
+    def on_key_press(self, event) -> None:
         """Handle keyboard events."""
         key = event.key
         

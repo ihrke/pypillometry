@@ -4,7 +4,7 @@ import numpy as np
 from vispy import scene
 from vispy.color import Color
 from vispy.visuals.text.text import TextVisual, FontManager
-from typing import List, Tuple, Dict
+from typing import Iterator, List, Tuple, Dict
 import numpy.ma as ma
 
 
@@ -16,7 +16,7 @@ class _AxisWidget(scene.AxisWidget):
     view afterwards (e.g. when the window is first shown), the ticks show
     a wrong range.
     """
-    def link_view(self, view):
+    def link_view(self, view) -> None:
         if view is self._linked_view:
             return
         if self._linked_view is not None:
@@ -28,13 +28,13 @@ class _AxisWidget(scene.AxisWidget):
         super().link_view(view)
         view.events.resize.connect(self._view_changed)
 
-    def on_resize(self, event):
+    def on_resize(self, event) -> None:
         super().on_resize(event)
         if self._linked_view is not None:
             self._view_changed()
 
 
-def _share_fonts(canvas):
+def _share_fonts(canvas) -> None:
     """Let all text visuals of `canvas` use the same font manager.
 
     Each vispy text visual (also the tick and axis labels) has its own font
@@ -45,7 +45,7 @@ def _share_fonts(canvas):
     This sets private attributes of vispy's text visuals; visuals without
     them keep their own font manager.
     """
-    def text_visuals(node):
+    def text_visuals(node) -> Iterator[TextVisual]:
         if isinstance(node, TextVisual):
             yield node
         axis = getattr(node, 'axis', None)      # AxisWidget
@@ -62,7 +62,7 @@ def _share_fonts(canvas):
             text._update_font()
 
 
-def _minmax_downsample(time, data, mask, factor):
+def _minmax_downsample(time, data, mask, factor) -> tuple[np.ndarray, np.ndarray]:
     """Downsample a line by keeping the minimum and maximum of each chunk.
 
     The data is split into chunks of `factor` samples (samples after the
@@ -123,7 +123,7 @@ class LODLine:
         mask: np.ndarray = None,
         width: float = 2.0,
         lod_factors: Tuple[int, ...] = (1, 10, 100, 1000)
-    ):
+    ) -> None:
         self.viewbox = viewbox
         self.time_full = time.astype(np.float32)
         self.width = width
@@ -165,7 +165,7 @@ class LODLine:
         self.line_masked = None
         self._create_lines()
     
-    def _precompute_lods(self):
+    def _precompute_lods(self) -> None:
         """Pre-compute downsampled versions for normal and masked."""
         for factor in self.lod_factors:
             if factor == 1:
@@ -183,7 +183,7 @@ class LODLine:
                     self.time_full, self.data_full, self.mask, factor
                 )
     
-    def _create_lines(self):
+    def _create_lines(self) -> None:
         """Create two line visuals - normal and masked (lighter)."""
         # Normal line (full color)
         self.line_normal = scene.Line(
@@ -207,7 +207,7 @@ class LODLine:
         )
         self.line_masked.order = 1000
     
-    def update_for_view(self, x_min: float, x_max: float):
+    def update_for_view(self, x_min: float, x_max: float) -> None:
         """Update LOD based on current view range."""
         view_span = x_max - x_min
         total_span = self.time_full[-1] - self.time_full[0]
@@ -230,7 +230,7 @@ class LODLine:
             self.line_normal.set_data(pos=self.lod_normal[self.current_lod])
             self.line_masked.set_data(pos=self.lod_masked[self.current_lod])
     
-    def set_mask_visible(self, visible: bool):
+    def set_mask_visible(self, visible: bool) -> None:
         """Show/hide the masked (lighter) line."""
         if self.line_masked is not None:
             self.line_masked.visible = visible
@@ -246,7 +246,7 @@ class DynamicMaskRegions:
         mask: np.ndarray,
         color: str = '#FFA500',
         alpha: float = 0.25
-    ):
+    ) -> None:
         self.viewbox = viewbox
         self.time = time.astype(np.float32)
         self.color = color
@@ -264,7 +264,7 @@ class DynamicMaskRegions:
         self.mesh = None
         self._create_mesh_for_range(self.time[0], self.time[-1])
     
-    def _create_mesh_for_range(self, x_min: float, x_max: float, max_regions: int = 500):
+    def _create_mesh_for_range(self, x_min: float, x_max: float, max_regions: int = 500) -> None:
         if not self.visible:
             if self.mesh is not None:
                 self.mesh.visible = False
@@ -322,10 +322,10 @@ class DynamicMaskRegions:
             self.mesh.set_data(vertices=vertices, faces=faces, color=rgba)
             self.mesh.visible = True
     
-    def update_for_view(self, x_min: float, x_max: float):
+    def update_for_view(self, x_min: float, x_max: float) -> None:
         self._create_mesh_for_range(x_min, x_max)
     
-    def set_visible(self, visible: bool):
+    def set_visible(self, visible: bool) -> None:
         self.visible = visible
         if self.mesh is not None:
             self.mesh.visible = visible
@@ -344,7 +344,7 @@ class DynamicEventMarkers:
         color: str = '#666666',
         alpha: float = 0.7,
         show_labels: bool = False
-    ):
+    ) -> None:
         self.viewbox = viewbox
         self.event_times = np.asarray(event_times, dtype=np.float32)
         self.event_labels = list(event_labels)
@@ -380,7 +380,7 @@ class DynamicEventMarkers:
         
         self._create_line_for_all()
     
-    def _create_line_for_all(self):
+    def _create_line_for_all(self) -> None:
         if len(self.event_times) == 0:
             return
         
@@ -402,7 +402,7 @@ class DynamicEventMarkers:
         )
         self.line.order = -5
     
-    def update_for_view(self, x_min: float, x_max: float, y_bottom: float = None):
+    def update_for_view(self, x_min: float, x_max: float, y_bottom: float = None) -> None:
         if not self.show_labels:
             return
         
@@ -438,7 +438,7 @@ class DynamicEventMarkers:
             text.pos = (t, y_bottom)
             text.visible = True
     
-    def set_visible(self, visible: bool):
+    def set_visible(self, visible: bool) -> None:
         self.visible = visible
         if self.line is not None:
             self.line.visible = visible
@@ -453,7 +453,7 @@ class DynamicEventMarkers:
 class SelectionRegion:
     """Visual for user-selected regions (green semi-transparent rectangles)."""
     
-    def __init__(self, viewbox: scene.ViewBox, color: str = '#00CC00', alpha: float = 0.3):
+    def __init__(self, viewbox: scene.ViewBox, color: str = '#00CC00', alpha: float = 0.3) -> None:
         """
         Initialize selection region visual.
         
@@ -472,7 +472,7 @@ class SelectionRegion:
         self.intervals: List[Tuple[float, float]] = []  # (start, end) in seconds
         self.mesh = None
     
-    def add_interval(self, start: float, end: float):
+    def add_interval(self, start: float, end: float) -> None:
         """Add a new selection interval."""
         if start > end:
             start, end = end, start
@@ -487,12 +487,12 @@ class SelectionRegion:
             return True
         return False
     
-    def clear(self):
+    def clear(self) -> None:
         """Remove all intervals."""
         self.intervals.clear()
         self._update_mesh()
     
-    def _update_mesh(self):
+    def _update_mesh(self) -> None:
         """Recreate mesh from current intervals."""
         if not self.intervals:
             if self.mesh is not None:
@@ -542,7 +542,7 @@ class HighlightRegion:
     """Visual for pre-defined highlight regions (semi-transparent rectangles)."""
     
     def __init__(self, viewbox: scene.ViewBox, intervals: List[Tuple[float, float]], 
-                 color: str = 'lightblue', alpha: float = 0.3):
+                 color: str = 'lightblue', alpha: float = 0.3) -> None:
         """
         Initialize highlight region visual with pre-defined intervals.
         
@@ -564,7 +564,7 @@ class HighlightRegion:
         self.mesh = None
         self._create_mesh()
     
-    def _create_mesh(self):
+    def _create_mesh(self) -> None:
         """Create mesh from intervals."""
         if not self.intervals:
             return
@@ -599,7 +599,7 @@ class HighlightRegion:
         self.mesh.order = 400  # Below selection regions, above mask regions
         self.mesh.set_gl_state('translucent', depth_test=False)
     
-    def set_visible(self, visible: bool):
+    def set_visible(self, visible: bool) -> None:
         """Show/hide the highlight regions."""
         if self.mesh is not None:
             self.mesh.visible = visible
@@ -612,7 +612,7 @@ class _RowTicker:
     labels are at the data coordinates `positions`, without minor ticks.
     """
 
-    def __init__(self, axis, positions, labels):
+    def __init__(self, axis, positions, labels) -> None:
         from vispy.visuals.axis import Ticker
         self._ticker = Ticker(axis)
         self.axis = axis
@@ -649,7 +649,7 @@ class LayerLanes:
     one bar per run of each row and channel, drawn as one static mesh."""
 
     def __init__(self, viewbox: scene.ViewBox, time: np.ndarray, rows, keys,
-                 colors: Dict[str, str]):
+                 colors: Dict[str, str]) -> None:
         from ..plot._layers import lanes
         self.viewbox = viewbox
         self.visible = True
@@ -702,7 +702,7 @@ class LayerLanes:
             self.separator = scene.Line(pos=pos, color='#bbbbbb', width=1,
                                         parent=viewbox.scene)
 
-    def set_visible(self, visible: bool):
+    def set_visible(self, visible: bool) -> None:
         self.visible = visible
         for vis in (self.mesh, self.separator):
             if vis is not None:
