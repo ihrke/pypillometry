@@ -919,6 +919,45 @@ class Dataset:
         return {((s, t) if self.has_tasks else s): d
                 for s, t, d in self.iterload(subjects, tasks, on_error)}
 
+    def quality_report(self, subjects=None, tasks=None, on_error: str = "raise",
+                       **kwargs):
+        """Quality reports of the recordings.
+
+        :meth:`EyeData.quality_report <pypillometry.EyeData.quality_report>`
+        of each recording (loaded one at a time); of a
+        :class:`PreprocessedDataset`, of the preprocessed recordings.
+
+        Parameters
+        ----------
+        subjects, tasks, on_error
+            see :meth:`iterload`
+        **kwargs
+            passed on to :meth:`EyeData.quality_report
+            <pypillometry.EyeData.quality_report>` (``thresholds``,
+            ``eyes``, ``policy``)
+
+        Returns
+        -------
+        QualityReports
+            ``(subject, task)`` -> QualityReport (``subject`` -> QualityReport
+            if the dataset has no tasks); shown as a summary table
+
+        Examples
+        --------
+        >>> q = ds.quality_report(tasks="pvt")   # doctest: +SKIP
+        >>> q.to_pandas()                        # doctest: +SKIP
+        """
+        from tqdm import tqdm
+        from ..logging import _show_progress
+        from ..quality import QualityReports
+        n = len(self._select(subjects, tasks))
+        out = QualityReports()
+        for s, t, d in tqdm(self.iterload(subjects, tasks, on_error), total=n,
+                            desc=f"Quality {self.name}", unit="recording",
+                            disable=not _show_progress()):
+            out[(s, t) if self.has_tasks else s] = d.quality_report(**kwargs)
+        return out
+
     def convert(self, out_dir: str, subjects=None, tasks=None, overwrite: bool = False,
                 on_error: str = "raise") -> list:
         """Write recordings as pypillometry files (raw, not preprocessed).

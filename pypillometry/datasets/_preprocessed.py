@@ -318,6 +318,14 @@ class PreprocessedDataset:
         """Load many preprocessed recordings; see :meth:`Dataset.load_all`."""
         return Dataset.load_all(self, subjects, tasks, on_error)
 
+    def quality_report(self, subjects=None, tasks=None, on_error: str = "raise",
+                       **kwargs):
+        """Quality reports of the preprocessed recordings.
+
+        See :meth:`Dataset.quality_report`.
+        """
+        return Dataset.quality_report(self, subjects, tasks, on_error, **kwargs)
+
     def convert(self, out_dir: str, subjects=None, tasks=None, overwrite: bool = False,
                 on_error: str = "raise") -> list:
         """Write the preprocessed recordings as pypillometry files.

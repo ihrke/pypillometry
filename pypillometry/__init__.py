@@ -90,7 +90,7 @@ from .intervals import Intervals, concat_intervals
 from .epochs import Epochs
 from .table import Table, RecordDict
 from .roi import ROI, CircularROI, RectangularROI
-from .quality import QualityReport, QualityMetric
+from .quality import QualityReport, QualityReports, QualityMetric
 
 # ---------------------------------------------------------------------------
 # Reading and writing data
@@ -149,7 +149,7 @@ __all__ = [
     "Events", "ClockSync", "sync_clocks",
     "Intervals", "concat_intervals", "Epochs", "Table", "RecordDict",
     "ROI", "CircularROI", "RectangularROI",
-    "QualityReport", "QualityMetric",
+    "QualityReport", "QualityReports", "QualityMetric",
     # reading and writing data
     "read_eyelink", "read_tobii_prolab", "read_gazepoint", "read_file", "write_file",
     "download", "fetch_url", "local_copy", "osf_authenticate", "get_figshare_files",

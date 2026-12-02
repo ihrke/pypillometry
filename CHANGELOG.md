@@ -8,6 +8,7 @@
 - `ds.preprocessed()`: all recordings preprocessed (with an optional cache folder), recordings can be excluded while preprocessing (`pp.datasets.Exclude`)
 - `pp.__version__` and `--version` for the command-line tools
 - HTML display of datasets in notebooks (`Dataset`, `PreprocessedDataset`)
+- `ds.quality_report()`: quality reports of all recordings of a dataset (also preprocessed), as `pp.QualityReports` (summary table, `to_pandas()`, `to_html()`)
 
 ### Changed behaviour
 

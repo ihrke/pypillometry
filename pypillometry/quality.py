@@ -489,6 +489,66 @@ class QualityReport:
 # ----------------------------------------------------------------------
 # Summary of several reports
 # ----------------------------------------------------------------------
+class QualityReports(dict):
+    """
+    Quality reports of several recordings (e.g., of a dataset).
+
+    A dict ``key -> QualityReport``, made by
+    :meth:`Dataset.quality_report <pypillometry.datasets.Dataset.quality_report>`
+    (key: ``(subject, task)``, or the subject if the dataset has no tasks).
+    It is shown as a summary table, one row per recording, with the overall
+    label and the worst label of each section; the individual reports are
+    its values (``reports["002"]``).
+    """
+
+    def _names(self) -> list:
+        return ["/".join(str(k) for k in key if k is not None)
+                if isinstance(key, tuple) else str(key) for key in self]
+
+    def to_pandas(self):
+        """
+        All measures as a :class:`pandas.DataFrame`, one row per recording.
+
+        Columns as in :meth:`QualityReport.to_dict` with ``flat=True``
+        (e.g., ``"pupil.left.missing_pct"`` and its label).
+        """
+        import pandas as pd
+        rows = [r.to_dict(flat=True) for r in self.values()]
+        keys = list(self)
+        if keys and all(isinstance(k, tuple) for k in keys):
+            index = pd.MultiIndex.from_tuples(keys, names=["subject", "task"])
+        else:
+            index = pd.Index(keys, name="subject")
+        return pd.DataFrame(rows, index=index)
+
+    def to_html(self, fname: str):
+        """
+        Write the reports to an HTML page: the summary table, linked to the
+        individual reports below it (as ``pypilinfo --html``).
+        """
+        names = self._names()
+        page = _html_page(list(zip(names, self.values())), names=names)
+        with open(fname, "w", encoding="utf-8") as f:
+            f.write(page)
+
+    def __repr__(self) -> str:
+        if not self:
+            return "QualityReports (no reports)"
+        return _summary_text(self._names(), list(self.values()))
+
+    def _repr_html_(self) -> str:
+        from .templates import render
+        if not self:
+            return "<p>QualityReports (no reports)</p>"
+        reports = list(self.values())
+        sections, rows = _summary_rows(reports)
+        for name, row in zip(self._names(), rows):
+            row.update(name=name, anchor=None, tooltip=None,
+                       labels=[row["overall"]] + [row["sections"][s] for s in sections])
+        return render("quality_summary.html", rows=rows,
+                      sections=[SECTION_TITLES[s] for s in sections])
+
+
 def _summary_rows(reports):
     """
     Return the columns and rows of a summary table for several reports.

@@ -511,6 +511,20 @@ class TestDescription:
         with pytest.raises(NotImplementedError):
             ds.preprocess(None, "1", None)
 
+    def test_quality_report(self, remote, prep):
+        ds = remote[0]().exclude(10)
+        q = ds.quality_report(tasks="a")
+        assert isinstance(q, pp.QualityReports)
+        assert list(q) == [("1", "a"), ("2", "a")]
+        assert isinstance(q[("1", "a")], pp.QualityReport)
+        assert "1/a" in repr(q) and "1/a" in q._repr_html_()
+        df = q.to_pandas()
+        assert list(df.index) == [("1", "a"), ("2", "a")]
+        assert "pupil.left.missing_pct" in df.columns
+        # of the preprocessed recordings
+        assert list(prep().preprocessed().quality_report(tasks="b")) == [
+            ("1", "b"), ("2", "b")]
+
     def test_repr_html(self, remote, prep):
         ds = remote[0]().exclude({("1", "b"): "asleep <zzz>"})
         html = ds._repr_html_()
