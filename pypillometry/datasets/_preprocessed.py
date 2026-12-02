@@ -384,6 +384,17 @@ class PreprocessedDataset:
         """A summary; see :meth:`Dataset.info` (plus ``cache`` and ``kwargs``)."""
         return {**self.raw.info(), "cache": self.cache, "kwargs": dict(self.kwargs)}
 
+    def _repr_html_(self) -> str:
+        """HTML display in notebooks."""
+        from ..templates import render
+        ctx = self.raw._html_context()
+        ctx["class_name"] = f"Preprocessed {ctx['class_name']}"
+        ctx["badges"] = ctx["badges"] + ["preprocessed"]
+        ctx["overview"].insert(1, ("Preprocessing", [
+            ("arguments", _describe(self.kwargs)),
+            ("cache", self.cache or "none (preprocessed at each load)")]))
+        return render("dataset_repr.html", **ctx)
+
     def __repr__(self) -> str:
         lines = repr(self.raw).split("\n")
         lines[0] = "Preprocessed " + lines[0]

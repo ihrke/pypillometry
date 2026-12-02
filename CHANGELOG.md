@@ -7,10 +7,12 @@
 - `pp.datasets`: exclusions with reasons (`ds.exclude()`, `ds.excluded()`, a dataset's `exclusions`) and `ds.select()`
 - `ds.preprocessed()`: all recordings preprocessed (with an optional cache folder), recordings can be excluded while preprocessing (`pp.datasets.Exclude`)
 - `pp.__version__` and `--version` for the command-line tools
+- HTML display of datasets in notebooks (`Dataset`, `PreprocessedDataset`)
 
 ### Changed behaviour
 
 - `Dataset.preprocess(d, subject, task, **kwargs)` replaces `Dataset.preprocessing()`
+- the HTML quality report shows its sections side by side (wrapping with the width)
 
 ### Fixed
 

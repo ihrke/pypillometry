@@ -1086,6 +1086,44 @@ class Dataset:
             "tables": list(self.tables), "path": self.path,
         }
 
+    #: excluded recordings listed in the HTML display (all in excluded())
+    _HTML_MAX_EXCLUDED = 50
+
+    def _html_context(self) -> dict:
+        """Context for templates/dataset_repr.html."""
+        i = self.info()
+        size = _size_str(i["size"])
+        recordings = [("subjects", i["subjects"]), ("recordings", i["recordings"]),
+                      ("size", size)]
+        if not self.is_local:
+            recordings.append(("downloaded", f"{i['downloaded']} of {i['recordings']}"))
+        if i["excluded"]:
+            recordings.append(("excluded", f"{i['excluded']} recordings"))
+        study = [(k, v) for k, v in (("tracker", self.tracker),
+                                     ("sampling rate", f"{self.sampling_rate:g} Hz"
+                                      if self.sampling_rate else ""),
+                                     ("license", self.license)) if v]
+        storage = [("source", self.source or "local folder"), ("path", self.path)]
+        excluded = self.excluded()
+        return dict(
+            class_name=type(self).__name__, name=self.name, title=self.title,
+            description=self.description, url=self.url, citation=i["citation"],
+            badges=["local" if self.is_local else "remote"],
+            overview=[("Recordings", recordings), ("Study", study), ("Storage", storage)],
+            tasks=[dict(task=t, description=desc, subjects=len(self.subjects(t)))
+                   for t, desc in self.tasks.items()],
+            tables=[(n, spec.get("description", "")) for n, spec in self.tables.items()],
+            has_tasks=self.has_tasks, n_excluded=len(excluded),
+            excluded=[dict(subject=r.subject, task=r.task if r.task is not None else "",
+                           reason=r.reason, source=r.source)
+                      for r in excluded.head(self._HTML_MAX_EXCLUDED).itertuples()],
+        )
+
+    def _repr_html_(self) -> str:
+        """HTML display in notebooks."""
+        from ..templates import render
+        return render("dataset_repr.html", **self._html_context())
+
     def __repr__(self) -> str:
         i = self.info()
         lines = [f"{type(self).__name__} ('{self.name}')"

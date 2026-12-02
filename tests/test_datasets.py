@@ -511,6 +511,17 @@ class TestDescription:
         with pytest.raises(NotImplementedError):
             ds.preprocess(None, "1", None)
 
+    def test_repr_html(self, remote, prep):
+        ds = remote[0]().exclude({("1", "b"): "asleep <zzz>"})
+        html = ds._repr_html_()
+        assert "Dummy" in html and "REMOTE" in html.upper()
+        assert "task A" in html and "people" in html
+        assert "Excluded recordings (1)" in html and "asleep &lt;zzz&gt;" in html
+        dsp = prep().preprocessed(add=3)
+        html = dsp._repr_html_()
+        assert "Preprocessed Prep" in html and "add=3" in html
+        assert "Excluded recordings (1)" in html     # subject 10, by preprocess()
+
     def test_registry(self):
         assert list(pp.datasets.list_datasets()) == ["robison2022", "rlmw"]
         assert isinstance(pp.datasets.get("robison2022"), pp.datasets.RobisonBrewer2022)

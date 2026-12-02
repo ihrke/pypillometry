@@ -1,0 +1,73 @@
+{#- A dataset (Dataset or PreprocessedDataset). Context: class_name, name,
+    title, description, citation, badges (list of str), overview (list of (title,
+    items) for overview_boxes), url, tasks (list of dicts with task,
+    description, subjects), tables (list of (name, description)), excluded
+    (list of dicts with subject, task, reason, source), n_excluded. -#}
+{% import "repr_macros.html" as m %}
+{% set th = "text-align:left; padding:1px 8px; border-bottom:1px solid rgba(128,128,128,0.35);" %}
+{% set td = "text-align:left; padding:1px 8px; vertical-align:top; border-bottom:1px solid rgba(128,128,128,0.15);" %}
+<div style="font-family:system-ui, sans-serif; border:1px solid #ddd; border-radius:6px; padding:6px 10px; font-size:13px; line-height:1.35; box-sizing:border-box; width:100%; min-width:0;">
+  <div style="font-size:1.1em; font-weight:700; margin:0 0 2px 0;">{{ class_name }} — <span style="color:#555;">{{ title or name }}</span>
+    {% if title %}<span style="font-weight:normal; color:#888;">({{ name }})</span>{% endif %}
+    {% for badge in badges %}
+    <span style="font-size:0.7em; font-weight:700; letter-spacing:0.05em; vertical-align:middle; margin-left:4px; padding:2px 8px; border-radius:10px; background:#e8eef7; color:#2a4d7f; text-transform:uppercase;">{{ badge }}</span>
+    {% endfor %}
+  </div>
+  {% if description %}
+  <div style="color:#555; margin:0 0 6px 0;">{{ description }}{% if url %} <a href="{{ url }}" target="_blank">{{ url }}</a>{% endif %}</div>
+  {% elif url %}
+  <div style="margin:0 0 6px 0;"><a href="{{ url }}" target="_blank">{{ url }}</a></div>
+  {% endif %}
+
+  {% if citation %}
+  <div style="font-size:0.9em; color:#555; margin:0 0 6px 0;"><span style="font-size:0.85em; color:#888; text-transform:uppercase; letter-spacing:0.04em; font-weight:600;">cite</span> {{ citation }}</div>
+  {% endif %}
+
+  {{ m.overview_boxes(overview) }}
+
+  <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr)); gap:2px 16px; align-items:start;">
+  {% if tasks %}
+  <details open>
+    <summary style="cursor:pointer; font-weight:600;">Tasks ({{ tasks|length }})</summary>
+    <table style="border-collapse:collapse; margin-top:4px; font-size:inherit; line-height:inherit;">
+      <thead><tr><th style="{{ th }}">task</th><th style="{{ th }}">description</th><th style="{{ th }} text-align:right;">subjects</th></tr></thead>
+      <tbody>
+        {% for t in tasks %}
+        <tr><td style="{{ td }} font-weight:600; white-space:nowrap;">{{ t.task }}</td><td style="{{ td }}">{{ t.description }}</td><td style="{{ td }} text-align:right;">{{ t.subjects }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </details>
+  {% endif %}
+
+  {% if tables %}
+  <details{% if tables|length <= 6 %} open{% endif %}>
+    <summary style="cursor:pointer; font-weight:600;">Tables ({{ tables|length }})</summary>
+    <table style="border-collapse:collapse; margin-top:4px; font-size:inherit; line-height:inherit;">
+      <tbody>
+        {% for tname, tdesc in tables %}
+        <tr><td style="{{ td }} font-weight:600; white-space:nowrap;">{{ tname }}</td><td style="{{ td }}">{{ tdesc }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </details>
+  {% endif %}
+  </div>
+
+  {% if n_excluded %}
+  <details style="margin-top:2px;">
+    <summary style="cursor:pointer; font-weight:600;">Excluded recordings ({{ n_excluded }})</summary>
+    <table style="border-collapse:collapse; margin-top:4px; font-size:inherit; line-height:inherit;">
+      <thead><tr><th style="{{ th }}">subject</th>{% if has_tasks %}<th style="{{ th }}">task</th>{% endif %}<th style="{{ th }}">reason</th><th style="{{ th }}">source</th></tr></thead>
+      <tbody>
+        {% for e in excluded %}
+        <tr><td style="{{ td }}">{{ e.subject }}</td>{% if has_tasks %}<td style="{{ td }}">{{ e.task }}</td>{% endif %}<td style="{{ td }}">{{ e.reason }}</td><td style="{{ td }} color:#777;">{{ e.source }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% if n_excluded > excluded|length %}
+    <div style="color:#777; font-size:0.9em; margin-top:2px;">… and {{ n_excluded - excluded|length }} more (see <code>excluded()</code>)</div>
+    {% endif %}
+  </details>
+  {% endif %}
+</div>
