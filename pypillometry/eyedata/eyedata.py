@@ -16,7 +16,8 @@ import os
 import sys
 from collections.abc import Iterable
 from random import choice
-from typing import Callable, Dict, List, Optional, Self, Tuple, Union
+from typing import (TYPE_CHECKING, Any, Callable, Dict, List, Literal, Optional, Self, Tuple,
+                    Union, overload)
 
 import numpy as np
 from loguru import logger
@@ -42,20 +43,24 @@ from .pipes import step, Step, Pipeline, _missing_call
 from .pupil import PupilNamespace
 from .spatial_calibration import SpatialCalibration
 
+if TYPE_CHECKING:
+    from ..quality import QualityReport
+    from ..segmented import SegmentedEyeData
 
 
-def _some(values, n=10):
+
+def _some(values, n=10) -> str:
     """The first `n` of `values` as a list for messages (``[1.0, 2.0, ...]``)."""
     values = list(np.asarray(values).tolist())
     return str(values) if len(values) <= n else str(values[:n])[:-1] + ", ...]"
 
 
-def _per_pair(pairs, fct):
+def _per_pair(pairs, fct) -> dict[str, Any]:
     """Dict ``{"<eye>_<var>": fct(eye, var)}`` for the (eye, var) `pairs`."""
     return {f"{eye}_{var}": fct(eye, var) for eye, var in pairs}
 
 
-def _check_per_pair(pairs, **dicts):
+def _check_per_pair(pairs, **dicts) -> None:
     """Raise a ValueError if one of the `dicts` (name -> dict keyed by channel)
     misses a value for one of the `pairs`."""
     for name, values in dicts.items():
@@ -71,7 +76,7 @@ def _check_per_pair(pairs, **dicts):
 _SCALE_METHODS = ("z", "robust", "minmax", "percent")
 
 
-def _scale_stats(x, method):
+def _scale_stats(x, method) -> tuple[float, float]:
     """(center, scale) of the values `x` (NaN: unusable) for a method of
     EyeData.scale() (see there)."""
     if method == "z":
@@ -86,7 +91,7 @@ def _scale_stats(x, method):
     return m, m / 100.
 
 
-def _per_channel_values(pairs, value, name, default):
+def _per_channel_values(pairs, value, name, default) -> dict[str, Any]:
     """`value` (None, a number or a dict keyed by channel) as a dict keyed
     by channel; None gives `default`."""
     if value is None:
@@ -98,7 +103,7 @@ def _per_channel_values(pairs, value, name, default):
     raise ValueError(f"{name} must be None, a number or a dict")
 
 
-def _check_timebase(tx, fs, rtol=0.05):
+def _check_timebase(tx, fs, rtol=0.05) -> None:
     """
     Raise a ValueError if the sampling rate `fs` (Hz) does not fit the time
     vector `tx` (ms).
@@ -119,7 +124,7 @@ def _check_timebase(tx, fs, rtol=0.05):
 
 
 
-def _dilate_mask(mask, before: int, after: int):
+def _dilate_mask(mask, before: int, after: int) -> np.ndarray:
     """`mask` with `before` samples added before and `after` samples added
     after each stretch of True values (clipped to the data)."""
     if not (before or after) or not mask.any():
@@ -263,7 +268,7 @@ class EyeData(state.VersionedState):
                     keep_orig: bool = False, 
                     info: dict = None,
                     inplace: Optional[bool] = None,
-                    aux: Optional[dict] = None):
+                    aux: Optional[dict] = None) -> None:
         """Constructor for the EyeData class.
         """
         logger.debug("Creating EyeData object")
@@ -320,7 +325,7 @@ class EyeData(state.VersionedState):
         if keep_orig:
             self.original = self.copy()
 
-    def _set_aux(self, key: str, values):
+    def _set_aux(self, key: str, values) -> None:
         """Store `values` (one per sample) as channel `key` in `aux`; `key`
         has the form ``<group>_<name>`` (e.g., ``"gyro_x"`` or ``"left_camx"``)."""
         if not isinstance(key, str) or "_" not in key.strip("_"):
@@ -332,14 +337,15 @@ class EyeData(state.VersionedState):
                              f"({len(self)}), got shape {values.shape}")
         self.aux[key] = values
 
-    def _require_aux(self, *keys):
+    def _require_aux(self, *keys) -> None:
         """Raise a ValueError if one of the channels `keys` is not in `aux`."""
         missing = [k for k in keys if k not in self.aux]
         if missing:
             raise ValueError(f"no channel(s) {', '.join(missing)} in aux "
                              f"(available: {', '.join(self.aux.keys()) or 'none'})")
 
-    def _resolve_variables(self, variables, eyes=None):
+    def _resolve_variables(self, variables, eyes=None
+                           ) -> tuple[list[tuple[str, list[str] | None]], list[str]]:
         """
         Resolve the names in `variables` to variables of the eyes and
         channels in `aux`.
@@ -387,14 +393,14 @@ class EyeData(state.VersionedState):
                 unknown.append(var)
         return panels, unknown
 
-    def _unknown_variables_message(self, unknown):
+    def _unknown_variables_message(self, unknown) -> str:
         """Message for names in `unknown` that are neither a variable of the
         eyes nor channels in `aux` (see :meth:`_resolve_variables`)."""
         available = list(self.data.get_available_variables()) + list(self.aux.keys())
         return (f"no variable or aux channel {', '.join(map(repr, unknown))}; "
                 f"available: {', '.join(available)}")
 
-    def _set_timebase(self, tx, fs=None):
+    def _set_timebase(self, tx, fs=None) -> None:
         """
         Set the time vector `tx` (ms) and the sampling rate `fs` (Hz) (in place).
 
@@ -420,7 +426,7 @@ class EyeData(state.VersionedState):
         self.tx = tx
         self.fs = fs
 
-    def _samples(self, duration, units="ms", rounding="down"):
+    def _samples(self, duration, units="ms", rounding="down") -> int | tuple[int, ...]:
         """Number of samples in `duration` (e.g., a window size or margin).
 
         Plain numbers are in `units`; `duration` can also carry units (e.g.,
@@ -432,7 +438,7 @@ class EyeData(state.VersionedState):
         n = {"down": np.trunc, "up": np.ceil, "nearest": np.round}[rounding](n)
         return tuple(int(v) for v in n) if np.ndim(n) else int(n)
 
-    def _strfy_params(self):
+    def _strfy_params(self) -> str:
         """
         Return a shortened string representation of the parameters.
         """
@@ -441,7 +447,7 @@ class EyeData(state.VersionedState):
         r+="}"
         return r
 
-    def __or__(self, other):
+    def __or__(self, other) -> Self:
         """
         Apply a pipeline step or a pipeline: ``d | pp.pupil.blinks_detect()``.
 
@@ -454,11 +460,11 @@ class EyeData(state.VersionedState):
             raise TypeError(_missing_call(other))
         return NotImplemented
 
-    def __len__(self):
+    def __len__(self) -> int:
         """Return number of sampling points"""
         return len(self.tx)
 
-    def __getitem__(self, key):
+    def __getitem__(self, key) -> np.ndarray:
         """
         Provide dict-style access to data arrays, returning masked arrays
         (masked: unusable under the default mask policy, see :meth:`mask`;
@@ -489,7 +495,7 @@ class EyeData(state.VersionedState):
         return np.ma.masked_array(data_array, mask=mask, fill_value=np.nan)
 
     @keephistory
-    def __setitem__(self, key, value):
+    def __setitem__(self, key, value) -> None:
         """
         Set data arrays using dict-style access.
         
@@ -556,7 +562,7 @@ class EyeData(state.VersionedState):
             value = np.asarray(value)
             self.data[normalized_key] = value
 
-    def _set_time_array(self, value, unit: Optional[str]):
+    def _set_time_array(self, value, unit: Optional[str]) -> None:
         """
         Set the time vector from the provided array, converting to milliseconds if needed.
         
@@ -577,7 +583,7 @@ class EyeData(state.VersionedState):
         self._set_timebase(_to_ms(value, unit))
 
     @keephistory
-    def __delitem__(self, key):
+    def __delitem__(self, key) -> None:
         """
         Delete data arrays using dict-style access.
         
@@ -614,7 +620,7 @@ class EyeData(state.VersionedState):
         # Delete from EyeDataDict (removes both data and mask)
         del self.data[normalized_key]
 
-    def _get_time_array(self, unit: Optional[str]):
+    def _get_time_array(self, unit: Optional[str]) -> np.ndarray:
         """
         Return the time vector in the requested units.
 
@@ -638,7 +644,7 @@ class EyeData(state.VersionedState):
         """Return number of events in data."""
         return len(self._events)
 
-    def _eyes_with(self, eyes, variables):
+    def _eyes_with(self, eyes, variables) -> list[str]:
         """Private helper: the eyes that have data for all `variables`.
 
         Eyes are taken from `eyes` (all available eyes if empty); without
@@ -656,7 +662,7 @@ class EyeData(state.VersionedState):
             f"{eye}_{var}" for eye in eyes for var in variables))
         return eyes
 
-    def _require(self, *variables):
+    def _require(self, *variables) -> None:
         """Private helper: raise a ValueError unless there is data for each
         of `variables` (in at least one eye).
 
@@ -669,7 +675,7 @@ class EyeData(state.VersionedState):
             raise ValueError("no %s data; available channels: %s"
                              % (", ".join(missing), ", ".join(self.data.keys()) or "none"))
 
-    def _get_inplace(self, inplace):
+    def _get_inplace(self, inplace) -> Self:
         """Private helper function.
         
         Returns self or a copy depending on inplace setting. `inplace=None`
@@ -686,7 +692,7 @@ class EyeData(state.VersionedState):
 
 
     @property
-    def blinks(self):
+    def blinks(self) -> dict[str, Intervals]:
         """Return blinks (intervals) for all eyes.
 
         Returns
@@ -697,7 +703,7 @@ class EyeData(state.VersionedState):
         """
         return self.get_blinks()
 
-    def _set_blink_layer(self, key, intervals):
+    def _set_blink_layer(self, key, intervals) -> None:
         """Replace the blink layer of `key` by `intervals` (None: no blinks)."""
         blink = (np.zeros(len(self.tx), dtype=bool) if intervals is None
                  else intervals.to_mask(self).astype(bool))
@@ -705,7 +711,7 @@ class EyeData(state.VersionedState):
     
     @step
     @keephistory
-    def set_blinks(self, intervals, eyes=[], variables=[]):
+    def set_blinks(self, intervals, eyes=[], variables=[]) -> Self:
         """
         Set blinks for specified eyes and variables (in-place).
 
@@ -757,7 +763,7 @@ class EyeData(state.VersionedState):
         return self
 
     def get_blinks(self, eyes: str|list = [], variables: str|list = [], 
-                   units: str = "ms"):
+                   units: str = "ms") -> dict[str, Intervals]:
         """
         Get blinks as a dict of Intervals (one per eye/variable).
 
@@ -804,7 +810,7 @@ class EyeData(state.VersionedState):
         return self._layer_intervals("blink", eyes, variables, units, "blinks")
 
     def get_interpolated(self, eyes: str|list = [], variables: str|list = [],
-                         units: str = "ms"):
+                         units: str = "ms") -> dict[str, Intervals]:
         """
         Get the interpolated stretches as a dict of Intervals (one per eye/variable).
 
@@ -853,7 +859,7 @@ class EyeData(state.VersionedState):
                                      "interpolated")
 
     def get_layer_intervals(self, name: str, eyes: str|list = [],
-                            variables: str|list = [], units: str = "ms"):
+                            variables: str|list = [], units: str = "ms") -> dict[str, Intervals]:
         """
         Get the runs of a mask layer (e.g., ``"offscreen"``) as a dict of Intervals.
 
@@ -887,7 +893,7 @@ class EyeData(state.VersionedState):
         """
         return self._layer_intervals(name, eyes, variables, units, name)
 
-    def _layer_runs(self, key, layer):
+    def _layer_runs(self, key, layer) -> Intervals:
         """Runs of `layer` of `key` (Intervals in samples)."""
         if layer in REC_LAYERS:
             runs = Intervals.from_mask(self.data.get_rec_layer(layer)).intervals
@@ -895,7 +901,7 @@ class EyeData(state.VersionedState):
             runs = Intervals.from_mask(self.data.get_layer(key, layer)).intervals
         return Intervals(runs, "samples")
 
-    def _layer_intervals(self, layer, eyes, variables, units, suffix):
+    def _layer_intervals(self, layer, eyes, variables, units, suffix) -> dict[str, Intervals]:
         """Runs of `layer` (e.g., interpolated blinks) for eyes/variables
         (see `_layer_runs`): a dict (keys like "left_pupil") over the
         existing eye/variable combinations.
@@ -908,7 +914,7 @@ class EyeData(state.VersionedState):
                                     label=f"{key}_{suffix}").to_units(units, self)
         return result
 
-    def _channel_key(self, eye, var):
+    def _channel_key(self, eye, var) -> str:
         """Key ``"<eye>_<var>"`` of an existing channel (`var` None: `eye` is the key)."""
         key = eye if var is None else _join_key((eye, var))
         if key not in self.data:
@@ -971,7 +977,7 @@ class EyeData(state.VersionedState):
     @step
     @keephistory
     def clear_layer(self, name: str, eyes: str|list = [], variables: str|list = [],
-                    inplace=None):
+                    inplace=None) -> Self:
         """
         Clear a mask layer (e.g., ``"blink"``) for the selected channels.
 
@@ -1008,7 +1014,7 @@ class EyeData(state.VersionedState):
 
     def mask_as_intervals(self, eyes: str|list = [], variables: str|list = [], 
                           units: str = "ms", label: str|None = None,
-                          policy="default"):
+                          policy="default") -> dict[str, Intervals]:
         """
         Convert masks to Intervals objects.
 
@@ -1059,7 +1065,7 @@ class EyeData(state.VersionedState):
             result[key] = Intervals.from_mask(mask, self, units, label=label or f"{key}_mask")
         return result
     
-    def _mask_to_intervals_list(self, mask):
+    def _mask_to_intervals_list(self, mask) -> list[tuple]:
         """Helper method to convert mask array to list of interval tuples.
         
         Returns intervals with exclusive end (Python convention): [start, end)
@@ -1177,7 +1183,7 @@ class EyeData(state.VersionedState):
                                     "units": units, "percent": percent}
         return stats
 
-    def blink_stats(self, eyes: list = [], units: str = "ms") -> dict:
+    def blink_stats(self, eyes: list = [], units: str = "ms") -> dict[str, dict[str, Any]]:
         """
         Return statistics on blink durations.
 
@@ -1204,7 +1210,7 @@ class EyeData(state.VersionedState):
 
 
     def quality_report(self, thresholds: Optional[dict] = None, eyes: str|list = [],
-                       policy="default"):
+                       policy="default") -> "QualityReport":
         """
         Report the quality of the data.
 
@@ -1277,7 +1283,7 @@ class EyeData(state.VersionedState):
         """
         return self.data.get_available_variables()
 
-    def get_duration(self, units="ms"):
+    def get_duration(self, units="ms") -> float:
         """Return duration of the dataset in units specified.
 
         Parameters
@@ -1292,7 +1298,7 @@ class EyeData(state.VersionedState):
         """        
         return float(_ms_to(len(self) / self.fs * 1000, units, self.fs))
 
-    def add_to_history(self, event):
+    def add_to_history(self, event) -> None:
         """Add event to history.
 
         Usually called by the ``keephistory`` decorator.
@@ -1309,7 +1315,7 @@ class EyeData(state.VersionedState):
         except:
             self.history=[event]
             
-    def print_history(self):
+    def print_history(self) -> None:
         """
         Pretty-print the history of the current dataset (which manipulations where done on it).
         """
@@ -1333,7 +1339,7 @@ class EyeData(state.VersionedState):
 
     @step
     @keephistory
-    def drop_original(self, inplace=None):
+    def drop_original(self, inplace=None) -> Self:
         """
         Drop original dataset from record (e.g., to save space).
 
@@ -1360,7 +1366,7 @@ class EyeData(state.VersionedState):
 
     @step
     @keephistory
-    def reset_time(self, t0: float|None=None, inplace=None):
+    def reset_time(self, t0: float|None=None, inplace=None) -> Self:
         """
         Resets time so that time `t0` becomes time zero.
 
@@ -1400,7 +1406,7 @@ class EyeData(state.VersionedState):
             obj.params["removed_shifts"] = [(t - t0, sh) for t, sh in obj.params["removed_shifts"]]
         return obj
 
-    def _as_spans(self, intervals):
+    def _as_spans(self, intervals) -> Intervals:
         """
         Intervals from `intervals`: an Intervals object (returned as it is),
         Epochs (their spans in ms) or a list of ``(start, end)`` tuples in ms (or with units), where
@@ -1428,7 +1434,7 @@ class EyeData(state.VersionedState):
             return parse_time(v, to="ms", default="ms")
         return Intervals([tuple(bound(v) for v in pair) for pair in intervals], units="ms")
 
-    def _original_time(self, t):
+    def _original_time(self, t) -> np.ndarray:
         """
         Original time of the times `t` (ms) on the current clock.
 
@@ -1444,7 +1450,7 @@ class EyeData(state.VersionedState):
         ts, shifts = np.asarray(table, dtype=float).T
         return t + shifts[np.maximum(np.searchsorted(ts, t, side="right") - 1, 0)]
 
-    def _set_removed_shifts(self, orig):
+    def _set_removed_shifts(self, orig) -> None:
         """Store the shifts to the original time `orig` of the samples (one
         per sample; see :meth:`_original_time`)."""
         shifts = np.round(orig - self.tx, 6)  # without rounding errors
@@ -1454,7 +1460,7 @@ class EyeData(state.VersionedState):
         else:
             self.params["removed_shifts"] = [(float(self.tx[i]), float(shifts[i])) for i in change]
 
-    def _periods_to_original_time(self, periods):
+    def _periods_to_original_time(self, periods) -> list[tuple[float, float]]:
         """
         Periods ``(start, end)`` (ms) on the current clock -> original time.
 
@@ -1471,7 +1477,7 @@ class EyeData(state.VersionedState):
                 out.append((x + shift, y + shift))
         return out
 
-    def _map_sample_aligned(self, fct):
+    def _map_sample_aligned(self, fct) -> None:
         """Replace each sample-aligned EyeDataDict `d` (see `_SAMPLE_ALIGNED`)
         by ``fct(d)`` (in place)."""
         for name in self._SAMPLE_ALIGNED:
@@ -1479,7 +1485,7 @@ class EyeData(state.VersionedState):
             if d is not None:
                 setattr(self, name, fct(d))
 
-    def _keep_samples(self, keep, time_map=None, keep_events=None):
+    def _keep_samples(self, keep, time_map=None, keep_events=None) -> Self:
         """
         Keep only the samples where `keep` is True (in place).
 
@@ -1517,7 +1523,7 @@ class EyeData(state.VersionedState):
     def crop(self,
              start: float=-np.inf,
              end: float=np.inf,
-             units: str="ms", inplace=None):
+             units: str="ms", inplace=None) -> Self:
         """
         Crop the data to the time range from `start` to `end`.
 
@@ -1571,7 +1577,7 @@ class EyeData(state.VersionedState):
         obj._keep_samples(keep, keep_events=(on >= start) & (on <= end))
         return obj
 
-    def write_file(self, fname:str, compress:bool=True):
+    def write_file(self, fname:str, compress:bool=True) -> None:
         """
         Save to file (using :func:`~pypillometry.io.write_file`).
 
@@ -1619,11 +1625,20 @@ class EyeData(state.VersionedState):
         r=io.read_file(fname, **kwargs)
         return r
 
+    @overload
+    @classmethod
+    def from_eyelink(cls, fname: str, return_edf_obj: Literal[False] = False,
+                     remove_eyelink_triggers: bool = True, **kwargs) -> Self: ...
+    @overload
+    @classmethod
+    def from_eyelink(cls, fname: str, return_edf_obj: Literal[True],
+                     remove_eyelink_triggers: bool = True, **kwargs) -> tuple[Self, Any]: ...
+
     @classmethod
     def from_eyelink(
         cls, fname:str, 
         return_edf_obj:bool=False, 
-        remove_eyelink_triggers:bool=True, **kwargs):
+        remove_eyelink_triggers:bool=True, **kwargs) -> Self | tuple[Self, Any]:
         """
         Reads an eyedata object from an Eyelink file.
 
@@ -1772,7 +1787,7 @@ class EyeData(state.VersionedState):
                        camera: bool = True,
                        screen_resolution: Optional[Tuple[int, int]] = None,
                        label_prefix: Optional[str] = None,
-                       keep_initial_label: bool = False, **kwargs):
+                       keep_initial_label: bool = False, **kwargs) -> Self:
         """
         Read a recording of a GazePoint eye tracker (e.g., GP3).
 
@@ -1940,7 +1955,7 @@ class EyeData(state.VersionedState):
                                                units="ms"),
                    experimental_setup=setup, info=info, aux=aux, **kwargs)
 
-    def summary(self):
+    def summary(self) -> dict[str, Any]:
         """Return a summary of the dataset as a dictionary.
 
         Returns
@@ -2016,11 +2031,11 @@ class EyeData(state.VersionedState):
         return s
     
     @requires_package("jinja2")
-    def _repr_html_(self):
+    def _repr_html_(self) -> str:
         """Rich HTML representation for notebooks using Jinja templates."""
         return render("eyedata_repr.html", **self._html_context())
 
-    def _html_context(self) -> dict:
+    def _html_context(self) -> dict[str, Any]:
         """The values shown in the HTML representation (see the template
         ``eyedata_repr.html``); subclasses add to them."""
         summary = self.summary()
@@ -2090,7 +2105,7 @@ class EyeData(state.VersionedState):
             "sparklines": sparklines,
         }
 
-    def copy(self, new_name: Optional[str]=None):
+    def copy(self, new_name: Optional[str]=None) -> Self:
         """
         Make and return a deep-copy of the eyedata object.
 
@@ -2116,7 +2131,7 @@ class EyeData(state.VersionedState):
 
     @step
     @keephistory
-    def drop_data(self, eyes: list = [], variables: list = [], inplace=None):
+    def drop_data(self, eyes: list = [], variables: list = [], inplace=None) -> Self:
         """
         Drop specified eyes and/or variables from the data.
         
@@ -2246,7 +2261,7 @@ class EyeData(state.VersionedState):
 
     @step
     @keephistory
-    def set_experimental_setup(self, **kwargs):
+    def set_experimental_setup(self, **kwargs) -> Self:
         """
         Set or update the experimental setup geometry (in-place).
         
@@ -2302,7 +2317,7 @@ class EyeData(state.VersionedState):
 
     @step
     @keephistory
-    def set_events(self, events):
+    def set_events(self, events) -> Self:
         """
         Replace the events of the dataset (in-place).
 
@@ -2344,7 +2359,7 @@ class EyeData(state.VersionedState):
 
     @step
     @keephistory
-    def add_events(self, events, inplace=None):
+    def add_events(self, events, inplace=None) -> Self:
         """
         Add events to the events of the dataset.
 
@@ -2401,7 +2416,7 @@ class EyeData(state.VersionedState):
 
     @step
     @keephistory
-    def fill_time_discontinuities(self, yval=np.nan, print_info=True, inplace=None):
+    def fill_time_discontinuities(self, yval=np.nan, print_info=True, inplace=None) -> Self:
         """
         Find gaps in the time-vector and fill them in.
 
@@ -2462,7 +2477,7 @@ class EyeData(state.VersionedState):
             obj._insert_samples(np.concatenate(ntx), newpos, yval)
         return obj
 
-    def _insert_samples(self, tx, pos, value=np.nan):
+    def _insert_samples(self, tx, pos, value=np.nan) -> Self:
         """
         Insert new samples (in place).
 
@@ -2485,7 +2500,7 @@ class EyeData(state.VersionedState):
         self._set_timebase(tx)
         return self
     
-    def _parse_window(self, window, units):
+    def _parse_window(self, window, units) -> tuple[tuple, str]:
         """`window` as a tuple of plain numbers in `units` (and the units): a
         window with units is converted to `units` (or keeps its own), plain
         numbers are in `units` (default ms)."""
@@ -2503,7 +2518,8 @@ class EyeData(state.VersionedState):
             raise ValueError(f"window must be (start, end), got {window}")
         return window, normalize_unit(units)
 
-    def _select_events(self, evsel, exact, kwargs):
+    def _select_events(self, evsel, exact, kwargs
+                       ) -> tuple[np.ndarray, np.ndarray, np.ndarray | None, list[str]]:
         """Onsets (ms), samples, indices and labels of the events matching the
         selector `evsel` (str or function); ``"<start>"`` and ``"<end>"`` are the
         start and the end of the recording (without indices)."""
@@ -2529,14 +2545,14 @@ class EyeData(state.VersionedState):
         return (on, np.clip(_ms_to_samples(self, on), 0, n-1), np.where(ix)[0],
                 [self._events.labels[i] for i in np.where(ix)[0]])
 
-    def _meta_of(self, indices):
+    def _meta_of(self, indices) -> dict[str, np.ndarray] | None:
         """Metadata of the events with `indices` (None if there are none)."""
         if indices is None or not self._events.meta:
             return None
         return {name: col[indices] for name, col in self._events.meta.items()}
 
     def get_epochs(self, event_select, window, units: str = UNSET,
-                   label: str | None = None, exact: bool = False, **kwargs):
+                   label: str | None = None, exact: bool = False, **kwargs) -> Epochs:
         """
         Return the time windows around events (Epochs).
 
@@ -2622,7 +2638,7 @@ class EyeData(state.VersionedState):
                       meta=meta, label=label)
 
     def get_intervals(self, *, start, end, window=(0, 0), units: str = UNSET,
-                      label: str | None = None, exact: bool = False, **kwargs):
+                      label: str | None = None, exact: bool = False, **kwargs) -> Intervals:
         """
         Return the spans between two kinds of events (Intervals).
 
@@ -2741,7 +2757,7 @@ class EyeData(state.VersionedState):
             event_meta=meta)
 
     def get_segments(self, epochs, channels=None, name: str = None, policy="default",
-                     eyes=[], variables=[]):
+                     eyes=[], variables=[]) -> "SegmentedEyeData":
         """
         Cut the data around events into segments of equal length.
 
@@ -2815,7 +2831,8 @@ class EyeData(state.VersionedState):
     @step
     @keephistory
     def scale(self, variables=[], method: str = "z", center: Union[float, dict, None] = None,
-              scale: Union[float, dict, None] = None, eyes=[], policy="default", inplace=None):
+              scale: Union[float, dict, None] = None, eyes=[], policy="default",
+              inplace=None) -> Self:
         """
         Scale the signal: subtract `center` and divide by `scale`.
 
@@ -2933,7 +2950,7 @@ class EyeData(state.VersionedState):
 
     @step
     @keephistory
-    def unscale(self, variables=[], center=None, scale=None, eyes=[], inplace=None):
+    def unscale(self, variables=[], center=None, scale=None, eyes=[], inplace=None) -> Self:
         """
         Scale back to original values using either values provided as arguments
         or the values stored in `params["scale"]` by :meth:`scale`.
@@ -2991,7 +3008,7 @@ class EyeData(state.VersionedState):
 
     @step
     @keephistory
-    def downsample(self, fsd: float, dsfac: bool=False, policy="default", inplace=None):
+    def downsample(self, fsd: float, dsfac: bool=False, policy="default", inplace=None) -> Self:
         """
         Simple downsampling scheme using mean within the downsampling window.
 
@@ -3066,7 +3083,7 @@ class EyeData(state.VersionedState):
     @step
     @keephistory
     def merge_eyes(self, eyes=[], variables=[], method="mean", keep_eyes=True,
-                   policy="default", name="mean", inplace=None):
+                   policy="default", name="mean", inplace=None) -> Self:
         """Merge data from both eyes into a single variable.
 
         The merged data is stored under the eye name `name` (default
@@ -3145,7 +3162,7 @@ class EyeData(state.VersionedState):
                        window: Tuple[float,float]=None, event_select=None,
                        eyes: str|list=[], variables: str|list=[],                       
                        statfct: Callable=np.mean, units: str="ms",
-                       policy="default", **kwargs):
+                       policy="default", **kwargs) -> dict[str, np.ndarray]:
         """
         Return result of applying a statistical function to data in a
         given interval relative to event-onsets. For example, extract mean 
@@ -3278,7 +3295,7 @@ class EyeData(state.VersionedState):
 
     @step
     @keephistory
-    def merge_masks(self, inplace=None):
+    def merge_masks(self, inplace=None) -> Self:
         """Merge masks of all variables into a single joint mask.
         
         This function creates a joint mask by taking the logical OR of all individual masks
@@ -3310,7 +3327,7 @@ class EyeData(state.VersionedState):
 
     @step
     @keephistory
-    def mask_intervals(self, intervals, eyes=[], variables=[], inplace=None):
+    def mask_intervals(self, intervals, eyes=[], variables=[], inplace=None) -> Self:
         """Apply Intervals as masks to selected data.
         
         Takes detected intervals (e.g., blinks, artifacts) and applies them
@@ -3394,7 +3411,7 @@ class EyeData(state.VersionedState):
                     percentile: bool = False, eyes=[], variables=[],
                     layer: Optional[str] = None, margin=0,
                     ignore_existing_mask: bool = True, store_as: Optional[str] = None,
-                    inplace=None):
+                    inplace=None) -> Self:
         """
         Mask the data where a quality signal is out of range.
 
@@ -3581,7 +3598,7 @@ class EyeData(state.VersionedState):
         obj._history_note = "; ".join(notes)
         return obj
 
-    def _margin_samples(self, margin):
+    def _margin_samples(self, margin) -> tuple[int, int]:
         """(before, after) in samples from a margin (a time or a tuple of
         two; plain numbers in ms), rounded up."""
         m = self._samples(margin, rounding="up")
@@ -3593,7 +3610,7 @@ class EyeData(state.VersionedState):
             raise ValueError(f"margin must not be negative, got {margin!r}")
         return m
 
-    def _quality_signals(self, signal, eyes):
+    def _quality_signals(self, signal, eyes) -> tuple[dict[str, np.ndarray], set[str]]:
         """The quality signal of each of `eyes` for :meth:`mask_signal`.
 
         Returns ``({eye: array}, common)``, where `common` is the set of eyes
@@ -3637,7 +3654,7 @@ class EyeData(state.VersionedState):
             return {e: v for e, v in signal.items() if e in eyes}, set()
         return {e: signal for e in eyes}, set(eyes)
 
-    def _signal_statistic(self, x, method):
+    def _signal_statistic(self, x, method) -> np.ndarray:
         """The statistic of the signal `x` (NaN: unknown) for :meth:`mask_signal`."""
         if method == "value":
             return x
@@ -3663,7 +3680,7 @@ class EyeData(state.VersionedState):
     @keephistory
     def interpolate_intervals(self, intervals, eyes=[], variables=[], 
                              method="linear", margin=(-20, 20),
-                             store_as_suffix=None, policy="default", inplace=None):
+                             store_as_suffix=None, policy="default", inplace=None) -> Self:
         """
         Interpolate data within specified intervals.
         
@@ -3884,7 +3901,7 @@ class EyeData(state.VersionedState):
 
     @step
     @keephistory
-    def exclude_intervals(self, intervals, inplace=None):
+    def exclude_intervals(self, intervals, inplace=None) -> Self:
         """
         Exclude periods that are not part of the analysis (e.g., breaks or
         the calibration at the start).
@@ -3942,7 +3959,7 @@ class EyeData(state.VersionedState):
 
     @step
     @keephistory
-    def keep_intervals(self, intervals, inplace=None):
+    def keep_intervals(self, intervals, inplace=None) -> Self:
         """
         Exclude everything outside the given periods (e.g., keep only the
         task blocks or the fMRI run).
@@ -4020,7 +4037,7 @@ class EyeData(state.VersionedState):
         """
         return Intervals.from_mask(~self._excluded_mask(), self, units, label="included")
 
-    def split_excluded(self) -> list:
+    def split_excluded(self) -> list[Self]:
         """
         Split the data at the excluded periods (see :meth:`exclude_intervals`).
 
@@ -4048,7 +4065,7 @@ class EyeData(state.VersionedState):
 
     @step
     @keephistory
-    def remove_intervals(self, intervals, inplace=None):
+    def remove_intervals(self, intervals, inplace=None) -> Self:
         """
         Remove the data in the given periods (e.g., breaks) and join the rest.
 
