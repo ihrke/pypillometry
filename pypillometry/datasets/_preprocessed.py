@@ -226,7 +226,10 @@ class PreprocessedDataset:
             for j in jobs:
                 yield _job(j)
             return
-        from concurrent.futures import ProcessPoolExecutor, as_completed
+        from concurrent.futures import as_completed
+        # not `from concurrent.futures import ...`: a lazy import there, which
+        # PySide6's import hook leaves unresolved (Python 3.15)
+        from concurrent.futures.process import ProcessPoolExecutor
         # download first (one process), then preprocess in parallel
         for _, s, t, _, _, _ in jobs:
             for p in dataset._recording_files(s, t).values():
