@@ -26,6 +26,8 @@ __all__ = [
 ]
 
 if TYPE_CHECKING:
+    from matplotlib.axes import Axes
+
     from pypillometry.eyedata import ExperimentalSetup
 
 class ROI:
@@ -81,7 +83,7 @@ class ROI:
         """
         raise NotImplementedError("Subclasses must implement contains()")
     
-    def plot(self, ax=None, **kwargs):
+    def plot(self, ax=None, **kwargs) -> "Axes":
         """Plot the ROI on the given axes.
         
         Parameters
@@ -296,7 +298,7 @@ class CircularROI(ROI):
         else:
             return np.sqrt(np.sum((coords - self.center)**2, axis=1)) <= self.radius
     
-    def plot(self, ax=None, **kwargs):
+    def plot(self, ax=None, **kwargs) -> "Axes":
         """Plot the circular ROI.
         
         Parameters
@@ -541,7 +543,7 @@ class RectangularROI(ROI):
         else:
             return np.all(coords >= self.min_coords, axis=1) & np.all(coords <= self.max_coords, axis=1)
     
-    def plot(self, ax=None, **kwargs):
+    def plot(self, ax=None, **kwargs) -> "Axes":
         """Plot the rectangular ROI.
         
         Parameters

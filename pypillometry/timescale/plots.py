@@ -7,19 +7,28 @@ Plots of a :class:`~pypillometry.TimescaleModel` (``m.plot``) and of a
 conventions of the package: single-panel plots draw on `ax` and return it,
 multi-panel plots draw on `axes` (or a new figure) and return the figure.
 """
+from typing import TYPE_CHECKING
+
 import numpy as np
 
 from ..plot._axes import get_ax, get_axes
 from ..units import parse_time
 
+if TYPE_CHECKING:
+    from matplotlib.axes import Axes
+    from matplotlib.figure import Figure
 
-def _colors(n):
+    from .group import TimescaleGroup
+    from .model import TimescaleModel
+
+
+def _colors(n) -> list[str]:
     import matplotlib.pyplot as plt
     cycle = plt.rcParams["axes.prop_cycle"].by_key()["color"]
     return [cycle[i % len(cycle)] for i in range(n)]
 
 
-def _atom_colors(names):
+def _atom_colors(names) -> dict[str, tuple[float, float, float, float]]:
     import matplotlib.pyplot as plt
     cmap = plt.get_cmap("viridis")
     return {a: cmap(i / max(len(names) - 1, 1) * 0.9) for i, a in enumerate(names)}
@@ -35,15 +44,15 @@ class TimescalePlots:
     model : TimescaleModel
     """
 
-    def __init__(self, model):
+    def __init__(self, model: "TimescaleModel") -> None:
         self._m = model
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         names = sorted(n for n in dir(self) if not n.startswith("_"))
         return f"<plots of {self._m.name!r}: {', '.join(names)}>"
 
     # -- helpers ---------------------------------------------------------------
-    def _range(self, plot_range, units):
+    def _range(self, plot_range, units) -> tuple[np.ndarray, np.ndarray]:
         """boolean selection of the model samples and their times in `units`"""
         t = self._m.time
         sel = np.ones(len(t), dtype=bool)
@@ -52,7 +61,7 @@ class TimescalePlots:
             sel = (t >= lo) & (t <= hi)
         return sel, parse_time(t, to=units)
 
-    def _lines(self, ax, t, y, sel, **kw):
+    def _lines(self, ax, t, y, sel, **kw) -> None:
         """plot y against t with a break between the segments"""
         m = self._m
         first = True
@@ -62,7 +71,7 @@ class TimescalePlots:
                 ax.plot(t[s][sel[s]], y[s][sel[s]], **(kw if first else {**kw, "label": None}))
                 first = False
 
-    def _band(self, ax, t, mean, sd, sel, color, alpha=0.25):
+    def _band(self, ax, t, mean, sd, sel, color, alpha=0.25) -> None:
         for a, b in self._m.segments:
             s = slice(a, b)
             if sel[s].any():
@@ -71,7 +80,7 @@ class TimescalePlots:
 
     # -- plots -----------------------------------------------------------------
     def decomposition(self, eye=None, cutoff="10 s", plot_range=None, units="min",
-                      axes=None, figsize=(12, 8)):
+                      axes=None, figsize=(12, 8)) -> "Figure":
         """
         The signal split into its slow part, the fast component and the atoms.
 
@@ -141,7 +150,7 @@ class TimescalePlots:
         return fig
 
     def slow(self, eye=None, cutoffs=("3 s", "10 s", "30 s", "100 s"), plot_range=None,
-             units="min", ax=None):
+             units="min", ax=None) -> "Axes":
         """
         The slow part of the signal for several cut-offs.
 
@@ -181,7 +190,7 @@ class TimescalePlots:
         ax.legend(frameon=False, fontsize=8, ncol=len(cutoffs) + 1)
         return ax
 
-    def variogram(self, eye=None, check=False, n_sim=40, ax=None):
+    def variogram(self, eye=None, check=False, n_sim=40, ax=None) -> "Axes":
         """
         Semivariogram of the data and of the fitted model.
 
@@ -237,7 +246,7 @@ class TimescalePlots:
         ax.legend(frameon=False, fontsize=7, ncol=2, loc="lower right")
         return ax
 
-    def spectrum(self, eye=None, window="200 s", ax=None):
+    def spectrum(self, eye=None, window="200 s", ax=None) -> "Axes":
         """
         Power spectrum of the data and of the fitted model.
 
@@ -283,7 +292,7 @@ class TimescalePlots:
         ax.legend(frameon=False, fontsize=7, ncol=2, loc="lower left")
         return ax
 
-    def timescales(self, ax=None):
+    def timescales(self, ax=None) -> "Axes":
         """
         Standard deviation of each atom: how much the pupil varies at each
         time scale.
@@ -324,7 +333,7 @@ class TimescalePlots:
         ax.legend(frameon=False, fontsize=8)
         return ax
 
-    def diagnostics(self, eye=None, axes=None, figsize=(13, 3.8)):
+    def diagnostics(self, eye=None, axes=None, figsize=(13, 3.8)) -> "Figure":
         """
         Checks of the fitted model.
 
@@ -400,7 +409,7 @@ class TimescalePlots:
         return fig
 
     def interpolation(self, eye=None, plot_range=None, units="sec", data=None,
-                      interval=0.95, ax=None):
+                      interval=0.95, ax=None) -> "Axes":
         """
         The original samples with the reconstruction by the model.
 
@@ -474,14 +483,14 @@ class TimescaleGroupPlots:
     group : TimescaleGroup
     """
 
-    def __init__(self, group):
+    def __init__(self, group: "TimescaleGroup") -> None:
         self._g = group
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         names = sorted(n for n in dir(self) if not n.startswith("_"))
         return f"<plots of a group of {len(self._g.models)} models: {', '.join(names)}>"
 
-    def params(self, ax=None):
+    def params(self, ax=None) -> "Axes":
         """
         Standard deviation of each atom for all recordings of the group.
 
@@ -524,7 +533,7 @@ class TimescaleGroupPlots:
         ax.legend(frameon=False, fontsize=8)
         return ax
 
-    def shrinkage(self, cutoff="10 s", ax=None):
+    def shrinkage(self, cutoff="10 s", ax=None) -> "Axes":
         """
         Total slow standard deviation of each recording: shrunk against
         individual estimate.

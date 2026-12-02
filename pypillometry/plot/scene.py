@@ -2,12 +2,17 @@
 Plots for data from head-mounted eye trackers (with a scene video), see
 :class:`~pypillometry.HeadMountedEyeData`.
 """
+from typing import TYPE_CHECKING
+
 import numpy as np
 
 from ..convenience import requires_package
 from ..units import _ms_to, parse_time
 from ._axes import get_ax
 from .gaze import GazePlots
+
+if TYPE_CHECKING:
+    from matplotlib.axes import Axes
 
 
 class ScenePlots(GazePlots):
@@ -22,7 +27,7 @@ class ScenePlots(GazePlots):
             show_onsets: bool=False,
             title: str=None,
             units: str="sec",
-            ax=None):
+            ax=None) -> "Axes":
         """
         Plot the gaze position during a time interval as a scanpath on a
         frame of the scene video.

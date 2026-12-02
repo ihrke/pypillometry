@@ -31,6 +31,8 @@ its manifest in ``pypillometry/datasets/manifests/<name>.tsv`` made with
 study, a subclass in your own code is enough (see :class:`Dataset`).
 """
 
+from typing import TYPE_CHECKING
+
 from ._base import Dataset, Exclude, default_cache_dir
 from ._preprocessed import PreprocessedDataset
 from ._manifest import make_manifest, read_manifest
@@ -38,6 +40,9 @@ from ._manifest import make_manifest, read_manifest
 # the datasets that come with pypillometry
 from .robison2022 import RobisonBrewer2022
 from .rlmw import RLMW
+
+if TYPE_CHECKING:
+    from ..table import RecordDict
 
 _REGISTRY = {cls.name: cls for cls in (RobisonBrewer2022, RLMW)}
 
@@ -49,7 +54,7 @@ __all__ = [
 ]
 
 
-def list_datasets():
+def list_datasets() -> "RecordDict":
     """The available datasets.
 
     Returns

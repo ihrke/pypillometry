@@ -37,12 +37,12 @@ from dataclasses import dataclass, field
 import numpy as np
 from loguru import logger
 
-from .bank import GaussianPrior, fit_bank, _as_prior, _psd
+from .bank import BankFit, GaussianPrior, TimescaleBank, fit_bank, _as_prior, _psd
 
 __all__ = ["GroupFit", "fit_group", "reference_prior"]
 
 
-def reference_prior(bank):
+def reference_prior(bank) -> GaussianPrior:
     """
     Wide prior for fits of single recordings without pooling (signals in
     log-%): it only keeps parameters that the data do not determine from
@@ -97,21 +97,21 @@ class GroupFit:
         whether the group mean changed by less than the tolerance in the
         last iteration
     """
-    bank: object
+    bank: TimescaleBank
     mu: np.ndarray
     Sigma: np.ndarray
-    fits: list
-    individual: list
-    history: list = field(default_factory=list)
+    fits: list[BankFit]
+    individual: list[BankFit]
+    history: list[tuple[np.ndarray, np.ndarray]] = field(default_factory=list)
     converged: bool = False
 
     @property
-    def sd(self):
+    def sd(self) -> np.ndarray:
         """standard deviations of the parameters between the recordings"""
         return np.sqrt(np.diag(self.Sigma))
 
     @property
-    def prior(self):
+    def prior(self) -> GaussianPrior:
         """
         The group distribution as a prior (:class:`GaussianPrior`), e.g.
         for the fit of a new recording of the same kind.
@@ -120,12 +120,12 @@ class GroupFit:
                              f"group of {len(self.fits)}")
 
     @property
-    def thetas(self):
+    def thetas(self) -> np.ndarray:
         """(N, p) array of the shrunk estimates"""
         return np.array([f.theta for f in self.fits])
 
 
-def _fit_job(args):
+def _fit_job(args) -> BankFit:
     bank, (y, fs, segments), prior, theta0 = args
     return fit_bank(bank, y, fs, segments=segments, prior=prior, theta0=theta0)
 
@@ -142,13 +142,13 @@ def _map(fct, jobs, n_jobs, what):
         return list(ex.map(fct, jobs))
 
 
-def _post_cov(fit, precision):
+def _post_cov(fit, precision) -> np.ndarray:
     """Laplace covariance of a fit under a prior with the given precision"""
     return np.linalg.inv(_psd(fit.hessian) + precision)
 
 
 def fit_group(bank, data, n_iter=5, tol=0.01, cov="diag", prior0=None, individual=None,
-              n_jobs=None):
+              n_jobs=None) -> GroupFit:
     """
     Empirical-Bayes fit of a group of recordings (see
     :mod:`~pypillometry.signal.gaussmarkov.hierarchical`).

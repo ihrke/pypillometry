@@ -44,7 +44,7 @@ class TweakCanvas(SceneCanvas):
                  overlay_mask: np.ndarray = None,
                  overlay_intervals: Dict[str, List[Tuple[float, float]]] = None,
                  sampling_rate: float = None,
-                 title: str = 'Tweak Viewer'):
+                 title: str = 'Tweak Viewer') -> None:
         """Initialize the tweak canvas.
         
         Parameters
@@ -155,7 +155,7 @@ class TweakCanvas(SceneCanvas):
         
         self.freeze()
     
-    def _create_subplot(self):
+    def _create_subplot(self) -> None:
         """Create single subplot with y-axis and viewbox."""
         # Y-axis
         y_axis = _AxisWidget(
@@ -205,7 +205,7 @@ class TweakCanvas(SceneCanvas):
         self.grid.add_widget(x_axis, row=1, col=1)
         x_axis.link_view(self.viewbox)
     
-    def _create_mask_regions(self):
+    def _create_mask_regions(self) -> None:
         """Create orange highlight regions for masked data."""
         # Clear existing mask regions
         for region in self.mask_regions:
@@ -232,7 +232,7 @@ class TweakCanvas(SceneCanvas):
                 )
                 self.mask_regions.append(mask_vis)
     
-    def _create_interval_highlights(self):
+    def _create_interval_highlights(self) -> None:
         """Create highlight regions for overlay intervals."""
         # Clear existing interval highlights
         for region in self.interval_highlights.values():
@@ -252,7 +252,7 @@ class TweakCanvas(SceneCanvas):
             )
             self.interval_highlights[name] = highlight
     
-    def _plot_original(self):
+    def _plot_original(self) -> None:
         """Plot the original data line."""
         # Determine mask for the line (NaN-based)
         mask = None
@@ -274,7 +274,7 @@ class TweakCanvas(SceneCanvas):
         if self.original_line.line_masked:
             self.original_line.line_masked.order = 1000
     
-    def _plot_overlays(self):
+    def _plot_overlays(self) -> None:
         """Plot all overlay lines."""
         # Clear existing overlay lines
         for line in self.overlay_lines.values():
@@ -320,7 +320,7 @@ class TweakCanvas(SceneCanvas):
                 line.update_for_view(x_min, x_max)
     
     def update_overlay(self, data: Union[np.ndarray, Dict[str, np.ndarray]], 
-                       mask: np.ndarray = None):
+                       mask: np.ndarray = None) -> None:
         """Update the overlay with new data.
         
         Parameters
@@ -351,7 +351,7 @@ class TweakCanvas(SceneCanvas):
         self.update()
         self.freeze()
     
-    def update_intervals(self, intervals_dict: Dict[str, List[Tuple[float, float]]]):
+    def update_intervals(self, intervals_dict: Dict[str, List[Tuple[float, float]]]) -> None:
         """Update interval highlights with new data.
         
         Parameters
@@ -366,7 +366,7 @@ class TweakCanvas(SceneCanvas):
         self.update()
         self.freeze()
     
-    def _create_legend(self):
+    def _create_legend(self) -> None:
         """Create a legend showing original vs tweaked."""
         legend_row = 2
         self.legend_view = self.grid.add_view(row=legend_row, col=0, col_span=2, border_color=None)
@@ -378,7 +378,7 @@ class TweakCanvas(SceneCanvas):
         
         self._update_legend()
     
-    def _update_legend(self):
+    def _update_legend(self) -> None:
         """Update legend to reflect current overlay names."""
         # Clear existing legend items
         for child in list(self.legend_view.scene.children):
@@ -439,14 +439,14 @@ class TweakCanvas(SceneCanvas):
             
             x_pos += len(label) * 0.012 + 0.06
     
-    def _set_initial_view(self):
+    def _set_initial_view(self) -> None:
         """Set initial view range."""
         x_min = self.data_min
         x_max = self.data_max
         self.navigation.set_view(x_min, x_max)
         self._set_view_range(x_min, x_max)
     
-    def _set_view_range(self, x_min: float, x_max: float):
+    def _set_view_range(self, x_min: float, x_max: float) -> None:
         """Set the view range for the plot."""
         if self.manual_y_range:
             y_min, y_max = self.manual_y_range
@@ -456,7 +456,7 @@ class TweakCanvas(SceneCanvas):
         self._update_lod_visuals(x_min, x_max)
         self._last_x_range = (x_min, x_max)
     
-    def _update_y_range(self):
+    def _update_y_range(self) -> None:
         """Update Y range based on current X range."""
         if hasattr(self, '_last_x_range'):
             x_min, x_max = self._last_x_range
@@ -467,7 +467,7 @@ class TweakCanvas(SceneCanvas):
             self._safe_set_camera_range(self.viewbox.camera, x_min, x_max, y_min, y_max)
     
     def _safe_set_camera_range(self, camera, x_min: float, x_max: float,
-                                y_min: float, y_max: float):
+                                y_min: float, y_max: float) -> None:
         """Set camera range with validation."""
         x_range = x_max - x_min
         if x_range < 1e-6:
@@ -493,7 +493,7 @@ class TweakCanvas(SceneCanvas):
         except (np.linalg.LinAlgError, Exception):
             pass
     
-    def _get_y_range(self, x_min: float, x_max: float) -> tuple:
+    def _get_y_range(self, x_min: float, x_max: float) -> tuple[float, float]:
         """Get Y range for visible data."""
         time = self.time_seconds
         start_idx = np.searchsorted(time, x_min, side='left')
@@ -527,7 +527,7 @@ class TweakCanvas(SceneCanvas):
         padding = data_range * 0.1
         return (y_min - padding, y_max + padding)
     
-    def _update_lod_visuals(self, x_min: float, x_max: float):
+    def _update_lod_visuals(self, x_min: float, x_max: float) -> None:
         """Update LOD for all lines and mask regions."""
         if self.original_line is not None:
             self.original_line.update_for_view(x_min, x_max)
@@ -536,21 +536,21 @@ class TweakCanvas(SceneCanvas):
         for mask_vis in self.mask_regions:
             mask_vis.update_for_view(x_min, x_max)
     
-    def _toggle_masks(self):
+    def _toggle_masks(self) -> None:
         """Toggle visibility of mask regions."""
         self.masks_visible = not self.masks_visible
         for mask_vis in self.mask_regions:
             mask_vis.set_visible(self.masks_visible)
         self.update()
     
-    def _toggle_intervals(self):
+    def _toggle_intervals(self) -> None:
         """Toggle visibility of interval highlight regions."""
         self.intervals_visible = not self.intervals_visible
         for highlight in self.interval_highlights.values():
             highlight.set_visible(self.intervals_visible)
         self.update()
     
-    def _zoom_y_axis(self, factor: float, center_y: Optional[float] = None):
+    def _zoom_y_axis(self, factor: float, center_y: Optional[float] = None) -> None:
         """Zoom Y-axis by factor, centered on center_y."""
         try:
             camera_rect = self.viewbox.camera.rect
@@ -576,13 +576,13 @@ class TweakCanvas(SceneCanvas):
         except Exception:
             pass
     
-    def _reset_y_axis(self):
+    def _reset_y_axis(self) -> None:
         """Reset Y-axis to auto-fit mode."""
         self.manual_y_range = None
         self._update_y_range()
         self.update()
     
-    def on_mouse_move(self, event):
+    def on_mouse_move(self, event) -> None:
         """Track mouse position for axis zoom."""
         self._mouse_pos = event.pos
     
@@ -634,7 +634,7 @@ class TweakCanvas(SceneCanvas):
         except Exception:
             return None
     
-    def _zoom_x_axis(self, factor: float, center_x: Optional[float] = None):
+    def _zoom_x_axis(self, factor: float, center_x: Optional[float] = None) -> None:
         """Zoom X-axis by factor, centered on center_x.
         
         Parameters
@@ -685,7 +685,7 @@ class TweakCanvas(SceneCanvas):
         except Exception:
             pass
     
-    def on_mouse_wheel(self, event):
+    def on_mouse_wheel(self, event) -> None:
         """Handle mouse wheel for axis zooming.
         
         - Scroll wheel (no modifier): X-axis zoom centered on mouse X position
@@ -724,7 +724,7 @@ class TweakCanvas(SceneCanvas):
             center_x = self._get_mouse_x_in_data_coords()
             self._zoom_x_axis(factor, center_x)
     
-    def _show_help(self):
+    def _show_help(self) -> None:
         """Show help dialog with keybindings."""
         try:
             QMessageBox = _qt.qt("QtWidgets").QMessageBox
@@ -796,7 +796,7 @@ class TweakCanvas(SceneCanvas):
         msg.setStandardButtons(QMessageBox.StandardButton.Ok)
         msg.exec()
     
-    def on_key_press(self, event):
+    def on_key_press(self, event) -> None:
         """Handle keyboard events."""
         key = event.key.name if hasattr(event.key, 'name') else str(event.key)
         modifiers = event.modifiers if hasattr(event, 'modifiers') else []
@@ -862,7 +862,7 @@ def _create_enter_key_filter(callback):
     QObject, QEvent, Qt = QtCore.QObject, QtCore.QEvent, QtCore.Qt
     
     class EnterKeyFilter(QObject):
-        def eventFilter(self, obj, event):
+        def eventFilter(self, obj, event) -> bool:
             if event.type() == QEvent.Type.KeyPress:
                 key = event.key()
                 if key in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
@@ -878,7 +878,7 @@ class TweakViewer:
     
     def __init__(self, canvas: TweakCanvas, params: Dict[str, Any], 
                  on_change: Callable[[Dict[str, Any]], None],
-                 title: str = 'Tweak Viewer', auto_update: bool = True):
+                 title: str = 'Tweak Viewer', auto_update: bool = True) -> None:
         """Initialize the tweak viewer with embedded parameter panel.
         
         Parameters
@@ -1031,7 +1031,7 @@ class TweakViewer:
         
         return panel
     
-    def _on_auto_update_changed(self, state):
+    def _on_auto_update_changed(self, state) -> None:
         """Handle auto-update checkbox state change."""
         self.auto_update = bool(state)
         self.update_btn.setEnabled(not self.auto_update)
@@ -1039,16 +1039,16 @@ class TweakViewer:
         if self.auto_update and self._pending_update:
             self._trigger_update()
     
-    def _on_enter_pressed(self):
+    def _on_enter_pressed(self) -> None:
         """Handle Enter key press in spinbox - trigger update."""
         if not self.auto_update and not self._computing:
             self._trigger_update()
     
-    def _on_update_clicked(self):
+    def _on_update_clicked(self) -> None:
         """Handle update button click."""
         self._trigger_update()
     
-    def _trigger_update(self):
+    def _trigger_update(self) -> None:
         """Trigger the update callback."""
         self._pending_update = False
         self._computing = True
@@ -1065,7 +1065,7 @@ class TweakViewer:
             if not self.auto_update:
                 self.update_btn.setEnabled(True)
     
-    def _on_value_changed(self, name: str, value: Any):
+    def _on_value_changed(self, name: str, value: Any) -> None:
         """Handle spinbox value change."""
         self.params[name] = value
         
@@ -1074,7 +1074,7 @@ class TweakViewer:
         else:
             self._pending_update = True
     
-    def _reset_params(self):
+    def _reset_params(self) -> None:
         """Reset all parameters to initial values."""
         for name, value in self.initial_params.items():
             self.params[name] = value
@@ -1088,14 +1088,14 @@ class TweakViewer:
         else:
             self._pending_update = True
     
-    def show(self):
+    def show(self) -> None:
         """Show the main window."""
         self.main_window.show()
     
-    def close(self):
+    def close(self) -> None:
         """Close the main window."""
         self.main_window.close()
     
-    def get_params(self) -> Dict[str, Any]:
+    def get_params(self) -> dict[str, float]:
         """Get current parameter values."""
         return dict(self.params)

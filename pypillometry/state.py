@@ -66,6 +66,7 @@ Version history
 import contextlib
 import pickle
 from collections import namedtuple
+from typing import Any, Generator, Self
 
 import numpy as np
 from loguru import logger
@@ -88,7 +89,7 @@ _RENAMED_CLASSES = {
 _versions_seen = None
 
 
-def to_state(obj) -> dict:
+def to_state(obj) -> dict[str, Any]:
     """
     Return the state of `obj` (a dict with ``format_version`` and ``class``).
 
@@ -108,7 +109,7 @@ def to_state(obj) -> dict:
             **obj._to_state()}
 
 
-def from_state(state: dict, cls=None):
+def from_state(state: dict, cls=None) -> Any:
     """
     Create an object from its state (upgraded to the current version first).
 
@@ -132,7 +133,7 @@ def from_state(state: dict, cls=None):
     return obj
 
 
-def migrate(state: dict, class_name: str) -> dict:
+def migrate(state: dict, class_name: str) -> dict[str, Any]:
     """
     Upgrade `state` to the current :data:`FORMAT_VERSION`.
 
@@ -171,7 +172,7 @@ def migrate(state: dict, class_name: str) -> dict:
 
 
 @contextlib.contextmanager
-def _recording_versions():
+def _recording_versions() -> Generator[list[tuple[str, int]], None, None]:
     """
     Context manager that collects the format versions of the objects loaded
     in its block.
@@ -188,7 +189,7 @@ def _recording_versions():
         _versions_seen = outer
 
 
-def _find_class(name: str):
+def _find_class(name: str) -> type:
     """The class (eyedata or segmented data) called `name` (or renamed from `name`)."""
     renamed = {old: new for (_, old), (_, new) in _RENAMED_CLASSES.items()}
     name = renamed.get(name, name)
@@ -208,7 +209,7 @@ def _find_class(name: str):
 class _Unpickler(pickle.Unpickler):
     """Unpickler that maps classes that moved to their new location."""
 
-    def find_class(self, module, name):
+    def find_class(self, module, name) -> Any:
         module, name = _RENAMED_CLASSES.get((module, name), (module, name))
         return super().find_class(module, name)
 
@@ -243,7 +244,7 @@ class Stateful:
     _STATE_EXCLUDE = ()
 
     @classmethod
-    def _state_fields(cls):
+    def _state_fields(cls) -> list[Field]:
         """All fields of the class (those of the base classes first)."""
         fields = {}
         for c in reversed(cls.__mro__):
@@ -253,22 +254,22 @@ class Stateful:
         return list(fields.values())
 
     @classmethod
-    def _state_exclude(cls):
+    def _state_exclude(cls) -> set[str]:
         """Attributes that are not part of the state (of all base classes)."""
         return {a for c in cls.__mro__ for a in c.__dict__.get("_STATE_EXCLUDE", ())}
 
-    def _to_state(self) -> dict:
+    def _to_state(self) -> dict[str, Any]:
         """State of the object (without ``format_version`` and ``class``)."""
         return {f.key: _convert(f.kind, getattr(self, f.attr), 0)
                 for f in self._state_fields()}
 
-    def _set_state(self, st: dict):
+    def _set_state(self, st: dict) -> None:
         """Set the attributes from a state of the current version."""
         for f in self._state_fields():
             setattr(self, f.attr, _convert(f.kind, st[f.key], 1))
 
     @classmethod
-    def _from_state(cls, st: dict):
+    def _from_state(cls, st: dict) -> Self:
         """Create an object from a state of the current version."""
         obj = cls.__new__(cls)
         obj._set_state(st)
@@ -281,10 +282,10 @@ class VersionedState(Stateful):
     state (see :func:`to_state`), older versions are upgraded when loaded.
     """
 
-    def __getstate__(self):
+    def __getstate__(self) -> dict[str, Any]:
         return to_state(self)
 
-    def __setstate__(self, st):
+    def __setstate__(self, st) -> None:
         self._set_state(migrate(st, type(self).__name__))
 
 
@@ -516,7 +517,7 @@ class _V3Layers:
     def __init__(self, st):
         self.st = st
 
-    def bit(self, name):
+    def bit(self, name) -> np.uint16:
         """Bit of layer `name` (registered if new)."""
         names = self.st["layer_names"]
         if name not in names:
@@ -525,25 +526,25 @@ class _V3Layers:
             names.append(name)
         return np.uint16(1 << names.index(name))
 
-    def bits(self, names):
+    def bits(self, names) -> np.uint16:
         """Bits of the registered layers among `names`."""
         return np.uint16(sum(1 << i for i, n in enumerate(self.st["layer_names"])
                              if n in names))
 
-    def get(self, key, name):
+    def get(self, key, name) -> np.ndarray:
         """Layer `name` of `key` (None: the recording-wide layer) as bool array."""
         arr = self.st["rec_layers"] if key is None else self.st["layers"][key]
         return (arr & self.bits([name])) != 0
 
-    def set(self, key, name, where):
+    def set(self, key, name, where) -> None:
         """Set layer `name` of `key` (None: recording-wide) where `where` is True."""
         arr = self.st["rec_layers"] if key is None else self.st["layers"][key]
         arr[where] |= self.bit(name)
 
-    def clear(self, key, name, where):
+    def clear(self, key, name, where) -> None:
         self.st["layers"][key][where] &= ~self.bits([name])
 
-    def mask(self, key):
+    def mask(self, key) -> np.ndarray:
         """The mask of `key` as version 2 had it (from the layers and NaN)."""
         bits = self.bits(_V2_MASK_LAYERS)
         return (((self.st["layers"][key] & bits) != 0) | ((self.st["rec_layers"] & bits) != 0)

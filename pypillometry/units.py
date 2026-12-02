@@ -28,6 +28,7 @@ import inspect
 import math
 import re
 import warnings
+from typing import Any, Iterator, overload
 
 import numpy as np
 
@@ -61,18 +62,18 @@ class Unit:
         self.dimension = dimension
         self.factor = factor
 
-    def __rmul__(self, value):
+    def __rmul__(self, value) -> "Quantity":
         return Quantity(value, self)
 
     __mul__ = __rmul__
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return f"<Unit {self.name}>"
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.name
 
-    def __reduce__(self):
+    def __reduce__(self) -> tuple[Any, tuple[str, str]]:
         # unpickle to the shared instance
         return (_get_unit, (self.name, self.dimension))
 
@@ -103,16 +104,16 @@ class Quantity:
         self.unit = _get_unit(unit) if isinstance(unit, str) else unit
 
     @property
-    def magnitude(self):
+    def magnitude(self) -> float | np.ndarray:
         """The value without unit."""
         return self.value
 
     @property
-    def dimension(self):
+    def dimension(self) -> str:
         """Dimension of the unit ("time", "length" or "angle")."""
         return self.unit.dimension
 
-    def to(self, unit, fs=None):
+    def to(self, unit, fs=None) -> "Quantity":
         """Return the quantity converted to `unit`.
 
         Parameters
@@ -125,51 +126,51 @@ class Quantity:
         unit = _get_unit(unit, self.dimension)
         return Quantity(_convert(self.value, self.unit, unit, fs), unit)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return len(self.value)
 
-    def __bool__(self):
+    def __bool__(self) -> bool:
         return bool(np.any(self.value))
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator["Quantity"]:
         return (Quantity(v, self.unit) for v in np.asarray(self.value))
 
-    def __getitem__(self, idx):
+    def __getitem__(self, idx) -> "Quantity":
         return Quantity(self.value[idx], self.unit)
 
-    def __neg__(self):
+    def __neg__(self) -> "Quantity":
         return Quantity(-self.value, self.unit)
 
-    def __add__(self, other):
+    def __add__(self, other) -> "Quantity":
         if not isinstance(other, Quantity):
             return NotImplemented
         return Quantity(self.value + other.to(self.unit).value, self.unit)
 
-    def __sub__(self, other):
+    def __sub__(self, other) -> "Quantity":
         if not isinstance(other, Quantity):
             return NotImplemented
         return Quantity(self.value - other.to(self.unit).value, self.unit)
 
-    def __mul__(self, other):
+    def __mul__(self, other) -> "Quantity":
         if isinstance(other, (Quantity, Unit)):
             return NotImplemented
         return Quantity(self.value * other, self.unit)
 
     __rmul__ = __mul__
 
-    def __truediv__(self, other):
+    def __truediv__(self, other) -> "Quantity":
         if isinstance(other, (Quantity, Unit)):
             return NotImplemented
         return Quantity(self.value / other, self.unit)
 
-    def __eq__(self, other):
+    def __eq__(self, other) -> bool:
         if not isinstance(other, Quantity) or other.dimension != self.dimension:
             return NotImplemented
         return bool(np.all(self.value == other.to(self.unit).value))
 
     __hash__ = None
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return f"{self.value} {self.unit.name}"
 
 
@@ -208,7 +209,7 @@ for _dim, _entries in _UNIT_TABLE.items():
 _DIMENSION_ORDER = ("length", "time", "angle")
 
 
-def _get_unit(unit, dimension=None):
+def _get_unit(unit, dimension=None) -> Unit:
     """Return the Unit for a name/alias or Unit, optionally checking its dimension."""
     if isinstance(unit, Unit):
         if dimension is not None and unit.dimension != dimension:
@@ -251,7 +252,7 @@ class _UnitNamespace:
     ``u.m`` is metres (use ``u.min`` for minutes).
     """
 
-    def __getattr__(self, name):
+    def __getattr__(self, name) -> Unit:
         if name.startswith("_"):
             raise AttributeError(name)
         try:
@@ -259,10 +260,10 @@ class _UnitNamespace:
         except ValueError:
             raise AttributeError(f"unknown unit '{name}'") from None
 
-    def __dir__(self):
+    def __dir__(self) -> list[str]:
         return sorted({a for d in _UNITS.values() for a in d if a.isidentifier()})
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "<units: " + ", ".join(n for d in _UNIT_TABLE.values() for n, _, _ in d) + ">"
 
 
@@ -346,10 +347,10 @@ def _first_unit(value, dimension):
 
 class _Unset:
     """Type of :data:`UNSET`; its repr keeps API signatures readable."""
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "UNSET"
 
-    def __reduce__(self):
+    def __reduce__(self) -> str:
         return "UNSET"  # copies and pickles stay the same object
 
 
@@ -377,7 +378,19 @@ def _time_values_and_units(value, units=UNSET, fs=None):
     return values, normalize_unit(unit)
 
 
-def parse_time(value, to="ms", default="ms", fs=None):
+@overload
+def parse_time(value: None, to: Any = ..., default: Any = ...,
+               fs: float | None = ...) -> None: ...
+@overload
+def parse_time(value: list | tuple | np.ndarray, to: Any = ..., default: Any = ...,
+               fs: float | None = ...) -> np.ndarray: ...
+@overload
+def parse_time(value: float | str, to: Any = ..., default: Any = ...,
+               fs: float | None = ...) -> float: ...
+@overload
+def parse_time(value: Any, to: Any = ..., default: Any = ...,
+               fs: float | None = ...) -> float | np.ndarray | None: ...
+def parse_time(value, to="ms", default="ms", fs=None) -> float | np.ndarray | None:
     """Convert a time (or tuple/array of times) to unit `to`.
 
     Parameters
@@ -448,7 +461,15 @@ def _warn_plain(value, unit, unit_name):
         _unit_warnings_issued.add(param_name)
 
 
-def parse_distance(value):
+@overload
+def parse_distance(value: None) -> None: ...
+@overload
+def parse_distance(value: list | tuple | np.ndarray) -> np.ndarray: ...
+@overload
+def parse_distance(value: float | str) -> float: ...
+@overload
+def parse_distance(value: Any) -> float | np.ndarray | None: ...
+def parse_distance(value) -> float | np.ndarray | None:
     """Convert a distance to mm.
 
     Parameters
@@ -476,7 +497,15 @@ def parse_distance(value):
     return _parse(value, "length", "mm", "mm")
 
 
-def parse_angle(value):
+@overload
+def parse_angle(value: None) -> None: ...
+@overload
+def parse_angle(value: list | tuple | np.ndarray) -> np.ndarray: ...
+@overload
+def parse_angle(value: float | str) -> float: ...
+@overload
+def parse_angle(value: Any) -> float | np.ndarray | None: ...
+def parse_angle(value) -> float | np.ndarray | None:
     """Convert an angle to radians.
 
     Parameters
@@ -557,7 +586,7 @@ CANONICAL_UNITS = {"ms", "sec", "min", "h", "samples"}
 UNIT_ALIASES = {alias: unit.name for alias, unit in _UNITS["time"].items()}
 
 
-def normalize_unit(unit):
+def normalize_unit(unit) -> str:
     """Normalize a time unit to its canonical name.
 
     Accepts aliases (e.g., "seconds", "s", "secs"; "index", "indices",

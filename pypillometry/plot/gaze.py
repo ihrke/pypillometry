@@ -1,11 +1,15 @@
 from .generic import GenericPlots
 from ._axes import get_ax, get_axes
 import numpy as np
-from typing import List, Union, Optional, Tuple
+from typing import TYPE_CHECKING, List, Union, Optional, Tuple
 
 from ..roi import ROI
 from ..units import _ms_to
 from loguru import logger
+
+if TYPE_CHECKING:
+    from matplotlib.axes import Axes
+    from matplotlib.figure import Figure
 
 class GazePlots(GenericPlots):
     """
@@ -31,7 +35,7 @@ class GazePlots(GenericPlots):
         title: str = None,
         axes=None,
         figsize: tuple = None,
-    ):
+    ) -> "Figure":
         """
         Plot EyeData as a heatmap. Typically used for a large amount of data
         to spot the most frequent locations.
@@ -290,7 +294,7 @@ class GazePlots(GenericPlots):
             show_onsets: bool=True,
             title: str=None,
             units: str="sec",
-            ax=None):
+            ax=None) -> "Axes":
         """
         Plot EyeData as a scanpath. Typically used for single trials
         or another small amount of data. To plot a larger amount of data,
@@ -430,7 +434,7 @@ class GazePlots(GenericPlots):
     
     def plot_calibration(self, eyes: Union[str, list, None] = None, show_surface: bool = True,
                          interpolation: str = 'rbf', title: str = None, axes=None,
-                         figsize: tuple = None):
+                         figsize: tuple = None) -> "Figure":
         """
         Plot spatial calibration data for one or more eyes in subplots.
         

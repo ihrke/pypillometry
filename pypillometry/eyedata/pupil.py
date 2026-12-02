@@ -37,6 +37,7 @@ import numpy as np
 
 if TYPE_CHECKING:
     from .eyedata import EyeData
+    from ..signal.spectral import Spectrum
 
 
 #: parameters of the methods of ``blinks_interpolate()`` and their defaults
@@ -51,7 +52,7 @@ _INTERP_DEFAULTS = {
 _MIN_VELOCITY_WINDOW = 5
 
 
-def _velocity_window(d, winsize):
+def _velocity_window(d, winsize) -> int:
     """
     Size in samples of the Savitzky-Golay window of the velocity (blink
     detection and interpolation): `winsize` (ms, or with units) rounded to
@@ -64,7 +65,7 @@ def _velocity_window(d, winsize):
     return max(_MIN_VELOCITY_WINDOW, int(2 * np.floor((x - 1) / 2 + 0.5) + 1))
 
 
-def _interp_params(method, kwargs):
+def _interp_params(method, kwargs) -> dict:
     """Parameters of `method` (defaults updated by `kwargs`) for
     ``blinks_interpolate()``. Parameters of other methods are ignored with a
     warning; unknown parameters raise a TypeError."""
@@ -83,7 +84,7 @@ def _interp_params(method, kwargs):
                        f"blinks_interpolate(), not by {method!r}; ignored")
     return pars
 
-def _spread_pick(items, m, rng):
+def _spread_pick(items, m, rng) -> tuple[list, list]:
     """`m` of the `items` (in the order of time), spread over them: one at a
     random place in each of `m` equal parts; returns them and the others"""
     m = min(m, len(items))
@@ -110,7 +111,7 @@ class PupilNamespace(Namespace["EyeData"]):
     @step
     @keephistory
     def lowpass_filter(self,  cutoff: float, order: int=2, eyes=[], policy="default",
-                             inplace=None):
+                             inplace=None) -> "EyeData":
         """
         Lowpass-filter pupil signal using a Butterworth-filter.
         
@@ -161,7 +162,7 @@ class PupilNamespace(Namespace["EyeData"]):
     @step
     @keephistory
     def smooth_window(self, eyes=[], window: str="hanning", winsize: float=11,
-                            policy="default", inplace=None):
+                            policy="default", inplace=None) -> "EyeData":
         """
         Apply smoothing of the signal using a moving window.
         See :func:`~pypillometry.signal.preproc.smooth_window`.
@@ -221,7 +222,7 @@ class PupilNamespace(Namespace["EyeData"]):
                          keep_eyes: bool = True, 
                          policy="default",
                          name: str = "mean",
-                         inplace: bool | None = None):
+                         inplace: bool | None = None) -> "EyeData":
         """
         Merge pupil data from both eyes into a new eye (default ``"mean"``).
         
@@ -430,7 +431,8 @@ class PupilNamespace(Namespace["EyeData"]):
         
         return obj
 
-    def _velocity_thresholds_ms(self, eye, winsize, vel_onset, vel_offset):
+    def _velocity_thresholds_ms(self, eye, winsize, vel_onset,
+                                vel_offset) -> tuple[float, float]:
         """
         The velocity thresholds of the interpolation of `eye` in pupil units
         per ms (relative ones, ``"<k>sd"``, converted with the velocity of
@@ -442,7 +444,8 @@ class PupilNamespace(Namespace["EyeData"]):
             vel_onset, vel_offset)
         return on * d.fs / 1000.0, off * d.fs / 1000.0
 
-    def _convert_velocity_thresholds(self, pupil_data, winsize_ix, vel_onset, vel_offset):
+    def _convert_velocity_thresholds(self, pupil_data, winsize_ix, vel_onset,
+                                     vel_offset) -> tuple[float, float]:
         """
         Convert velocity thresholds to per-sample units.
 
@@ -511,7 +514,7 @@ class PupilNamespace(Namespace["EyeData"]):
                       vel_onset_min_duration: float=10.0, vel_offset_min_duration: float=10.0,
                       max_duration: float=2000, margin=0,
                       strategies: list=["zero","velocity"],
-                      ignore_existing_mask=False, inplace=None):
+                      ignore_existing_mask=False, inplace=None) -> "EyeData":
         """
         Detect blinks in the pupillary signal using several strategies.
         First, blinks are detected as consecutive sequence of `blink_val` 
@@ -715,7 +718,7 @@ class PupilNamespace(Namespace["EyeData"]):
         distance: float = 100,
         units: str = "ms",
         inplace: bool | None = None,
-    ):
+    ) -> "EyeData":
         """
         Merge blinks that are close together.
 
@@ -780,21 +783,22 @@ class PupilNamespace(Namespace["EyeData"]):
             obj.set_blinks(merged_intervals, eyes=[eye], variables=[var])
         return obj
 
-    def _window(self, obj, window):
+    def _window(self, obj, window) -> tuple:
         """`window` (ms) as `(before, after)` in samples"""
         window_ix = obj._samples(window, rounding="up")
         if np.ndim(window_ix) == 0:
             window_ix = (window_ix, window_ix)
         return tuple(window_ix)
 
-    def _other_unusable(self, obj, eye):
+    def _other_unusable(self, obj, eye) -> np.ndarray:
         """samples of the pupil of `eye` that are unusable for other reasons
         than missing values or blinks (other masks, excluded periods)"""
         key = f"{eye}_pupil"
         other = obj.data.get_policy_mask(key, _without_layer("strict", "blink"))
         return other & ~np.isnan(obj.data[key])
 
-    def _obvious_donors(self, obj, eye, window, quantile, max_core, blink_val):
+    def _obvious_donors(self, obj, eye, window, quantile, max_core,
+                        blink_val) -> tuple[np.ndarray, int]:
         """cores (samples) of the detected blinks of `eye` in `obj` that are
         obvious blinks (see :meth:`blinks_optimize_parameters`), and the
         number of detected blinks"""
@@ -857,7 +861,7 @@ class PupilNamespace(Namespace["EyeData"]):
                         quantile: float=0.99, max_core: float=500, pad: float=100,
                         clearance: float=1000,
                         mode: str="additive", shrink: bool=True, blink_val: float=0,
-                        seed=None, **kwargs):
+                        seed=None, **kwargs) -> autotune.BlinkTuneResult:
         """
         Tune the parameters of :meth:`blinks_interpolate` for this recording.
 
@@ -1197,7 +1201,8 @@ class PupilNamespace(Namespace["EyeData"]):
                        f"{res.n_test} test blinks)" if res.n_test else ""))
         return res
 
-    def _interpolate_kalman(self, obj, eye, blinkwindow_ix, optimize, margin):
+    def _interpolate_kalman(self, obj, eye, blinkwindow_ix, optimize,
+                            margin) -> tuple[np.ndarray, np.ndarray]:
         """blinks of `eye` in `obj` interpolated with
         :func:`~pypillometry.signal.preproc.interpolate_blinks_kalman`;
         returns the signal and the interpolated samples"""
@@ -1222,7 +1227,8 @@ class PupilNamespace(Namespace["EyeData"]):
         return syr, interpolated
 
     def _interpolate_mahot(self, obj, eye, blinkwindow_ix, winsize, vel_onset, vel_offset,
-                           margin, interp_type, max_duration):
+                           margin, interp_type,
+                           max_duration) -> tuple[np.ndarray, np.ndarray]:
         """blinks of `eye` in `obj` interpolated with
         :func:`~pypillometry.signal.preproc.interpolate_blinks_mahot`;
         returns the signal and the interpolated samples"""
@@ -1266,7 +1272,7 @@ class PupilNamespace(Namespace["EyeData"]):
                                  store_as: str="pupil",
                                  method: str="mahot",
                                  blinkwindow: float=500,
-                                 inplace=None, **kwargs):
+                                 inplace=None, **kwargs) -> "EyeData":
         """Interpolating blinks in the pupillary signal.
 
         The blinks to interpolate are taken from the blinks stored in the object,
@@ -1422,7 +1428,7 @@ class PupilNamespace(Namespace["EyeData"]):
 
     def spectrum(self, eyes=[], variable: str="pupil", window="200 s",
                  overlap: float=0.5, max_missing: float=0.3, scale: str="original",
-                 policy="default") -> dict:
+                 policy="default") -> dict[str, "Spectrum"]:
         """
         Power spectrum of the pupil size (Welch's method for data with gaps).
 
@@ -1496,7 +1502,7 @@ class PupilNamespace(Namespace["EyeData"]):
     @keephistory
     def estimate_baseline(self, eyes=[], variable="pupil",
                                 method: str="envelope_iter_bspline_2", policy="default",
-                                inplace=None, **kwargs):
+                                inplace=None, **kwargs) -> "EyeData":
         """
         Apply one of the baseline-estimation methods.
 
@@ -1593,7 +1599,7 @@ class PupilNamespace(Namespace["EyeData"]):
                           bounds: dict={"npar":(1,20), "tmax":(100,2000)},
                           min_valid: float=0.5,
                           policy="default",
-                          inplace=None):
+                          inplace=None) -> "EyeData":
         """
         Estimate pupil-response based on event-onsets, see
         :func:`~pypillometry.signal.pupil.pupil_response`.
@@ -1724,7 +1730,8 @@ class PupilNamespace(Namespace["EyeData"]):
 
     @step
     @keephistory
-    def correct_foreshortening(self, eyes=[], midpoint=None, store_as="pupil", inplace=None):
+    def correct_foreshortening(self, eyes=[], midpoint=None, store_as="pupil",
+                               inplace=None) -> "EyeData":
         r"""Correct pupil data using a simple algorithm to correct for foreshortening effects.
 
         Correct the pupil data for foreshortening effects caused

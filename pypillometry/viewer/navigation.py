@@ -15,7 +15,7 @@ class NavigationHandler:
         viewboxes: List,
         data_min: float,
         data_max: float
-    ):
+    ) -> None:
         self.viewboxes = viewboxes
         self.data_min = data_min
         self.data_max = data_max
@@ -25,7 +25,7 @@ class NavigationHandler:
         self.current_x_min = data_min
         self.current_x_max = data_max
     
-    def set_view(self, x_min: float, x_max: float):
+    def set_view(self, x_min: float, x_max: float) -> None:
         """Set current view state."""
         self.current_x_min = x_min
         self.current_x_max = x_max

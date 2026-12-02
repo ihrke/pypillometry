@@ -511,7 +511,7 @@ class ForeshorteningCalibration:
         spline_degree: int = 3,
         fit_intervals: Optional[Intervals] = None,
         fit_metrics: Optional[Dict] = None,
-    ):
+    ) -> None:
         """
         Initialize ForeshorteningCalibration.
         

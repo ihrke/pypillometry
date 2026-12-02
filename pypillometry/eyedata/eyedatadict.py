@@ -1,4 +1,4 @@
-from collections.abc import Mapping, MutableMapping
+from collections.abc import Iterator, Mapping, MutableMapping
 import warnings
 
 import numpy as np
@@ -83,14 +83,14 @@ class MaskPolicy:
     """
 
     def __init__(self, layers=(), unless=(), nan: bool = True, name: Optional[str] = None,
-                 exclude=()):
+                 exclude=()) -> None:
         self.layers = (layers,) if isinstance(layers, str) else tuple(layers)
         self.unless = (unless,) if isinstance(unless, str) else tuple(unless)
         self.nan = bool(nan)
         self.name = name
         self.exclude = (exclude,) if isinstance(exclude, str) else tuple(exclude)
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return (f"MaskPolicy(layers={list(self.layers)}, unless={list(self.unless)}, "
                 f"nan={self.nan}"
                 + (f", exclude={list(self.exclude)}" if self.exclude else "")
@@ -135,25 +135,25 @@ class _PolicyMask(Mapping):
     the methods of :class:`EyeDataDict` (e.g., `set_mask`, `add_mask`).
     """
 
-    def __init__(self, d):
+    def __init__(self, d) -> None:
         self._d = d
 
-    def __getitem__(self, key):
+    def __getitem__(self, key) -> NDArray:
         out = self._d.get_policy_mask(key).astype(int)
         out.flags.writeable = False
         return out
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[str]:
         return iter(self._d.data)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return len(self._d.data)
 
-    def __contains__(self, key):
+    def __contains__(self, key) -> bool:
         return key in self._d.data
 
 
-def _decimate_layers(layers, factor):
+def _decimate_layers(layers, factor) -> NDArray:
     """Decimated layer bit-field: a bit is set where it is set for more than
     half of the samples in the window (the last window may be shorter)."""
     n = len(layers)
@@ -216,7 +216,7 @@ class EyeDataDict(MutableMapping, Stateful):
         self.shape: Optional[Tuple[int, ...]] = None
         self.update(dict(*args, **kwargs))  # use the free update to set keys
 
-    def get_available_eyes(self, variable=None):
+    def get_available_eyes(self, variable=None) -> list[str]:
         """
         Return a list of available eyes.
         
@@ -237,7 +237,7 @@ class EyeDataDict(MutableMapping, Stateful):
             eyes=[k.split("_")[0] for k in self.data.keys()]
         return list(dict.fromkeys(eyes))
 
-    def get_available_variables(self):
+    def get_available_variables(self) -> list[str]:
         """
         Return a list of available variables.
 
@@ -278,7 +278,7 @@ class EyeDataDict(MutableMapping, Stateful):
         """
         return self._subset([k for k in self.data if k.startswith(eye+"_")])
     
-    def get_variable(self, variable):
+    def get_variable(self, variable) -> 'EyeDataDict':
         """
         Return a subset EyeDataDict with all eyes for a given variable.
 
@@ -376,15 +376,15 @@ class EyeDataDict(MutableMapping, Stateful):
                            % (", ".join(missing), ", ".join(self.data.keys())))
         return pairs
 
-    def __contains__(self, key):
+    def __contains__(self, key) -> bool:
         return key in self.data
 
-    def __getitem__(self, key):
+    def __getitem__(self, key) -> NDArray:
         if isinstance(key, tuple):
             key = _join_key(key)
         return self.data[key]
 
-    def __setitem__(self, key: str, value: NDArray) -> None:
+    def __setitem__(self, key: str | tuple[str, str], value: NDArray) -> None:
         if value is None or len(value) == 0:
             return
         value = np.array(value).astype(float)
@@ -492,16 +492,16 @@ class EyeDataDict(MutableMapping, Stateful):
         self.set_with_mask(key, values, mask=np.zeros(np.shape(values), dtype=bool))
         self.layers[key] = np.asarray(layers, dtype=LAYER_DTYPE).copy()
 
-    def __delitem__(self, key):
+    def __delitem__(self, key) -> None:
         if isinstance(key, tuple):
             key = _join_key(key)
         del self.data[key]
         del self.layers[key]
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[str]:
         return iter(self.data)
     
-    def __len__(self):
+    def __len__(self) -> int:
         return self.length
     
     def __repr__(self) -> str:
@@ -865,7 +865,7 @@ class EyeDataDict(MutableMapping, Stateful):
     # Operations on all channels (used by EyeData)
     # ------------------------------------------------------------------
 
-    def _take(self, keep):
+    def _take(self, keep) -> 'EyeDataDict':
         """New EyeDataDict with the samples where `keep` is True (values,
         masks and layers)."""
         nd = EyeDataDict()
@@ -876,7 +876,7 @@ class EyeDataDict(MutableMapping, Stateful):
             nd.rec_layers = self.rec_layers[keep].copy()
         return nd
 
-    def _insert(self, n, pos, value):
+    def _insert(self, n, pos, value) -> 'EyeDataDict':
         """New EyeDataDict of length `n` with the samples of this one at `pos`;
         new samples hold `value` and are masked as missing (NaN, or the
         ``"user"`` layer if `value` is not NaN; no other layers)."""
@@ -894,7 +894,7 @@ class EyeDataDict(MutableMapping, Stateful):
             nd.rec_layers[pos] = self.rec_layers
         return nd
 
-    def _decimate(self, factor, policy="default"):
+    def _decimate(self, factor, policy="default") -> 'EyeDataDict':
         """
         New EyeDataDict with the samples decimated by the integer `factor`.
 
@@ -936,7 +936,7 @@ class EyeDataDict(MutableMapping, Stateful):
                 nd.layers[k][todo] |= present[todo]
         return nd
 
-    def _merge_usage(self, keys, policy):
+    def _merge_usage(self, keys, policy) -> NDArray:
         """
         Which eyes (rows, one per key in `keys`) go into each
         sample of a merged channel: the samples that are usable under `policy`,
@@ -948,7 +948,7 @@ class EyeDataDict(MutableMapping, Stateful):
         recorded = usable & ~np.stack([self.get_layer(k, "interpolated") for k in keys])
         return np.where(recorded.any(axis=0), recorded, usable)
 
-    def _store_merged(self, key, values, keys, used, masked, policy):
+    def _store_merged(self, key, values, keys, used, masked, policy) -> None:
         """
         Store merged `values` as `key` with the layers that are set in all
         eyes that went into a sample (`used`, see `_merge_usage`; in all eyes

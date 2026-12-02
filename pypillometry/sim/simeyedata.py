@@ -1,6 +1,8 @@
 """
 :class:`SimEyeData`: simulated eye-tracking data with its ground truth.
 """
+from typing import TYPE_CHECKING
+
 import numpy as np
 
 from ..eyedata.eyedata import EyeData
@@ -9,6 +11,10 @@ from ..eyedata.namespace import accessor
 from ..plot import PlotNamespace
 from ..plot._axes import get_ax, get_axes
 from ..units import parse_time
+
+if TYPE_CHECKING:
+    from matplotlib.axes import Axes
+    from matplotlib.figure import Figure
 
 __all__ = ["SimEyeData", "SimPlotNamespace"]
 
@@ -20,7 +26,7 @@ class SimPlotNamespace(PlotNamespace):
     together with the ground truth.
     """
 
-    def _time(self, plot_range, units):
+    def _time(self, plot_range, units) -> tuple[np.ndarray, np.ndarray]:
         """selection of the samples in `plot_range` and their times in `units`"""
         t = self._d.tx
         lo, hi = (-np.inf, np.inf) if plot_range is None else \
@@ -28,7 +34,7 @@ class SimPlotNamespace(PlotNamespace):
         sel = (t >= lo) & (t <= hi)
         return sel, parse_time(t[sel], to=units)
 
-    def plot_truth(self, eyes=[], plot_range=None, units="sec", ax=None):
+    def plot_truth(self, eyes=[], plot_range=None, units="sec", ax=None) -> "Axes":
         """
         The pupil data with the true pupil: as measured without noise and,
         if they differ (e.g., by foreshortening), the true pupil size. The
@@ -76,7 +82,7 @@ class SimPlotNamespace(PlotNamespace):
         ax.legend(frameon=False, fontsize=8, loc="upper right")
         return ax
 
-    def plot_task_events(self, plot_range=None, units="sec", ax=None):
+    def plot_task_events(self, plot_range=None, units="sec", ax=None) -> "Axes":
         """
         The events of the task of a simulation (see
         :class:`~pypillometry.sim.Task`): one lane per event label,
@@ -139,7 +145,7 @@ class SimPlotNamespace(PlotNamespace):
         return ax
 
     def plot_components(self, eye=None, plot_range=None, units="sec", axes=None,
-                        figsize=(12, 7)):
+                        figsize=(12, 7)) -> "Figure":
         """
         The true components of the latent pupil size (log-%,
         :class:`~pypillometry.sim.steps.TimescalePupil`).
@@ -253,7 +259,8 @@ class SimEyeData(EyeData):
     _SAMPLE_ALIGNED = EyeData._SAMPLE_ALIGNED + ("truth",)
     _TIME_ALIGNED = ("truth_events",)
 
-    def __init__(self, *, truth=None, simulation=None, truth_events=None, **kwargs):
+    def __init__(self, *, truth=None, simulation=None, truth_events=None,
+                 **kwargs) -> None:
         # set before the constructor, which may fill in time discontinuities
         self.truth = truth if truth is not None else EyeDataDict()
         self.simulation = simulation
@@ -276,14 +283,14 @@ class SimEyeData(EyeData):
             context["truth"] += self._truth_events_text()
         return context
 
-    def _truth_events_text(self):
+    def _truth_events_text(self) -> str:
         ev = self.truth_events
         if ev is None or not len(ev):
             return ""
         labels, counts = np.unique(ev.labels, return_counts=True)
         return "; true events: " + ", ".join(f"{c} {lab}" for lab, c in zip(labels, counts))
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         head, sep, history = super().__repr__().partition(" History:")
         sim = repr(self.simulation).replace("\n", "\n   ") if self.simulation else "-"
         truth = (f"{', '.join(self.truth.variables)} ({', '.join(self.truth.eyes)})"

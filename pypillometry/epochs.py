@@ -1,12 +1,19 @@
 """Event-locked windows (epochs): event onsets and one window around them.
 """
 
+from typing import TYPE_CHECKING, Iterator, Mapping
+
 import numpy as np
 
 from .convenience import requires_package
 from .units import parse_time
 from .events import Events, _warn_if_needs_sync
 from .state import Stateful
+
+if TYPE_CHECKING:
+    import pandas as pd
+
+    from .intervals import Intervals
 
 __all__ = ["Epochs"]
 
@@ -99,7 +106,7 @@ class Epochs(Stateful):
             raise ValueError(f"{labels.size} labels for {n} onsets")
         self._setup(Events(onsets, labels, units="ms", meta=meta), window, label)
 
-    def _setup(self, events, window, label):
+    def _setup(self, events, window, label) -> None:
         """Set the attributes (`events` in ms) after checking them."""
         if events.units != "ms":
             raise ValueError(f"the events of Epochs must be in ms, got {events.units}")
@@ -113,7 +120,7 @@ class Epochs(Stateful):
         self.window = (float(window[0]), float(window[1]))
         self.label = label
 
-    def _set_state(self, st: dict):
+    def _set_state(self, st: dict) -> None:
         """Set the attributes from a state of the current version (checked like
         the arguments of the constructor)."""
         self._setup(Events._from_state(st["events"]), st["window"], st["label"])
@@ -158,7 +165,7 @@ class Epochs(Stateful):
         return self.events.labels
 
     @property
-    def meta(self):
+    def meta(self) -> Mapping[str, np.ndarray]:
         """Metadata of the events (read-only mapping: column name -> array)."""
         return self.events.meta
 
@@ -181,7 +188,7 @@ class Epochs(Stateful):
         return np.stack([self.onsets + self.window[0], self.onsets + self.window[1]],
                         axis=1).reshape(-1, 2)
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[tuple[float, float]]:
         """Iterate over the spans ``(start, end)`` in ms."""
         return iter([tuple(row) for row in self._spans().tolist()])
 
@@ -291,7 +298,7 @@ class Epochs(Stateful):
         """
         return self._with_events(self.events.merge_table(table, on, columns))
 
-    def to_intervals(self, units="ms", data=None):
+    def to_intervals(self, units="ms", data=None) -> "Intervals":
         """
         The spans of the epochs as :class:`~pypillometry.Intervals`.
 
@@ -317,7 +324,7 @@ class Epochs(Stateful):
         return iv.to_units(units, data)
 
     @requires_package("pandas")
-    def as_pandas(self):
+    def as_pandas(self) -> "pd.DataFrame":
         """
         The epochs as a :class:`pandas.DataFrame`.
 
@@ -335,7 +342,7 @@ class Epochs(Stateful):
             df[name] = col
         return df
 
-    def __eq__(self, other):
+    def __eq__(self, other) -> bool:
         if not isinstance(other, Epochs):
             return NotImplemented
         return (self.window == other.window and self.label == other.label
@@ -347,7 +354,7 @@ class Epochs(Stateful):
 
     __hash__ = None
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         name = "Epochs" if self.label is None else f"Epochs '{self.label}'"
         untimed = " without time" if len(self) and np.isnan(self.onsets).all() else ""
         return (f"{name} | {len(self)} epochs{untimed}, window ({self.window[0]:g}, "

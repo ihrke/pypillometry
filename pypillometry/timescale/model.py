@@ -6,6 +6,8 @@ model.py
 recording with a fast component and slow components at fixed time scales
 (see :mod:`pypillometry.signal.gaussmarkov.bank` for the mathematics).
 """
+from typing import TYPE_CHECKING, Self
+
 import numpy as np
 from loguru import logger
 
@@ -16,10 +18,17 @@ from ..signal.gaussmarkov.bank import DEFAULT_TIMESCALES
 from ..units import parse_time
 from .plots import TimescalePlots
 
+if TYPE_CHECKING:
+    import pandas as pd
+
+    from ..eyedata.eyedata import EyeData
+    from ..signal import Spectrum, Variogram
+    from ..sim import SimEyeData, TimescalePupil
+
 __all__ = ["TimescaleModel"]
 
 
-def _dilate(mask, before, after):
+def _dilate(mask, before, after) -> np.ndarray:
     """`mask` with its True runs extended by `before` samples to the left
     and `after` samples to the right"""
     if not mask.any():
@@ -137,7 +146,7 @@ class TimescaleModel:
 
     def __init__(self, data, eyes=[], binocular=False, timescales=DEFAULT_TIMESCALES,
                  segments=None, fs=20.0, margin=(100, 200), policy="default",
-                 variable="pupil", nu=1.5, keep_data=True, name=None):
+                 variable="pupil", nu=1.5, keep_data=True, name=None) -> None:
         data._require(variable)
         self.name = data.name if name is None else name
         self.variable = variable
@@ -161,7 +170,7 @@ class TimescaleModel:
         self._prepare(data, segments, fs)
 
     # -- preparation ---------------------------------------------------------
-    def _usable(self, data, eye, margin=None):
+    def _usable(self, data, eye, margin=None) -> np.ndarray:
         """samples of `eye` in `data` that the model can use (bool array)"""
         margin = self.margin if margin is None else margin
         raw = np.asarray(data.data[eye, self.variable], dtype=float)
@@ -171,7 +180,7 @@ class TimescaleModel:
         before, after = (int(np.ceil(v * data.fs / 1000.0)) for v in margin)
         return ~_dilate(bad, before, after)
 
-    def _prepare(self, data, segments, fs):
+    def _prepare(self, data, segments, fs) -> None:
         n = len(data)
         self._n_samples, self._fs_data, self._t0 = n, float(data.fs), float(data.tx[0])
         k = max(int(round(data.fs / fs)), 1)
@@ -237,19 +246,19 @@ class TimescaleModel:
                 f"twice the slowest time scale ({slowest:g} s); the data say little "
                 "about the slowest atoms, whose variance then follows the prior")
 
-    def _Y(self, unit):
+    def _Y(self, unit) -> np.ndarray:
         """the signal of a unit: (T,) for one eye, (T, 2) for both"""
         eyes = self._unit_eyes[unit]
         return self.y[eyes[0]] if len(eyes) == 1 else np.column_stack([self.y[e] for e in eyes])
 
-    def _where(self, eye):
+    def _where(self, eye) -> tuple[str, int]:
         """unit and index of the channel of an eye"""
         for unit, eyes in self._unit_eyes.items():
             if eye in eyes:
                 return unit, eyes.index(eye)
         raise ValueError(f"the model has no eye {eye!r}; eyes: {self.eyes}")
 
-    def _eyes(self, eyes):
+    def _eyes(self, eyes) -> list[str]:
         if isinstance(eyes, str):
             eyes = [eyes]
         eyes = list(eyes) if len(eyes) else list(self.eyes)
@@ -257,14 +266,14 @@ class TimescaleModel:
             self._where(e)
         return eyes
 
-    def _eye(self, eye):
+    def _eye(self, eye) -> str:
         """one eye for the plots of a single eye (default: the first)"""
         return self.eyes[0] if eye is None else self._eyes(eye)[0]
 
-    def _cutoff(self, cutoff):
+    def _cutoff(self, cutoff) -> float:
         return float(parse_time(cutoff, to="ms"))
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         ts = ", ".join(self.bank.atom_names)
         dur = sum(b - a for a, b in self.segments) / self.fs / 60.0
         valid = {e: float(np.isfinite(self.y[e]).mean()) for e in self.eyes}
@@ -275,7 +284,8 @@ class TimescaleModel:
                 f"{dur:.1f} min at {self.fs:g} Hz, valid: {valid}; {state})")
 
     # -- fitting -------------------------------------------------------------
-    def fit(self, prior="medium", hessian=True, maxiter=400, n_jobs=None, progress=None):
+    def fit(self, prior="medium", hessian=True, maxiter=400, n_jobs=None,
+            progress=None) -> Self:
         """
         Estimate the parameters of the model.
 
@@ -329,17 +339,17 @@ class TimescaleModel:
             self._set_fit(unit, fit)
         return self
 
-    def _set_fit(self, unit, fit):
+    def _set_fit(self, unit, fit) -> None:
         self.fits[unit] = fit
         self._smoothed.pop(unit, None)
 
-    def _fit(self, unit):
+    def _fit(self, unit) -> gm.BankFit:
         if unit not in self.fits:
             raise ValueError("the model is not fitted yet; call fit() first")
         return self.fits[unit]
 
     @property
-    def params(self):
+    def params(self) -> dict[str, dict[str, float]]:
         """
         Estimated parameters: unit -> dict with the standard deviation
         (log-%) and length scale (ms) of the fast component (``fast_sd``,
@@ -350,23 +360,23 @@ class TimescaleModel:
         return {u: self._fit(u).params for u in self.units}
 
     @property
-    def loglik(self):
+    def loglik(self) -> dict[str, float]:
         """unit -> restricted log-likelihood at the estimate (without the prior)"""
         return {u: self._fit(u).loglik for u in self.units}
 
     @property
-    def aic(self):
+    def aic(self) -> dict[str, float]:
         """unit -> Akaike information criterion (see :attr:`BankFit.aic
         <pypillometry.signal.gaussmarkov.BankFit.aic>`); lower is better"""
         return {u: self._fit(u).aic for u in self.units}
 
     @property
-    def bic(self):
+    def bic(self) -> dict[str, float]:
         """unit -> Bayesian information criterion (see :attr:`BankFit.bic
         <pypillometry.signal.gaussmarkov.BankFit.bic>`); lower is better"""
         return {u: self._fit(u).bic for u in self.units}
 
-    def slow_sd(self, cutoff="10 s"):
+    def slow_sd(self, cutoff="10 s") -> dict[str, float]:
         """
         Total standard deviation (log-%) of the atoms with a time scale of
         at least `cutoff`: how much the pupil varies slowly. A single
@@ -381,7 +391,7 @@ class TimescaleModel:
         cutoff = self._cutoff(cutoff)
         return {u: self.bank.slow_sd(self._fit(u).theta, cutoff) for u in self.units}
 
-    def summary(self, cutoff="10 s"):
+    def summary(self, cutoff="10 s") -> "pd.DataFrame":
         """
         Table of the estimates.
 
@@ -408,13 +418,14 @@ class TimescaleModel:
         return pd.DataFrame.from_dict(rows, orient="index")
 
     # -- smoothing -----------------------------------------------------------
-    def _smooth(self, unit):
+    def _smooth(self, unit) -> tuple[gm.FilterResult, gm.SmootherResult]:
         if unit not in self._smoothed:
             self._smoothed[unit] = self.bank.smooth(self._fit(unit).theta, self._Y(unit),
                                                     self.fs, self.segments)
         return self._smoothed[unit]
 
-    def components(self, eyes=[], cutoff="10 s"):
+    def components(self, eyes=[],
+                   cutoff="10 s") -> dict[str, dict[str, tuple[np.ndarray, np.ndarray]]]:
         """
         Smoothed components at the sampling rate of the model, in log-%.
 
@@ -452,7 +463,7 @@ class TimescaleModel:
             out[eye] = parts
         return out
 
-    def innovations(self, eyes=[]):
+    def innovations(self, eyes=[]) -> dict[str, np.ndarray]:
         """
         Standardised one-step prediction errors of the model (standard
         normal and uncorrelated if the model is right).
@@ -477,7 +488,7 @@ class TimescaleModel:
         return out
 
     # -- simulation ------------------------------------------------------------
-    def process(self):
+    def process(self) -> list["TimescalePupil"]:
         """
         The fitted model as steps of a simulation (see :mod:`pypillometry.sim`).
 
@@ -502,7 +513,7 @@ class TimescaleModel:
                                         eyes=self._unit_eyes[unit]))
         return steps
 
-    def simulate(self, duration=None, fs=None, seed=None, name=None):
+    def simulate(self, duration=None, fs=None, seed=None, name=None) -> "SimEyeData":
         """
         Simulate a new recording from the fitted model.
 
@@ -554,7 +565,7 @@ class TimescaleModel:
         return sim.run()
 
     # -- back to the original samples ------------------------------------------
-    def _check_data(self, data):
+    def _check_data(self, data) -> "EyeData":
         data = self._data if data is None else data
         if data is None:
             raise ValueError("the model keeps no reference to the data "
@@ -566,7 +577,7 @@ class TimescaleModel:
                              "start differ, e.g. after cropping or downsampling)")
         return data
 
-    def _upsampled(self, eye, weights, samples=None):
+    def _upsampled(self, eye, weights, samples=None) -> tuple[np.ndarray, np.ndarray]:
         """
         Posterior mean and variance (log-%) of parts of the signal of an eye
         at the original samples: (parts, samples of the data). NaN outside
@@ -605,7 +616,8 @@ class TimescaleModel:
         return out_m, out_v
 
     def predict(self, what="signal", eyes=[], cutoff="10 s", scale="original",
-                interval=None, _samples=None):
+                interval=None, _samples=None
+                ) -> dict[str, np.ndarray | tuple[np.ndarray, np.ndarray, np.ndarray]]:
         """
         Parts of the signal at the original samples.
 
@@ -678,11 +690,12 @@ class TimescaleModel:
                 out[eye] = (back(m), back(m - z), back(m + z))
         return out
 
-    def _record(self, obj, call):
+    def _record(self, obj, call) -> None:
         obj.add_to_history({"funcstring": f"TimescaleModel.{call}",
                             "funcname": f"TimescaleModel.{call.split('(')[0]}"})
 
-    def interpolate(self, data=None, eyes=[], store_as=None, margin=None, inplace=None):
+    def interpolate(self, data=None, eyes=[], store_as=None, margin=None,
+                    inplace=None) -> "EyeData":
         """
         Replace the unusable samples of the whole recording (blinks,
         artifacts, signal losses of any length) by the expected signal
@@ -743,7 +756,7 @@ class TimescaleModel:
         return obj
 
     def store(self, what="slow", store_as=None, data=None, eyes=[], cutoff="10 s",
-              inplace=None):
+              inplace=None) -> "EyeData":
         """
         Store a part of the signal as a variable of the data (in the units
         of the data, one value per sample; see :meth:`predict`).
@@ -790,7 +803,7 @@ class TimescaleModel:
         return obj
 
     # -- checks --------------------------------------------------------------
-    def variogram(self, eyes=[], per_decade=12):
+    def variogram(self, eyes=[], per_decade=12) -> dict[str, "Variogram"]:
         """
         Semivariogram of the data of the model (log-%, pooled within the
         segments) at about log-spaced lags.
@@ -805,7 +818,7 @@ class TimescaleModel:
                                  segments=self.segments).at_log_lags(per_decade)
                 for e in self._eyes(eyes)}
 
-    def spectrum(self, eyes=[], window="200 s", **kwargs):
+    def spectrum(self, eyes=[], window="200 s", **kwargs) -> dict[str, "Spectrum"]:
         """
         Power spectrum of the data of the model (log-%, Welch's method
         within the segments; see :func:`~pypillometry.signal.spectrum`).
@@ -818,7 +831,8 @@ class TimescaleModel:
         return {e: spectrum(self.y[e], self.fs, window=window, segments=self.segments,
                             **kwargs) for e in self._eyes(eyes)}
 
-    def variogram_check(self, eyes=[], n_sim=40, rng=None):
+    def variogram_check(self, eyes=[], n_sim=40,
+                        rng=None) -> dict[str, gm.VariogramCheck]:
         """
         Semivariogram of the data against simulations of the fitted model
         with the gaps of the data (see
@@ -838,7 +852,7 @@ class TimescaleModel:
         return out
 
     def forecast_calibration(self, horizons=("50 ms", "200 ms", "1 s", "5 s", "20 s", "60 s"),
-                             step="1 s"):
+                             step="1 s") -> "pd.DataFrame":
         """
         Accuracy and calibration of forecasts over several horizons.
 
@@ -880,7 +894,7 @@ class TimescaleModel:
                                      n=int(ok.sum())))
         return pd.DataFrame(rows)
 
-    def cross_validate(self, block="60 s", folds=5, refit=True):
+    def cross_validate(self, block="60 s", folds=5, refit=True) -> dict[str, float]:
         """
         Blocked cross-validation: the log predictive density of held-out
         blocks given the rest of the recording (see
@@ -909,6 +923,6 @@ class TimescaleModel:
                                  folds=folds, refit=refit) for u in self.units}
 
     @property
-    def plot(self):
+    def plot(self) -> TimescalePlots:
         """plots of the model (:class:`~pypillometry.timescale.plots.TimescalePlots`)"""
         return TimescalePlots(self)

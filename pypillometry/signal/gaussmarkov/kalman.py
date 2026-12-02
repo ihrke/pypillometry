@@ -31,6 +31,7 @@ channels, which are then processed one after the other):
 
 The inner loops are compiled with numba (on first use).
 """
+from collections.abc import Callable
 from dataclasses import dataclass
 
 import numpy as np
@@ -47,7 +48,7 @@ _LOG2PI = float(np.log(2 * np.pi))
 # kernels (plain numpy; compiled with numba on first use)
 # ---------------------------------------------------------------------------
 def _filter_kernel(A, Q, H, R, m0, P0, y, store,
-                   mp, Pp, mf, Pf, v, S, K, llt):
+                   mp, Pp, mf, Pf, v, S, K, llt) -> float:
     T, m = y.shape
     n = m0.shape[0]
     x = m0.copy()
@@ -119,7 +120,7 @@ def _filter_kernel(A, Q, H, R, m0, P0, y, store,
     return ll
 
 
-def _seq_loglik_kernel(A, Q, H, r, m0, P0, y, restart, skip):
+def _seq_loglik_kernel(A, Q, H, r, m0, P0, y, restart, skip) -> float:
     """
     Log-likelihood with the channels processed one after the other (needs
     independent noise of the channels): noise variance `r[t, j]` per sample,
@@ -231,7 +232,7 @@ def _seq_loglik_kernel(A, Q, H, r, m0, P0, y, restart, skip):
 
 
 def _seq_filter_kernel(A, Q, H, r, m0, P0, y, restart, skip,
-                       mp, Pp, mf, Pf, v, S, K, llt):
+                       mp, Pp, mf, Pf, v, S, K, llt) -> float:
     """Like :func:`_seq_loglik_kernel`, but everything is stored. `v[t, j]`
     and `S[t, j]` are the innovation of channel j and its variance given the
     channels before it at the same sample (S is also set where y is missing)."""
@@ -279,7 +280,7 @@ def _seq_filter_kernel(A, Q, H, r, m0, P0, y, restart, skip,
     return ll
 
 
-def _forecast_kernel(A, Q, H, r, m0, P0, y, restart, horizons, step, E, Z):
+def _forecast_kernel(A, Q, H, r, m0, P0, y, restart, horizons, step, E, Z) -> None:
     """Errors `E[o, j, c]` and standardised errors `Z[o, j, c]` of the
     forecasts of channel c made `horizons[j]` samples ahead from the
     filtered state at every `step`-th sample (the origins o); NaN where the
@@ -330,7 +331,7 @@ def _forecast_kernel(A, Q, H, r, m0, P0, y, restart, horizons, step, E, Z):
                     j += 1
 
 
-def _smoother_kernel(A, mp, Pp, mf, Pf, restart, ms, Ps, G, Plag):
+def _smoother_kernel(A, mp, Pp, mf, Pf, restart, ms, Ps, G, Plag) -> None:
     T, n = mf.shape
     ms[T - 1] = mf[T - 1]
     Ps[T - 1] = Pf[T - 1]
@@ -361,7 +362,7 @@ def _smoother_kernel(A, mp, Pp, mf, Pf, restart, ms, Ps, G, Plag):
         Plag[t + 1] = Ps[t + 1] @ Gt.T
 
 
-def _simulate_kernel(A, Qsqrt, H, Rsqrt, x0, ex, ey, xs, ys):
+def _simulate_kernel(A, Qsqrt, H, Rsqrt, x0, ex, ey, xs, ys) -> None:
     T = ex.shape[0]
     x = x0.copy()
     for t in range(T):
@@ -374,7 +375,7 @@ def _simulate_kernel(A, Qsqrt, H, Rsqrt, x0, ex, ey, xs, ys):
 _KERNELS = None
 
 
-def _kernels():
+def _kernels() -> tuple[Callable, ...]:
     """
     The kernels (filter, smoother, simulation, sequential log-likelihood,
     sequential filter, forecasts), compiled with numba on first use
@@ -400,7 +401,7 @@ _MAX_SEC, _MAX_BYTES = 30.0, 2e9
 _WARNED = set()
 
 
-def _check_cost(what, T, n, m):
+def _check_cost(what, T, n, m) -> None:
     """warn (once per call signature) if a run will be slow or use much memory"""
     sec = _SEC_PER_STEP[what] * T * n * n
     mem = 8.0 * T * _FLOATS_PER_STEP[what](n, m)
@@ -442,14 +443,15 @@ class LGSSM:
     P0: np.ndarray
 
     @property
-    def dim_state(self):
+    def dim_state(self) -> int:
         return self.m0.shape[0]
 
     @property
-    def dim_obs(self):
+    def dim_obs(self) -> int:
         return self.H.shape[0]
 
-    def _arrays(self):
+    def _arrays(self) -> tuple[np.ndarray, np.ndarray, np.ndarray,
+                               np.ndarray, np.ndarray, np.ndarray]:
         """float64 C-contiguous arrays for the kernels"""
         f = lambda a: np.ascontiguousarray(a, dtype=np.float64)
         A, Q = f(self.A), f(self.Q)
@@ -461,19 +463,19 @@ class LGSSM:
         return A, Q, H, R, f(self.m0), f(self.P0)
 
 
-def _signal_mean(H, m):
+def _signal_mean(H, m) -> np.ndarray:
     """H m for each t: (T,) for one channel, else (T, m)"""
     f = m @ H.T
     return f[:, 0] if H.shape[0] == 1 else f
 
 
-def _signal_var(H, P):
+def _signal_var(H, P) -> np.ndarray:
     """diag(H P H') for each t: (T,) for one channel, else (T, m)"""
     v = np.einsum("ij,tjk,ik->ti", H, P, H)
     return v[:, 0] if H.shape[0] == 1 else v
 
 
-def _obs(y, mask, m):
+def _obs(y, mask, m) -> np.ndarray:
     """observations as a (T, m) float array with NaN where missing"""
     if isinstance(y, np.ma.MaskedArray):
         y = np.where(np.ma.getmaskarray(y), np.nan, np.asarray(y.data, dtype=float))
@@ -529,10 +531,10 @@ class FilterResult:
     loglik: float
     valid: np.ndarray
     H: np.ndarray
-    restart: np.ndarray = None
+    restart: np.ndarray | None = None
 
     @property
-    def signal(self):
+    def signal(self) -> np.ndarray:
         """
         Filtered mean of the noise-free signal, ``H m_filt[t]``: (T,) for
         one channel, (T, m) for several.
@@ -540,12 +542,12 @@ class FilterResult:
         return _signal_mean(self.H, self.m_filt)
 
     @property
-    def signal_var(self):
+    def signal_var(self) -> np.ndarray:
         """Its variance, ``diag(H P_filt[t] H')``; shaped like :attr:`signal`."""
         return _signal_var(self.H, self.P_filt)
 
     @property
-    def std_innov(self):
+    def std_innov(self) -> np.ndarray:
         """
         Standardised innovations, (T, m): N(0, I) and white if the model is
         right. Each channel is divided by its own predictive standard
@@ -581,7 +583,7 @@ class SmootherResult:
     H: np.ndarray
 
     @property
-    def signal(self):
+    def signal(self) -> np.ndarray:
         """
         Smoothed mean of the noise-free signal, ``H m_smooth[t]``: (T,) for
         one channel, (T, m) for several.
@@ -589,7 +591,7 @@ class SmootherResult:
         return _signal_mean(self.H, self.m_smooth)
 
     @property
-    def signal_var(self):
+    def signal_var(self) -> np.ndarray:
         """Its variance, ``diag(H P_smooth[t] H')``; shaped like :attr:`signal`."""
         return _signal_var(self.H, self.P_smooth)
 
@@ -597,7 +599,7 @@ class SmootherResult:
 # ---------------------------------------------------------------------------
 # public functions
 # ---------------------------------------------------------------------------
-def _restart(T, segments):
+def _restart(T, segments) -> tuple[np.ndarray, np.ndarray]:
     """
     Boolean array that is True at the first sample of each segment, and the
     samples outside the segments (None: one segment, no sample outside).
@@ -620,7 +622,7 @@ def _restart(T, segments):
     return restart, outside
 
 
-def _seq_args(model, y, mask, obs_var, n_diffuse, segments):
+def _seq_args(model, y, mask, obs_var, n_diffuse, segments) -> tuple[np.ndarray, ...]:
     """arguments of the sequential kernels (see :func:`kalman_filter`)"""
     y = _obs(y, mask, model.dim_obs)
     T, m = y.shape
@@ -643,7 +645,7 @@ def _seq_args(model, y, mask, obs_var, n_diffuse, segments):
     return A, Q, H, np.ascontiguousarray(r), m0, P0, y, restart, skip
 
 
-def kalman_filter(model, y, mask=None, obs_var=None, n_diffuse=0, segments=None):
+def kalman_filter(model, y, mask=None, obs_var=None, n_diffuse=0, segments=None) -> FilterResult:
     """
     Run the Kalman filter and keep everything.
 
@@ -704,7 +706,7 @@ def kalman_filter(model, y, mask=None, obs_var=None, n_diffuse=0, segments=None)
                         restart)
 
 
-def kalman_loglik(model, y, mask=None, obs_var=None, n_diffuse=0, segments=None):
+def kalman_loglik(model, y, mask=None, obs_var=None, n_diffuse=0, segments=None) -> float:
     """
     Log-likelihood of `y` under `model` (Kalman filter without storage).
 
@@ -727,7 +729,7 @@ def kalman_loglik(model, y, mask=None, obs_var=None, n_diffuse=0, segments=None)
     return float(kern[3](*_seq_args(model, y, mask, obs_var, n_diffuse, segments)))
 
 
-def rts_smoother(model, fres):
+def rts_smoother(model, fres) -> SmootherResult:
     """
     Rauch-Tung-Striebel smoother.
 
@@ -756,7 +758,7 @@ def rts_smoother(model, fres):
 
 
 def forecast_errors(model, y, horizons, step=1, mask=None, obs_var=None,
-                    segments=None):
+                    segments=None) -> tuple[np.ndarray, np.ndarray]:
     """
     Errors of forecasts several samples ahead.
 
@@ -800,7 +802,7 @@ def forecast_errors(model, y, horizons, step=1, mask=None, obs_var=None,
     return E, Z
 
 
-def component_states(model, m, P=None):
+def component_states(model, m, P=None) -> dict[str, tuple[np.ndarray, np.ndarray | None]]:
     """
     Split the latent signal into the contributions of the components.
 
@@ -832,13 +834,14 @@ def component_states(model, m, P=None):
     return out
 
 
-def _sqrtm_psd(M):
+def _sqrtm_psd(M) -> np.ndarray:
     """symmetric square root of a PSD matrix (negative eigenvalues clipped)"""
     w, V = np.linalg.eigh(0.5 * (M + M.T))
     return (V * np.sqrt(np.clip(w, 0, None))) @ V.T
 
 
-def simulate(model, n, fs=None, rng=None, return_states=False):
+def simulate(model, n, fs=None, rng=None, return_states=False
+             ) -> np.ndarray | tuple[np.ndarray, np.ndarray]:
     """
     Simulate from a state-space model.
 

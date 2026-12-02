@@ -35,13 +35,13 @@ _MIN_PLACES = 100
 _N_FLAT = 5000
 
 
-def _runs(mask):
+def _runs(mask) -> np.ndarray:
     """Runs of True in `mask` as an int array (n x 2) of start/end (end-exclusive)."""
     x = np.diff(np.r_[0, np.asarray(mask, dtype=np.int8), 0])
     return np.c_[np.where(x == 1)[0], np.where(x == -1)[0]]
 
 
-def _mask(runs, n):
+def _mask(runs, n) -> np.ndarray:
     """Boolean array of length `n` that is True in the `runs` (n x 2, end-exclusive)."""
     mask = np.zeros(n, dtype=bool)
     for a, b in runs:
@@ -49,7 +49,7 @@ def _mask(runs, n):
     return mask
 
 
-def _missing(sy, blink_val=0):
+def _missing(sy, blink_val=0) -> np.ndarray:
     """Missing samples of `sy`: NaN, or equal to `blink_val` (unless it is NaN)."""
     sy = np.asarray(sy, dtype=float)
     miss = np.isnan(sy)
@@ -58,7 +58,7 @@ def _missing(sy, blink_val=0):
     return miss
 
 
-def _pair(value, name):
+def _pair(value, name) -> tuple[int, int]:
     """`(before, after)` in samples from a number or a pair."""
     pair = (value, value) if np.ndim(value) == 0 else tuple(value)
     if len(pair) != 2 or min(pair) < 0:
@@ -67,7 +67,7 @@ def _pair(value, name):
     return int(pair[0]), int(pair[1])
 
 
-def _decreasing(y):
+def _decreasing(y) -> np.ndarray:
     """Closest (least squares) non-increasing sequence to `y` (isotonic
     regression, pool-adjacent-violators)."""
     vals, sizes = [], []
@@ -81,7 +81,7 @@ def _decreasing(y):
     return np.repeat(vals, sizes)
 
 
-def blink_cores(sy, merge_distance=0, blink_val=0):
+def blink_cores(sy, merge_distance=0, blink_val=0) -> np.ndarray:
     """
     Cores of the blinks: the runs of missing samples.
 
@@ -112,7 +112,7 @@ def blink_cores(sy, merge_distance=0, blink_val=0):
     return np.c_[runs[new, 0], runs[np.r_[new[1:], True], 1]]
 
 
-def blink_donors(cores, missing, window, min_len=1, max_len=None):
+def blink_donors(cores, missing, window, min_len=1, max_len=None) -> np.ndarray:
     """
     Select the blinks that can be transplanted.
 
@@ -156,7 +156,8 @@ def blink_donors(cores, missing, window, min_len=1, max_len=None):
     return ok
 
 
-def extract_blink_artifacts(sy, cores, window, edge=None, mode="additive", blink_val=0):
+def extract_blink_artifacts(sy, cores, window, edge=None, mode="additive", blink_val=0
+                            ) -> list[np.ndarray]:
     """
     Cut the artifacts of blinks out of a signal.
 
@@ -229,7 +230,8 @@ def extract_blink_artifacts(sy, cores, window, edge=None, mode="additive", blink
     return artifacts
 
 
-def blink_artifact_profile(artifacts, null_artifacts, window):
+def blink_artifact_profile(artifacts, null_artifacts, window
+                           ) -> dict[str, tuple[np.ndarray, np.ndarray]]:
     """
     The typical artifact of the blinks and how reliable the single ones are.
 
@@ -269,7 +271,7 @@ def blink_artifact_profile(artifacts, null_artifacts, window):
     for before in (True, False):
         # the samples of one side, ordered by their distance to the core
         # (the core has a different size in each artifact)
-        def side(arts):
+        def side(arts) -> np.ndarray:
             return np.array([a[:pre][::-1] if before else a[len(a) - post:] for a in arts])
         arts, null = side(artifacts), side(null_artifacts)
         m = np.median(arts, axis=0)
@@ -281,7 +283,7 @@ def blink_artifact_profile(artifacts, null_artifacts, window):
     return {"median": tuple(median), "weight": tuple(weight)}
 
 
-def shrink_blink_artifacts(artifacts, profile):
+def shrink_blink_artifacts(artifacts, profile) -> list[np.ndarray]:
     """
     Remove the fluctuations of the signal from the artifacts of blinks.
 
@@ -315,7 +317,7 @@ def shrink_blink_artifacts(artifacts, profile):
     return out
 
 
-def clean_stretches(missing, window=0, min_len=1):
+def clean_stretches(missing, window=0, min_len=1) -> np.ndarray:
     """
     Stretches of clean signal: no missing samples and far from any.
 
@@ -343,13 +345,13 @@ def clean_stretches(missing, window=0, min_len=1):
     return runs[runs[:, 1] - runs[:, 0] >= min_len]
 
 
-def _window_means(cs, a, b):
+def _window_means(cs, a, b) -> np.ndarray:
     """Means of the signal from `a` to `b` (end-exclusive), from its
     cumulative sum `cs` (with a leading 0)."""
     return (cs[b] - cs[a]) / (b - a)
 
 
-def _drop_rise(cs, starts, ends, pre, post, edge, near):
+def _drop_rise(cs, starts, ends, pre, post, edge, near) -> tuple[np.ndarray, np.ndarray]:
     """Drop of the signal before `starts` and rise after `ends` (see
     :func:`_obvious_blinks`)."""
     drop = _window_means(cs, starts - pre, starts - pre + edge) - _window_means(cs, starts - near, starts)
@@ -357,7 +359,7 @@ def _drop_rise(cs, starts, ends, pre, post, edge, near):
     return drop, rise
 
 
-def _flat_step(sy, starts, ends, pre, post, transient):
+def _flat_step(sy, starts, ends, pre, post, transient) -> tuple[np.ndarray, np.ndarray]:
     """How much the signal in the windows around the cores `starts`-`ends`
     differs from the straight line through the means of the first and last
     quarter of the shorter side of the window (as in
@@ -379,7 +381,7 @@ def _flat_step(sy, starts, ends, pre, post, transient):
 
 
 def _obvious_blinks(sy, cores, window, missing=None, edge=None, near=None, quantile=0.99,
-                    avoid=None, transient=None, blink_val=0):
+                    avoid=None, transient=None, blink_val=0) -> np.ndarray:
     """
     Which of the `cores` (n x 2, end-exclusive) are obvious blinks: a large
     downward transient, missing samples and a large upward transient, with
@@ -486,7 +488,7 @@ def _obvious_blinks(sy, cores, window, missing=None, edge=None, near=None, quant
     return obvious
 
 
-def place_blink_artifacts(stretches, lengths, n=None, pad=0, seed=None):
+def place_blink_artifacts(stretches, lengths, n=None, pad=0, seed=None) -> np.ndarray:
     """
     Choose random, non-overlapping places for artifacts in clean stretches.
 
@@ -539,7 +541,8 @@ def place_blink_artifacts(stretches, lengths, n=None, pad=0, seed=None):
     return places
 
 
-def insert_blink_artifacts(sy, artifacts, places, mode="additive", missing_value=np.nan):
+def insert_blink_artifacts(sy, artifacts, places, mode="additive", missing_value=np.nan
+                           ) -> np.ndarray:
     """
     Put artifacts of blinks into a signal.
 
@@ -617,26 +620,27 @@ class BlinkTransplant:
     sites: np.ndarray
     donor: np.ndarray
     donors: np.ndarray
-    artifacts: list = field(repr=False)
-    window: tuple = (0, 0)
+    artifacts: list[np.ndarray] = field(repr=False)
+    window: tuple[int, int] = (0, 0)
     mode: str = "additive"
-    profile: dict = field(default=None, repr=False)
+    profile: dict[str, tuple[np.ndarray, np.ndarray]] | None = field(default=None, repr=False)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return len(self.blinks)
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return (f"BlinkTransplant({len(self.blinks)} transplanted blinks from "
                 f"{len(self.donors)} donors, {len(self.signal)} samples, mode={self.mode!r})")
 
-    def error(self, filled, per_site=False):
+    def error(self, filled, per_site=False) -> float | np.ndarray:
         """RMSE of the reconstruction `filled` (see :func:`transplant_error`)."""
         return transplant_error(filled, self.clean, self.sites, per_site=per_site)
 
 
 def transplant_blinks(sy, window, edge=None, merge_distance=0, min_len=1, max_len=None,
                       n=None, pad=0, mode="additive", shrink=True, missing=None,
-                      avoid=None, blink_val=0, source=None, cores=None, seed=None):
+                      avoid=None, blink_val=0, source=None, cores=None, seed=None
+                      ) -> BlinkTransplant:
     """
     Transplant the blinks of a signal into its clean stretches.
 
@@ -781,7 +785,7 @@ def transplant_blinks(sy, window, edge=None, merge_distance=0, min_len=1, max_le
                            profile=profile)
 
 
-def transplant_error(filled, clean, sites, per_site=False):
+def transplant_error(filled, clean, sites, per_site=False) -> float | np.ndarray:
     """
     Error of a reconstruction of transplanted blinks.
 

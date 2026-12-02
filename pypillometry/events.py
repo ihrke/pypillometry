@@ -6,7 +6,7 @@ from types import MappingProxyType
 
 import numbers
 import numpy as np
-from typing import Optional, List, Tuple
+from typing import TYPE_CHECKING, Any, Iterator, Mapping, Optional, List, Tuple
 
 from loguru import logger
 from pypillometry.convenience import normalize_unit
@@ -14,6 +14,9 @@ from pypillometry.state import Stateful
 from pypillometry.table import Table
 from pypillometry.units import (UNSET, Quantity, _has_units, _time_values_and_units,
                                 parse_time)
+
+if TYPE_CHECKING:
+    from matplotlib.axes import Axes
 
 __all__ = [
     "Events", "ClockSync", "sync_clocks",
@@ -86,14 +89,14 @@ def _as_column(values, n: int, name: str) -> np.ndarray:
     return _column_from_values(arr.tolist())
 
 
-def _meta_dict(meta, n: int) -> dict:
+def _meta_dict(meta, n: int) -> dict[str, np.ndarray]:
     """Metadata dict (column name -> array of n values) from `meta` (or None)."""
     if meta is None:
         return {}
     return {name: _as_column(values, n, name) for name, values in meta.items()}
 
 
-def _concat_meta(metas, lengths) -> dict:
+def _concat_meta(metas, lengths) -> dict[str, np.ndarray]:
     """
     Concatenate metadata dicts with `lengths` rows each.
 
@@ -282,7 +285,7 @@ class Events(Stateful):
         for arr in (self.onsets, self.labels, *self._meta.values()):
             arr.flags.writeable = False
 
-    def _set_state(self, st: dict):
+    def _set_state(self, st: dict) -> None:
         """Set the attributes from a state of the current version (checked like
         the arguments of the constructor)."""
         self.__init__(st["onsets"], st["labels"], units=st["units"],
@@ -290,7 +293,7 @@ class Events(Stateful):
                       needs_sync=st.get("needs_sync", False))
 
     @property
-    def meta(self):
+    def meta(self) -> Mapping[str, np.ndarray]:
         """
         Metadata of the events (read-only).
 
@@ -394,11 +397,11 @@ class Events(Stateful):
         """Return number of events."""
         return len(self.onsets)
     
-    def __iter__(self):
+    def __iter__(self) -> Iterator[tuple[float, str]]:
         """Iterate over (onset, label) pairs."""
         return zip(self.onsets, self.labels)
     
-    def __getitem__(self, idx):
+    def __getitem__(self, idx) -> 'Events':
         """
         Get event(s) by index.
         
@@ -436,7 +439,7 @@ class Events(Stateful):
         """
         return self.onsets.copy(), self.labels.copy()
 
-    def row(self, i: int) -> dict:
+    def row(self, i: int) -> dict[str, Any]:
         """
         One event as a dict with its onset, label and metadata.
 
@@ -675,7 +678,7 @@ class Events(Stateful):
                 raise ValueError("the regular expression needs named groups, "
                                  "e.g. (?P<trial>\\d+)")
 
-            def parse(label):
+            def parse(label) -> dict[str, str] | None:
                 m = regex.search(label)
                 return None if m is None else m.groupdict()
         elif callable(parser):
@@ -1172,7 +1175,7 @@ class Events(Stateful):
         title: Optional[str] = None,
         ax=None,
         **kwargs,
-    ):
+    ) -> "Axes":
         """
         Plot events as points on a time axis.
 
@@ -1514,7 +1517,7 @@ class ClockSync:
         return self.slope / parse_time(1, to=self.dst_units,
                                        default=self.src_units) - 1
 
-    def __call__(self, times):
+    def __call__(self, times) -> "Events | float | np.ndarray":
         """Map times from the source clock to the target clock."""
         if isinstance(times, Events):
             ev = times.to_units(self.src_units)
@@ -1600,7 +1603,7 @@ def sync_clocks(src, dst, src_units=UNSET, dst_units=UNSET,
     >>> d.add_events(sync(pp.Events.from_table(behav, ["stim_on"],
     ...                                        units="sec")))  # doctest: +SKIP
     """
-    def values(times, units, name):
+    def values(times, units, name) -> tuple[np.ndarray, str]:
         if isinstance(times, Events):
             return times.onsets, times.units
         if not _has_units(times) and units is UNSET:

@@ -41,6 +41,7 @@ Times are in ms.
 Experimental: the API may change.
 """
 from dataclasses import dataclass
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 from loguru import logger
@@ -49,6 +50,9 @@ from ..variogram import Variogram
 from .components import Matern
 from .kalman import (LGSSM, kalman_filter, kalman_loglik, rts_smoother,
                      forecast_errors, simulate)
+
+if TYPE_CHECKING:
+    from .kalman import FilterResult, SmootherResult
 
 __all__ = ["TimescaleBank", "GaussianPrior", "BankFit", "fit_bank",
            "general_prior", "numerical_hessian"]
@@ -60,7 +64,7 @@ DEFAULT_TIMESCALES = (3000., 10000., 30000., 100000., 300000.)
 _START_ELLS = (300., 500., 900., 1500.)
 
 
-def _label(tau):
+def _label(tau) -> str:
     """name of a time scale in ms: 3000 -> '3s', 500 -> '0.5s'"""
     return f"{tau / 1000.:g}s"
 
@@ -108,7 +112,7 @@ class TimescaleBank:
     """
 
     def __init__(self, timescales=DEFAULT_TIMESCALES, nu=1.5, v0=0.25, channels=1,
-                 kappa=1e7):
+                 kappa=1e7) -> None:
         self.timescales = tuple(float(t) for t in timescales)
         if len(self.timescales) == 0 or any(t <= 0 for t in self.timescales) \
                 or list(self.timescales) != sorted(set(self.timescales)):
@@ -126,42 +130,42 @@ class TimescaleBank:
         self._atoms = [Matern(1.0, t, nu=self.nu) for t in self.timescales]
         self._cache = {}
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         ts = ", ".join(_label(t) for t in self.timescales)
         ch = "" if self.n_channels == 1 else f", channels={self.channels}"
         return f"TimescaleBank(timescales=({ts}), nu={self.nu:g}, v0={self.v0:g}{ch})"
 
-    def __eq__(self, other):
+    def __eq__(self, other) -> bool:
         return isinstance(other, TimescaleBank) and (
             (self.timescales, self.nu, self.v0, self.channels, self.kappa)
             == (other.timescales, other.nu, other.v0, other.channels, other.kappa))
 
-    def __getstate__(self):
+    def __getstate__(self) -> dict[str, Any]:
         state = dict(self.__dict__)
         state["_cache"] = {}
         return state
 
     # -- structure -----------------------------------------------------------
     @property
-    def n_channels(self):
+    def n_channels(self) -> int:
         return len(self.channels)
 
     @property
-    def K(self):
+    def K(self) -> int:
         """number of atoms"""
         return len(self.timescales)
 
     @property
-    def atom_names(self):
+    def atom_names(self) -> list[str]:
         """names of the atoms, e.g. ``['3s', '10s', ...]``"""
         return [_label(t) for t in self.timescales]
 
     @property
-    def _suffix(self):
+    def _suffix(self) -> list[str]:
         return [f"_{c}" if c else "" for c in self.channels]
 
     @property
-    def names(self):
+    def names(self) -> list[str]:
         """names of the entries of the parameter vector ``theta``"""
         out = ["log_fast_sd", "log_fast_ell"]
         out += [f"log_noise_sd{s}" for s in self._suffix]
@@ -170,16 +174,16 @@ class TimescaleBank:
         return out + [f"u_{a}" for a in self.atom_names]
 
     @property
-    def n_params(self):
+    def n_params(self) -> int:
         return len(self.names)
 
     @property
-    def _iu(self):
+    def _iu(self) -> int:
         """index of the first atom in theta"""
         return self.n_params - self.K
 
     @property
-    def component_names(self):
+    def component_names(self) -> list[str]:
         """names of the components in the order of the state"""
         out = [f"mean{s}" for s in self._suffix] + ["fast"]
         if self.n_channels == 2:
@@ -187,7 +191,7 @@ class TimescaleBank:
         return out + self.atom_names
 
     @property
-    def slices(self):
+    def slices(self) -> dict[str, slice]:
         """dict of component name to the slice of the state that belongs to it"""
         m, d = self.n_channels, self._atoms[0].dim
         out = {f"mean{s}": slice(i, i + 1) for i, s in enumerate(self._suffix)}
@@ -202,11 +206,11 @@ class TimescaleBank:
         return out
 
     @property
-    def dim(self):
+    def dim(self) -> int:
         """dimension of the state"""
         return self.n_channels + 2 + 2 * (self.n_channels == 2) + self.K * self._atoms[0].dim
 
-    def gains(self, theta=None):
+    def gains(self, theta=None) -> np.ndarray:
         """
         Gain of the common components in each channel: 1 for one channel,
         :math:`(g^{-1/2}, g^{1/2})` for two (1 without `theta`).
@@ -216,7 +220,7 @@ class TimescaleBank:
         half = 0.5 * float(np.asarray(theta, dtype=float)[6])
         return np.exp([-half, half])
 
-    def obs_matrix(self, theta=None):
+    def obs_matrix(self, theta=None) -> np.ndarray:
         """
         Observation matrix, (channels, dim). With two channels it depends
         on the gain between them (parameter vector `theta`; a gain of 1
@@ -236,11 +240,11 @@ class TimescaleBank:
         return H
 
     @property
-    def H(self):
+    def H(self) -> np.ndarray:
         """observation matrix for a gain of 1 (see :meth:`obs_matrix`)"""
         return self.obs_matrix()
 
-    def select(self, what="signal", cutoff=10000., channel=0, theta=None):
+    def select(self, what="signal", cutoff=10000., channel=0, theta=None) -> np.ndarray:
         """
         Weights of the state for a part of the signal of one channel.
 
@@ -293,12 +297,12 @@ class TimescaleBank:
         return w
 
     # -- parameters ----------------------------------------------------------
-    def atom_var(self, theta):
+    def atom_var(self, theta) -> np.ndarray:
         """variances of the atoms, :math:`v_k = \\max(e^{u_k} - v_0, 0)`"""
         u = np.asarray(theta, dtype=float)[self._iu:]
         return np.maximum(np.exp(u) - self.v0, 0.0)
 
-    def params(self, theta):
+    def params(self, theta) -> dict[str, float]:
         """
         Parameters on their natural scale.
 
@@ -318,7 +322,7 @@ class TimescaleBank:
                     for a, v in zip(self.atom_names, self.atom_var(theta))})
         return out
 
-    def theta(self, **params):
+    def theta(self, **params) -> np.ndarray:
         """
         Parameter vector from parameters on their natural scale (the
         inverse of :meth:`params`); atoms that are not given have no
@@ -335,7 +339,7 @@ class TimescaleBank:
         u = [np.log(float(params.get(a, 0.0))**2 + self.v0) for a in atoms]
         return np.array(head + u, dtype=float)
 
-    def slow_sd(self, theta, cutoff=10000.):
+    def slow_sd(self, theta, cutoff=10000.) -> float:
         """
         Total standard deviation of the atoms with a time scale of at
         least `cutoff` (ms): :math:`\\sqrt{\\sum_{\\tau_k \\ge cutoff} v_k}`.
@@ -343,7 +347,7 @@ class TimescaleBank:
         v = self.atom_var(theta)
         return float(np.sqrt(sum(vk for vk, t in zip(v, self.timescales) if t >= cutoff)))
 
-    def bounds(self):
+    def bounds(self) -> list[tuple[float, float]]:
         """list of (lower, upper) bounds of the entries of ``theta``"""
         sd, ell = (np.log(1e-2), np.log(1e3)), (np.log(100.), np.log(2500.))
         b = [sd, ell] + [(np.log(1e-3), np.log(50.))] * self.n_channels
@@ -353,7 +357,7 @@ class TimescaleBank:
         return b + [(np.log(self.v0), np.log(1e5))] * self.K
 
     # -- second-order properties ----------------------------------------------
-    def _components(self, theta, channel=0):
+    def _components(self, theta, channel=0) -> list[tuple[str, Matern, float]]:
         """(name, component, weight of its variance in the channel)"""
         p = self.params(theta)
         g2 = float(self.gains(theta)[channel])**2
@@ -364,11 +368,11 @@ class TimescaleBank:
             out.append((a, Matern(p[f"sd_{a}"], t, nu=self.nu), g2))
         return out
 
-    def _noise_var(self, theta):
+    def _noise_var(self, theta) -> np.ndarray:
         m = self.n_channels
         return np.exp(2 * np.asarray(theta, dtype=float)[2:2 + m])
 
-    def variogram(self, theta, lags, channel=0):
+    def variogram(self, theta, lags, channel=0) -> np.ndarray:
         """
         Semivariogram of a channel at lags `lags` (ms), with the nugget
         (the mean does not enter).
@@ -377,7 +381,7 @@ class TimescaleBank:
         g = sum(w * c.variogram(lags) for _, c, w in self._components(theta, channel))
         return g + self._noise_var(theta)[channel] * (lags != 0)
 
-    def psd(self, theta, freq, fs=None, channel=0):
+    def psd(self, theta, freq, fs=None, channel=0) -> np.ndarray:
         """
         One-sided power spectral density of a channel at frequencies `freq`
         (Hz), in signal units squared per Hz. With the sampling rate `fs`
@@ -389,14 +393,15 @@ class TimescaleBank:
         return s
 
     # -- state-space model -----------------------------------------------------
-    def _unit(self, fs):
+    def _unit(self, fs) -> tuple[tuple[np.ndarray, ...], tuple[np.ndarray, ...],
+                                 tuple[np.ndarray, ...]]:
         """discretisation of the atoms with variance 1 at sampling rate `fs`"""
         if fs not in self._cache:
             A, Q = zip(*(a.discretise(1000.0 / fs) for a in self._atoms))
             self._cache[fs] = (A, Q, tuple(a.ss().Pinf for a in self._atoms))
         return self._cache[fs]
 
-    def lgssm(self, theta, fs, diffuse=True):
+    def lgssm(self, theta, fs, diffuse=True) -> LGSSM:
         """
         Discrete-time model for sampling rate `fs` (Hz).
 
@@ -436,7 +441,7 @@ class TimescaleBank:
                      R=np.diag(self._noise_var(theta)), m0=np.zeros(self.dim),
                      P0=block_diag(*Ps))
 
-    def _y(self, y):
+    def _y(self, y) -> np.ndarray:
         y = np.asarray(y, dtype=float)
         if y.ndim == 1:
             y = y[:, None]
@@ -444,7 +449,7 @@ class TimescaleBank:
             raise ValueError(f"y must have {self.n_channels} channel(s), got shape {y.shape}")
         return y
 
-    def loglik(self, theta, y, fs, segments=None):
+    def loglik(self, theta, y, fs, segments=None) -> float:
         """
         Restricted log-likelihood of the parameters (Kalman filter).
 
@@ -468,12 +473,12 @@ class TimescaleBank:
         return kalman_loglik(self.lgssm(theta, fs), self._y(y), n_diffuse=1,
                              segments=segments)
 
-    def filter(self, theta, y, fs, segments=None):
+    def filter(self, theta, y, fs, segments=None) -> "FilterResult":
         """Kalman filter (:class:`FilterResult`); arguments as for :meth:`loglik`."""
         return kalman_filter(self.lgssm(theta, fs), self._y(y), n_diffuse=1,
                              segments=segments)
 
-    def smooth(self, theta, y, fs, segments=None):
+    def smooth(self, theta, y, fs, segments=None) -> tuple["FilterResult", "SmootherResult"]:
         """
         Kalman filter and smoother; arguments as for :meth:`loglik`.
 
@@ -487,7 +492,8 @@ class TimescaleBank:
         fres = kalman_filter(ssm, self._y(y), n_diffuse=1, segments=segments)
         return fres, rts_smoother(ssm, fres)
 
-    def forecast_errors(self, theta, y, fs, horizons, step=20, segments=None):
+    def forecast_errors(self, theta, y, fs, horizons, step=20, segments=None
+                        ) -> tuple[np.ndarray, np.ndarray]:
         """
         Errors of forecasts `horizons` samples ahead (see
         :func:`~pypillometry.signal.gaussmarkov.forecast_errors`).
@@ -495,7 +501,8 @@ class TimescaleBank:
         return forecast_errors(self.lgssm(theta, fs), self._y(y), horizons, step=step,
                                segments=segments)
 
-    def simulate(self, theta, n, fs, rng=None, return_states=False):
+    def simulate(self, theta, n, fs, rng=None, return_states=False
+                 ) -> np.ndarray | tuple[np.ndarray, np.ndarray]:
         """
         Simulate `n` samples at `fs` Hz (the means are 0).
 
@@ -509,7 +516,7 @@ class TimescaleBank:
                         return_states=return_states)
 
     # -- starting values -------------------------------------------------------
-    def start(self, vg, vg_diff=None, floor=1e-3):
+    def start(self, vg, vg_diff=None, floor=1e-3) -> np.ndarray:
         """
         Starting values from an empirical semivariogram.
 
@@ -537,7 +544,7 @@ class TimescaleBank:
         """
         from scipy.optimize import lsq_linear, nnls
 
-        def decompose(vg, comps):
+        def decompose(vg, comps) -> tuple[np.ndarray, np.ndarray]:
             ok = np.isfinite(vg.gamma) & (vg.gamma > 0) & (vg.npairs > 0)
             lags, g = vg.lags[ok], vg.gamma[ok]
             if len(g) < 3:
@@ -552,7 +559,7 @@ class TimescaleBank:
                 coef = np.maximum(lsq_linear(A, b, bounds=(0.0, np.inf)).x, 0.0)
             return coef, g
 
-        def fast_part(vf, g):
+        def fast_part(vf, g) -> tuple[float, float]:
             if vf.sum() <= 0:
                 return 0.5 * g.max(), 900.0
             return vf.sum(), float(np.exp(np.sum(vf * np.log(_START_ELLS)) / vf.sum()))
@@ -581,7 +588,7 @@ class TimescaleBank:
         return np.clip(theta, lo, hi)
 
     # -- between the samples -----------------------------------------------------
-    def _bridge(self, theta, fs, frac):
+    def _bridge(self, theta, fs, frac) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         """
         Matrices of the state at a fraction `frac` of the step between two
         samples given the states at both: mean ``B1 x0 + B2 x1``, covariance V.
@@ -605,7 +612,8 @@ class TimescaleBank:
             V[sl, sl] = 0.5 * (v + v.T)
         return B1, B2, V
 
-    def upsample(self, theta, fs, sres, factor, weights, segments=None, n_out=None):
+    def upsample(self, theta, fs, sres, factor, weights, segments=None, n_out=None
+                 ) -> tuple[np.ndarray, np.ndarray]:
         """
         Posterior mean and variance of parts of the signal at a `factor`
         times higher sampling rate than the data the smoother was run on.
@@ -722,10 +730,10 @@ class GaussianPrior:
     """
     mean: np.ndarray
     cov: np.ndarray
-    names: list = None
+    names: list[str] | None = None
     label: str = ""
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         self.mean = np.asarray(self.mean, dtype=float)
         cov = np.asarray(self.cov, dtype=float)
         self.cov = np.diag(cov**2) if cov.ndim == 1 else cov
@@ -736,26 +744,26 @@ class GaussianPrior:
             raise ValueError("names must have one entry per parameter")
 
     @property
-    def sd(self):
+    def sd(self) -> np.ndarray:
         """standard deviations (square roots of the diagonal of `cov`)"""
         return np.sqrt(np.diag(self.cov))
 
     @property
-    def precision(self):
+    def precision(self) -> np.ndarray:
         """inverse of the covariance"""
         return np.linalg.inv(self.cov)
 
-    def logpdf(self, theta):
+    def logpdf(self, theta) -> float:
         """log density at `theta` up to a constant, ``-(theta - mean)' cov^-1 (theta - mean) / 2``"""
         d = np.asarray(theta, dtype=float) - self.mean
         return -0.5 * d @ np.linalg.solve(self.cov, d)
 
-    def scaled(self, factor, label=None):
+    def scaled(self, factor, label=None) -> "GaussianPrior":
         """copy with all standard deviations multiplied by `factor`"""
         return GaussianPrior(self.mean.copy(), self.cov * factor**2, self.names,
                              self.label if label is None else label)
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         names = self.names or [f"theta{i}" for i in range(len(self.mean))]
         rows = "\n".join(f"  {n:<20s} {m:8.3f} ± {s:.3f}"
                          for n, m, s in zip(names, self.mean, self.sd))
@@ -791,7 +799,7 @@ _PRIOR_U = ((2.42, 3.24, 1.46, 1.61, 2.62), (1.91, 1.89, 1.82, 2.34, 2.66))
 _PRIOR_STRENGTH = {"strong": 0.5, "medium": 1.0, "weak": 2.0}
 
 
-def general_prior(bank=None, strength="medium"):
+def general_prior(bank=None, strength="medium") -> GaussianPrior:
     """
     General prior for the pupil size in log-% (:math:`100 \\log(x /
     \\mathrm{median})`), derived from recordings of several experiments.
@@ -859,7 +867,7 @@ def general_prior(bank=None, strength="medium"):
     return GaussianPrior(np.array(mean), factor * np.array(sd), list(bank.names), label)
 
 
-def _as_prior(prior, bank):
+def _as_prior(prior, bank) -> GaussianPrior | None:
     """GaussianPrior for `bank` from a prior, the name of a general prior or None"""
     if prior is None:
         return None
@@ -877,7 +885,7 @@ def _as_prior(prior, bank):
 # ---------------------------------------------------------------------------
 # fitting
 # ---------------------------------------------------------------------------
-def numerical_hessian(f, x, eps=0.02, mapper=map, callback=None):
+def numerical_hessian(f, x, eps=0.02, mapper=map, callback=None) -> np.ndarray:
     """
     Hessian of `f` at `x` by finite differences with step `eps`.
 
@@ -906,7 +914,7 @@ def numerical_hessian(f, x, eps=0.02, mapper=map, callback=None):
     return H
 
 
-def _n_threads(n_jobs, n_params):
+def _n_threads(n_jobs, n_params) -> int:
     """number of threads for a fit: one per parameter at most (the points
     of a finite-difference gradient); None means all cores but one"""
     import os
@@ -917,7 +925,7 @@ def _n_threads(n_jobs, n_params):
     return max(min(int(n_jobs), n_params), 1)
 
 
-def _psd(H):
+def _psd(H) -> np.ndarray:
     """nearest positive semi-definite matrix (negative eigenvalues set to 0)"""
     w, V = np.linalg.eigh(0.5 * (H + H.T))
     return (V * np.maximum(w, 0.0)) @ V.T
@@ -954,29 +962,29 @@ class BankFit:
     loglik: float
     n_obs: int
     n_segments: int = 1
-    prior: GaussianPrior = None
-    hessian: np.ndarray = None
+    prior: GaussianPrior | None = None
+    hessian: np.ndarray | None = None
     success: bool = True
     message: str = ""
     nfev: int = 0
 
     @property
-    def params(self):
+    def params(self) -> dict[str, float]:
         """parameters on their natural scale (see :meth:`TimescaleBank.params`)"""
         return self.bank.params(self.theta)
 
     @property
-    def n_params(self):
+    def n_params(self) -> int:
         """number of fitted parameters (without the means, which are integrated out)"""
         return self.bank.n_params
 
     @property
-    def logpost(self):
+    def logpost(self) -> float:
         """log-likelihood plus log prior density (up to a constant)"""
         return self.loglik + (0.0 if self.prior is None else self.prior.logpdf(self.theta))
 
     @property
-    def aic(self):
+    def aic(self) -> float:
         """
         Akaike information criterion, ``-2 loglik + 2 k`` (lower is
         better), with the restricted log-likelihood at the estimate and
@@ -986,7 +994,7 @@ class BankFit:
         return -2 * self.loglik + 2 * self.n_params
 
     @property
-    def bic(self):
+    def bic(self) -> float:
         """
         Bayesian information criterion, ``-2 loglik + k log(n)`` (lower is
         better); n is the number of valid observations minus the number
@@ -996,7 +1004,7 @@ class BankFit:
         return -2 * self.loglik + self.n_params * np.log(max(n, 1))
 
     @property
-    def cov(self):
+    def cov(self) -> np.ndarray | None:
         """
         Approximate covariance of the estimate (Laplace approximation),
         ``(H + prior precision)^-1`` with the negative eigenvalues of the
@@ -1015,14 +1023,14 @@ class BankFit:
             return None
 
     @property
-    def se(self):
+    def se(self) -> np.ndarray | None:
         """approximate standard errors of `theta` (see :attr:`cov`), or None"""
         cov = self.cov
         return None if cov is None else np.sqrt(np.clip(np.diag(cov), 0, None))
 
 
 def fit_bank(bank, y, fs, segments=None, prior="medium", theta0=None, hessian=True,
-             maxiter=400, n_jobs=1, progress=False, desc="fit"):
+             maxiter=400, n_jobs=1, progress=False, desc="fit") -> BankFit:
     """
     Fit a timescale-bank model to a signal.
 
@@ -1082,14 +1090,14 @@ def fit_bank(bank, y, fs, segments=None, prior="medium", theta0=None, hessian=Tr
         raise ValueError(f"only {n_obs} valid samples: too few to fit the model")
     ssm_args = dict(n_diffuse=1, segments=segments)
 
-    def loglik(theta):
+    def loglik(theta) -> float:
         try:
             ll = kalman_loglik(bank.lgssm(theta, fs), y, **ssm_args)
         except (np.linalg.LinAlgError, ValueError):
             return -np.inf
         return ll if np.isfinite(ll) else -np.inf
 
-    def neg(theta):
+    def neg(theta) -> float:
         ll = loglik(theta)
         if prior is not None:
             ll += prior.logpdf(theta)
@@ -1118,7 +1126,7 @@ def fit_bank(bank, y, fs, segments=None, prior="medium", theta0=None, hessian=Tr
             from tqdm import tqdm
             bar = tqdm(desc=desc, unit=" it", leave=False)
 
-            def callback(intermediate_result):
+            def callback(intermediate_result) -> None:
                 bar.update()
                 bar.set_postfix_str(f"-logpost={intermediate_result.fun:.2f}",
                                     refresh=False)

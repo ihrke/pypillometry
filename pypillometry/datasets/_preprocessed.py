@@ -10,19 +10,25 @@ given. The folder is used as it is (no check whether it is up to date).
 import copy
 import json
 import os
-from typing import Iterator, Optional
+from typing import TYPE_CHECKING, Any, Iterator, NoReturn, Optional, Self
 
 from loguru import logger
 
 from .. import __version__
 from ._base import Dataset, Exclude
 
+if TYPE_CHECKING:
+    import pandas as pd
+
+    from ..eyedata import EyeData
+    from ..quality import QualityReports
+
 SETTINGS_FILE = "settings.json"
 EXCLUSIONS_FILE = "exclusions.csv"
 INFO_FILE = "preprocess_info.json"
 
 
-def _settings(kwargs: dict) -> dict:
+def _settings(kwargs: dict) -> dict[str, Any]:
     """The arguments as they are stored in the settings file (JSON)."""
     return json.loads(json.dumps(kwargs, default=repr, sort_keys=True))
 
@@ -55,7 +61,7 @@ def _jsonable(value, where: str):
     return text
 
 
-def _info_of(d, name: str) -> Optional[dict]:
+def _info_of(d, name: str) -> Optional[dict[str, Any]]:
     """``d.info["preprocess"]`` as it is stored in the table (None if not set)."""
     info = d.info.get("preprocess")
     if info is None:
@@ -151,7 +157,7 @@ class PreprocessedDataset:
             return None
         return os.path.join(self.cache, self.raw._recording_name(subject, task) + ".pypil")
 
-    def _read_exclusions(self) -> dict:
+    def _read_exclusions(self) -> dict[tuple[str, str | None], tuple[str, str]]:
         import pandas as pd
         fname = os.path.join(self.cache, EXCLUSIONS_FILE)
         if not os.path.exists(fname):
@@ -160,14 +166,14 @@ class PreprocessedDataset:
         return {(s, t or None): (r, src) for s, t, r, src in
                 zip(df["subject"], df["task"], df["reason"], df["source"])}
 
-    def _write_exclusions(self, excluded: dict):
+    def _write_exclusions(self, excluded: dict) -> None:
         import pandas as pd
         rows = [{"subject": s, "task": t if t is not None else "", "reason": r,
                  "source": src} for (s, t), (r, src) in excluded.items()]
         pd.DataFrame(rows, columns=["subject", "task", "reason", "source"]).to_csv(
             os.path.join(self.cache, EXCLUSIONS_FILE), index=False)
 
-    def _read_info(self) -> dict:
+    def _read_info(self) -> dict[tuple[str, str | None], dict[str, Any]]:
         fname = os.path.join(self.cache, INFO_FILE)
         if not os.path.exists(fname):
             return {}
@@ -175,14 +181,14 @@ class PreprocessedDataset:
             rows = json.load(f)
         return {(r["subject"], r.get("task")): r["info"] for r in rows}
 
-    def _write_info(self, info: dict):
+    def _write_info(self, info: dict) -> None:
         rows = [{"subject": s, "task": t, "info": i} for (s, t), i in info.items()]
         fname = os.path.join(self.cache, INFO_FILE)
         with open(fname + ".part", "w") as f:
             json.dump(rows, f, indent=1)
         os.replace(fname + ".part", fname)
 
-    def _clear(self, dataset: Dataset):
+    def _clear(self, dataset: Dataset) -> None:
         """Delete the files written by preprocessed() (not other files)."""
         names = [os.path.join(self.cache, dataset._recording_name(s, t) + ext)
                  for s, t, _ in dataset._recording_index for ext in (".pypil", ".pypil.part")]
@@ -283,7 +289,8 @@ class PreprocessedDataset:
         out._extra_exclusions = excluded
         return out
 
-    def _map(self, dataset, jobs, n_jobs) -> Iterator:
+    def _map(self, dataset, jobs, n_jobs
+             ) -> Iterator[tuple[str, str | None, tuple[str, str] | None, dict | None]]:
         """The results of _job, in separate processes if n_jobs > 1."""
         if n_jobs == 1 or len(jobs) <= 1:
             for j in jobs:
@@ -306,7 +313,7 @@ class PreprocessedDataset:
         return self.raw.name
 
     @property
-    def tasks(self) -> dict:
+    def tasks(self) -> dict[str, str]:
         """task -> description (see :attr:`Dataset.tasks`)."""
         return self.raw.tasks
 
@@ -314,11 +321,11 @@ class PreprocessedDataset:
     def has_tasks(self) -> bool:
         return self.raw.has_tasks
 
-    def subjects(self, task: Optional[str] = None) -> list:
+    def subjects(self, task: Optional[str] = None) -> list[str]:
         """The subjects with a (not excluded) recording; see :meth:`Dataset.subjects`."""
         return self.raw.subjects(task)
 
-    def recordings(self, subjects=None, tasks=None):
+    def recordings(self, subjects=None, tasks=None) -> "pd.DataFrame":
         """The (not excluded) recordings; see :meth:`Dataset.recordings`.
 
         With a cache, the column ``preprocessed`` holds the preprocessed
@@ -330,11 +337,11 @@ class PreprocessedDataset:
             df["preprocessed"] = [self._file(s, t) for s, t in zip(df["subject"], tasks)]
         return df
 
-    def excluded(self):
+    def excluded(self) -> "pd.DataFrame":
         """The excluded recordings, with the reason; see :meth:`Dataset.excluded`."""
         return self.raw.excluded()
 
-    def preprocess_info(self):
+    def preprocess_info(self) -> "pd.DataFrame":
         """What the preprocessing stored in ``d.info["preprocess"]``, for all
         recordings (without loading them).
 
@@ -362,13 +369,13 @@ class PreprocessedDataset:
             df.index = pd.Index([s for s, _ in keys], name="subject")
         return df
 
-    def _select(self, subjects=None, tasks=None):
+    def _select(self, subjects=None, tasks=None) -> "pd.DataFrame":
         return self.raw._select(subjects, tasks)
 
     def _recording_name(self, subject, task) -> str:
         return self.raw._recording_name(subject, task)
 
-    def load(self, subject, task: Optional[str] = None):
+    def load(self, subject, task: Optional[str] = None) -> "EyeData":
         """Load one preprocessed recording.
 
         From the cache folder if it is there, else the raw recording is
@@ -401,19 +408,21 @@ class PreprocessedDataset:
                              f"is excluded: {hit[0]}")
         return d
 
-    def iterload(self, subjects=None, tasks=None, on_error: str = "raise") -> Iterator:
+    def iterload(self, subjects=None, tasks=None, on_error: str = "raise"
+                 ) -> Iterator[tuple[str, str | None, "EyeData"]]:
         """Load many preprocessed recordings, one at a time.
 
         See :meth:`Dataset.iterload`.
         """
         return Dataset.iterload(self, subjects, tasks, on_error)
 
-    def load_all(self, subjects=None, tasks=None, on_error: str = "raise") -> dict:
+    def load_all(self, subjects=None, tasks=None, on_error: str = "raise"
+                 ) -> dict[str | tuple[str, str | None], "EyeData"]:
         """Load many preprocessed recordings; see :meth:`Dataset.load_all`."""
         return Dataset.load_all(self, subjects, tasks, on_error)
 
     def quality_report(self, subjects=None, tasks=None, on_error: str = "raise",
-                       **kwargs):
+                       **kwargs) -> "QualityReports":
         """Quality reports of the preprocessed recordings.
 
         See :meth:`Dataset.quality_report`.
@@ -421,7 +430,7 @@ class PreprocessedDataset:
         return Dataset.quality_report(self, subjects, tasks, on_error, **kwargs)
 
     def convert(self, out_dir: str, subjects=None, tasks=None, overwrite: bool = False,
-                on_error: str = "raise") -> list:
+                on_error: str = "raise") -> list[str]:
         """Write the preprocessed recordings as pypillometry files.
 
         See :meth:`Dataset.convert`; with a cache folder, the files are
@@ -429,7 +438,7 @@ class PreprocessedDataset:
         """
         return Dataset.convert(self, out_dir, subjects, tasks, overwrite, on_error)
 
-    def exclude(self, items, reason: str = ""):
+    def exclude(self, items, reason: str = "") -> Self:
         """The preprocessed dataset without some subjects or recordings.
 
         See :meth:`Dataset.exclude`; nothing is preprocessed again.
@@ -438,7 +447,7 @@ class PreprocessedDataset:
         out.raw = self.raw.exclude(items, reason)
         return out
 
-    def select(self, subjects=None, tasks=None):
+    def select(self, subjects=None, tasks=None) -> Self:
         """The preprocessed dataset with only some subjects and/or tasks.
 
         See :meth:`Dataset.select`; nothing is preprocessed again.
@@ -447,26 +456,26 @@ class PreprocessedDataset:
         out.raw = self.raw.select(subjects, tasks)
         return out
 
-    def preprocessed(self, *args, **kwargs):
+    def preprocessed(self, *args, **kwargs) -> NoReturn:
         raise TypeError("This dataset is already preprocessed; call preprocessed() "
                         "on the raw dataset (with other arguments or overwrite=True)")
 
     # ------------------------------------------------------------------
     # tables, files, description (as the raw dataset)
 
-    def table(self, name: str):
+    def table(self, name: str) -> "pd.DataFrame":
         """A table of the study; see :meth:`Dataset.table`."""
         return self.raw.table(name)
 
-    def participants(self):
+    def participants(self) -> "pd.DataFrame":
         """The participants; see :meth:`Dataset.participants`."""
         return self.raw.participants()
 
-    def trials(self, task: Optional[str] = None, subject=None):
+    def trials(self, task: Optional[str] = None, subject=None) -> "pd.DataFrame":
         """The behaviour of each trial; see :meth:`Dataset.trials`."""
         return self.raw.trials(task, subject)
 
-    def files(self, pattern: Optional[str] = None):
+    def files(self, pattern: Optional[str] = None) -> "pd.DataFrame":
         """The files of the dataset; see :meth:`Dataset.files`."""
         return self.raw.files(pattern)
 
@@ -475,14 +484,14 @@ class PreprocessedDataset:
         return self.raw.fetch(path, progressbar)
 
     def download(self, subjects=None, tasks=None, tables: bool = True,
-                 n_jobs: int = 4) -> list:
+                 n_jobs: int = 4) -> list[str]:
         """Download raw files; see :meth:`Dataset.download`."""
         return self.raw.download(subjects, tasks, tables, n_jobs)
 
     def cite(self) -> str:
         return self.raw.cite()
 
-    def info(self) -> dict:
+    def info(self) -> dict[str, Any]:
         """A summary; see :meth:`Dataset.info` (plus ``cache`` and ``kwargs``)."""
         return {**self.raw.info(), "cache": self.cache, "kwargs": dict(self.kwargs)}
 

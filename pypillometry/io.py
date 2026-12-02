@@ -24,9 +24,11 @@ import gzip
 import pickle
 import os
 from contextlib import contextmanager
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING, Any, Generator, Optional
 
 if TYPE_CHECKING:     # imported where used (slow)
+    import eyelinkio
+    import pandas as pd
     import requests
 from loguru import logger
 from .convenience import is_url, suppress_all_output, requires_package
@@ -342,7 +344,7 @@ def _local_size(path: str) -> int:
     return total
 
 
-def _scp(url: str, target: str):
+def _scp(url: str, target: str) -> None:
     """Copy the file (or folder, if `url` ends with ``/``) at an SSH URL to `target`.
 
     Shows a progress bar that follows the size of `target` while ``scp``
@@ -367,7 +369,7 @@ def _scp(url: str, target: str):
     total = _ssh_remote_size(host, port, path)
     # run scp in a thread and follow the size of the local copy
     out = {}
-    def run():
+    def run() -> None:
         try:
             out["result"] = subprocess.run(cmd, capture_output=True, text=True)
         except BaseException as e:
@@ -478,7 +480,8 @@ def fetch_url(
     return cache_file
 
 
-def get_osf_project_files(osf_id: str, session: Optional["requests.Session"] = None) -> dict:
+def get_osf_project_files(osf_id: str, session: Optional["requests.Session"] = None
+                          ) -> dict[str, dict[str, Any]]:
     """
     Get all file IDs from an OSF project.
     
@@ -579,7 +582,7 @@ def get_osf_project_files(osf_id: str, session: Optional["requests.Session"] = N
 _FIGSHARE_API = "https://api.figshare.com/v2"
 
 
-def _figshare_article(article) -> tuple:
+def _figshare_article(article) -> tuple[str, int | None]:
     """(item ID, version or None) from an item ID, a figshare URL or a DOI."""
     import re
     s = str(article).strip()
@@ -595,7 +598,7 @@ def _figshare_article(article) -> tuple:
     raise ValueError(f"Not a figshare item ID, URL or DOI: '{article}'")
 
 
-def get_figshare_files(article, version: Optional[int] = None) -> dict:
+def get_figshare_files(article, version: Optional[int] = None) -> dict[str, dict[str, Any]]:
     """List the files of a public figshare item.
 
     Parameters
@@ -745,7 +748,7 @@ def local_copy(
     autodelete: Optional[bool] = None,
     force_download: bool = False,
     session: Optional["requests.Session"] = None,
-    cache_layout: str = "flat"):
+    cache_layout: str = "flat") -> Generator[str, None, None]:
     """Context manager that gives a local filename for `source`.
 
     HTTP(S) and SSH URLs are downloaded with :func:`fetch_url`; local
@@ -801,7 +804,7 @@ def _is_hdf5_name(fname) -> bool:
     return str(fname).lower().endswith(_HDF5_EXTENSIONS)
 
 
-def write_file(obj, fname, compress: bool = True):
+def write_file(obj, fname, compress: bool = True) -> None:
     """
     Store any Python object in a file using :mod:`pickle` (or HDF5).
 
@@ -859,7 +862,7 @@ def read_file(
     session: Optional["requests.Session"] = None,
     cache_dir: Optional[str] = None,
     autodelete: Optional[bool] = None,
-    cache_layout: str = "flat"):
+    cache_layout: str = "flat") -> Any:
     """
     Read a Python object from a file using :mod:`pickle` (or HDF5).
 
@@ -923,7 +926,7 @@ def read_eyelink(
     session: Optional["requests.Session"] = None,
     cache_dir: Optional[str] = None,
     autodelete: Optional[bool] = None,
-    cache_layout: str = "flat"):
+    cache_layout: str = "flat") -> "eyelinkio.EDF":
     """
     Read an Eyelink file/URL and return the object returned by the "eyelinkio" package.
 
@@ -980,7 +983,7 @@ def read_eyelink(
         return _read_edf(fname)
 
 
-def _read_edf(fname: str):
+def _read_edf(fname: str) -> "eyelinkio.EDF":
     """Read a local EDF file with eyelinkio (its output only shown at DEBUG level)."""
     import eyelinkio
 
@@ -1017,13 +1020,13 @@ _TOBII_IMU = {"gyro": ("Gyroscope", "Gyro"), "acc": ("Accelerometer", "Accelerom
 
 
 @requires_package("openpyxl")
-def _read_excel(fname: str):
+def _read_excel(fname: str) -> "pd.DataFrame":
     """Read the first sheet of an Excel file as a pandas.DataFrame."""
     import pandas as pd
     return pd.read_excel(fname)
 
 
-def read_tobii_prolab(fname: str) -> dict:
+def read_tobii_prolab(fname: str) -> dict[str, Any]:
     """
     Read a data export of Tobii Pro Lab (recordings of Tobii Pro Glasses).
 
@@ -1103,7 +1106,7 @@ def read_tobii_prolab(fname: str) -> dict:
     return res
 
 
-def read_gazepoint(fname: str, keep_initial_label: bool = False) -> dict:
+def read_gazepoint(fname: str, keep_initial_label: bool = False) -> dict[str, Any]:
     """
     Read a recording of a GazePoint eye tracker (e.g., GP3).
 
@@ -1200,7 +1203,7 @@ def read_gazepoint(fname: str, keep_initial_label: bool = False) -> dict:
 
 
 @contextmanager
-def _c_time_locale():
+def _c_time_locale() -> Generator[None, None, None]:
     """Use the "C" locale for times while reading an EDF file.
 
     eyelinkio parses the English date in the file header ("Fri Feb 14

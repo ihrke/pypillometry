@@ -19,9 +19,12 @@ combine the steps first: ``d | (a | b)``, or ``preproc = a | b; d | preproc``.
 
 import functools
 import inspect
-from typing import Any, Callable, TypeVar, cast
+from typing import TYPE_CHECKING, Any, Callable, Iterator, NoReturn, TypeVar, cast, overload
 
 from .namespace import Namespace
+
+if TYPE_CHECKING:
+    from .eyedata import EyeData
 
 # a function; the decorators keep its signature (for type checkers and editors)
 F = TypeVar("F", bound=Callable[..., Any])
@@ -56,7 +59,7 @@ def step(func: F) -> F:
     return cast(F, wrapper)
 
 
-def generic_step(method):
+def generic_step(method) -> Callable[..., "Step"]:
     """
     Make the top-level step factory (e.g., ``pp.crop``) for a generic method.
 
@@ -78,7 +81,7 @@ def generic_step(method):
         raise TypeError(f"{method.__name__} is not a step (decorate it with @step)")
 
     @functools.wraps(method)
-    def factory(*args, **kwargs):
+    def factory(*args, **kwargs) -> "Step":
         return Step(method, args, kwargs)
     sig = inspect.signature(method)
     params = [p for p in list(sig.parameters.values())[1:] if p.name != "inplace"]
@@ -89,7 +92,7 @@ def generic_step(method):
     return factory
 
 
-def _arg_text(v):
+def _arg_text(v) -> str:
     """Short text for an argument in the repr of a step."""
     from .history import _history_arg
     return _history_arg(v)
@@ -120,7 +123,7 @@ class Step:
         for a method of the data object itself
     """
 
-    def __init__(self, method, args=(), kwargs=None, namespace=None):
+    def __init__(self, method, args=(), kwargs=None, namespace=None) -> None:
         kwargs = dict(kwargs or {})
         self.namespace = namespace
         self.name = method.__name__
@@ -137,30 +140,30 @@ class Step:
             raise TypeError(f"{self.qualname}(): {e}") from None
 
     @property
-    def qualname(self):
+    def qualname(self) -> str:
         """Name of the step as called, e.g. ``pp.pupil.blinks_detect``."""
         ns = f"{self.namespace}." if self.namespace else ""
         return f"pp.{ns}{self.name}"
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         args = [_arg_text(v) for v in self.args]
         args += [f"{k}={_arg_text(v)}" for k, v in self.kwargs.items()]
         return f"{self.qualname}({', '.join(args)})"
 
-    def _apply(self, d):
+    def _apply(self, d) -> "EyeData":
         """Run the step on `d` in place and return `d`."""
         target = d if self.namespace is None else getattr(d, self.namespace)
         kwargs = dict(self.kwargs, inplace=True) if self._has_inplace else self.kwargs
         return getattr(target, self.name)(*self.args, **kwargs)
 
-    def __call__(self, d):
+    def __call__(self, d) -> "EyeData":
         """Apply the step to a copy of `d` (same as ``d | step``)."""
         return Pipeline([self])(d)
 
-    def __or__(self, other):
+    def __or__(self, other) -> "Pipeline":
         return Pipeline([self]) | other
 
-    def __ror__(self, other):
+    def __ror__(self, other) -> NoReturn:
         return Pipeline([self]).__ror__(other)
 
 
@@ -187,30 +190,35 @@ class Pipeline:
         the steps, in the order in which they are applied
     """
 
-    def __init__(self, steps=()):
+    def __init__(self, steps=()) -> None:
         steps = list(steps)
         for s in steps:
             if not isinstance(s, Step):
                 raise TypeError(f"a Pipeline holds steps, not {type(s).__name__}")
         self.steps = steps
 
-    def __len__(self):
+    def __len__(self) -> int:
         return len(self.steps)
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[Step]:
         return iter(self.steps)
 
-    def __getitem__(self, i):
+    @overload
+    def __getitem__(self, i: int) -> Step: ...
+    @overload
+    def __getitem__(self, i: slice) -> "Pipeline": ...
+
+    def __getitem__(self, i: int | slice) -> "Step | Pipeline":
         if isinstance(i, slice):
             return Pipeline(self.steps[i])
         return self.steps[i]
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         if not self.steps:
             return "Pipeline([])"
         return " | ".join(repr(s) for s in self.steps)
 
-    def __or__(self, other):
+    def __or__(self, other) -> "Pipeline":
         if isinstance(other, Step):
             return Pipeline(self.steps + [other])
         if isinstance(other, Pipeline):
@@ -219,12 +227,12 @@ class Pipeline:
             raise TypeError(_missing_call(other))
         return NotImplemented
 
-    def __ror__(self, other):
+    def __ror__(self, other) -> NoReturn:
         # data objects handle `d | pipeline` themselves (EyeData.__or__)
         raise TypeError(f"cannot pipe an object of type {type(other).__name__} into "
                         f"{self!r}: only EyeData objects can be piped into steps")
 
-    def __call__(self, d):
+    def __call__(self, d) -> "EyeData":
         """Apply the pipeline to a copy of `d` and return the copy."""
         from .eyedata import EyeData
         if not isinstance(d, EyeData):
@@ -241,7 +249,7 @@ class Pipeline:
         return d
 
 
-def _missing_call(f):
+def _missing_call(f) -> str:
     """Error message for a step factory that was not called."""
     name = getattr(f, "__name__", repr(f))
     ns = getattr(getattr(f, "__self__", None), "_name", None)

@@ -2,6 +2,7 @@
 :class:`Simulation`: recipe of a simulated recording, built by chaining steps.
 """
 import copy
+from typing import TYPE_CHECKING, Self
 
 import numpy as np
 
@@ -12,13 +13,17 @@ from .steps import (STAGE_KEYS, STAGES, Blinks, Fixations, Foreshortening, SimSt
                     TimescalePupil, TrackerLoss, Units, WhiteNoise)
 from .task import Task
 
+if TYPE_CHECKING:
+    from ..events import Events
+    from .simeyedata import SimEyeData
+
 __all__ = ["Simulation"]
 
 
 class _Run:
     """Arrays of a simulation while its steps run."""
 
-    def __init__(self, sim, n):
+    def __init__(self, sim, n) -> None:
         self.n, self.fs, self.setup = n, sim.fs, sim.setup
         self.eyes = tuple(sim.eyes)
         self.log_size = {e: np.zeros(n) for e in self.eyes}   # latent, log-%
@@ -31,11 +36,11 @@ class _Run:
         self.missing = {}        # eye -> samples without pupil
         self._has_pupil = set()
 
-    def lost(self, eye, mask):
+    def lost(self, eye, mask) -> None:
         """mark the samples `mask` of `eye` as missing"""
         self.missing[eye] = self.missing.get(eye, np.zeros(self.n, dtype=bool)) | mask
 
-    def set_pupil(self, eye, values):
+    def set_pupil(self, eye, values) -> None:
         if eye in self._has_pupil:
             raise ValueError(f"more than one pupil step for the {eye} eye")
         self._has_pupil.add(eye)
@@ -104,7 +109,7 @@ class Simulation(Stateful):
                      ("steps", "simsteps"), "name", "missing_value")
 
     def __init__(self, duration=None, fs=1000.0, eyes="left", seed=None, setup=None,
-                 name=None, missing_value=None):
+                 name=None, missing_value=None) -> None:
         self.duration = None if duration is None else float(parse_time(duration, to="ms"))
         if self.duration is not None and self.duration <= 0:
             raise ValueError("duration must be positive")
@@ -122,14 +127,14 @@ class Simulation(Stateful):
             else float(missing_value)
         self.steps = []
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         steps = "".join("\n  ." + repr(s).replace("\n", "\n    ") for s in self._ordered())
         seed = "" if self.seed is None else f", seed={self.seed}"
         dur = "duration of the task" if self.duration is None else f"{self.duration / 1000:g} s"
         return f"Simulation({dur} at {self.fs:g} Hz, eyes={self.eyes}{seed}){steps}"
 
     # -- building ---------------------------------------------------------------
-    def add(self, step):
+    def add(self, step) -> Self:
         """
         A copy with one more step.
 
@@ -148,7 +153,7 @@ class Simulation(Stateful):
         out.steps.append(step)
         return out
 
-    def pupil(self, *steps, **kwargs):
+    def pupil(self, *steps, **kwargs) -> Self:
         """
         Add the latent pupil size: the given steps, or a
         :class:`~pypillometry.sim.steps.TimescalePupil` with the keyword
@@ -166,7 +171,7 @@ class Simulation(Stateful):
             out = out.add(step)
         return out
 
-    def task(self, task, start=None):
+    def task(self, task, start=None) -> Self:
         """
         Add the events of a task (see :class:`~pypillometry.sim.Task` and
         :mod:`pypillometry.sim.tasks`).
@@ -191,7 +196,7 @@ class Simulation(Stateful):
             raise ValueError("the simulation has a task already")
         return self.add(task if start is None else task._with(start=start))
 
-    def blinks(self, step=None, **kwargs):
+    def blinks(self, step=None, **kwargs) -> Self:
         """
         Add blinks: `step`, or :class:`~pypillometry.sim.steps.Blinks` with
         the keyword arguments (e.g., ``rate="20/min"``).
@@ -202,7 +207,7 @@ class Simulation(Stateful):
         """
         return self.add(step if step is not None else Blinks(**kwargs))
 
-    def loss(self, step=None, **kwargs):
+    def loss(self, step=None, **kwargs) -> Self:
         """
         Add losses of the pupil by the tracker: `step`, or
         :class:`~pypillometry.sim.steps.TrackerLoss` with the keyword
@@ -214,7 +219,7 @@ class Simulation(Stateful):
         """
         return self.add(step if step is not None else TrackerLoss(**kwargs))
 
-    def gaze(self, step=None, **kwargs):
+    def gaze(self, step=None, **kwargs) -> Self:
         """
         Add the gaze: `step`, or :class:`~pypillometry.sim.steps.Fixations`
         with the keyword arguments.
@@ -225,7 +230,7 @@ class Simulation(Stateful):
         """
         return self.add(step if step is not None else Fixations(**kwargs))
 
-    def foreshortening(self, **kwargs):
+    def foreshortening(self, **kwargs) -> Self:
         """
         Add the foreshortening of the pupil
         (:class:`~pypillometry.sim.steps.Foreshortening`); needs the gaze
@@ -237,7 +242,7 @@ class Simulation(Stateful):
         """
         return self.add(Foreshortening(**kwargs))
 
-    def units(self, median=1000.0):
+    def units(self, median=1000.0) -> Self:
         """
         Add the units of the tracker (:class:`~pypillometry.sim.steps.Units`).
 
@@ -252,7 +257,7 @@ class Simulation(Stateful):
         """
         return self.add(Units(median))
 
-    def noise(self, sd=0.2, scale="log%", eyes=None):
+    def noise(self, sd=0.2, scale="log%", eyes=None) -> Self:
         """
         Add white measurement noise (:class:`~pypillometry.sim.steps.WhiteNoise`).
 
@@ -272,13 +277,13 @@ class Simulation(Stateful):
         return self.add(WhiteNoise(sd, scale, eyes))
 
     # -- running ----------------------------------------------------------------
-    def _ordered(self):
+    def _ordered(self) -> list[SimStep]:
         steps = list(self.steps)
         if not any(s.stage == "units" for s in steps):
             steps.append(Units())
         return sorted(steps, key=lambda s: STAGES.index(s.stage))
 
-    def run(self, seed=None):
+    def run(self, seed=None) -> "SimEyeData":
         """
         Simulate the recording.
 
@@ -354,7 +359,7 @@ class Simulation(Stateful):
                           name=sim.name, **kwargs)
 
 
-def _truth_events(rows):
+def _truth_events(rows) -> "Events | None":
     """Events from the rows of the true events (metadata: union of the keys)"""
     from ..events import Events
     if not rows:

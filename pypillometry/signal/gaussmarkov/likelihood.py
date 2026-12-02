@@ -6,7 +6,7 @@ Objective functions for a :class:`GaussMarkovModel` of components: the exact Gau
 log-likelihood of the raw signal (Kalman filter) and an approximate
 log-likelihood of an empirical semivariogram; plus a small fitting helper.
 """
-from typing import NamedTuple
+from typing import TYPE_CHECKING, NamedTuple
 
 import numpy as np
 
@@ -14,13 +14,17 @@ from ...units import parse_time
 from ..variogram import Variogram, _valid_data
 from .kalman import kalman_loglik
 
+if TYPE_CHECKING:
+    from scipy.optimize import OptimizeResult
+    from .components import GaussMarkovModel
+
 __all__ = ["check_zero_mean", "loglik_signal", "loglik_variogram",
            "neg_objective", "fit", "FitResult"]
 
 _LOG2PI = np.log(2 * np.pi)
 
 
-def check_zero_mean(signal, mask=None, tol=0.05):
+def check_zero_mean(signal, mask=None, tol=0.05) -> None:
     """
     Raise a ValueError unless the valid samples have mean ~0.
 
@@ -44,7 +48,7 @@ def check_zero_mean(signal, mask=None, tol=0.05):
 
 
 def loglik_signal(model, signal, fs, mask=None, mean_tol=0.05, obs_var=None,
-                  segments=None):
+                  segments=None) -> float:
     """
     Exact Gaussian log-likelihood of a signal under `model` (Kalman filter).
 
@@ -81,7 +85,7 @@ def loglik_signal(model, signal, fs, mask=None, mean_tol=0.05, obs_var=None,
                          n_diffuse=n_diffuse, segments=segments)
 
 
-def _vg_select(vg, min_pairs, max_lag):
+def _vg_select(vg, min_pairs, max_lag) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     ok = (vg.npairs >= min_pairs) & np.isfinite(vg.gamma)
     if max_lag is not None:
         ok &= vg.lags <= parse_time(max_lag, to="ms")
@@ -91,7 +95,7 @@ def _vg_select(vg, min_pairs, max_lag):
 
 
 def loglik_variogram(model, vg, min_pairs=100, max_lag=None, method="gauss",
-                     neff_scale=1.0):
+                     neff_scale=1.0) -> float:
     """
     Approximate log-likelihood of an empirical semivariogram under `model`.
 
@@ -137,7 +141,7 @@ def loglik_variogram(model, vg, min_pairs=100, max_lag=None, method="gauss",
 
 
 def neg_objective(theta, model, which="signal", signal=None, fs=None, vg=None,
-                  **kw):
+                  **kw) -> float:
     """
     Negative log-likelihood as a function of `theta` (logs of the free
     parameters of `model`), for :func:`scipy.optimize.minimize`.
@@ -187,30 +191,30 @@ class FitResult(NamedTuple):
     n_obs : int or None
         number of valid samples (None for a variogram fit)
     """
-    model: object
+    model: "GaussMarkovModel"
     loglik: float
     which: str
-    opt: object
-    n_obs: object = None
+    opt: "OptimizeResult"
+    n_obs: int | None = None
 
     @property
-    def n_params(self):
+    def n_params(self) -> int:
         """number of free (fitted) parameters"""
         return len(self.model.free_names)
 
-    def _check_ic(self):
+    def _check_ic(self) -> None:
         if self.which != "signal":
             raise ValueError("AIC/BIC need the likelihood of the signal; the "
                              "variogram objective is not a likelihood")
 
     @property
-    def aic(self):
+    def aic(self) -> float:
         """Akaike information criterion, ``-2 loglik + 2 k`` (lower is better)"""
         self._check_ic()
         return -2 * self.loglik + 2 * self.n_params
 
     @property
-    def bic(self):
+    def bic(self) -> float:
         """
         Bayesian information criterion, ``-2 loglik + k log(n_obs)``
         (lower is better)
@@ -220,7 +224,7 @@ class FitResult(NamedTuple):
 
 
 def fit(model, signal=None, fs=None, vg=None, which="signal", method="L-BFGS-B",
-        options=None, **kw):
+        options=None, **kw) -> FitResult:
     """
     Maximum-likelihood fit of the free parameters of `model`.
 

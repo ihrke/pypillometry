@@ -7,12 +7,16 @@ Functions for estimating tonic pupillary fluctuations (baseline).
 import numpy as np
 import math
 import os
+from typing import TYPE_CHECKING
 from importlib.resources import files
 from loguru import logger
 
 
 from .pupil import pupil_kernel, pupil_response
 from ..convenience import _user_cache_dir
+
+if TYPE_CHECKING:
+    from cmdstanpy import CmdStanModel
 
 __all__ = [
     "bspline", "butter_lowpass", "butter_lowpass_filter", "downsample",
@@ -23,7 +27,7 @@ __all__ = [
 
 _stan_models = {}
 
-def _get_stan_model(name):
+def _get_stan_model(name) -> "CmdStanModel":
     """Return the compiled Stan model `name` of the package (cached per session).
 
     The model is compiled next to the .stan file. If that directory is not
@@ -49,7 +53,7 @@ def _get_stan_model(name):
         _stan_models[name] = cmdstanpy.CmdStanModel(stan_file=fpath)
     return _stan_models[name]
 
-def bspline(txd, knots, spline_degree=3):
+def bspline(txd, knots, spline_degree=3) -> np.ndarray:
     """
     Re-implementation from https://mc-stan.org/users/documentation/case-studies/splines_in_stan.html.
     Similar behaviour as R's bs() function from the splines-library.
@@ -72,7 +76,7 @@ def bspline(txd, knots, spline_degree=3):
     n=txd.shape[0]
     num_knots=knots.shape[0]
 
-    def build_b_spline(t, ext_knots, ind, order):
+    def build_b_spline(t, ext_knots, ind, order) -> np.ndarray:
         n=t.shape[0]
         b_spline=np.zeros(n)
         w1=np.zeros(n)
@@ -97,7 +101,7 @@ def bspline(txd, knots, spline_degree=3):
     B[num_basis-1,n-1]=1
     return B.T
 
-def butter_lowpass(cutoff, fs, order=5):
+def butter_lowpass(cutoff, fs, order=5) -> tuple[np.ndarray, np.ndarray]:
     """
     Get lowpass-filter coefficients for Butterworth-filter.
     
@@ -130,7 +134,7 @@ def butter_lowpass(cutoff, fs, order=5):
     b, a = signal.butter(order, normal_cutoff, btype='low', analog=False)
     return b, a
 
-def butter_lowpass_filter(data, cutoff, fs, order=5):
+def butter_lowpass_filter(data, cutoff, fs, order=5) -> np.ndarray:
     """
     Lowpass-filter signal using a Butterworth-filter.
 
@@ -158,7 +162,7 @@ def butter_lowpass_filter(data, cutoff, fs, order=5):
     y = signal.filtfilt(b, a, data)
     return y
 
-def downsample(y,R):
+def downsample(y,R) -> np.ndarray:
     """
     Simple downsampling scheme using mean within the downsampling window.
 
@@ -187,7 +191,8 @@ def downsample(y,R):
     
 def baseline_envelope_iter_bspline(tx,sy,event_onsets,fs, fsd=10, lp=2, 
                                    lam_sig=1, lam_min=1, lam_max=100,
-                                   verbose=0, seed=None):
+                                   verbose=0, seed=None
+                                   ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """
     Extract baseline based on (re-)estimating the lower envelope using B-splines.
     The signal is downsampled (to `fsd` Hz) for speed.
@@ -265,7 +270,7 @@ def baseline_envelope_iter_bspline(tx,sy,event_onsets,fs, fsd=10, lp=2,
     logger.debug("B-spline matrix built, dims=%s"%str(B.shape))    
 
     # convert
-    def prominence_to_lambda(w, lam_min=1, lam_max=100):
+    def prominence_to_lambda(w, lam_min=1, lam_max=100) -> np.ndarray:
         w2=lam_min+((w-np.min(w))/(np.max(w-np.min(w))))*(lam_max-lam_min)
         return w2
     
@@ -336,7 +341,8 @@ def baseline_envelope_iter_bspline(tx,sy,event_onsets,fs, fsd=10, lp=2,
     
     return txd,(syd*sysd)+symean,(meansigvb2*sysd)+symean, (meansigvb*sysd)+symean
 
-def baseline_envelope(tx,sy,event_onsets, fs=1000, lp=2, prominence_thr=80, interp_method="cubic"):
+def baseline_envelope(tx,sy,event_onsets, fs=1000, lp=2, prominence_thr=80,
+                      interp_method="cubic") -> np.ndarray:
     """
     Extract baseline based on the lower envelope of the (filtered) signal.
 
@@ -410,7 +416,7 @@ def baseline_envelope(tx,sy,event_onsets, fs=1000, lp=2, prominence_thr=80, inte
     return x0
 
 
-def baseline_pupil_model(tx,sy,event_onsets, fs=1000, lp1=2, lp2=0.2):
+def baseline_pupil_model(tx,sy,event_onsets, fs=1000, lp1=2, lp2=0.2) -> np.ndarray:
     """
     Extract baseline based on filtering after removing stim-locked activity.
     

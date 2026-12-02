@@ -18,12 +18,15 @@ of the signal (the "sill"); for a signal with slow drifts it keeps rising.
 
 Experimental: the API may change.
 """
-from typing import NamedTuple
+from typing import TYPE_CHECKING, NamedTuple
 
 import numpy as np
 from loguru import logger
 
 from ..units import parse_time
+
+if TYPE_CHECKING:
+    from matplotlib.axes import Axes
 
 __all__ = ["Variogram", "semivariogram", "plot_variogram"]
 
@@ -49,7 +52,7 @@ class Variogram(NamedTuple):
     npairs: np.ndarray
     variance: float
 
-    def at_log_lags(self, per_decade=12, min_pairs=200):
+    def at_log_lags(self, per_decade=12, min_pairs=200) -> "Variogram":
         """
         The variogram at about log-spaced lags.
 
@@ -85,7 +88,7 @@ class Variogram(NamedTuple):
                          self.variance)
 
 
-def _valid_data(signal, mask):
+def _valid_data(signal, mask) -> tuple[np.ndarray, np.ndarray]:
     """Data (float, 0 where invalid) and the boolean validity of each sample."""
     if isinstance(signal, np.ma.MaskedArray):
         data = np.asarray(signal.data, dtype=float)
@@ -101,7 +104,7 @@ def _valid_data(signal, mask):
     return np.where(valid, data, 0.0), valid
 
 
-def _variogram_direct(x, v, nlag):
+def _variogram_direct(x, v, nlag) -> tuple[np.ndarray, np.ndarray]:
     """Sum of squared differences and number of pairs, one lag at a time."""
     ssd = np.zeros(nlag)
     npairs = np.zeros(nlag)
@@ -113,7 +116,7 @@ def _variogram_direct(x, v, nlag):
     return ssd, npairs
 
 
-def _variogram_fft(x, v, nlag):
+def _variogram_fft(x, v, nlag) -> tuple[np.ndarray, np.ndarray]:
     """
     Sum of squared differences and number of pairs via FFT.
 
@@ -128,7 +131,7 @@ def _variogram_fft(x, v, nlag):
     vf = v.astype(float)
     V, W, Z = (rfft(a, nfft) for a in (vf, x**2 * vf, x * vf))
 
-    def xcorr(A, B):  # sum_t a_t b_{t+h} for h = 1..nlag
+    def xcorr(A, B) -> np.ndarray:  # sum_t a_t b_{t+h} for h = 1..nlag
         return irfft(np.conj(A) * B, nfft)[1:nlag + 1]
 
     ssd = xcorr(V, W) + xcorr(W, V) - 2 * xcorr(Z, Z)
@@ -136,7 +139,7 @@ def _variogram_fft(x, v, nlag):
     return np.maximum(ssd, 0.0), npairs
 
 
-def semivariogram(signal, fs, mask=None, max_lag=2000, method="fft", segments=None):
+def semivariogram(signal, fs, mask=None, max_lag=2000, method="fft", segments=None) -> Variogram:
     """
     Empirical semivariogram of a signal with missing samples.
 
@@ -231,7 +234,7 @@ def semivariogram(signal, fs, mask=None, max_lag=2000, method="fft", segments=No
 
 
 def plot_variogram(vg, ax=None, scale="loglog", normalize=False,
-                   min_pairs=100, show_sill=True, units="ms", **kwargs):
+                   min_pairs=100, show_sill=True, units="ms", **kwargs) -> "Axes":
     """
     Plot one or several variograms.
 

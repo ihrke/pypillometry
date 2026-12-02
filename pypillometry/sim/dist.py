@@ -40,13 +40,13 @@ class Dist:
         the specification it was made from
     """
 
-    def __init__(self, kind, args, spec):
+    def __init__(self, kind, args, spec) -> None:
         self.kind, self.args, self.spec = kind, tuple(float(a) for a in args), spec
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return f"Dist({self.spec!r})"
 
-    def sample(self, rng, size=None):
+    def sample(self, rng, size=None) -> float | np.ndarray:
         """draw from the distribution (ms)"""
         a = self.args
         if self.kind == "fixed":
@@ -60,19 +60,19 @@ class Dist:
             return rng.lognormal(mu, sigma, size)
         return rng.exponential(a[0], size)
 
-    def _log_params(self):
+    def _log_params(self) -> tuple[float, float]:
         m, s = self.args
         sigma2 = np.log1p((s / m)**2)
         return np.log(m) - sigma2 / 2, np.sqrt(sigma2)
 
     @property
-    def mean(self):
+    def mean(self) -> float:
         """mean (ms)"""
         if self.kind == "uniform":
             return sum(self.args) / 2
         return self.args[0]
 
-    def quantile(self, q):
+    def quantile(self, q) -> float:
         """quantile `q` (ms)"""
         from scipy import stats
         a = self.args
@@ -87,7 +87,7 @@ class Dist:
             return float(np.exp(mu + sigma * stats.norm.ppf(q)))
         return float(stats.expon.ppf(q, scale=a[0]))
 
-    def __str__(self):
+    def __str__(self) -> str:
         def ms(v):
             if abs(v) >= 120000:
                 return f"{v / 60000:g} min"
@@ -97,7 +97,7 @@ class Dist:
         return f"{self.kind}({', '.join(ms(v) for v in self.args)})"
 
 
-def parse_dist(spec):
+def parse_dist(spec) -> Dist:
     """
     Distribution of times from its specification.
 
@@ -148,7 +148,7 @@ def parse_dist(spec):
     return Dist("fixed", [float(parse_time(spec, to="ms"))], spec)
 
 
-def parse_rate(spec):
+def parse_rate(spec) -> float:
     """
     Rate of events per ms from ``"15/min"``, ``"0.5/s"``, ``"2/h"`` or a
     plain number (per minute).

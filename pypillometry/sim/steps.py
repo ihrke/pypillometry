@@ -23,10 +23,14 @@ simulation, its stage and its position in the stage), so that changing one
 step leaves the random numbers of the others unchanged.
 """
 from dataclasses import dataclass, fields
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
 from ..units import parse_time
+
+if TYPE_CHECKING:
+    from ..signal.gaussmarkov import TimescaleBank
 
 __all__ = ["TimescalePupil", "Fixations", "Foreshortening", "Units", "WhiteNoise", "Blinks",
            "TrackerLoss"]
@@ -40,14 +44,14 @@ STAGE_KEYS = {"pupil": 0, "gaze": 1, "foreshortening": 2, "units": 3, "noise": 4
               "events": 5, "occlusion": 6, "missing": 7}
 
 
-def _eyes(eyes):
+def _eyes(eyes) -> tuple[str, ...] | None:
     """tuple of eyes (None: all eyes of the simulation)"""
     if eyes is None:
         return None
     return (eyes,) if isinstance(eyes, str) else tuple(eyes)
 
 
-def _plain(value):
+def _plain(value) -> Any:
     """value with tuples as lists and numpy scalars as numbers (for the state)"""
     if isinstance(value, dict):
         return {k: _plain(v) for k, v in value.items()}
@@ -69,7 +73,7 @@ class SimStep:
     """
     stage = None
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         # lists (e.g., from a saved state) as tuples, so that steps compare equal
         for f in fields(self):
             v = getattr(self, f.name)
@@ -78,7 +82,7 @@ class SimStep:
             elif f.name == "eyes" and isinstance(v, str):
                 setattr(self, f.name, (v,))
 
-    def eyes_in(self, run):
+    def eyes_in(self, run) -> tuple[str, ...]:
         """the eyes of the simulation the step applies to"""
         eyes = _eyes(getattr(self, "eyes", None))
         if eyes is None:
@@ -89,13 +93,13 @@ class SimStep:
                              f"{sorted(unknown)} (eyes: {list(run.eyes)})")
         return eyes
 
-    def to_dict(self):
+    def to_dict(self) -> dict[str, Any]:
         """name and parameters of the step (numbers, strings, lists, dicts)"""
         return {"step": type(self).__name__,
                 "params": {f.name: _plain(getattr(self, f.name)) for f in fields(self)}}
 
     @staticmethod
-    def from_dict(d):
+    def from_dict(d) -> "SimStep":
         """the step from :meth:`to_dict`"""
         from .task import Task
         cls = {c.__name__: c for c in (TimescalePupil, Fixations, Foreshortening, Units,
@@ -104,7 +108,7 @@ class SimStep:
             raise ValueError(f"unknown simulation step {d['step']!r}")
         return cls(**d["params"])
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         def short(v):
             if isinstance(v, float):
                 return str(int(v)) if v.is_integer() and abs(v) < 1e12 else f"{v:.4g}"
@@ -168,13 +172,13 @@ class TimescalePupil(SimStep):
     eyes: tuple = None
     stage = "pupil"
 
-    def bank(self, eyes):
+    def bank(self, eyes) -> "TimescaleBank":
         from ..signal.gaussmarkov import TimescaleBank
         ts = [float(parse_time(t, to="ms")) for t in self.timescales]
         return TimescaleBank(ts, nu=self.nu,
                              channels=tuple(eyes) if self.binocular else 1)
 
-    def theta(self, bank):
+    def theta(self, bank) -> np.ndarray:
         """parameter vector of `bank` (the noise is negligible)"""
         from ..signal.gaussmarkov import general_prior
         p = bank.params(general_prior(bank).mean)
@@ -192,7 +196,7 @@ class TimescalePupil(SimStep):
                 p[k] = max(float(p[k]), 1e-9)
         return bank.theta(**p)
 
-    def apply(self, run, rng):
+    def apply(self, run, rng) -> None:
         eyes = self.eyes_in(run)
         if self.binocular and len(eyes) != 2:
             raise ValueError(f"TimescalePupil(binocular=True) needs two eyes, got {list(eyes)}")
@@ -232,7 +236,7 @@ class Fixations(SimStep):
     screen: tuple = None
     stage = "gaze"
 
-    def apply(self, run, rng):
+    def apply(self, run, rng) -> None:
         if self.screen is not None:
             width, height = self.screen
         elif run.setup is not None and run.setup.screen_resolution is not None:
@@ -274,7 +278,7 @@ class Foreshortening(SimStep):
     eye_offset: float = 0.0
     stage = "foreshortening"
 
-    def apply(self, run, rng):
+    def apply(self, run, rng) -> None:
         from ..eyedata.foreshortening_calibration import _compute_cos_alpha_vectorized
         setup = run.setup
         if setup is None or not (setup.has_screen_info() and setup.has_eye_distance()
@@ -312,7 +316,7 @@ class Units(SimStep):
     median: float = 1000.0
     stage = "units"
 
-    def apply(self, run, rng):
+    def apply(self, run, rng) -> None:
         for eye in run.eyes:
             m = self.median[eye] if isinstance(self.median, dict) else self.median
             run.truth[eye, "size"] = m * np.exp(run.log_size[eye] / 100.0)
@@ -341,14 +345,14 @@ class WhiteNoise(SimStep):
     eyes: tuple = None
     stage = "noise"
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         super().__post_init__()
         if self.scale not in ("log%", "data"):
             raise ValueError(f"scale must be 'log%' or 'data', got {self.scale!r}")
         if self.sd < 0:
             raise ValueError("sd must not be negative")
 
-    def apply(self, run, rng):
+    def apply(self, run, rng) -> None:
         for eye in self.eyes_in(run):
             e = rng.normal(0.0, self.sd, run.n)
             if self.scale == "log%":
@@ -357,7 +361,7 @@ class WhiteNoise(SimStep):
                 run.pupil[eye] = run.pupil[eye] + e
 
 
-def _event_times(rate, min_interval, total, rng):
+def _event_times(rate, min_interval, total, rng) -> np.ndarray:
     """onsets (ms) of events at `rate` (per ms) with a minimal interval"""
     if rate <= 0:
         return np.zeros(0)
@@ -370,7 +374,7 @@ def _event_times(rate, min_interval, total, rng):
     return np.array(out)
 
 
-def blink_occlusion(t, tc, tau_c, to, tau_o, a=1.0, w=0.0, tau_s=1.0):
+def blink_occlusion(t, tc, tau_c, to, tau_o, a=1.0, w=0.0, tau_s=1.0) -> np.ndarray:
     """
     Occluded fraction of the pupil during a blink (0: open, 1: covered).
 
@@ -469,7 +473,7 @@ class Blinks(SimStep):
     eyes: tuple = None
     stage = "occlusion"
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         super().__post_init__()
         from .dist import parse_dist, parse_rate
         parse_rate(self.rate)
@@ -481,7 +485,7 @@ class Blinks(SimStep):
         if not 0 <= self.p_partial <= 1:
             raise ValueError("p_partial must be between 0 and 1")
 
-    def apply(self, run, rng):
+    def apply(self, run, rng) -> None:
         from .dist import parse_dist, parse_rate
         eyes = self.eyes_in(run)
         dt = 1000.0 / run.fs
@@ -544,13 +548,13 @@ class TrackerLoss(SimStep):
     eyes: tuple = None
     stage = "missing"
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         super().__post_init__()
         from .dist import parse_dist, parse_rate
         parse_rate(self.rate)
         parse_dist(self.duration)
 
-    def apply(self, run, rng):
+    def apply(self, run, rng) -> None:
         from .dist import parse_dist, parse_rate
         eyes = self.eyes_in(run)
         dt = 1000.0 / run.fs

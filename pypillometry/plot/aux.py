@@ -2,11 +2,17 @@
 Plots that use the additional channels of a data object (``d.aux``, see
 :attr:`EyeData.aux <pypillometry.EyeData.aux>`).
 """
+from typing import TYPE_CHECKING
+
 import numpy as np
 
 from ..units import _ms_to
 from ._axes import get_ax, get_axes
 from .generic import GenericPlots
+
+if TYPE_CHECKING:
+    from matplotlib.axes import Axes
+    from matplotlib.figure import Figure
 
 
 class AuxPlots(GenericPlots):
@@ -33,7 +39,7 @@ class AuxPlots(GenericPlots):
             title: str=None,
             axes=None,
             figsize: tuple=None,
-            **kwargs):
+            **kwargs) -> "Figure":
         """
         Plot a part of the data. Each variable is plotted in a separate
         subplot (one below the other), all eyes in the same subplot.
@@ -202,7 +208,7 @@ class AuxPlots(GenericPlots):
             title: str=None,
             units: str="sec",
             ax=None,
-            **kwargs):
+            **kwargs) -> "Axes":
         """
         Plot the pupil size against a channel in ``d.aux`` (e.g., the
         luminance of the scene video or the viewing distance).

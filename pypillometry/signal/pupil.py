@@ -4,8 +4,13 @@ pupil.py
 
 functions related to pupillary responses.
 """
+from typing import TYPE_CHECKING
+
 import numpy as np
 from loguru import logger
+
+if TYPE_CHECKING:
+    from matplotlib.axes import Axes
 
 __all__ = [
     "lowpass_filter_iterative", "pupil_signal_quality", "pupil_kernel_t",
@@ -16,7 +21,7 @@ __all__ = [
 ]
 
 
-def _bridge_gaps(signal):
+def _bridge_gaps(signal) -> np.ndarray:
     """
     Copy of `signal` with the NaN values replaced by a linear bridge
     between the neighbouring valid samples (before the first and after
@@ -32,7 +37,7 @@ def _bridge_gaps(signal):
     return out
 
 
-def lowpass_filter_iterative(signal, cutoff, fs, order=2, max_iter=5):
+def lowpass_filter_iterative(signal, cutoff, fs, order=2, max_iter=5) -> np.ndarray:
     """
     Lowpass filter that handles NaN values via iterative interpolation.
     
@@ -108,7 +113,7 @@ def lowpass_filter_iterative(signal, cutoff, fs, order=2, max_iter=5):
 
 
 def pupil_signal_quality(signal, fs, mask=None, lowpass_cutoff=4.0, 
-                         window_size_ms=500, metric="snr"):
+                         window_size_ms=500, metric="snr") -> np.ma.MaskedArray:
     """
     Compute local signal quality metric for pupil signal.
     
@@ -251,7 +256,7 @@ def pupil_signal_quality(signal, fs, mask=None, lowpass_cutoff=4.0,
     return np.ma.array(result, mask=invalid_mask)
 
 
-def pupil_kernel_t(t,npar,tmax):
+def pupil_kernel_t(t,npar,tmax) -> np.ndarray:
     r"""
     According to Hoeks and Levelt (1993,
     https://link.springer.com/content/pdf/10.3758%2FBF03204445.pdf),
@@ -287,7 +292,7 @@ def pupil_kernel_t(t,npar,tmax):
     h=h/hmax
     return h
 
-def pupil_get_max_duration(npar,tmax,thr=1e-8,stepsize=1.):
+def pupil_get_max_duration(npar,tmax,thr=1e-8,stepsize=1.) -> float:
     """
     Get the time when the PRF with parameters $n$ and $t_{max}$ is decayed to
     `thr`. This gives an indication of how long the `duration` parameter
@@ -316,7 +321,7 @@ def pupil_get_max_duration(npar,tmax,thr=1e-8,stepsize=1.):
         tdur=tdur+stepsize # in steps of `stepsize` ms
     return tdur
 
-def pupil_kernel(duration=4000, fs=1000, npar=10.1, tmax=930.0):
+def pupil_kernel(duration=4000, fs=1000, npar=10.1, tmax=930.0) -> np.ndarray:
     r"""
     According to Hoeks and Levelt (1993,
     https://link.springer.com/content/pdf/10.3758%2FBF03204445.pdf),
@@ -352,7 +357,8 @@ def pupil_kernel(duration=4000, fs=1000, npar=10.1, tmax=930.0):
     #hmax=np.exp(-npar)*tmax**npar ## theoretical maximum
     return h#/h.max() # rescale to height=1
 
-def plot_prf(npar=10.1,tmax=930,max_duration="estimate",fs=500,title=None,ax=None,**kwargs):
+def plot_prf(npar=10.1,tmax=930,max_duration="estimate",fs=500,title=None,ax=None,
+             **kwargs) -> "Axes":
     """
     Plot profile of the pupil-response function (PRF) with
     parameters `npar` and `tmax`.
@@ -407,7 +413,7 @@ def plot_prf(npar=10.1,tmax=930,max_duration="estimate",fs=500,title=None,ax=Non
     return ax
     
 
-def pupil_build_design_matrix(tx,event_onsets,fs,npar,tmax,max_duration="estimate"):
+def pupil_build_design_matrix(tx,event_onsets,fs,npar,tmax,max_duration="estimate") -> np.ndarray:
     """
     Construct design matrix (nevents x n).
     Each row has a single pupil-kernel with parameters `npar`, `tmax` starting at
@@ -471,7 +477,7 @@ def pupil_build_design_matrix(tx,event_onsets,fs,npar,tmax,max_duration="estimat
     # x1[ np.logical_and(X>=evon_ix_M1, X<evon_ix_M2) ]=np.tile(h, evon_ix.size)
     return x1
 
-def _nnls_gram(x, y):
+def _nnls_gram(x, y) -> tuple[np.ndarray, float]:
     """
     Non-negative least squares ``min ||x.T @ c - y||`` with ``c >= 0``.
 
@@ -513,7 +519,8 @@ def _nnls_gram(x, y):
 
 def pupil_response(tx, sy, event_onsets, fs, npar="free", tmax="free", verbose=10, 
                    bounds={"npar":(1,20), "tmax":(100,2000)}, display_progress=True,
-                   valid=None, min_valid=0):
+                   valid=None, min_valid=0
+                   ) -> tuple[np.ndarray, np.ndarray, float, float, np.ndarray]:
     """
     Estimate pupil-response based on event-onsets.
 
@@ -583,7 +590,7 @@ def pupil_response(tx, sy, event_onsets, fs, npar="free", tmax="free", verbose=1
         raise ValueError("no valid samples to estimate the response")
     syv = sy[valid]
 
-    def fit(npar, tmax):
+    def fit(npar, tmax) -> tuple[np.ndarray, np.ndarray, float]:
         """Design matrix, coefficients and sum of squared residuals."""
         maxdur=pupil_get_max_duration(npar,tmax)
         logger.debug("npar,tmax,maxdur=(%.2f,%.2f,%i)"%(npar,tmax,maxdur))
@@ -597,7 +604,7 @@ def pupil_response(tx, sy, event_onsets, fs, npar="free", tmax="free", verbose=1
     if npar=="free" and tmax=="free":
         logger.info("optimizing both npar and tmax, might take a while...")
         # L-BFGS-B has no `disp` option (in recent scipy): log iterations instead
-        def log_progress(xk):
+        def log_progress(xk) -> None:
             logger.info("npar=%.2f, tmax=%.2f" % (xk[0], xk[1]))
         r=scipy.optimize.minimize(lambda x: fit(x[0], x[1])[2], (10,900),
                                   bounds=[bounds["npar"],bounds["tmax"]],
@@ -620,7 +627,7 @@ def pupil_response(tx, sy, event_onsets, fs, npar="free", tmax="free", verbose=1
     return pred, coef, npar, tmax, x1
 
 
-def pupil_response_coverage(x1, valid):
+def pupil_response_coverage(x1, valid) -> np.ndarray:
     """
     Share of each event's response that falls on valid samples.
 
@@ -649,7 +656,8 @@ def pupil_response_coverage(x1, valid):
 
         
      
-def pupilresponse_nnls(tx, sy, event_onsets, fs, npar=10.1, tmax=930):
+def pupilresponse_nnls(tx, sy, event_onsets, fs, npar=10.1, tmax=930
+                       ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """
     Estimate single-event pupil responses based on canonical PRF (`pupil_kernel()`)
     using non-negative least-squares (NNLS).
@@ -689,7 +697,7 @@ def pupilresponse_nnls(tx, sy, event_onsets, fs, npar=10.1, tmax=930):
 
 
 def pupil_eye_offset(left, right, fs, left_mask=None, right_mask=None, 
-                     lowpass_cutoff=0.2, max_iter=10):
+                     lowpass_cutoff=0.2, max_iter=10) -> np.ndarray:
     """
     Compute a slowly-varying offset between left and right pupil signals.
     

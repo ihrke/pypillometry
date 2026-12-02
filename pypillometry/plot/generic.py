@@ -3,6 +3,9 @@ from typing import TYPE_CHECKING, Iterable, Optional, Tuple
 if TYPE_CHECKING:     # imported where used (slow)
     import matplotlib
     import matplotlib.axes
+    from matplotlib.axes import Axes
+    from matplotlib.figure import Figure
+    from ._layers import LayerRow
 from ..eyedata.namespace import Namespace
 from ..intervals import Intervals, _as_intervals
 from ..epochs import Epochs
@@ -23,7 +26,7 @@ class GenericPlots(Namespace):
     WARN_SEGMENTS = 500
 
     @classmethod
-    def _check_nsegments(cls, duration, interv):
+    def _check_nsegments(cls, duration, interv) -> None:
         """Warn if `duration` / `interv` (same units) gives very many figures."""
         if not interv > 0:
             raise ValueError(f"interv must be positive, got {interv}")
@@ -31,7 +34,7 @@ class GenericPlots(Namespace):
         if n > cls.WARN_SEGMENTS:
             logger.warning(f"interv gives {n} figures; plain numbers are in `units`")
 
-    def _draw_highlight(self, axes, highlight, highlight_color, units, xrange):
+    def _draw_highlight(self, axes, highlight, highlight_color, units, xrange) -> None:
         """
         Shade the intervals in `highlight` (Intervals, Epochs or a list or tuple
         of them) on all `axes`, whose time axis is in `units`, limited to
@@ -62,7 +65,7 @@ class GenericPlots(Namespace):
                                    linewidth=0)
 
     @staticmethod
-    def _plot_range_in(plot_range, units: str = "ms") -> tuple:
+    def _plot_range_in(plot_range, units: str = "ms") -> tuple[float, float]:
         """`plot_range` in `units` (the units of the time axis); plain numbers are in `units`."""
         start, end = parse_time(plot_range, to=units, default=units)
         return float(start), float(end)
@@ -121,7 +124,7 @@ class GenericPlots(Namespace):
                        pdf_file: Optional[str]=None, nrow: int=5, ncol: int=3, 
                        figsize: Tuple[int,int]=(10,10), 
                        show_mask: bool=False,
-                       show_index: bool=True):
+                       show_index: bool=True) -> list["Figure"]:
         """
         Plotting data around intervals.
 
@@ -270,7 +273,7 @@ class GenericPlots(Namespace):
             title: str=None,
             axes=None,
             figsize: tuple=None,
-            **kwargs):
+            **kwargs) -> "Figure":
         """
         Plot a part of the EyeData. Each variable is plotted in a separate
         subplot (one below the other), all eyes in the same subplot.
@@ -532,7 +535,7 @@ class GenericPlots(Namespace):
         return fig
 
     def _layer_panel(self, layer_ax, data_ax, rows, keys, colors, units, evon,
-                     highlight, highlight_color, ixrange):
+                     highlight, highlight_color, ixrange) -> None:
         """Draw the layer panel of a time-series plot on `layer_ax` (x-axis
         shared with `data_ax`; time axis in `units`, samples `ixrange`), with
         lines at the events `evon` (None: no lines) and the `highlight`."""
@@ -551,7 +554,7 @@ class GenericPlots(Namespace):
 
     def plot_timeseries_segments(self, pdf_file: str=None, interv: float="1 min", figsize=(15,5), 
                                   ylim=None, eyes: list=[], variables: list=[], 
-                                  units: str="sec", **kwargs):
+                                  units: str="sec", **kwargs) -> list["Figure"]:
         """
         Plot the whole dataset chunked up into segments (usually to a PDF file).
 
@@ -667,7 +670,8 @@ class GenericPlots(Namespace):
     #: arguments of the layer panel (`layers_kw` of the time-series plots)
     _LAYERS_KW = ("layers", "policies", "show_nan", "colors")
 
-    def _layer_rows(self, keys, startix, endix, layers_kw=None):
+    def _layer_rows(self, keys, startix, endix,
+                    layers_kw=None) -> tuple[list["LayerRow"], dict | None]:
         """Rows of the layer panel of the channels `keys` for the samples
         `startix` to `endix` (see :func:`._layers.layer_rows`); `layers_kw`:
         options of :meth:`plot_masked` (`layers`, `policies`, `show_nan`,
@@ -687,7 +691,7 @@ class GenericPlots(Namespace):
         relative to a data panel."""
         return float(np.clip(nrows * (0.1 + 0.025 * (nchannels - 1)), 0.3, 1.2))
 
-    def _draw_layer_panel(self, ax, rows, keys, xvals, colors=None):
+    def _draw_layer_panel(self, ax, rows, keys, xvals, colors=None) -> None:
         """Draw the layer `rows` of the channels `keys` on `ax` (x values
         `xvals` of all samples)."""
         from ._layers import draw_rows
@@ -700,7 +704,7 @@ class GenericPlots(Namespace):
                     policies=("default",), show_nan: bool = True,
                     colors: dict = None, show_events: bool = False,
                     highlight=None, highlight_color="lightblue",
-                    title: str = None, ax=None):
+                    title: str = None, ax=None) -> "Axes":
         """
         Plot the mask layers: when samples are masked, and why.
 
@@ -864,7 +868,7 @@ class GenericPlots(Namespace):
         title: str = None,
         axes=None,
         figsize: tuple = None,
-    ):
+    ) -> "Figure":
         """
         Plot visualization of eye-tracking experimental setup geometry.
         

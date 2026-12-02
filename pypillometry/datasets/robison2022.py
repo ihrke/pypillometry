@@ -121,7 +121,7 @@ class RobisonBrewer2022(Dataset):
     participants_table = "demographics"
     trials_tables = {"pvt": "pvt_trials", "cd": "cd_trials"}
 
-    def read_recording(self, files, subject, task):
+    def read_recording(self, files, subject, task) -> EyeData:
         return EyeData.from_gazepoint(files["recording"], gaze=False,
                                       label_prefix="VAR ")
 

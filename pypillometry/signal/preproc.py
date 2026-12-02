@@ -4,8 +4,13 @@ preproc.py
 
 preprocessing functions (blinks, smoothing, missing data...)
 """
+from typing import TYPE_CHECKING
+
 import numpy as np
 from loguru import logger
+
+if TYPE_CHECKING:
+    from .gaussmarkov import GaussMarkovModel
 
 __all__ = [
     "smooth_window", "velocity_savgol", "detect_blinks_velocity",
@@ -14,7 +19,7 @@ __all__ = [
 ]
 
 
-def smooth_window(x, window_len=11, window='hanning', direction='center'):
+def smooth_window(x, window_len=11, window='hanning', direction='center') -> np.ndarray:
     """
     Smooth the data using a window with requested size.
     
@@ -111,7 +116,7 @@ def smooth_window(x, window_len=11, window='hanning', direction='center'):
         return y
 
 
-def zscale(y):
+def zscale(y) -> np.ndarray:
     """
     Z-transform an array, ignoring NaNs.
 
@@ -130,7 +135,7 @@ def zscale(y):
     return (y-np.nanmean(y))/np.nanstd(y)
 
 
-def velocity_savgol(x, window_len=11, polyorder=2, direction='center'):
+def velocity_savgol(x, window_len=11, polyorder=2, direction='center') -> np.ndarray:
     """
     Compute velocity (first derivative) using Savitzky-Golay filter.
     
@@ -218,7 +223,7 @@ def velocity_savgol(x, window_len=11, polyorder=2, direction='center'):
     return vel[half - shift:half - shift + x.size]
 
 
-def helper_merge_blinks(b1,b2):
+def helper_merge_blinks(b1,b2) -> np.ndarray:
     """
     Merge two sets of blink intervals into one set of non-overlapping intervals.
 
@@ -260,7 +265,7 @@ def helper_merge_blinks(b1,b2):
     return np.array(newb)
 
 def detect_blinks_velocity(sy, smooth_winsize, vel_onset, vel_offset, min_onset_len=5, min_offset_len=5, min_blink_samples=1,
-                           max_blink_samples=None):
+                           max_blink_samples=None) -> np.ndarray:
     """
     Detect blinks as everything between a fast downward and a fast upward-trending PD-changes.
 
@@ -321,7 +326,8 @@ def detect_blinks_velocity(sy, smooth_winsize, vel_onset, vel_offset, min_onset_
     return blinks
 
 
-def _velocity_profiles(sy, smooth_winsize):
+def _velocity_profiles(sy, smooth_winsize
+                       ) -> tuple[np.ndarray | None, np.ndarray | None, np.ndarray]:
     """
     Velocity profiles for :func:`detect_blinks_velocity`: the backward- and
     forward-looking velocity of `sy` (invalid samples, NaN or 0, are filled
@@ -348,7 +354,7 @@ def _velocity_profiles(sy, smooth_winsize):
     return vel_backward, vel_forward, invalid
 
 
-def _threshold_runs(crossing, min_len):
+def _threshold_runs(crossing, min_len) -> tuple[np.ndarray, np.ndarray]:
     """First and last sample (both inclusive) of the runs of `crossing` with
     at least `min_len` samples."""
     x = np.diff(np.r_[0, np.asarray(crossing, dtype=np.int8), 0])
@@ -358,7 +364,7 @@ def _threshold_runs(crossing, min_len):
 
 
 def _pair_velocity_blinks(onsets, offset_starts, offset_ends, invalid, min_blink_samples=1,
-                          max_blink_samples=None):
+                          max_blink_samples=None) -> np.ndarray:
     """
     Pair the onsets with offset runs (see :func:`detect_blinks_velocity`):
     the first offset run that starts after the onset and ends at least
@@ -401,7 +407,7 @@ def _pair_velocity_blinks(onsets, offset_starts, offset_ends, invalid, min_blink
             last = of
     return np.array(blinks)
 
-def detect_blinks_zero(sy, min_duration, blink_val=0):
+def detect_blinks_zero(sy, min_duration, blink_val=0) -> np.ndarray:
     """
     Detect blinks as consecutive sequence of `blink_val` (e.g., 0 or NaN) of at least
     `min_duration` successive values in the signal `sy`.
@@ -440,7 +446,7 @@ def detect_blinks_zero(sy, min_duration, blink_val=0):
     
     return np.array(blinks)
     
-def _blink_core(sy, start, end):
+def _blink_core(sy, start, end) -> tuple[int, int]:
     """
     Core of the blink stored as `start`-`end` (end-exclusive): the stretch
     from the first to the last missing (NaN or 0) sample in it, or the
@@ -458,7 +464,7 @@ def _blink_core(sy, start, end):
     return m, m
 
 
-def _velocity_runs(cands, max_gap, min_len):
+def _velocity_runs(cands, max_gap, min_len) -> np.ndarray:
     """
     Runs of the (sorted) sample indices `cands`, as an array (nruns x 2) of
     first/last index (both inclusive). Runs separated by at most `max_gap`
@@ -476,7 +482,7 @@ def _velocity_runs(cands, max_gap, min_len):
 
 
 def blink_onsets_mahot(sy, blinks, smooth_winsize, vel_onset, vel_offset, margin, blinkwindow,
-                       min_onset_len=1, min_offset_len=1, max_gap=None):
+                       min_onset_len=1, min_offset_len=1, max_gap=None) -> np.ndarray:
     """
     Method for finding the on- and offset for each blink (including the transient).
     See https://figshare.com/articles/A_simple_way_to_reconstruct_pupil_size_during_eye_blinks/688001.
@@ -584,7 +590,7 @@ def blink_onsets_mahot(sy, blinks, smooth_winsize, vel_onset, vel_offset, margin
     return np.array(newblinks)
 
 
-def _merge_overlapping_blink_windows(blinks, n):
+def _merge_overlapping_blink_windows(blinks, n) -> list[tuple[int, int, int, int]]:
     """Anchor points of the blinks, merging only blinks that overlap.
 
     Each blink `(t2, t3)` is interpolated from the anchor points
@@ -618,14 +624,14 @@ def _merge_overlapping_blink_windows(blinks, n):
         out.append((max(t1, lo), t2, t3, min(t4, hi)))
     return out
 
-def _anchors_close(t1, t2, t3, t4):
+def _anchors_close(t1, t2, t3, t4) -> bool:
     """Whether an anchor point of the blink `(t2, t3)` is less than half of
     its length away from it (moved because of a neighbouring blink or the
     end of the data, see `_merge_overlapping_blink_windows`)."""
     return min(t2 - t1, t4 - t3) < (t3 - t2) / 2
 
 
-def _lagrange(xp, yp, x):
+def _lagrange(xp, yp, x) -> np.ndarray:
     """Polynomial through the points `(xp, yp)`, evaluated at `x`."""
     out = np.zeros(len(x))
     for i in range(len(xp)):
@@ -639,7 +645,9 @@ def _lagrange(xp, yp, x):
 
 def interpolate_blinks_mahot(sy, blinks, smooth_winsize, vel_onset, vel_offset, margin,
                              blinkwindow, interp_type="cubic", tx=None, missing=None,
-                             max_duration=None):
+                             max_duration=None
+                             ) -> tuple[np.ndarray, np.ndarray,
+                                        list[tuple[int, tuple[int, ...], str]]]:
     """
     Interpolate blinks with the method by Mahot (2013).
 
@@ -738,7 +746,7 @@ def interpolate_blinks_mahot(sy, blinks, smooth_winsize, vel_onset, vel_offset, 
     return filled, interpolated, skipped
 
 
-def _blink_groups(blinks, window, n):
+def _blink_groups(blinks, window, n) -> list[tuple[int, int, list[tuple[int, int]]]]:
     """
     Local windows for Kalman interpolation: blinks (`(start, end)`,
     end-exclusive) whose `window`-neighbourhoods overlap share one window.
@@ -755,7 +763,7 @@ def _blink_groups(blinks, window, n):
     return [tuple(g) for g in groups]
 
 
-def _local_trend(y, valid, gap_start, gap_end):
+def _local_trend(y, valid, gap_start, gap_end) -> np.ndarray:
     """
     Linear trend fitted to the valid samples of `y`; a constant if all valid
     samples are on one side of the gap `gap_start`-`gap_end` (no
@@ -768,7 +776,7 @@ def _local_trend(y, valid, gap_start, gap_end):
     return np.polyval(coef, t)
 
 
-def _noise_sd(residuals):
+def _noise_sd(residuals) -> float:
     """
     SD of the white measurement noise from the second differences of the
     (detrended) windows: for white noise, the variance of the second
@@ -782,7 +790,7 @@ def _noise_sd(residuals):
     return 1.4826 * np.median(np.abs(d2 - np.median(d2))) / np.sqrt(6)
 
 
-def blink_stretches(sy, blinks, margin, blink_val=0):
+def blink_stretches(sy, blinks, margin, blink_val=0) -> np.ndarray:
     """
     The stretches of the signal that are replaced for the `blinks`: the
     core of each blink (from its first to its last missing sample, as in
@@ -834,7 +842,8 @@ def blink_stretches(sy, blinks, margin, blink_val=0):
 
 
 def interpolate_blinks_kalman(sy, blinks, fs, window, missing=None, optimize=False,
-                              max_fit_windows=100):
+                              max_fit_windows=100
+                              ) -> tuple[np.ndarray, np.ndarray, "GaussMarkovModel | None"]:
     """
     Interpolate blinks with a Gauss-Markov model (Kalman smoother).
 
@@ -936,7 +945,7 @@ def interpolate_blinks_kalman(sy, blinks, fs, window, missing=None, optimize=Fal
                   (np.log(20.0), np.log(10000.0)),               # slow: ell (ms)
                   (np.log(1e-4 * sd), np.log(10 * sd))]          # noise
 
-        def negll(theta):
+        def negll(theta) -> float:
             try:
                 ssm = model.from_theta(theta).to_lgssm(fs)
                 ll = sum(kalman_loglik(ssm, r) for r in fitwins)

@@ -8,7 +8,7 @@ Glasses 3): :class:`HeadMountedEyeData` and its namespace ``d.scene``
 """
 import inspect
 import os
-from typing import Optional
+from typing import Optional, Self
 
 import numpy as np
 from loguru import logger
@@ -275,7 +275,7 @@ class SceneNamespace(Namespace["HeadMountedEyeData"]):
     @keephistory
     @requires_package("av")
     def luminance(self, radius: float = 100, gamma: float = 2.2,
-                  threads: int = 2, inplace=None):
+                  threads: int = 2, inplace=None) -> "HeadMountedEyeData":
         """
         Calculate the luminance of the scene video over time.
 
@@ -374,7 +374,7 @@ class SceneNamespace(Namespace["HeadMountedEyeData"]):
 
     @step
     @keephistory
-    def distance(self, window=500, inplace=None):
+    def distance(self, window=500, inplace=None) -> "HeadMountedEyeData":
         """
         Calculate the viewing distance from the 3D gaze point.
 
@@ -431,7 +431,7 @@ class SceneNamespace(Namespace["HeadMountedEyeData"]):
 
     @step
     @keephistory
-    def head_movement(self, inplace=None):
+    def head_movement(self, inplace=None) -> "HeadMountedEyeData":
         """
         Calculate the speed of the head rotation from the gyroscope.
 
@@ -547,7 +547,7 @@ class HeadMountedEyeData(EyeData):
                  scene_video: Optional[str] = None, scene_video_offset: float = 0.,
                  scene_size: Optional[tuple] = None,
                  fill_time_discontinuities: bool = True, keep_orig: bool = False,
-                 **kwargs):
+                 **kwargs) -> None:
         """Constructor for the HeadMountedEyeData class."""
         if (both_x is None) != (both_y is None):
             raise ValueError("both_x and both_y must be provided together")
@@ -610,7 +610,7 @@ class HeadMountedEyeData(EyeData):
         return {"src": "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode("ascii"),
                 "caption": f"Scene video at {t / 1000.:.1f} s (middle of the data)"}
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         """String-representation with the scene video."""
         scene = f" Scene: video={self.scene_video}, size={self.scene_size}\n"
         head, sep, history = super().__repr__().partition(" History:")
@@ -619,7 +619,7 @@ class HeadMountedEyeData(EyeData):
     @classmethod
     def from_tobii_prolab(cls, fname: str, video: Optional[str] = None,
                           video_offset: Optional[float] = None,
-                          remove_sync_events: bool = True, **kwargs):
+                          remove_sync_events: bool = True, **kwargs) -> Self:
         """
         Reads a recording of Tobii Pro Glasses from a data export of Tobii Pro Lab.
 

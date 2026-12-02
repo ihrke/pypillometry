@@ -17,6 +17,7 @@ are combined with :func:`concat_segments` and :func:`group_segments`.
 """
 import copy
 from collections.abc import Mapping
+from typing import TYPE_CHECKING, Any, Self
 
 import numpy as np
 import numpy.ma as ma
@@ -30,6 +31,11 @@ from .eyedata.namespace import Namespace, accessor
 from .templates import render, sparkline
 from .table import Table
 
+if TYPE_CHECKING:
+    from matplotlib.axes import Axes
+    from .epochs import Epochs
+    from .intervals import Intervals
+
 __all__ = [
     "SegmentedEyeData", "concat_segments", "group_segments",
 ]
@@ -39,7 +45,8 @@ __all__ = [
 # Helpers
 # --------------------------------------------------------------------------
 
-def _extract_epochs(eyedata, epochs, variable, policy="default"):
+def _extract_epochs(eyedata, epochs, variable,
+                    policy="default") -> tuple[np.ndarray, ma.MaskedArray]:
     """
     Time axis and segments (masked array, time points x epochs) of `variable`,
     masked where the samples are unusable under the mask `policy`.
@@ -65,7 +72,7 @@ def _extract_epochs(eyedata, epochs, variable, policy="default"):
     return tx, ma.masked_array(values, mask=mask)
 
 
-def _epochs_from_spans(eyedata, intervals):
+def _epochs_from_spans(eyedata, intervals) -> "Epochs":
     """
     Epochs for Intervals of the same length: onsets at the starts, window
     (0, length) in ms; their event labels and metadata are kept.
@@ -89,7 +96,7 @@ def _epochs_from_spans(eyedata, intervals):
                   labels=labels, meta=intervals.event_meta, label=intervals.label)
 
 
-def _split_channel(channel):
+def _split_channel(channel) -> tuple[str, str]:
     """``(eye, variable)`` of a channel name ``"<eye>_<variable>"``."""
     if not isinstance(channel, str) or "_" not in channel.strip("_"):
         raise ValueError(f"channel names have the form '<eye>_<variable>' "
@@ -101,7 +108,7 @@ def _split_channel(channel):
     return eye, var
 
 
-def _as_list(x):
+def _as_list(x) -> list:
     """None -> [], str -> [str], other iterables -> list."""
     if x is None:
         return []
@@ -110,7 +117,7 @@ def _as_list(x):
     return list(x)
 
 
-def _select_channels(channels, eyes=None, variables=None):
+def _select_channels(channels, eyes=None, variables=None) -> list[str]:
     """
     The channels among `channels` of the given eyes and variables (None or
     [] means all), in the order of `channels`.
@@ -133,7 +140,7 @@ def _select_channels(channels, eyes=None, variables=None):
     return out
 
 
-def _keep_epochs(epochs, mask):
+def _keep_epochs(epochs, mask) -> "Epochs | Intervals | None":
     """The epochs (Epochs, Intervals or None) where `mask` is True."""
     from .epochs import Epochs
     from .intervals import Intervals
@@ -153,7 +160,7 @@ def _keep_epochs(epochs, mask):
                      event_onsets=pick(epochs.event_onsets), event_meta=meta)
 
 
-def _check_baseline_window(tx, sampling_rate, window):
+def _check_baseline_window(tx, sampling_rate, window) -> None:
     """Raise a ValueError if the baseline `window` (ms) is not within the time axis `tx`."""
     step = 1000. / sampling_rate if sampling_rate else \
         float(np.median(np.diff(tx))) if len(tx) > 1 else 0.
@@ -173,7 +180,7 @@ def _check_baseline_window(tx, sampling_rate, window):
                          f"within the segments; {seg}")
 
 
-def _window_mask(tx, window):
+def _window_mask(tx, window) -> np.ndarray:
     """
     Time points of `tx` within `window` (start inclusive, end exclusive; ms
     or with units); None means the whole time axis, and None as start or
@@ -198,14 +205,15 @@ def _window_mask(tx, window):
     return sel
 
 
-def _time_step(tx, sampling_rate):
+def _time_step(tx, sampling_rate) -> float:
     """Time between two time points in ms."""
     if sampling_rate:
         return 1000. / sampling_rate
     return float(np.median(np.diff(tx))) if len(tx) > 1 else 1.
 
 
-def _untimed_epochs(n, tx, sampling_rate, window=None, labels=None, meta=None, label=None):
+def _untimed_epochs(n, tx, sampling_rate, window=None, labels=None, meta=None,
+                    label=None) -> "Epochs":
     """Epochs without a time (NaN onsets) for `n` columns of segments with
     time axis `tx` (window: `window`, or that of the time axis)."""
     from .epochs import Epochs
@@ -225,7 +233,7 @@ def _all_equal(values) -> bool:
     return bool(np.all(same))
 
 
-def _group_key(value):
+def _group_key(value) -> Any:
     """`value` as a key for grouping (NaN -> None, so that NaNs form one group)."""
     if isinstance(value, np.generic):
         value = value.item()
@@ -234,7 +242,7 @@ def _group_key(value):
     return value
 
 
-def sem(data, axis=None):
+def sem(data, axis=None) -> np.ndarray | float:
     """Standard error of the mean, ignoring masked values
     (:func:`scipy.stats.sem`; the default error of the segment plots)."""
     import scipy.stats
@@ -259,10 +267,11 @@ class SegmentedPupilNamespace(Namespace["SegmentedEyeData"]):
 
     _name = "pupil"
 
-    def _channels(self, eyes):
+    def _channels(self, eyes) -> list[str]:
         return _select_channels(self._d.channels, eyes, "pupil")
 
-    def baseline_correct(self, window=0, method: str = "subtract", eyes=[], inplace=None):
+    def baseline_correct(self, window=0, method: str = "subtract", eyes=[],
+                         inplace=None) -> "SegmentedEyeData":
         """
         Correct each segment of the pupil channels for its baseline.
 
@@ -370,7 +379,7 @@ class SegmentedPupilNamespace(Namespace["SegmentedEyeData"]):
     def plot(self, eyes=[], meanfct=np.mean, varfct=sem,
              show_missing: bool = None, show_zero_line: bool = True,
              show_legend: bool = None, title: str = None, label: str = None,
-             ribbon_alpha: float = 0.3, ax=None, **kwargs):
+             ribbon_alpha: float = 0.3, ax=None, **kwargs) -> "Axes":
         """
         Plot the event-related pupil dilation: mean and error ribbon of the
         pupil channels over time.
@@ -448,7 +457,7 @@ class SegmentedGazeNamespace(Namespace["SegmentedEyeData"]):
 
     _name = "gaze"
 
-    def _eyes(self, eyes):
+    def _eyes(self, eyes) -> list[str]:
         """Eyes with both x and y channels (all, or those in `eyes`)."""
         seg = self._d
         found = [e for e in seg.eyes if f"{e}_x" in seg and f"{e}_y" in seg]
@@ -461,7 +470,7 @@ class SegmentedGazeNamespace(Namespace["SegmentedEyeData"]):
         return eyes or found
 
     @staticmethod
-    def _roi_name(roi, name=None):
+    def _roi_name(roi, name=None) -> str:
         """Name of the ROI channels (`name`, the name of `roi`, or `roi` if a str)."""
         if isinstance(roi, str):
             name = roi
@@ -473,14 +482,14 @@ class SegmentedGazeNamespace(Namespace["SegmentedEyeData"]):
             raise ValueError(f"an ROI cannot be called {name!r} (a channel of the gaze or pupil)")
         return name
 
-    def _check_single_trials(self, what):
+    def _check_single_trials(self, what) -> None:
         """Raise a ValueError if some columns of the segments are averages."""
         if self._d._averaged().any():
             raise ValueError(f"{what} needs single trials, but the segments contain "
                              f"averages (see their metadata column 'n_trials'); use "
                              f"the segments before averaging")
 
-    def _hits(self, roi, eye):
+    def _hits(self, roi, eye) -> ma.MaskedArray:
         """1 where the gaze of `eye` is in `roi`, 0 outside (masked where x or y are)."""
         self._check_single_trials("where the gaze is in an ROI")
         seg = self._d
@@ -490,7 +499,7 @@ class SegmentedGazeNamespace(Namespace["SegmentedEyeData"]):
         mask = ma.getmaskarray(x) | ma.getmaskarray(y) | np.isnan(xv) | np.isnan(yv)
         return ma.masked_array(inside.reshape(x.shape).astype(float), mask=mask)
 
-    def _roi_data(self, roi, eye):
+    def _roi_data(self, roi, eye) -> ma.MaskedArray:
         """ROI channel of `eye`: computed from `roi`, or the channel ``<eye>_<roi>`` if a str."""
         if not isinstance(roi, str):
             return self._hits(roi, eye)
@@ -500,7 +509,7 @@ class SegmentedGazeNamespace(Namespace["SegmentedEyeData"]):
                            f"seg.gaze.roi_hits(roi, name={roi!r}) or pass the ROI")
         return self._d[ch]
 
-    def _roi_eyes(self, roi, eyes):
+    def _roi_eyes(self, roi, eyes) -> list[str]:
         """Eyes for an ROI given as ROI (eyes with gaze) or name (eyes with the channel)."""
         if not isinstance(roi, str):
             return self._eyes(eyes)
@@ -513,7 +522,7 @@ class SegmentedGazeNamespace(Namespace["SegmentedEyeData"]):
                            f"seg.gaze.roi_hits(roi, name={name!r}) or pass the ROI") from None
         return [_split_channel(ch)[0] for ch in chs]
 
-    def _table(self, values):
+    def _table(self, values) -> Table:
         """Table with the epochs' onsets, labels and metadata (if the
         segments have Epochs) and `values`."""
         from .epochs import Epochs
@@ -522,7 +531,8 @@ class SegmentedGazeNamespace(Namespace["SegmentedEyeData"]):
         columns.update(values)
         return Table(columns)
 
-    def roi_hits(self, roi, name: str = None, eyes=[], inplace=None):
+    def roi_hits(self, roi, name: str = None, eyes=[],
+                 inplace=None) -> "SegmentedEyeData":
         """
         Add channels that say where the gaze is in a region of interest.
 
@@ -694,7 +704,7 @@ class SegmentedGazeNamespace(Namespace["SegmentedEyeData"]):
     def plot_roi(self, roi, eyes=[], meanfct=np.mean, varfct=sem,
                  show_missing: bool = None, show_zero_line: bool = True,
                  show_legend: bool = None, title: str = None, label: str = None,
-                 ribbon_alpha: float = 0.3, ax=None, **kwargs):
+                 ribbon_alpha: float = 0.3, ax=None, **kwargs) -> "Axes":
         """
         Plot the share of trials in which the gaze is in a region of interest
         over time (fixation curve), with an error ribbon.
@@ -837,7 +847,7 @@ class SegmentedEyeData(state.VersionedState):
                      "sampling_rate", "valid_share")
 
     def __init__(self, name: str, tx: np.ndarray, data: dict, epochs=None,
-                 sampling_rate: float = None, valid_share: dict = None):
+                 sampling_rate: float = None, valid_share: dict = None) -> None:
         if not isinstance(data, Mapping):
             raise TypeError(f"data must be a dict (channel name -> array of shape "
                             f"(time points, segments)), got {type(data).__name__}")
@@ -867,17 +877,17 @@ class SegmentedEyeData(state.VersionedState):
     # ----------------------------------------------------------------------
 
     @property
-    def channels(self) -> list:
+    def channels(self) -> list[str]:
         """Names of the channels (e.g., ``["left_pupil", "left_x"]``)."""
         return list(self.data)
 
     @property
-    def eyes(self) -> list:
+    def eyes(self) -> list[str]:
         """Eyes of the channels (e.g., ``["left", "right"]``)."""
         return list(dict.fromkeys(_split_channel(ch)[0] for ch in self.data))
 
     @property
-    def variables(self) -> list:
+    def variables(self) -> list[str]:
         """Variables of the channels (e.g., ``["pupil", "x", "y"]``)."""
         return list(dict.fromkeys(_split_channel(ch)[1] for ch in self.data))
 
@@ -892,7 +902,7 @@ class SegmentedEyeData(state.VersionedState):
         return next(iter(self.data.values())).shape[1]
 
     @property
-    def window(self) -> tuple:
+    def window(self) -> tuple[float, float]:
         """Time window in ms as (first, last time point)."""
         return (self.tx.min(), self.tx.max())
 
@@ -904,7 +914,7 @@ class SegmentedEyeData(state.VersionedState):
             raise KeyError(f"no channel {channel!r} in the segments (available "
                            f"channels: {', '.join(self.data)})") from None
 
-    def __setitem__(self, channel: str, values):
+    def __setitem__(self, channel: str, values) -> None:
         """Set (or add) `channel`: an array of shape (time points, segments);
         arrays that are not masked arrays are masked where they are NaN."""
         _split_channel(channel)
@@ -934,14 +944,14 @@ class SegmentedEyeData(state.VersionedState):
     def __contains__(self, channel) -> bool:
         return channel in self.data
 
-    def _copy(self):
+    def _copy(self) -> Self:
         """Shallow copy with its own dict of channels."""
         new = copy.copy(self)
         new.data = dict(self.data)
         new.valid_share = dict(self.valid_share)
         return new
 
-    def _with_channels(self, channels):
+    def _with_channels(self, channels) -> Self:
         """New object with `channels` only (copies of their arrays)."""
         new = self._copy()
         new.data = {ch: self.data[ch].copy() for ch in channels}
@@ -1024,7 +1034,7 @@ class SegmentedEyeData(state.VersionedState):
     # Selecting trials
     # ----------------------------------------------------------------------
 
-    def _take(self, mask):
+    def _take(self, mask) -> Self:
         """New object with the segments where `mask` (bool, one per segment) is True."""
         new = self._copy()
         new.data = {ch: arr[:, mask] for ch, arr in self.data.items()}
@@ -1316,7 +1326,7 @@ class SegmentedEyeData(state.VersionedState):
     # Display
     # ----------------------------------------------------------------------
 
-    def summary(self) -> dict:
+    def summary(self) -> dict[str, Any]:
         """
         Return a summary of the segments.
 
@@ -1373,7 +1383,7 @@ class SegmentedEyeData(state.VersionedState):
             out += f"  epochs: {self.epochs!r}\n"
         return out
 
-    def _overview(self):
+    def _overview(self) -> list[tuple[str, str]]:
         """(label, value) items of the HTML display."""
         s = self.summary()
         w = s["window"]
@@ -1411,7 +1421,7 @@ class SegmentedEyeData(state.VersionedState):
         averages: the mean percentage of their missing trials)."""
         return 100. * (1. - np.mean(self._valid_share(channel), axis=1))
 
-    def _plot_channels(self, channels):
+    def _plot_channels(self, channels) -> list[str]:
         if channels is None:
             if len(self.variables) > 1:
                 raise ValueError(
@@ -1427,7 +1437,8 @@ class SegmentedEyeData(state.VersionedState):
     def plot(self, channels=None, meanfct=np.mean, varfct=sem,
              show_missing: bool = None, show_zero_line: bool = True,
              show_legend: bool = None, title: str = None, label: str = None,
-             ylabel: str = None, ribbon_alpha: float = 0.3, ax=None, **kwargs):
+             ylabel: str = None, ribbon_alpha: float = 0.3, ax=None,
+             **kwargs) -> "Axes":
         """
         Plot mean and error ribbon over time, one line per channel.
 
@@ -1559,7 +1570,8 @@ class SegmentedEyeData(state.VersionedState):
     def plot_carpet(self, channel: str = None, sort_by=None, cmap: str = None,
                     vmin: float = None, vmax: float = None, center: bool = None,
                     show_zero_line: bool = True, colorbar: bool = True,
-                    show_mean: bool = False, title: str = None, ax=None, **kwargs):
+                    show_mean: bool = False, title: str = None, ax=None,
+                    **kwargs) -> "Axes | tuple[Axes, Axes]":
         """
         Plot all segments of one channel as an image ("carpet plot").
 
@@ -1725,7 +1737,7 @@ class SegmentedEyeData(state.VersionedState):
     # Files
     # ----------------------------------------------------------------------
 
-    def write_file(self, fname: str, compress: bool = True):
+    def write_file(self, fname: str, compress: bool = True) -> None:
         """
         Save to file (see :func:`~pypillometry.io.write_file`).
 
@@ -1767,7 +1779,7 @@ class SegmentedEyeData(state.VersionedState):
 # Segments of several participants
 # --------------------------------------------------------------------------
 
-def _named_segments(segments):
+def _named_segments(segments) -> tuple[list[str], list["SegmentedEyeData"]]:
     """(names, list of segments) of a list or dict of SegmentedEyeData: the
     dict keys, otherwise the names of the segments, or numbers if these are
     not unique."""

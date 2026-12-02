@@ -39,7 +39,7 @@ class Namespace(Generic[D]):
     #: name of the namespace (attribute name on the data object)
     _name = None
 
-    def __init__(self, data: Any = None):
+    def __init__(self, data: Any = None) -> None:
         self._data = data
 
     @property
@@ -53,12 +53,12 @@ class Namespace(Generic[D]):
         return self._data
 
     @classmethod
-    def _methods(cls):
+    def _methods(cls) -> list[str]:
         """Names of the public methods of the namespace."""
         return sorted(name for name in dir(cls)
                       if not name.startswith("_") and callable(getattr(cls, name)))
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         methods = ", ".join(self._methods())
         if self._data is None:
             return f"<pp.{self._name}: {methods}>"
@@ -79,7 +79,7 @@ class accessor(Generic[N]):
         the namespace class (a subclass of :class:`Namespace`)
     """
 
-    def __init__(self, cls: type[N]):
+    def __init__(self, cls: type[N]) -> None:
         self.cls = cls
         self.__doc__ = cls.__doc__
 

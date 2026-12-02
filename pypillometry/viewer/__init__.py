@@ -27,13 +27,14 @@ Features
 - Support for viewing raw numpy arrays and masked arrays
 """
 
-from typing import Dict, Optional, List, TYPE_CHECKING
+from typing import Any, Dict, Optional, List, TYPE_CHECKING
 import numpy as np
 from types import SimpleNamespace
 
 from . import _qt
 
 if TYPE_CHECKING:
+    from ..eyedata.eyedata import EyeData
     from ..intervals import Intervals
 
 __all__ = ['view', 'tweak']
@@ -59,7 +60,7 @@ def _validate_array_lengths(arrays: List[np.ndarray]) -> None:
         raise ValueError(f"All arrays must have the same length, got: {lengths}")
 
 
-def _normalize_input(data, time=None):
+def _normalize_input(data, time=None) -> tuple[str, Any, np.ndarray]:
     """Normalize input data to a common format.
     
     Parameters
@@ -82,7 +83,7 @@ def _normalize_input(data, time=None):
         return 'eyedata', data, data.tx.astype(np.float32) * 0.001
     
     # Helper to convert to array while preserving MaskedArrays
-    def _to_array(a):
+    def _to_array(a) -> np.ndarray:
         if isinstance(a, np.ma.MaskedArray):
             return a
         return np.asarray(a)
@@ -503,7 +504,8 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
     return _selections_to_intervals(selections, sample_index=(mode == 'arrays' and time is None))
 
 
-def _intervals_to_axis(intervals, time_seconds, sample_index=False):
+def _intervals_to_axis(intervals, time_seconds,
+                      sample_index=False) -> list[tuple[float, float]]:
     """Convert Intervals to a list of (start, end) in x-axis units.
 
     The x-axis is in seconds, or in sample indices if `sample_index` is True
@@ -523,7 +525,7 @@ def _intervals_to_axis(intervals, time_seconds, sample_index=False):
     return [(float(s), float(e)) for s, e in intervals.to_units('sec', base).intervals]
 
 
-def _tweak_fields(method, pars):
+def _tweak_fields(method, pars) -> tuple[dict[str, float], dict[str, Any]]:
     """the numeric fields of :func:`tweak` for the parameters `pars` of
     ``blinks_interpolate(method=...)`` (the margin as two fields), and the
     other parameters, which are passed unchanged"""
@@ -555,7 +557,7 @@ def _tweak_fields(method, pars):
     return fields, fixed
 
 
-def _tweak_interval(data, eye, duration, rng):
+def _tweak_interval(data, eye, duration, rng) -> tuple[float, float]:
     """`(start, end)` (ms of the time vector) of `duration` ms around a
     random blink of `eye` that is not in an excluded period"""
     bl = data.get_blinks(eye, "pupil", units="samples")[f"{eye}_pupil"]
@@ -572,7 +574,7 @@ def _tweak_interval(data, eye, duration, rng):
 
 
 def tweak_blink_interpolation(data, pars=None, method=None, eye=None, interval=None,
-                              duration=30, units="sec", seed=None):
+                              duration=30, units="sec", seed=None) -> dict[str, Any]:
     """Tweak the parameters of the interpolation of blinks interactively.
 
     Opens :func:`tweak` with the pupil of one eye and its interpolation by
@@ -648,7 +650,7 @@ def tweak_blink_interpolation(data, pars=None, method=None, eye=None, interval=N
     else:
         part = data.crop(interval[0], interval[1], units=units, inplace=False)
 
-    def interpolate(d, **fields):
+    def interpolate(d, **fields) -> "EyeData":
         kw = dict(fixed)
         for name, value in fields.items():
             if name not in ("margin_before", "margin_after"):
@@ -667,7 +669,8 @@ def tweak_blink_interpolation(data, pars=None, method=None, eye=None, interval=N
     return out
 
 
-def _aux_variables(data, variables, eyes=None):
+def _aux_variables(data, variables,
+                   eyes=None) -> tuple[list[str], dict[str, dict[str, np.ndarray]]]:
     """Split `variables` into the variables of the eyes and channels in
     `data.aux` (see :meth:`EyeData._resolve_variables`); names found in
     neither are skipped with a warning.
@@ -688,7 +691,8 @@ def _aux_variables(data, variables, eyes=None):
     return keep, plots
 
 
-def _split_overlay(overlay, n, eyes=None):
+def _split_overlay(overlay, n, eyes=None
+                   ) -> tuple[dict[str, dict[str, np.ndarray]], dict[str, np.ndarray]]:
     """`overlay` (EyeData, dict of arrays or a list of them) as overlays
     from EyeData objects (``{variable: {label: array}}``, see
     `_overlays_from_eyedata`) and the arrays of the dicts (``{key:
@@ -716,7 +720,7 @@ def _split_overlay(overlay, n, eyes=None):
     return (_overlays_from_eyedata(objs, n, eyes) if objs else {}), arrays
 
 
-def _overlay_panel(key, panels, eyes):
+def _overlay_panel(key, panels, eyes) -> str | None:
     """Plot (variable) on which the overlay array `key` is drawn (see
     `view`): `panels` are the shown variables of the eyes, `eyes` the
     eyes of the data. None if there is no plot for it."""
@@ -733,7 +737,8 @@ def _overlay_panel(key, panels, eyes):
     return panels[0] if len(panels) == 1 else None
 
 
-def _overlays_from_eyedata(overlay, n, eyes=None):
+def _overlays_from_eyedata(overlay, n,
+                           eyes=None) -> dict[str, dict[str, np.ndarray]]:
     """Overlays (``{variable: {label: array}}``) from an EyeData object or a
     list of them: all their variables for each eye (of `eyes`, if given),
     labelled with the name of the object and the eye (the viewer draws
@@ -761,7 +766,7 @@ def _overlays_from_eyedata(overlay, n, eyes=None):
     return out
 
 
-def _highlight_by_panel(highlight, panels):
+def _highlight_by_panel(highlight, panels) -> dict[str, "Intervals"]:
     """`highlight` (Intervals or dict) as a dict panel -> Intervals.
 
     Intervals go to all `panels`. Dict keys are panel names or
@@ -794,7 +799,8 @@ def _highlight_by_panel(highlight, panels):
     return out
 
 
-def _selections_to_intervals(selections, sample_index=False):
+def _selections_to_intervals(selections,
+                             sample_index=False) -> dict[str, "Intervals"]:
     """Convert selections (dict of lists of (start, end)) to Intervals.
 
     The selections are in seconds, or in sample indices if `sample_index`
@@ -807,7 +813,8 @@ def _selections_to_intervals(selections, sample_index=False):
             for var_type, intervals_list in selections.items()}
 
 
-def tweak(data, func, params, variable=None, time=None, auto_update=True):
+def tweak(data, func, params, variable=None, time=None,
+          auto_update=True) -> dict[str, float]:
     """Interactively tweak function parameters while viewing the result.
     
     Opens a viewer showing the original data with the function result overlaid.
@@ -995,14 +1002,16 @@ def tweak(data, func, params, variable=None, time=None, auto_update=True):
     
     sample_index = time is None and display_variable is None
 
-    def _intervals_to_seconds(intervals, default_fs):
+    def _intervals_to_seconds(intervals, default_fs) -> list[tuple[float, float]]:
         """Convert Intervals object to list of (start, end) tuples in x-axis units."""
         try:
             return _intervals_to_axis(intervals, time_vec, sample_index)
         except ValueError:
             return list(intervals.intervals)  # Keep original if conversion fails
     
-    def extract_result(result):
+    def extract_result(
+            result
+    ) -> tuple[dict[str, np.ndarray], np.ndarray | None, dict[str, list[tuple[float, float]]]]:
         """Extract display arrays, mask, and intervals from function result.
         
         Returns (arrays_dict, mask, intervals_dict) where:
@@ -1099,7 +1108,7 @@ def tweak(data, func, params, variable=None, time=None, auto_update=True):
     )
     
     # Callback for parameter changes - pass full data to function
-    def on_params_change(new_params):
+    def on_params_change(new_params) -> None:
         nonlocal current_params
         current_params = dict(new_params)
         try:

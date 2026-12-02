@@ -19,7 +19,7 @@ from .variogram import _valid_data
 __all__ = ["block_mean", "coarsen"]
 
 
-def block_mean(signal, factor, mask=None, min_frac=0.5):
+def block_mean(signal, factor, mask=None, min_frac=0.5) -> tuple[np.ndarray, np.ndarray]:
     """
     Means of the valid samples in consecutive blocks of `factor` samples.
 
@@ -74,7 +74,7 @@ def block_mean(signal, factor, mask=None, min_frac=0.5):
     return y, n
 
 
-def coarsen(y, n, factor, block=1, min_frac=0.5):
+def coarsen(y, n, factor, block=1, min_frac=0.5) -> tuple[np.ndarray, np.ndarray]:
     """
     Coarser block means from block means (see :func:`block_mean`): means of
     `factor` consecutive blocks, weighted by their numbers of valid samples.
