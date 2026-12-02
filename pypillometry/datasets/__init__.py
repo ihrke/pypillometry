@@ -14,6 +14,8 @@ functions works for all studies::
     d = ds.load("1727", "pvt")                # one recording (raw)
     ds.download(tasks="pxb")                  # all files of a task
     ds.convert("pypil_files", tasks="pxb")    # as pypillometry files
+    ds2 = ds.exclude(["1727"], reason="...")  # leave out subjects/recordings
+    dsp = ds.preprocessed(cache="prep")       # all recordings preprocessed
 
 The data are not part of pypillometry: they are downloaded from the
 repository of each study (OSF, figshare, ...) when they are needed and
@@ -29,7 +31,8 @@ its manifest in ``pypillometry/datasets/manifests/<name>.tsv`` made with
 study, a subclass in your own code is enough (see :class:`Dataset`).
 """
 
-from ._base import Dataset, default_cache_dir
+from ._base import Dataset, Exclude, default_cache_dir
+from ._preprocessed import PreprocessedDataset
 from ._manifest import make_manifest, read_manifest
 
 # the datasets that come with pypillometry
@@ -39,7 +42,8 @@ from .rlmw import RLMW
 _REGISTRY = {cls.name: cls for cls in (RobisonBrewer2022, RLMW)}
 
 __all__ = [
-    "list_datasets", "get", "Dataset", "default_cache_dir",
+    "list_datasets", "get", "Dataset", "PreprocessedDataset", "Exclude",
+    "default_cache_dir",
     "make_manifest", "read_manifest",
     "RobisonBrewer2022", "RLMW",
 ]

@@ -1,0 +1,396 @@
+"""
+A dataset with all recordings preprocessed: :class:`PreprocessedDataset`.
+
+Made by :meth:`Dataset.preprocessed <pypillometry.datasets.Dataset.preprocessed>`:
+it runs :meth:`Dataset.preprocess` on each recording once (to know which
+recordings it excludes) and keeps the results in a cache folder, if one is
+given. The folder is used as it is (no check whether it is up to date).
+"""
+
+import copy
+import json
+import os
+from typing import Iterator, Optional
+
+from loguru import logger
+
+from ._base import Dataset, Exclude
+
+SETTINGS_FILE = "settings.json"
+EXCLUSIONS_FILE = "exclusions.csv"
+
+
+def _settings(kwargs: dict) -> dict:
+    """The arguments as they are stored in the settings file (JSON)."""
+    return json.loads(json.dumps(kwargs, default=repr, sort_keys=True))
+
+
+def _describe(kwargs: dict) -> str:
+    return ", ".join(f"{k}={v!r}" for k, v in sorted(kwargs.items())) or "no arguments"
+
+
+def _version() -> str:
+    try:
+        from importlib.metadata import version
+        return version("pypillometry")
+    except Exception:
+        return ""
+
+
+def _preprocess_one(ds, subject, task, kwargs, fname):
+    """Load and preprocess one recording; write it to `fname` (if given).
+
+    Returns ``(d, None)`` or ``(None, (reason, "preprocess"))`` if
+    :meth:`Dataset.preprocess` excluded it.
+    """
+    from ..eyedata import EyeData
+    d = ds.load(subject, task)
+    try:
+        d = ds.preprocess(d, subject, task, **kwargs)
+    except Exclude as e:
+        return None, (str(e) or "excluded by preprocess()", "preprocess")
+    if not isinstance(d, EyeData):
+        raise TypeError(f"preprocess() of '{ds.name}' must return the EyeData "
+                        f"object, not {type(d).__name__}")
+    d.info["preprocessed"] = _describe(kwargs)
+    if fname is not None:
+        tmp = fname + ".part"           # no half-written file if interrupted
+        d.write_file(tmp)
+        os.replace(tmp, fname)
+    return d, None
+
+
+def _job(args):
+    """One recording of :meth:`PreprocessedDataset._run` -> (subject, task,
+    exclusion or None); errors as exclusions if `skip`."""
+    ds, subject, task, kwargs, fname, skip = args
+    try:
+        return subject, task, _preprocess_one(ds, subject, task, kwargs, fname)[1]
+    except Exception as e:
+        if not skip:
+            raise
+        return subject, task, (f"error: {e}", "error")
+
+
+class PreprocessedDataset:
+    """A dataset with all recordings preprocessed.
+
+    Made by :meth:`Dataset.preprocessed
+    <pypillometry.datasets.Dataset.preprocessed>`; it has the same methods
+    as the dataset, but :meth:`load` gives preprocessed recordings and the
+    recordings excluded while preprocessing are left out everywhere
+    (:meth:`subjects`, :meth:`recordings`, the tables, ...) and listed in
+    :meth:`excluded`.
+
+    Attributes
+    ----------
+    raw : Dataset
+        the dataset (raw recordings) with the same subjects, tasks and
+        exclusions
+    cache : str or None
+        the folder with the preprocessed recordings
+    kwargs : dict
+        the arguments passed on to :meth:`Dataset.preprocess`
+    """
+
+    def __init__(self, dataset: Dataset, cache: Optional[str] = None,
+                 overwrite: bool = False, n_jobs: int = 1, on_error: str = "raise",
+                 **kwargs):
+        if type(dataset).preprocess is Dataset.preprocess:
+            raise NotImplementedError(f"'{dataset.name}' has no preprocessing: "
+                                      "implement its preprocess() method")
+        if on_error not in ("raise", "skip"):
+            raise ValueError(f"on_error must be 'raise' or 'skip', not '{on_error}'")
+        self.kwargs = dict(kwargs)
+        self.cache = os.path.abspath(cache) if cache is not None else None
+        self.raw = dataset
+        self.raw = self._run(dataset, overwrite, n_jobs, on_error == "skip")
+
+    # ------------------------------------------------------------------
+    # preprocessing and the cache folder
+
+    def _file(self, subject, task) -> Optional[str]:
+        if self.cache is None:
+            return None
+        return os.path.join(self.cache, self.raw._recording_name(subject, task) + ".pypil")
+
+    def _read_exclusions(self) -> dict:
+        import pandas as pd
+        fname = os.path.join(self.cache, EXCLUSIONS_FILE)
+        if not os.path.exists(fname):
+            return {}
+        df = pd.read_csv(fname, dtype=str, keep_default_na=False)
+        return {(s, t or None): (r, src) for s, t, r, src in
+                zip(df["subject"], df["task"], df["reason"], df["source"])}
+
+    def _write_exclusions(self, excluded: dict):
+        import pandas as pd
+        rows = [{"subject": s, "task": t if t is not None else "", "reason": r,
+                 "source": src} for (s, t), (r, src) in excluded.items()]
+        pd.DataFrame(rows, columns=["subject", "task", "reason", "source"]).to_csv(
+            os.path.join(self.cache, EXCLUSIONS_FILE), index=False)
+
+    def _clear(self, dataset: Dataset):
+        """Delete the files written by preprocessed() (not other files)."""
+        names = [os.path.join(self.cache, dataset._recording_name(s, t) + ext)
+                 for s, t, _ in dataset._recording_index for ext in (".pypil", ".pypil.part")]
+        names += [os.path.join(self.cache, f) for f in (EXCLUSIONS_FILE, SETTINGS_FILE)]
+        n = 0
+        for fname in names:
+            if os.path.exists(fname):
+                os.remove(fname)
+                n += fname.endswith(".pypil")
+        logger.info(f"Deleted {n} preprocessed recordings in {self.cache}")
+
+    def _check_cache(self, dataset: Dataset, todo: list, overwrite: bool):
+        """Use the cache folder: (exclusions there (all), keys still to do)."""
+        os.makedirs(self.cache, exist_ok=True)
+        if overwrite:
+            self._clear(dataset)
+        cached_excl = self._read_exclusions()
+        settings_file = os.path.join(self.cache, SETTINGS_FILE)
+        settings = None
+        if os.path.exists(settings_file):
+            with open(settings_file) as f:
+                settings = json.load(f)
+        has_data = bool(cached_excl) or any(
+            os.path.exists(self._file(s, t)) for s, t, _ in dataset._recording_index)
+        n_files = sum(os.path.exists(self._file(s, t)) for s, t in todo)
+        n_excl = sum(k in cached_excl for k in todo)
+        remaining = [k for k in todo
+                     if k not in cached_excl and not os.path.exists(self._file(*k))]
+        if has_data:
+            now = _settings(self.kwargs)
+            if settings is None or settings.get("kwargs") != now:
+                made = ("unknown arguments" if settings is None
+                        else _describe(settings.get("kwargs", {})))
+                msg = (f"Using {n_files} preprocessed recordings and {n_excl} "
+                       f"exclusions in {self.cache}: they were made with {made}; "
+                       f"the arguments given now ({_describe(self.kwargs)}) do not "
+                       "apply to them. Use overwrite=True (or a new folder) to "
+                       "preprocess again.")
+                if remaining:
+                    msg += (f" {len(remaining)} recordings are preprocessed now with "
+                            "the arguments given now, so the folder mixes settings.")
+                logger.warning(msg)
+            else:
+                logger.info(f"Using {n_files} preprocessed recordings and {n_excl} "
+                            f"exclusions in {self.cache}; preprocessing "
+                            f"{len(remaining)} recordings")
+        if settings is None:
+            with open(settings_file, "w") as f:
+                json.dump({"dataset": dataset.name, "kwargs": _settings(self.kwargs),
+                           "pypillometry": _version()}, f, indent=2)
+        return cached_excl, remaining
+
+    def _run(self, dataset: Dataset, overwrite: bool, n_jobs: int, skip: bool) -> Dataset:
+        """Preprocess what is not in the cache; the dataset with the
+        exclusions made while preprocessing."""
+        from tqdm import tqdm
+        from ..logging import _show_progress
+        todo = [(s, t) for s, t, _ in dataset._index]
+        if self.cache is None:
+            logger.warning(f"No cache folder: the {len(todo)} recordings of "
+                           f"'{dataset.name}' are preprocessed now (to find the "
+                           "exclusions) and again at each load(); give cache= "
+                           "to keep them")
+            cached_excl, remaining = {}, todo
+        else:
+            cached_excl, remaining = self._check_cache(dataset, todo, overwrite)
+        new = {}
+        try:
+            jobs = [(dataset, s, t, self.kwargs, self._file(s, t), skip)
+                    for s, t in remaining]
+            with tqdm(total=len(jobs), desc=f"Preprocessing {dataset.name}",
+                      unit="recording", disable=not _show_progress() or not jobs) as pbar:
+                for s, t, hit in self._map(dataset, jobs, n_jobs):
+                    if hit is not None:
+                        new[(s, t)] = hit
+                        log = logger.warning if hit[1] == "error" else logger.info
+                        log(f"Excluded {dataset._recording_name(s, t)} of "
+                            f"'{dataset.name}': {hit[0]}")
+                    pbar.update(1)
+        finally:
+            if self.cache is not None and (new or not os.path.exists(
+                    os.path.join(self.cache, EXCLUSIONS_FILE))):
+                self._write_exclusions({**cached_excl, **new})
+        todo_keys = set(todo)
+        excluded = {k: v for k, v in {**cached_excl, **new}.items() if k in todo_keys}
+        out = copy.copy(dataset)
+        out._extra_exclusions = excluded
+        return out
+
+    def _map(self, dataset, jobs, n_jobs) -> Iterator:
+        """The results of _job, in separate processes if n_jobs > 1."""
+        if n_jobs == 1 or len(jobs) <= 1:
+            for j in jobs:
+                yield _job(j)
+            return
+        from concurrent.futures import ProcessPoolExecutor, as_completed
+        # download first (one process), then preprocess in parallel
+        for _, s, t, _, _, _ in jobs:
+            for p in dataset._recording_files(s, t).values():
+                dataset.fetch(p, progressbar=False)
+        workers = min(n_jobs if n_jobs > 0 else (os.cpu_count() or 1), len(jobs))
+        with ProcessPoolExecutor(max_workers=workers) as pool:
+            for fut in as_completed([pool.submit(_job, j) for j in jobs]):
+                yield fut.result()
+
+    # ------------------------------------------------------------------
+    # recordings
+
+    @property
+    def name(self) -> str:
+        return self.raw.name
+
+    @property
+    def tasks(self) -> dict:
+        """task -> description (see :attr:`Dataset.tasks`)."""
+        return self.raw.tasks
+
+    @property
+    def has_tasks(self) -> bool:
+        return self.raw.has_tasks
+
+    def subjects(self, task: Optional[str] = None) -> list:
+        """The subjects with a (not excluded) recording; see :meth:`Dataset.subjects`."""
+        return self.raw.subjects(task)
+
+    def recordings(self, subjects=None, tasks=None):
+        """The (not excluded) recordings; see :meth:`Dataset.recordings`.
+
+        With a cache, the column ``preprocessed`` holds the preprocessed
+        file of each recording.
+        """
+        df = self.raw.recordings(subjects, tasks)
+        if self.cache is not None:
+            tasks = df["task"] if self.has_tasks else [None] * len(df)
+            df["preprocessed"] = [self._file(s, t) for s, t in zip(df["subject"], tasks)]
+        return df
+
+    def excluded(self):
+        """The excluded recordings, with the reason; see :meth:`Dataset.excluded`."""
+        return self.raw.excluded()
+
+    def _select(self, subjects=None, tasks=None):
+        return self.raw._select(subjects, tasks)
+
+    def _recording_name(self, subject, task) -> str:
+        return self.raw._recording_name(subject, task)
+
+    def load(self, subject, task: Optional[str] = None):
+        """Load one preprocessed recording.
+
+        From the cache folder if it is there, else the raw recording is
+        loaded and preprocessed (see :meth:`Dataset.preprocess`).
+
+        Parameters
+        ----------
+        subject : str or int
+            subject ID (see :meth:`subjects`)
+        task : str, optional
+            task (see :attr:`tasks`); can be left out if the dataset has
+            only one task (or none)
+
+        Returns
+        -------
+        EyeData
+            ``d.info["preprocessed"]`` holds the arguments of the
+            preprocessing
+        """
+        from ..eyedata import EyeData
+        raw = self.raw
+        subject, task = raw._subject_ids(subject)[0], raw._task(task)
+        raw._recording_files(subject, task)     # error if excluded or unknown
+        fname = self._file(subject, task)
+        if fname is not None and os.path.exists(fname):
+            return EyeData.from_file(fname)
+        d, hit = _preprocess_one(raw, subject, task, self.kwargs, fname)
+        if hit is not None:
+            raise ValueError(f"{self._recording_name(subject, task)} of '{self.name}' "
+                             f"is excluded: {hit[0]}")
+        return d
+
+    def iterload(self, subjects=None, tasks=None, on_error: str = "raise") -> Iterator:
+        """Load many preprocessed recordings, one at a time.
+
+        See :meth:`Dataset.iterload`.
+        """
+        return Dataset.iterload(self, subjects, tasks, on_error)
+
+    def load_all(self, subjects=None, tasks=None, on_error: str = "raise") -> dict:
+        """Load many preprocessed recordings; see :meth:`Dataset.load_all`."""
+        return Dataset.load_all(self, subjects, tasks, on_error)
+
+    def convert(self, out_dir: str, subjects=None, tasks=None, overwrite: bool = False,
+                on_error: str = "raise") -> list:
+        """Write the preprocessed recordings as pypillometry files.
+
+        See :meth:`Dataset.convert`; with a cache folder, the files are
+        already there.
+        """
+        return Dataset.convert(self, out_dir, subjects, tasks, overwrite, on_error)
+
+    def exclude(self, items, reason: str = ""):
+        """The preprocessed dataset without some subjects or recordings.
+
+        See :meth:`Dataset.exclude`; nothing is preprocessed again.
+        """
+        out = copy.copy(self)
+        out.raw = self.raw.exclude(items, reason)
+        return out
+
+    def select(self, subjects=None, tasks=None):
+        """The preprocessed dataset with only some subjects and/or tasks.
+
+        See :meth:`Dataset.select`; nothing is preprocessed again.
+        """
+        out = copy.copy(self)
+        out.raw = self.raw.select(subjects, tasks)
+        return out
+
+    def preprocessed(self, *args, **kwargs):
+        raise TypeError("This dataset is already preprocessed; call preprocessed() "
+                        "on the raw dataset (with other arguments or overwrite=True)")
+
+    # ------------------------------------------------------------------
+    # tables, files, description (as the raw dataset)
+
+    def table(self, name: str):
+        """A table of the study; see :meth:`Dataset.table`."""
+        return self.raw.table(name)
+
+    def participants(self):
+        """The participants; see :meth:`Dataset.participants`."""
+        return self.raw.participants()
+
+    def trials(self, task: Optional[str] = None, subject=None):
+        """The behaviour of each trial; see :meth:`Dataset.trials`."""
+        return self.raw.trials(task, subject)
+
+    def files(self, pattern: Optional[str] = None):
+        """The files of the dataset; see :meth:`Dataset.files`."""
+        return self.raw.files(pattern)
+
+    def fetch(self, path: str, progressbar: Optional[bool] = None) -> str:
+        """A file of the dataset; see :meth:`Dataset.fetch`."""
+        return self.raw.fetch(path, progressbar)
+
+    def download(self, subjects=None, tasks=None, tables: bool = True,
+                 n_jobs: int = 4) -> list:
+        """Download raw files; see :meth:`Dataset.download`."""
+        return self.raw.download(subjects, tasks, tables, n_jobs)
+
+    def cite(self) -> str:
+        return self.raw.cite()
+
+    def info(self) -> dict:
+        """A summary; see :meth:`Dataset.info` (plus ``cache`` and ``kwargs``)."""
+        return {**self.raw.info(), "cache": self.cache, "kwargs": dict(self.kwargs)}
+
+    def __repr__(self) -> str:
+        lines = repr(self.raw).split("\n")
+        lines[0] = "Preprocessed " + lines[0]
+        lines.insert(1, f"  preprocess: {_describe(self.kwargs)}")
+        lines.insert(2, f"  cache:      {self.cache or 'none (preprocessed at each load)'}")
+        return "\n".join(lines)

@@ -211,6 +211,7 @@ class Dataset:
         self._downloader = None     # pooch downloader (None: by URL)
         self._user_exclusions = {}  # (subject, task or None) -> reason
         self._selection = (None, None)   # subjects, tasks (None: all)
+        self._extra_exclusions = {}  # key -> (reason, source), from preprocessing
 
     @property
     def is_local(self) -> bool:
@@ -287,6 +288,56 @@ class Dataset:
                 return d
         """
         raise NotImplementedError(f"no preprocessing for '{self.name}'")
+
+    def preprocessed(self, cache: Optional[str] = None, overwrite: bool = False,
+                     n_jobs: int = 1, on_error: str = "raise", **kwargs):
+        """The dataset with all recordings preprocessed (see :meth:`preprocess`).
+
+        All recordings (without the excluded ones) are preprocessed now, so
+        that the exclusions made while preprocessing are known (see
+        :meth:`~PreprocessedDataset.excluded`). With a `cache` folder, the
+        preprocessed recordings are written there and :meth:`load` reads
+        them; without, they are preprocessed again at each :meth:`load`.
+
+        The cache folder is used as it is: recordings that are already
+        there (or were excluded before) are not preprocessed again, even if
+        the arguments or :meth:`preprocess` changed. A warning says so if
+        the arguments differ from those the folder was made with. Use a new
+        folder or ``overwrite=True`` after changes.
+
+        Parameters
+        ----------
+        cache : str, optional
+            folder for the preprocessed recordings (created if needed):
+            ``sub-<subject>_task-<task>.pypil`` (or ``sub-<subject>.pypil``),
+            ``exclusions.csv`` (the recordings excluded while preprocessing)
+            and ``settings.json`` (the arguments)
+        overwrite : bool, optional
+            delete the preprocessed recordings in `cache` and preprocess
+            all again
+        n_jobs : int, optional
+            number of recordings preprocessed at the same time (in separate
+            processes; the dataset class must then be importable, i.e. not
+            defined in a notebook or script)
+        on_error : str, optional
+            ``"raise"`` (default) or ``"skip"``: a recording that cannot be
+            read or preprocessed is excluded (reason ``"error: ..."``)
+        **kwargs
+            passed on to :meth:`preprocess` (e.g., exclusion thresholds)
+
+        Returns
+        -------
+        PreprocessedDataset
+
+        Examples
+        --------
+        >>> dsp = ds.preprocessed(cache="prep", max_missing=30)  # doctest: +SKIP
+        >>> dsp.excluded()                                       # doctest: +SKIP
+        >>> d = dsp.load("002")                                  # doctest: +SKIP
+        """
+        from ._preprocessed import PreprocessedDataset
+        return PreprocessedDataset(self, cache=cache, overwrite=overwrite,
+                                   n_jobs=n_jobs, on_error=on_error, **kwargs)
 
     # ------------------------------------------------------------------
     # files
@@ -539,6 +590,7 @@ class Dataset:
         out = {self._exclusion_key(k): (str(v), "dataset")
                for k, v in type(self).exclusions.items()}
         out.update({k: (v, "user") for k, v in self._user_exclusions.items()})
+        out.update(self._extra_exclusions)
         return out
 
     def _exclusion(self, subject, task, exclusions=None) -> Optional[tuple]:
@@ -655,8 +707,10 @@ class Dataset:
         -------
         pandas.DataFrame
             ``subject``, ``task``, ``reason`` and ``source`` (``"dataset"``:
-            :attr:`exclusions` of the dataset, ``"user"``: :meth:`exclude`);
-            one row per recording (of the selected subjects and tasks)
+            :attr:`exclusions` of the dataset, ``"user"``: :meth:`exclude`,
+            ``"preprocess"``: excluded by :meth:`preprocess`, ``"error"``:
+            preprocessing failed); one row per recording (of the selected
+            subjects and tasks)
         """
         import pandas as pd
         excl = self._exclusions

@@ -228,6 +228,152 @@ class TestExclusions:
             ds.select(tasks="c")
 
 
+class Prep(Dummy):
+    """Dummy with a preprocessing: adds `add`; excludes subjects >= `limit`;
+    counts the calls."""
+    calls = []
+
+    def preprocess(self, d, subject, task, add=100, limit=10, fail=None):
+        Prep.calls.append((subject, task))
+        if subject == fail:
+            raise RuntimeError("broken")
+        if int(subject) >= limit:
+            raise pp.datasets.Exclude(f"subject >= {limit}")
+        d.data["left_pupil"] = d.data["left_pupil"] + add
+        return d
+
+
+class LocalPrep(Dataset):
+    """A local dataset with a preprocessing (picklable: for n_jobs > 1)."""
+    recording_pattern = r"rec/(?P<task>a|b)/sub-(?P<subject>\d+)\.pypil"
+
+    def read_recording(self, files, subject, task):
+        return pp.EyeData.from_file(files["recording"])
+
+    def preprocess(self, d, subject, task, limit=10):
+        if int(subject) >= limit:
+            raise pp.datasets.Exclude("too high")
+        d.data["left_pupil"] = d.data["left_pupil"] + 100
+        return d
+
+
+@pytest.fixture
+def prep(remote):
+    make = remote[0]
+
+    def make_prep(path=None):
+        ds = make(path)
+        ds.__class__ = Prep
+        Prep.calls.clear()
+        return ds
+    return make_prep
+
+
+class TestPreprocessed:
+    def test_no_preprocessing(self, remote):
+        with pytest.raises(NotImplementedError, match="no preprocessing"):
+            remote[0]().preprocessed()
+
+    def test_no_cache(self, prep):
+        ds = prep()
+        with mock.patch.object(pp.datasets._preprocessed.logger, "warning") as warn:
+            dsp = ds.preprocessed()
+        assert "No cache folder" in warn.call_args_list[0].args[0]
+        assert len(Prep.calls) == 5                   # all, once
+        assert dsp.subjects() == ["1", "2"]
+        ex = dsp.excluded()
+        assert list(zip(ex.subject, ex.task, ex.reason, ex.source)) == [
+            ("10", "a", "subject >= 10", "preprocess")]
+        d = dsp.load(2, "a")
+        assert np.all(d.data["left_pupil"] == 102)
+        assert d.info["preprocessed"] == "no arguments"
+        assert len(Prep.calls) == 6                   # preprocessed again
+        with pytest.raises(ValueError, match="excluded: subject >= 10"):
+            dsp.load(10, "a")
+        assert len(Prep.calls) == 6
+        assert [(s, t) for s, t, _ in dsp.iterload()] == [
+            ("1", "a"), ("1", "b"), ("2", "a"), ("2", "b")]
+        assert list(dsp.participants().index) == ["1", "2"]
+        assert "Preprocessed Prep" in repr(dsp) and "excluded:   1" in repr(dsp)
+        with pytest.raises(TypeError, match="already preprocessed"):
+            dsp.preprocessed()
+        # raw: same subset, raw data
+        assert np.all(dsp.raw.load(2, "a").data["left_pupil"] == 2)
+
+    def test_kwargs_and_fixed_exclusions(self, prep):
+        ds = prep().exclude(("1", "b"), reason="asleep").select(tasks="a")
+        dsp = ds.preprocessed(add=1, limit=2)
+        assert Prep.calls == [("1", "a"), ("2", "a"), ("10", "a")]   # not 1/b
+        assert dsp.subjects() == ["1"]
+        assert np.all(dsp.load(1, "a").data["left_pupil"] == 2)
+        assert dict(zip(dsp.excluded().subject, dsp.excluded().source)) == {
+            "2": "preprocess", "10": "preprocess"}
+        # exclude() afterwards: nothing preprocessed again
+        n = len(Prep.calls)
+        assert dsp.exclude(1).subjects() == []
+        assert len(Prep.calls) == n
+
+    def test_cache(self, prep, tmp_path):
+        cache = tmp_path / "prep"
+        dsp = prep().preprocessed(cache=str(cache), add=5)
+        assert sorted(os.listdir(cache)) == [
+            "exclusions.csv", "settings.json", "sub-1_task-a.pypil",
+            "sub-1_task-b.pypil", "sub-2_task-a.pypil", "sub-2_task-b.pypil"]
+        assert len(Prep.calls) == 5
+        assert np.all(dsp.load(1, "b").data["left_pupil"] == 6)
+        assert len(Prep.calls) == 5                   # from the cache
+        assert dsp.recordings().preprocessed.str.endswith(".pypil").all()
+        # again, same arguments: nothing preprocessed, no warning
+        with mock.patch.object(pp.datasets._preprocessed.logger, "warning") as warn:
+            dsp = prep().preprocessed(cache=str(cache), add=5)
+        assert not warn.called and Prep.calls == []
+        assert dsp.subjects() == ["1", "2"]
+        assert dsp.excluded().reason.tolist() == ["subject >= 10"]
+        # other arguments: cache used, warning
+        with mock.patch.object(pp.datasets._preprocessed.logger, "warning") as warn:
+            dsp = prep().preprocessed(cache=str(cache), add=7)
+        assert "do not apply" in warn.call_args.args[0] and "add=5" in warn.call_args.args[0]
+        assert Prep.calls == []
+        assert np.all(dsp.load(1, "a").data["left_pupil"] == 6)
+        # a fixed exclusion wins over the cached file
+        assert prep().exclude(1).preprocessed(cache=str(cache), add=5).subjects() == ["2"]
+        # overwrite
+        dsp = prep().preprocessed(cache=str(cache), overwrite=True, add=7)
+        assert len(Prep.calls) == 5
+        assert np.all(dsp.load(1, "a").data["left_pupil"] == 8)
+
+    def test_partly_cached(self, prep, tmp_path):
+        cache = str(tmp_path / "prep")
+        prep().select(subjects=1).preprocessed(cache=cache)
+        with mock.patch.object(pp.datasets._preprocessed.logger, "warning") as warn:
+            prep().preprocessed(cache=cache)
+        assert not warn.called                        # same arguments
+        assert Prep.calls == [("2", "a"), ("2", "b"), ("10", "a")]
+        Prep.calls.clear()
+        prep().select(subjects=1).preprocessed(cache=cache, overwrite=True)
+        with mock.patch.object(pp.datasets._preprocessed.logger, "warning") as warn:
+            prep().preprocessed(cache=cache, add=1)
+        assert "mixes settings" in warn.call_args.args[0]
+
+    def test_errors(self, prep, tmp_path):
+        with pytest.raises(RuntimeError, match="broken"):
+            prep().preprocessed(fail="2")
+        cache = str(tmp_path / "prep")
+        dsp = prep().preprocessed(cache=cache, fail="2", on_error="skip")
+        ex = dsp.excluded()
+        assert ex[ex.source == "error"].reason.tolist() == ["error: broken"] * 2
+        assert dsp.subjects() == ["1"]
+        assert prep().preprocessed(cache=cache, fail="2").subjects() == ["1"]
+
+    def test_n_jobs(self, tmp_path):
+        _make_repo(tmp_path / "data")
+        cache = tmp_path / "prep"
+        dsp = LocalPrep(str(tmp_path / "data")).preprocessed(cache=str(cache), n_jobs=2)
+        assert dsp.subjects() == ["1", "2"]
+        assert len(list(cache.glob("*.pypil"))) == 4
+        assert np.all(dsp.load(2, "b").data["left_pupil"] == 102)
+
+
 class TestTables:
     def test_tables(self, remote):
         ds = remote[0]()
