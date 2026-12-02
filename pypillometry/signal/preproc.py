@@ -407,6 +407,199 @@ def _pair_velocity_blinks(onsets, offset_starts, offset_ends, invalid, min_blink
             last = of
     return np.array(blinks)
 
+def flank_run(vel, unusable, edge, direction, low, high, min_len=1,
+              tolerance=0) -> tuple[int, int, bool] | None:
+    """
+    The run of fast change that touches a gap: a flank of a blink (the
+    closing before the gap, the reopening after it) or of another transient.
+
+    Starting at the sample next to the gap (`edge`), the run grows away from
+    the gap while the velocity is beyond `low` (hysteresis): its length
+    comes from the data, not from a fixed window. The first `tolerance`
+    samples next to the gap may be below `low` (the last samples before a
+    dropout are often odd). The run stops at unusable samples.
+
+    Parameters
+    ----------
+    vel : np.ndarray
+        velocity of the signal (per sample); before a gap the backward-,
+        after a gap the forward-looking one
+    unusable : np.ndarray of bool
+        samples without data (missing or masked)
+    edge : int
+        the first sample next to the gap (the last one before it, or the
+        first one after it)
+    direction : int
+        -1: the flank before the gap (the run grows to earlier samples);
+        +1: the flank after it
+    low, high : float
+        velocity thresholds (positive): the run consists of the samples
+        beyond `low`; it is a flank if at least `min_len` of them are
+        beyond `high`. The sign of the change comes from `direction`:
+        before a gap, the signal falls (velocity below ``-low``); after it,
+        the signal rises (above ``low``).
+    min_len : int
+        number of samples beyond `high` that make it a flank
+    tolerance : int
+        samples next to the gap that may be below `low`
+
+    Returns
+    -------
+    (first, last, is_flank) or None
+        the run (both inclusive, ``first <= last``) and whether it is a
+        flank; None if there is no usable sample next to the gap (no
+        information)
+    """
+    n = len(vel)
+    sign = -1.0 if direction < 0 else 1.0       # falling before, rising after
+    i = edge
+    if not 0 <= i < n or unusable[i]:
+        return None
+    # skip the odd samples next to the gap
+    skipped = 0
+    while skipped < tolerance and 0 <= i < n and not unusable[i] and sign * vel[i] < low:
+        i += direction
+        skipped += 1
+    start = i
+    n_high = 0
+    while 0 <= i < n and not unusable[i] and sign * vel[i] >= low:
+        n_high += sign * vel[i] >= high
+        i += direction
+    stop = i - direction                        # the last sample of the run
+    if (stop - start) * direction < 0:          # empty run
+        first = last = edge
+    else:
+        first, last = min(start, stop), max(start, stop)
+    return first, last, bool(n_high >= min_len)
+
+
+def detect_blinks(sy, smooth_winsize, flank_low, flank_high, vel_onset, vel_offset,
+                  min_len, max_len=None, min_onset_len=5, min_offset_len=5,
+                  require="either", tolerance=0,
+                  unusable=None) -> tuple[np.ndarray, np.ndarray]:
+    """
+    Blinks in the pupil signal `sy`: runs of missing samples (NaN) whose
+    flanks look like a blink, and dips without missing samples
+    (partial blinks).
+
+    A blink leaves its mark next to the dropout: the lid covering the pupil
+    makes the signal fall fast before it, and the reopening makes it rise
+    fast after it (see :func:`flank_run`, the flanks have no fixed length).
+    Runs of missing samples without this (e.g., loss of tracking, looking
+    away) are not blinks; they stay missing.
+
+    Parameters
+    ----------
+    sy : np.ndarray
+        pupil data (NaN for missing values; convert codes like 0 before)
+    smooth_winsize : int
+        size of the Savitzky-Golay window of the velocity in samples (odd)
+    flank_low, flank_high : float
+        velocity thresholds of the flanks (per sample, positive), see
+        :func:`flank_run`
+    vel_onset, vel_offset : float
+        velocity thresholds of partial blinks (per sample; negative and
+        positive), see :func:`detect_blinks_velocity`
+    min_len : int
+        minimum number of samples of a blink (with its flanks)
+    max_len : int or None
+        maximum number of samples of a blink (with its flanks; None: no
+        limit); longer runs of missing samples are not blinks
+    min_onset_len, min_offset_len : int
+        number of samples beyond the threshold for a closing or reopening
+        (also for partial blinks)
+    require : str
+        - ``"either"``: a closing before or a reopening after the dropout
+        - ``"both"``: a closing before and a reopening after it
+        - ``"none"``: every run of missing samples (between `min_len` and
+          `max_len`) is a blink, without looking at the flanks (e.g., for
+          data where the tracker does not show the transients)
+    tolerance : int
+        samples next to the dropout that may be below the thresholds
+    unusable : np.ndarray of bool, optional
+        samples masked for other reasons: they are not part of a dropout
+        and no flank is found in them
+
+    Returns
+    -------
+    blinks, other : np.ndarray
+        arrays (n x 2) of first/last sample (both inclusive): the blinks
+        (sorted; with their flanks, i.e. from the start of the closing to
+        the end of the reopening), and the runs of missing samples that are
+        not blinks
+    """
+    if require not in ("either", "both", "none"):
+        raise ValueError(f"require must be 'either', 'both' or 'none', got {require!r}")
+    sy = np.asarray(sy, dtype=float)
+    n = len(sy)
+    empty = np.zeros((0, 2), dtype=int)
+    missing = np.isnan(sy)
+    masked = (np.zeros(n, dtype=bool) if unusable is None
+              else np.asarray(unusable, dtype=bool) & ~missing)
+    vel_back, vel_fwd, _ = _velocity_profiles(np.where(masked, np.nan, sy), smooth_winsize)
+    if vel_back is None:
+        return empty, empty
+    no_data = missing | masked
+
+    blinks, other = [], []
+    starts, ends = _threshold_runs(missing, 1)
+    for s, e in zip(starts.tolist(), ends.tolist()):
+        dur = e - s + 1
+        if max_len is not None and dur > max_len:
+            other.append((s, e))
+            continue
+        if require == "none":
+            if dur >= min_len:
+                blinks.append((s, e))
+            continue
+        before = flank_run(vel_back, no_data, s - 1, -1, flank_low, flank_high,
+                           min_onset_len, tolerance)
+        after = flank_run(vel_fwd, no_data, e + 1, +1, flank_low, flank_high,
+                          min_offset_len, tolerance)
+        # no data on both sides (e.g., between masked periods): no blink
+        evidence = [f[2] for f in (before, after) if f is not None]
+        if not evidence:
+            is_blink = False
+        elif require == "either":
+            is_blink = any(evidence)
+        else:
+            is_blink = all(evidence)
+        # the blink includes its flanks (the closing and the reopening)
+        first = before[0] if is_blink and before is not None and before[2] else s
+        last = after[1] if is_blink and after is not None and after[2] else e
+        length = last - first + 1
+        if is_blink and (max_len is None or length <= max_len):
+            if length >= min_len:
+                blinks.append((first, last))
+        elif dur >= min_len:
+            other.append((s, e))
+
+    # partial blinks: a fast fall and rise without missing samples between
+    if require != "none":
+        vel = detect_blinks_velocity(np.where(masked, np.nan, sy), smooth_winsize,
+                                     vel_onset, vel_offset, min_onset_len, min_offset_len,
+                                     min_len, max_len)
+        for on, off in (vel.tolist() if vel.size else []):
+            if not no_data[on:off + 1].any():
+                blinks.append((on, off))
+
+    blinks = np.array(sorted(blinks), dtype=int).reshape(-1, 2)
+    if len(blinks) > 1:                 # flanks of close blinks can overlap
+        blinks = _merge_overlapping(blinks)
+    return blinks, np.array(other, dtype=int).reshape(-1, 2)
+
+
+def _merge_overlapping(b) -> np.ndarray:
+    """Sorted intervals (n x 2, both inclusive) with overlapping ones merged."""
+    out = [list(b[0])]
+    for on, off in b[1:].tolist():
+        if on <= out[-1][1]:
+            out[-1][1] = max(out[-1][1], off)
+        else:
+            out.append([on, off])
+    return np.array(out, dtype=int)
+
+
 def detect_blinks_zero(sy, min_duration, blink_val=0) -> np.ndarray:
     """
     Detect blinks as consecutive sequence of `blink_val` (e.g., 0 or NaN) of at least
