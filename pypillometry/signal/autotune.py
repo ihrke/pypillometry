@@ -8,7 +8,9 @@ into clean signal, where the signal without the blink is known.
 
 All functions work on plain numpy arrays, in samples.
 """
+from collections.abc import Callable
 from dataclasses import dataclass, field, replace
+from typing import Any
 
 import numpy as np
 from loguru import logger
@@ -30,17 +32,17 @@ _MAX_MOVES = 20
 _LOG = np.array([True, True, True, False, False, True])
 
 
-def _as_list(transplants):
+def _as_list(transplants) -> list[BlinkTransplant]:
     return [transplants] if isinstance(transplants, BlinkTransplant) else list(transplants)
 
 
-def _to_vector(params):
+def _to_vector(params) -> np.ndarray:
     """Values (see `_NAMES`) from parameters of interpolate_blinks_mahot()."""
     return np.array([params["smooth_winsize"], abs(params["vel_onset"]), abs(params["vel_offset"]),
                      params["margin"][0], params["margin"][1], params["blinkwindow"]], dtype=float)
 
 
-def _to_params(x):
+def _to_params(x) -> dict[str, Any]:
     """Valid parameters of interpolate_blinks_mahot() from values (see `_NAMES`)."""
     winsize = max(3, int(round(x[0])))
     return dict(smooth_winsize=winsize + (winsize % 2 == 0),
@@ -51,7 +53,7 @@ def _to_params(x):
 
 def transplant_error_mahot(transplants, smooth_winsize, vel_onset, vel_offset, margin,
                            blinkwindow, interp_type="cubic", max_duration=None,
-                           per_blink=False):
+                           per_blink=False) -> float | np.ndarray:
     """
     Error of the Mahot interpolation of transplanted blinks.
 
@@ -100,7 +102,7 @@ def transplant_error_mahot(transplants, smooth_winsize, vel_onset, vel_offset, m
     return float(errors.mean()) if errors.size else np.nan
 
 
-def _all_blinks(tr, max_len=None):
+def _all_blinks(tr, max_len=None) -> np.ndarray:
     """The transplanted blinks of `tr` and the other runs of missing
     samples of its signal (n x 2, sorted); without the runs longer than
     `max_len` (they are not blinks, e.g. breaks)."""
@@ -118,7 +120,7 @@ def _all_blinks(tr, max_len=None):
     return blinks[np.argsort(blinks[:, 0], kind="stable")]
 
 
-def _context(transplants, hi):
+def _context(transplants, hi) -> int:
     """Number of samples around the sites of transplanted blinks that the
     Mahot interpolation can use with parameters up to `hi` (see `_NAMES`):
     the search for the on-/offsets (`blinkwindow` and the margins), the
@@ -131,7 +133,7 @@ def _context(transplants, hi):
     return blinkwindow + max(before, after) + stretch + winsize + 10   # + rounding
 
 
-def _crop(tr, context):
+def _crop(tr, context) -> BlinkTransplant:
     """The transplant `tr` with only the samples within `context` of its
     sites. The interpolation of the transplanted blinks and its error do not
     change if `context` covers all samples it uses (see `_context`), and
@@ -152,7 +154,7 @@ def _crop(tr, context):
     starts = np.array([a for a, b in keep])
     shift = starts - np.r_[0, np.cumsum([b - a for a, b in keep])[:-1]]
 
-    def move(iv):
+    def move(iv) -> np.ndarray:
         k = np.searchsorted(starts, iv[:, 0], side="right") - 1
         return iv - shift[k][:, None]
     take = np.concatenate([np.arange(a, b) for a, b in keep])
@@ -160,7 +162,7 @@ def _crop(tr, context):
                    windows=move(tr.windows), sites=move(tr.sites))
 
 
-def _default_bounds(transplants):
+def _default_bounds(transplants) -> dict[str, tuple[float, float]]:
     """Search ranges (lower, upper) of the values (see `_NAMES`) from the
     windows of the transplanted blinks and the velocities in them."""
     pre = max(tr.window[0] for tr in transplants)
@@ -228,24 +230,24 @@ class BlinkTuneResult:
         ``"samples"``, or ``"ms"`` (as the arguments of
         :meth:`~pypillometry.eyedata.pupil.PupilNamespace.blinks_interpolate`)
     """
-    params: dict
-    tuned: dict
-    start: dict
+    params: dict[str, Any]
+    tuned: dict[str, Any]
+    start: dict[str, Any] | None
     loss: float
     loss_start: float
     test_loss: float
     test_loss_start: float
     success: bool
-    bounds: dict = field(repr=False)
-    history: dict = field(repr=False)
+    bounds: dict[str, tuple[float, float]] = field(repr=False)
+    history: dict[str, np.ndarray] = field(repr=False)
     n_blinks: int = 0
     n_refine: int = 0
     n_test: int = 0
     n_searches: int = 1
     units: str = "samples"
 
-    def __repr__(self):
-        def fmt(p):
+    def __repr__(self) -> str:
+        def fmt(p) -> str:
             if p is None:
                 return "-"
             return ", ".join(f"{k}=" + (v if isinstance(v, str) else "(%.4g, %.4g)" % tuple(v)
@@ -265,7 +267,8 @@ class BlinkTuneResult:
 
 
 
-def _coordinate_search(loss, u, best, free, width, n_grid, rounds, tol):
+def _coordinate_search(loss, u, best, free, width, n_grid, rounds, tol
+                       ) -> tuple[np.ndarray, float, float]:
     """From `u` (with error `best`), make the best change of one parameter
     at a time on a grid of `n_grid` values within `width` around it, until
     no change reduces the error by more than `tol`; `rounds` times, halving
@@ -291,7 +294,7 @@ def _coordinate_search(loss, u, best, free, width, n_grid, rounds, tol):
 
 def tune_blinks_mahot(train, test=None, refine=None, start=None, bounds=None, fixed=None,
                       n_init=None, n_grid=9, sweeps=3, tol=0.01, max_duration=None,
-                      seed=None):
+                      seed=None) -> BlinkTuneResult:
     """
     Tune the parameters of the Mahot interpolation on transplanted blinks.
 
@@ -438,13 +441,13 @@ def tune_blinks_mahot(train, test=None, refine=None, start=None, bounds=None, fi
                           [_crop(tr, context) for tr in test],
                           [_crop(tr, context) for tr in refine])
 
-    def to_x(u):
+    def to_x(u) -> np.ndarray:
         """values from the unit cube"""
         with np.errstate(invalid="ignore", divide="ignore"):
             log = np.exp(np.log(lo_log) + u * (np.log(hi_log) - np.log(lo_log)))
         return np.where(_LOG, log, lo + u * (hi - lo))
 
-    def to_u(x):
+    def to_u(x) -> np.ndarray:
         x = np.clip(x, lo_log, hi_log)
         with np.errstate(invalid="ignore", divide="ignore"):
             u = np.where(_LOG, (np.log(x) - np.log(lo_log)) / (np.log(hi_log) - np.log(lo_log)),
@@ -457,11 +460,11 @@ def tune_blinks_mahot(train, test=None, refine=None, start=None, bounds=None, fi
     bar = tqdm(total=len(sets) + stage2 + bool(n_test), desc="Tuning blink interpolation",
                unit="step", disable=not _show_progress())
 
-    def make_loss(transplants, stage, search=-1):
+    def make_loss(transplants, stage, search=-1) -> Callable[[np.ndarray], float]:
         """error on `transplants` of the parameters at a point of the unit cube"""
         cache = {}
 
-        def loss(u):
+        def loss(u) -> float:
             params = _to_params(to_x(u))
             key = (params["smooth_winsize"], params["vel_onset"], params["vel_offset"],
                    params["margin"], params["blinkwindow"])
@@ -548,7 +551,7 @@ def tune_blinks_mahot(train, test=None, refine=None, start=None, bounds=None, fi
                            n_searches=len(sets))
 
 
-def transplant_error_kalman(transplants, margin, fs, window, per_blink=False):
+def transplant_error_kalman(transplants, margin, fs, window, per_blink=False) -> float | np.ndarray:
     """
     Error of the Kalman interpolation of transplanted blinks.
 
@@ -590,7 +593,7 @@ def transplant_error_kalman(transplants, margin, fs, window, per_blink=False):
 
 
 def tune_blinks_kalman(train, fs, window, test=None, refine=None, start=None, bounds=None,
-                       n_grid=6, n_fine=5):
+                       n_grid=6, n_fine=5) -> BlinkTuneResult:
     """
     Tune the margins of the Kalman interpolation on transplanted blinks.
 
@@ -653,10 +656,10 @@ def tune_blinks_kalman(train, fs, window, test=None, refine=None, start=None, bo
     bar = tqdm(total=n_grid ** 2 + n_fine ** 2 + 2 * bool(n_test), unit="evaluation",
                desc="Tuning Kalman margins", disable=not _show_progress())
 
-    def make_loss(transplants, stage):
+    def make_loss(transplants, stage) -> Callable[[tuple[int, int]], float]:
         cache = {}
 
-        def loss(m):
+        def loss(m) -> float:
             m = (int(m[0]), int(m[1]))
             if m not in cache:
                 cache[m] = transplant_error_kalman(transplants, m, fs, window)
@@ -666,7 +669,7 @@ def tune_blinks_kalman(train, fs, window, test=None, refine=None, start=None, bo
             return cache[m]
         return loss
 
-    def grid(lo, hi, n):
+    def grid(lo, hi, n) -> np.ndarray:
         return np.unique(np.round(np.linspace(lo, hi, n)).astype(int))
 
     # coarse grid on `train`

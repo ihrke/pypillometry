@@ -11,13 +11,16 @@ border of a segment.
 
 Experimental: the API may change.
 """
-from typing import NamedTuple
+from typing import TYPE_CHECKING, NamedTuple
 
 import numpy as np
 from loguru import logger
 
 from ..units import parse_time
 from .variogram import _valid_data
+
+if TYPE_CHECKING:
+    from matplotlib.axes import Axes
 
 __all__ = ["Spectrum", "spectrum", "plot_spectrum"]
 
@@ -43,7 +46,7 @@ class Spectrum(NamedTuple):
     nwindows: int
     window: float
 
-    def at_log_freqs(self, per_decade=20):
+    def at_log_freqs(self, per_decade=20) -> "Spectrum":
         """
         The spectrum averaged in log-spaced frequency bands.
 
@@ -74,7 +77,7 @@ class Spectrum(NamedTuple):
         return Spectrum(fm, pm, self.nwindows, self.window)
 
 
-def _bridge(x, v):
+def _bridge(x, v) -> np.ndarray:
     """`x` with the invalid samples bridged linearly (ends: nearest valid value)"""
     if v.all():
         return x
@@ -83,7 +86,7 @@ def _bridge(x, v):
 
 
 def spectrum(signal, fs, mask=None, window="200 s", overlap=0.5, max_missing=0.3,
-             segments=None, detrend="linear", taper="hann"):
+             segments=None, detrend="linear", taper="hann") -> Spectrum:
     """
     Power spectral density of a signal with missing samples (Welch's method).
 
@@ -175,7 +178,7 @@ def spectrum(signal, fs, mask=None, window="200 s", overlap=0.5, max_missing=0.3
     return Spectrum(freqs, power, count, nwin / fs * 1000.)
 
 
-def plot_spectrum(sp, ax=None, per_decade=20, scale="loglog", **kwargs):
+def plot_spectrum(sp, ax=None, per_decade=20, scale="loglog", **kwargs) -> "Axes":
     """
     Plot one or several spectra.
 
