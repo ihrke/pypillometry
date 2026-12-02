@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `pp.datasets`: exclusions with reasons (`ds.exclude()`, `ds.excluded()`, a dataset's `exclusions`) and `ds.select()`
+- `ds.preprocessed()`: all recordings preprocessed (with an optional cache folder), recordings can be excluded while preprocessing (`pp.datasets.Exclude`)
+
+### Changed behaviour
+
+- `Dataset.preprocess(d, subject, task, **kwargs)` replaces `Dataset.preprocessing()`
+
 ## 2.3.1 (2026-12-01)
 
 ### Added

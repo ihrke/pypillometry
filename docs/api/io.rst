@@ -74,6 +74,8 @@ Whole studies, ``pp.datasets``; see :doc:`/user_guide/datasets`.
    :nosignatures:
 
    Dataset
+   PreprocessedDataset
+   Exclude
    RobisonBrewer2022
    RLMW
 

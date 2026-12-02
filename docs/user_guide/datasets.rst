@@ -74,9 +74,7 @@ be left out if a dataset has only one.
 
     d = ds.load("1727", "pvt")
 
-A dataset can suggest a preprocessing, as a :class:`~pypillometry.Pipeline`
-that you apply yourself (``d | ds.preprocessing()``); none of the current
-datasets has one yet.
+For preprocessed recordings, see :ref:`datasets-preprocessing`.
 
 For many recordings, :meth:`~Dataset.iterload` loads one at a time (so that
 not all of them are in memory) and :meth:`~Dataset.load_all` all at once, as
@@ -89,6 +87,75 @@ read are skipped with a warning.
     means = {}
     for subject, task, d in ds.iterload(tasks="pxb", on_error="skip"):
         means[subject] = d.data["left_pupil"].mean()
+
+Excluding recordings
+--------------------
+
+Some recordings are not used in an analysis: the experimenter noted a
+problem, the eyetracker failed, a participant fell asleep.
+:meth:`~Dataset.exclude` gives the dataset without them, each with a
+reason; :meth:`~Dataset.select` keeps only some subjects or tasks (e.g., to
+try something on a few subjects first). Both return a new dataset and do
+not change the old one.
+
+.. code-block:: python
+
+    ds2 = ds.exclude(["1545", "1601"], reason="eyetracker failed")
+    ds2 = ds2.exclude({("1727", "pvt"): "fell asleep"})   # one recording
+    ds2.excluded()        # subject, task, reason, source
+    ds2.subjects()        # without 1545 and 1601
+    ds2.select(tasks="pvt", subjects=["1727", "1800"])
+
+Excluded recordings are not listed, loaded, downloaded or converted, and the
+tables (:meth:`~Dataset.participants`, :meth:`~Dataset.trials`, ...) leave
+out subjects without remaining recordings. Loading an excluded recording
+raises an error with the reason. A dataset can also come with exclusions of
+its own (its ``exclusions``; ``source`` ``"dataset"`` in
+:meth:`~Dataset.excluded`).
+
+.. _datasets-preprocessing:
+
+Preprocessing a dataset
+-----------------------
+
+A dataset can have a preprocessing (its method :meth:`~Dataset.preprocess`;
+for your own study, see below). :meth:`~Dataset.preprocessed` preprocesses
+all recordings and gives a dataset with the same methods whose
+:meth:`~PreprocessedDataset.load` gives preprocessed data:
+
+.. code-block:: python
+
+    dsp = ds.preprocessed(cache="/data/mystudy_prep", max_missing=30)
+    dsp.excluded()                 # also those excluded while preprocessing
+    d = dsp.load("1727", "pvt")    # preprocessed
+    for subject, task, d in dsp.iterload():
+        ...
+    dsp.raw.load("1727", "pvt")    # the raw data
+
+All recordings are preprocessed when :meth:`~Dataset.preprocessed` is
+called, because the preprocessing can exclude recordings (e.g., if too much
+data are missing afterwards); then :meth:`~PreprocessedDataset.subjects`,
+:meth:`~PreprocessedDataset.excluded` and the tables are complete.
+Keyword arguments (``max_missing=30`` above) are passed on to the
+preprocessing; which ones there are depends on the dataset. ``n_jobs=4``
+preprocesses four recordings at the same time, ``on_error="skip"`` excludes
+recordings that fail (reason ``"error: ..."``).
+
+**The cache folder.** With ``cache``, the preprocessed recordings are
+written there (``sub-<subject>_task-<task>.pypil``, with
+``exclusions.csv`` and ``settings.json``) and
+:meth:`~PreprocessedDataset.load` reads them; calling
+:meth:`~Dataset.preprocessed` again with the same folder only preprocesses
+what is not there yet. Without ``cache``, nothing is kept, and each
+:meth:`~PreprocessedDataset.load` preprocesses again (a warning says so).
+
+The folder is used as it is: pypillometry does not check whether its files
+are up to date. If you call :meth:`~Dataset.preprocessed` with other
+arguments than the folder was made with, a warning says that they do not
+apply to the files there. After changing the preprocessing or its
+arguments, use a new folder or ``overwrite=True`` (which deletes the
+preprocessed files and preprocesses everything again). Exclusions with
+:meth:`~Dataset.exclude` are not stored in the folder and always apply.
 
 Downloading and converting
 --------------------------
@@ -177,8 +244,23 @@ Options (all optional, as class attributes; see :class:`Dataset`):
   subject: ``{task: {"pattern": r"beh/(?P<subject>\d+)\.csv"}}``
 - **description**: ``title``, ``tracker``, ``citation``, ``tasks`` (task ->
   description), ...
-- **suggested preprocessing**: a method ``preprocessing(self, task=None)``
-  that returns a :class:`~pypillometry.Pipeline`
+- **exclusions**: ``exclusions = {"07": "eyetracker failed", ("12", "rl"):
+  "fell asleep"}`` (subject: all tasks; ``(subject, task)``: one recording)
+- **preprocessing**: a method ``preprocess(self, d, subject, task, **kwargs)``
+  that returns the preprocessed recording (used by
+  :meth:`~Dataset.preprocessed`). It can treat subjects differently and
+  exclude a recording by raising :class:`Exclude` with the reason; keyword
+  arguments make criteria adjustable:
+
+  .. code-block:: python
+
+      def preprocess(self, d, subject, task, max_missing=50):
+          margin = 100 if subject in ("10", "18") else 50   # slow eye opening
+          d = d | pp.pupil.blinks_detect(margin=margin) | pp.pupil.blinks_interpolate()
+          missing = d.quality_report()["pupil"]["left"]["missing_pct"].value
+          if missing > max_missing:
+              raise pp.datasets.Exclude(f"{missing:.0f}% missing")
+          return d
 
 If the data are on OSF (or figshare), set ``source = "osf:<project id>"``
 (or ``"figshare:<item id>"``) and a ``name``: the files are then downloaded
