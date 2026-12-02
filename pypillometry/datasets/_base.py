@@ -488,29 +488,34 @@ class Dataset:
         list of str
             local paths of the files
         """
-        from concurrent.futures import as_completed
-        from concurrent.futures.thread import ThreadPoolExecutor   # see _preprocessed._map
-        from tqdm import tqdm
-        from ..logging import _show_progress
         paths = [p for files in self._select(subjects, tasks)["files"]
                  for p in files.values()]
         if tables:
             paths += [t["path"] for t in self.tables.values()]
             for task in self.trials_tables:
                 paths += [p for _, p in self._trial_files(task, subjects)]
-        todo = [p for p in dict.fromkeys(paths) if not self._is_cached(p)]
-        if todo and not self.is_local:
-            size = sum(self.manifest[p]["size"] for p in todo)
-            logger.info(f"Downloading {len(todo)} files ({_size_str(size)}) of "
-                        f"'{self.name}' to {self.path}")
-            with ThreadPoolExecutor(max_workers=max(1, n_jobs)) as pool, \
-                 tqdm(total=len(todo), desc=f"Downloading {self.name}", unit="file",
-                      disable=not _show_progress()) as pbar:
-                futures = [pool.submit(self.fetch, p, False) for p in todo]
-                for fut in as_completed(futures):
-                    fut.result()
-                    pbar.update(1)
+        self._download_files(paths, n_jobs)
         return [self.local_path(p) for p in dict.fromkeys(paths)]
+
+    def _download_files(self, paths: list, n_jobs: int = 4) -> None:
+        """Download the files that are not here yet (progress bar)."""
+        from concurrent.futures import as_completed
+        from concurrent.futures.thread import ThreadPoolExecutor   # see _preprocessed._map
+        from tqdm import tqdm
+        from ..logging import _show_progress
+        todo = [p for p in dict.fromkeys(paths) if not self._is_cached(p)]
+        if not todo or self.is_local:
+            return
+        size = sum(self.manifest[p]["size"] for p in todo)
+        logger.info(f"Downloading {len(todo)} files ({_size_str(size)}) of "
+                    f"'{self.name}' to {self.path}")
+        with ThreadPoolExecutor(max_workers=max(1, n_jobs)) as pool, \
+             tqdm(total=len(todo), desc=f"Downloading {self.name}", unit="file",
+                  disable=not _show_progress()) as pbar:
+            futures = [pool.submit(self.fetch, p, False) for p in todo]
+            for fut in as_completed(futures):
+                fut.result()
+                pbar.update(1)
 
     # ------------------------------------------------------------------
     # recordings
