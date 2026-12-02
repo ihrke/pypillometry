@@ -595,18 +595,17 @@ class TestBlinkDetector:
 
     def test_either(self):
         b = self.detect()
-        assert len(b) == 4
+        assert len(b) == 3
         # the blinks include their flanks; the flanks have no fixed length
         assert 965 <= b[0][0] <= 975 and 1105 <= b[0][1] <= 1115
         assert b[1][0] == 3000 and b[1][1] > 3100
         assert 3915 <= b[2][0] <= 3925 and b[2][1] > 4240
-        assert 4995 <= b[3][0] <= 5010 and 5065 <= b[3][1] <= 5085
         # loss of tracking and the dropout at the start are no blinks
         assert not any(on <= 2000 < off for on, off in b)
         assert b[0][0] > 20
 
     def test_both_none_no_data(self):
-        assert len(self.detect(require="both")) == 3          # not the one at 3000
+        assert len(self.detect(require="both")) == 2          # not the one at 3000
         none = self.detect(require="none")                    # all dropouts, no flanks
         assert none == [(0, 20), (1000, 1050), (2000, 2050), (3000, 3050), (4000, 4050)]
         # a dropout without data on both sides (masked after it): no blink
@@ -615,8 +614,24 @@ class TestBlinkDetector:
         sy[:20] = np.nan
         unusable = np.zeros(500, dtype=bool)
         unusable[20:40] = True
-        blinks, other = detect_blinks(sy, 11, 2.0, 5.0, -25.0, 25.0, 5, unusable=unusable)
+        blinks, other = detect_blinks(sy, 11, 2.0, 5.0, 5, unusable=unusable)
         assert blinks.tolist() == [] and other.tolist() == [[0, 19]]
+
+    def test_partial(self):
+        d = self.signal().pupil.blinks_detect().pupil.blinks_detect_partial()
+        part = d.get_layer_intervals("partial_blink", "left", "pupil",
+                                     units="samples")["left_pupil"].intervals
+        assert len(part) == 1 and 4990 <= part[0][0] <= 5005 and 5070 <= part[0][1] <= 5090
+        assert len(d.get_blinks("left", "pupil")["left_pupil"]) == 3   # kept apart
+        # a mask, interpolated only with partial=True
+        assert d.mask("left", "pupil")[part[0][0]:part[0][1]].all()
+        for partial in (False, True):
+            r = d.pupil.blinks_interpolate(partial=partial, inplace=False)
+            interp = r.data.get_layer("left_pupil", "interpolated")
+            assert interp[part[0][0] + 5:part[0][1] - 5].all() == partial
+        # re-running replaces them; a stricter threshold finds none
+        d = d.pupil.blinks_detect_partial(vel=1e6)
+        assert not d.data.get_layer("left_pupil", "partial_blink").any()
 
     def test_policy(self):
         # masks of another criterion (e.g., offscreen) over the flanks

@@ -81,11 +81,11 @@ class TestPlot:
     def test_panels(self):
         y, starts, loss = make_data()
         d = pp.EyeData(left_pupil=y, sampling_rate=500, inplace=False).pupil.blinks_detect()
-        # a dip without missing samples, found by the velocity
+        # a dip without missing samples: a partial blink
         y[30300:30320] -= np.r_[np.linspace(0, 300, 10), np.linspace(300, 0, 10)]
-        # fixed thresholds: the dip is smaller than the defaults look for
-        d = pp.EyeData(left_pupil=y, sampling_rate=500, inplace=False).pupil.blinks_detect(
-            winsize=11, vel_onset=-5.0, vel_offset=5.0)
+        # fixed threshold: the dip is smaller than the default looks for
+        d = pp.EyeData(left_pupil=y, sampling_rate=500, inplace=False).pupil.blinks_detect() \
+            .pupil.blinks_detect_partial(winsize=11, vel=5.0)
         fig = d.plot.plot_blink_clusters(n_clusters=2, window=(200, 500))
         axs, hists = fig.axes[:4], fig.axes[4:]   # the panels, then the histograms below them
         assert len(axs) == 4 and len(hists) == 4
@@ -96,7 +96,7 @@ class TestPlot:
         assert titles[0].startswith("left, group 1: ") and "other" in titles[2]
         assert titles[3].startswith("left, without missing samples: 1 ")
         # all blinks with missing samples in grey in each panel of the groups
-        n = len(d.get_blinks("left", "pupil")["left_pupil"]) - 1
+        n = len(d.get_blinks("left", "pupil")["left_pupil"])
         grey = [l for l in axs[0].lines if l.get_color() == "0.85"]
         assert [np.isnan(l.get_ydata()).sum() for l in grey] == [n, n]
         assert "without missing samples" in axs[0].get_ylabel()

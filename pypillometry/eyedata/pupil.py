@@ -514,10 +514,9 @@ class PupilNamespace(Namespace["EyeData"]):
     @keephistory
     def blinks_detect(self, eyes=[], min_duration:float=20, max_duration: float=2000,
                       require: str="either",
-                      flank_vel="5sd", flank_vel_min="2sd",
-                      winsize: float=45, vel_onset="25sd", vel_offset="25sd",
-                      vel_onset_min_duration: float=10.0, vel_offset_min_duration: float=10.0,
-                      margin=0, policy="strict", inplace=None) -> "EyeData":
+                      flank_vel="5sd", flank_vel_min="2sd", flank_min_duration: float=10.0,
+                      winsize: float=45, margin=0, policy="strict",
+                      inplace=None) -> "EyeData":
         """
         Detect blinks in the pupillary signal.
 
@@ -531,10 +530,9 @@ class PupilNamespace(Namespace["EyeData"]):
         (it differs between people, between closing and reopening, and
         with tiredness). Runs of missing samples without these marks (e.g.,
         loss of tracking, looking away) are not blinks: they stay missing,
-        but are not interpolated by :meth:`blinks_interpolate`. In
-        addition, a fast fall followed by a fast rise without missing
-        samples is a (partial) blink (thresholds `vel_onset` and
-        `vel_offset`).
+        but are not interpolated by :meth:`blinks_interpolate`. A fast
+        fall followed by a fast rise without missing samples (a partial
+        blink) is found by :meth:`blinks_detect_partial`.
         
         Detected blinks are stored in the object, as the ``"blink"``
         layer of the pupil (retrieve them with
@@ -578,38 +576,23 @@ class PupilNamespace(Namespace["EyeData"]):
               does not show the transients, or for synthetic data)
         flank_vel : float or str
             velocity a flank has to reach (for at least
-            `vel_onset_min_duration` before and `vel_offset_min_duration`
-            after the dropout): ``"<k>sd"`` (default ``"5sd"``), k times
-            the robust standard deviation of the velocity, or a number in
-            pupil units per millisecond (positive; falling before, rising
-            after the dropout)
+            `flank_min_duration`): ``"<k>sd"`` (default ``"5sd"``), k times
+            the robust standard deviation (1.4826 MAD) of the velocity of
+            the recording, which adapts to the units and the noise of the
+            data, or a number in pupil units per millisecond (positive;
+            falling before, rising after the dropout)
         flank_vel_min : float or str
             velocity down to which a flank extends (hysteresis; default
-            ``"2sd"``); the first 10 ms next to the dropout may be slower
+            ``"2sd"``); ``"0sd"`` extends it up to where the signal turns
+            (which can include slow trends of the pupil). The first 10 ms
+            next to the dropout may be slower.
+        flank_min_duration : float, str or Quantity
+            how long (in ms, or with units) a flank has to be beyond
+            `flank_vel` (default 10 ms; against noise)
         winsize : float, str or Quantity
             size of the Savitzky-Golay window of the velocity (in ms, or with
             units; default 45 ms), rounded to the nearest odd number of
             samples, at least 5 samples
-        vel_onset : float or str
-            velocity threshold of the closing of a partial blink (without
-            missing samples):
-
-            - ``"<k>sd"`` (default ``"25sd"``): k times the robust standard
-              deviation (1.4826 MAD) of the velocity of the recording, as a
-              negative threshold; it adapts to the units and the noise of
-              the data
-            - a number: threshold in pupil units per millisecond (negative,
-              e.g. -5.0)
-        vel_offset : float or str
-            velocity threshold of the reopening of a partial blink:
-            ``"<k>sd"`` (default ``"25sd"``, positive) or a number in pupil
-            units per millisecond (positive, e.g. 5.0)
-        vel_onset_min_duration : float, str or Quantity
-            minimum duration (in ms, or with units) that velocity must exceed threshold to detect as onset
-            (to avoid noise-induced false detections)
-        vel_offset_min_duration : float, str or Quantity
-            minimum duration (in ms, or with units) that velocity must exceed threshold to detect as offset
-            (to avoid noise-induced false detections)
         margin : float, str, Quantity or tuple
             time (in ms, or with units) by which each detected blink is
             extended to the left and right, after the `min_duration` filter;
@@ -651,10 +634,7 @@ class PupilNamespace(Namespace["EyeData"]):
         # Convert ms to samples
         winsize_ix = _velocity_window(self._d, winsize)
         min_duration_ix = max(2, self._d._samples(min_duration, rounding="nearest"))
-        vel_onset_min_samples = max(1, self._d._samples(vel_onset_min_duration,
-                                                        rounding="nearest"))
-        vel_offset_min_samples = max(1, self._d._samples(vel_offset_min_duration,
-                                                         rounding="nearest"))
+        flank_min_samples = max(1, self._d._samples(flank_min_duration, rounding="nearest"))
         max_duration_ix = (None if max_duration is None
                            else self._d._samples(max_duration))
         margin_ix = self._d._samples(margin, rounding="up")
@@ -682,8 +662,6 @@ class PupilNamespace(Namespace["EyeData"]):
             # pupil data: samples masked under `policy` are NaN (for the
             # thresholds relative to the velocity)
             pupil_data = obj.get_values(eye, "pupil", policy)
-            vel_onset_samples, vel_offset_samples = self._convert_velocity_thresholds(
-                pupil_data, winsize_ix, vel_onset, vel_offset)
             flank_low, flank_high = (abs(v) for v in self._convert_velocity_thresholds(
                 pupil_data, winsize_ix, flank_vel_min, flank_vel,
                 names=("flank_vel_min", "flank_vel")))
@@ -695,9 +673,8 @@ class PupilNamespace(Namespace["EyeData"]):
             raw = np.where(raw == 0, np.nan, raw)
             unusable = np.isnan(pupil_data)
             blinks, other = preproc.detect_blinks(
-                raw, winsize_ix, flank_low, flank_high, vel_onset_samples,
-                vel_offset_samples, min_duration_ix, max_duration_ix,
-                vel_onset_min_samples, vel_offset_min_samples, require=require,
+                raw, winsize_ix, flank_low, flank_high, min_duration_ix, max_duration_ix,
+                flank_min_samples, require=require,
                 tolerance=tolerance_ix, unusable=unusable)
             logger.debug(f"{eye}_pupil: {len(blinks)} blinks, {len(other)} dropouts "
                          "that are not blinks")
@@ -729,6 +706,105 @@ class PupilNamespace(Namespace["EyeData"]):
             obj.set_blinks(intervals_obj, eyes=[eye], variables=["pupil"])
         return obj
     
+    @step
+    @keephistory
+    def blinks_detect_partial(self, eyes=[], vel="25sd", vel_min="2sd",
+                              min_duration: float=10.0, max_duration: float=1000,
+                              winsize: float=45, policy="strict",
+                              inplace=None) -> "EyeData":
+        """
+        Detect partial blinks: a fast fall followed by a fast rise of the pupil
+        without missing samples between them (the lid covers part of the
+        pupil, but the tracker does not lose it).
+
+        The fall and the rise have to reach `vel` for at least
+        `min_duration`; each partial blink extends from them with hysteresis
+        down to `vel_min`, so its edges come from the data. Without a
+        dropout as evidence, the threshold is much stricter than for the
+        flanks of blinks (see :meth:`blinks_detect`). Dips with missing
+        samples are not partial blinks.
+
+        The partial blinks are stored as the ``"partial_blink"`` layer of
+        the pupil (it masks them, like any layer; read them with
+        ``get_layer_intervals("partial_blink")``, remove them with
+        ``clear_layer("partial_blink")``). They replace the ones detected
+        before, and they are kept apart from the blinks (:meth:`get_blinks`,
+        blink statistics); :meth:`blinks_interpolate` interpolates them with
+        ``partial=True``. Eyes whose pupil has interpolated samples are
+        skipped with a warning.
+
+        Parameters
+        ----------
+        eyes : str or list
+            eyes to process; if empty, all eyes with pupil data
+        vel : float or str
+            velocity the fall and the rise have to reach: ``"<k>sd"``
+            (default ``"25sd"``), k times the robust standard deviation of
+            the velocity of the recording, or a number in pupil units per
+            millisecond (positive)
+        vel_min : float or str
+            velocity down to which a partial blink extends (hysteresis;
+            default ``"2sd"``; ``"0sd"``: up to where the signal turns)
+        min_duration : float, str or Quantity
+            how long (in ms, or with units) the fall and the rise have to be
+            beyond `vel` (default 10 ms)
+        max_duration : float, str, Quantity or None
+            maximum duration of a partial blink (default 1 s); None: no limit
+        winsize : float, str or Quantity
+            size of the Savitzky-Golay window of the velocity (in ms, or
+            with units; default 45 ms)
+        policy : str or MaskPolicy
+            masked samples under this policy (default ``"strict"``, so also
+            the blinks) are not part of a partial blink; see
+            :meth:`blinks_detect`
+        inplace : bool or None
+            if `True`, make change in-place and return the object;
+            if `False`, make and return copy before making changes;
+            if `None`, use the object-level setting
+
+        Returns
+        -------
+        :class:`~pypillometry.EyeData`
+            the object with the partial blinks (`self` or a copy, depending
+            on `inplace`)
+
+        Examples
+        --------
+        >>> d = d.pupil.blinks_detect().pupil.blinks_detect_partial()  # doctest: +SKIP
+        >>> d.get_layer_intervals("partial_blink", variables="pupil")  # doctest: +SKIP
+        >>> d = d.pupil.blinks_interpolate(partial=True)  # doctest: +SKIP
+        """
+        self._d._require("pupil")
+        obj = self._d._get_inplace(inplace)
+        eyes = self._d._eyes_with(eyes, "pupil")
+        winsize_ix = _velocity_window(self._d, winsize)
+        min_ix = max(1, self._d._samples(min_duration, rounding="nearest"))
+        max_ix = None if max_duration is None else self._d._samples(max_duration)
+        n = len(obj)
+        for eye in eyes:
+            key = f"{eye}_pupil"
+            if obj.data.get_layer(key, "interpolated").any():
+                logger.warning(f"{key} has interpolated samples; detection of partial "
+                               "blinks skipped (detect them before interpolating)")
+                continue
+            # the new ones replace the old ones, which must not mask the data
+            obj.data.set_layer(key, "partial_blink", np.zeros(n, dtype=bool), replace=True)
+            pupil_data = obj.get_values(eye, "pupil", policy)
+            low, high = (abs(v) for v in self._convert_velocity_thresholds(
+                pupil_data, winsize_ix, vel_min, vel, names=("vel_min", "vel")))
+            raw = np.asarray(obj.data[key], dtype=float)
+            raw = np.where(raw == 0, np.nan, raw)
+            found = preproc.detect_partial_blinks(
+                raw, winsize_ix, low, high, min_ix, max_ix,
+                unusable=np.isnan(pupil_data) & ~np.isnan(raw))
+            mask = np.zeros(n, dtype=bool)
+            for a, b in found.tolist():
+                mask[a:b + 1] = True
+            obj.data.set_layer(key, "partial_blink", mask & ~obj._excluded_mask(),
+                               replace=True)
+            logger.info(f"{key}: {len(found)} partial blinks")
+        return obj
+
     @step
     @keephistory
     def blinks_merge_close(
@@ -809,12 +885,28 @@ class PupilNamespace(Namespace["EyeData"]):
             window_ix = (window_ix, window_ix)
         return tuple(window_ix)
 
-    def _other_unusable(self, obj, eye) -> np.ndarray:
+    def _other_unusable(self, obj, eye, partial=False) -> np.ndarray:
         """samples of the pupil of `eye` that are unusable for other reasons
-        than missing values or blinks (other masks, excluded periods)"""
+        than missing values or blinks (other masks, excluded periods); with
+        `partial`, the partial blinks count as blinks"""
         key = f"{eye}_pupil"
-        other = obj.data.get_policy_mask(key, _without_layer("strict", "blink"))
+        policy = _without_layer("strict", "blink")
+        if partial:
+            policy = _without_layer(policy, "partial_blink")
+        other = obj.data.get_policy_mask(key, policy)
         return other & ~np.isnan(obj.data[key])
+
+    @staticmethod
+    def _blinks_to_interpolate(obj, eye, partial=False) -> Intervals:
+        """the blinks of `eye` in `obj` (Intervals in samples); with
+        `partial`, together with the partial blinks"""
+        key = f"{eye}_pupil"
+        bls = obj.get_blinks(eye, "pupil", units="samples")[key]
+        if not partial:
+            return bls
+        inblink = obj.data.get_layer(key, "blink") | obj.data.get_layer(key, "partial_blink")
+        return Intervals(Intervals.from_mask(inblink).intervals, "samples",
+                         label=bls.label)
 
     def _obvious_donors(self, obj, eye, window, quantile,
                         max_core) -> tuple[np.ndarray, int]:
@@ -1218,12 +1310,12 @@ class PupilNamespace(Namespace["EyeData"]):
                        f"{res.n_test} test blinks)" if res.n_test else ""))
         return res
 
-    def _interpolate_kalman(self, obj, eye, blinkwindow_ix, optimize,
-                            margin) -> tuple[np.ndarray, np.ndarray]:
+    def _interpolate_kalman(self, obj, eye, blinkwindow_ix, optimize, margin,
+                            partial=False) -> tuple[np.ndarray, np.ndarray]:
         """blinks of `eye` in `obj` interpolated with
         :func:`~pypillometry.signal.preproc.interpolate_blinks_kalman`;
         returns the signal and the interpolated samples"""
-        bls = obj.get_blinks(eye, "pupil", units="samples")[f"{eye}_pupil"]
+        bls = self._blinks_to_interpolate(obj, eye, partial)
         excl = obj._excluded_mask()
         if margin is None:      # exactly the stored blinks
             inblink = bls.to_mask(obj).astype(bool)
@@ -1244,8 +1336,8 @@ class PupilNamespace(Namespace["EyeData"]):
         return syr, interpolated
 
     def _interpolate_mahot(self, obj, eye, blinkwindow_ix, winsize, vel_onset, vel_offset,
-                           margin, interp_type,
-                           max_duration) -> tuple[np.ndarray, np.ndarray]:
+                           margin, interp_type, max_duration,
+                           partial=False) -> tuple[np.ndarray, np.ndarray]:
         """blinks of `eye` in `obj` interpolated with
         :func:`~pypillometry.signal.preproc.interpolate_blinks_mahot`;
         returns the signal and the interpolated samples"""
@@ -1253,7 +1345,7 @@ class PupilNamespace(Namespace["EyeData"]):
         winsize_ix = _velocity_window(self._d, winsize)
         margin_ix=self._d._samples(margin, rounding="up")
         max_ix = None if max_duration is None else self._d._samples(max_duration)
-        bls = self._d.get_blinks(eye, "pupil", units="samples")[f"{eye}_pupil"]
+        bls = self._blinks_to_interpolate(obj, eye, partial)
         
         # Use raw data for velocity computation - blink_onsets_mahot handles NaN/zeros internally
         # Don't use mask-applied data here because the mask includes blink regions,
@@ -1270,7 +1362,7 @@ class PupilNamespace(Namespace["EyeData"]):
         syr, interpolated, skipped = preproc.interpolate_blinks_mahot(
             pupil_data, bls, winsize_ix, vel_onset_samples, vel_offset_samples,
             margin_ix, blinkwindow_ix, interp_type=interp_type, tx=obj.tx,
-            missing=self._other_unusable(obj, eye), max_duration=max_ix)
+            missing=self._other_unusable(obj, eye, partial), max_duration=max_ix)
         # the first one as a warning, the others in a summary (details: DEBUG)
         for i, (ix, (t1, t2, t3, t4), reason) in enumerate(skipped):
             log = logger.warning if i == 0 else logger.debug
@@ -1288,7 +1380,7 @@ class PupilNamespace(Namespace["EyeData"]):
     def blinks_interpolate(self, eyes: str|list=[],
                                  store_as: str="pupil",
                                  method: str="mahot",
-                                 blinkwindow: float=500,
+                                 blinkwindow: float=500, partial: bool=False,
                                  inplace=None, **kwargs) -> "EyeData":
         """Interpolating blinks in the pupillary signal.
 
@@ -1350,6 +1442,9 @@ class PupilNamespace(Namespace["EyeData"]):
             units); for ``"mahot"``, the window in which the on- and offsets
             are searched; for ``"kalman"``, the signal the blink is
             predicted from
+        partial : bool
+            also interpolate the partial blinks (see
+            :meth:`blinks_detect_partial`; default False)
         inplace : bool or None
             if `True`, make change in-place and return the object
             if `False`, make and return copy before making changes
@@ -1425,9 +1520,11 @@ class PupilNamespace(Namespace["EyeData"]):
         for eye in eyes:
             logger.debug(f"Interpolating blinks for eye {eye} ({method})")
             if method == "kalman":
-                syr, interpolated = self._interpolate_kalman(obj, eye, blinkwindow_ix, **pars)
+                syr, interpolated = self._interpolate_kalman(obj, eye, blinkwindow_ix,
+                                                             partial=partial, **pars)
             else:
-                syr, interpolated = self._interpolate_mahot(obj, eye, blinkwindow_ix, **pars)
+                syr, interpolated = self._interpolate_mahot(obj, eye, blinkwindow_ix,
+                                                            partial=partial, **pars)
 
             # store interpolated data (with the masks and layers of the
             # pupil) and set the interpolated layer

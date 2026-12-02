@@ -22,7 +22,7 @@ def test_default_is_independent_of_the_units(signal):
     # the same blinks in other units (e.g., mm instead of pixel area)
     assert blinks(y) == blinks(y / 300.0) == blinks(y * 20.0)
     # absolute thresholds depend on the units
-    kw = dict(flank_vel=0.5, flank_vel_min=0.2, vel_onset=-5.0, vel_offset=5.0)
+    kw = dict(flank_vel=0.5, flank_vel_min=0.2)
     assert blinks(y, **kw) != blinks(y / 300.0, **kw)
 
 
@@ -36,11 +36,11 @@ def test_default_covers_the_transients(signal):
 
 def test_threshold_forms(signal):
     y, _ = signal
-    assert blinks(y, vel_onset="25sd", vel_offset="25sd") == blinks(y)
-    assert blinks(y, vel_onset="-25sd", vel_offset="25SD") == blinks(y)    # sign and case
+    assert blinks(y, flank_vel="5sd", flank_vel_min="2sd") == blinks(y)
+    assert blinks(y, flank_vel="-5sd", flank_vel_min="2SD") == blinks(y)    # sign and case
     for bad in ("8 std", "eight sd", "sd", "5%"):
         with pytest.raises(ValueError, match="robust SD"):
-            blinks(y, vel_onset=bad)
+            blinks(y, flank_vel=bad)
 
 
 def test_velocity_window_rule():

@@ -175,7 +175,7 @@ def data():
     # fixed velocity thresholds: the tests count the transplantable blinks, which
     # depends on how long the detected blinks are
     return pp.EyeData(left_pupil=left, right_pupil=right, sampling_rate=500, name="blinks",
-                      inplace=False).pupil.blinks_detect(vel_onset=-5.0, vel_offset=5.0)
+                      inplace=False).pupil.blinks_detect()
 
 
 def record_transplants(monkeypatch):
@@ -266,10 +266,10 @@ class TestBlinksOptimizeParameters:
         for s in range(1000, 29000, 1000):
             loss[s:s + 60] = np.nan
         with pytest.raises(ValueError, match="obvious"):
-            # fixed thresholds: the blink transients are still in `loss` (only
-            # their gaps are filled), the default would find them
+            # only loss of tracking (no flanks): with require="none", all
+            # dropouts are blinks, but none is an obvious one
             pp.EyeData(left_pupil=loss, sampling_rate=500, inplace=False) \
-                .pupil.blinks_detect(vel_onset=-5.0, vel_offset=5.0) \
+                .pupil.blinks_detect(require="none") \
                 .pupil.blinks_optimize_parameters()
         with pytest.raises(ValueError, match="obvious"):     # cores of 120 ms
             data.pupil.blinks_optimize_parameters(max_core=100)

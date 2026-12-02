@@ -533,9 +533,9 @@ class PupilPlots(GenericPlots):
         `n_clusters` groups with at least `min_size` of these blinks; the
         rest are shown together as "other".
 
-        Blinks without missing samples (found in the velocity profile, e.g.
-        blinks that do not close the eye completely, or eye movements) are
-        shown separately, all in one panel: the pupil in `window` around the
+        Blinks without missing samples (partial blinks, see
+        :meth:`~pypillometry.eyedata.pupil.PupilNamespace.blinks_detect_partial`:
+        blinks that do not close the eye completely) are shown separately, all in one panel: the pupil in `window` around the
         middle of the blink, shifted to 0 at the start.
 
         One row per eye: one panel per group (the largest first), one for
@@ -601,9 +601,14 @@ class PupilPlots(GenericPlots):
             (d._samples(window, rounding="up"),) * 2
         if min(pre, post) < 5:
             raise ValueError(f"window must be at least 5 samples on each side, got {window}")
-        blinks = {eye: np.array([(int(a), int(b)) for a, b in
-                                 d.get_blinks(eye, "pupil", units="samples")[f"{eye}_pupil"]],
-                                dtype=int).reshape(-1, 2) for eye in eyes}
+        def runs(eye):
+            """the blinks and the partial blinks of `eye` (samples)"""
+            key = f"{eye}_pupil"
+            iv = list(d.get_blinks(eye, "pupil", units="samples")[key])
+            iv += list(d._layer_runs(key, "partial_blink"))
+            return np.array(sorted((int(a), int(b)) for a, b in iv),
+                            dtype=int).reshape(-1, 2)
+        blinks = {eye: runs(eye) for eye in eyes}
         if all(len(b) == 0 for b in blinks.values()):
             raise ValueError("no detected blinks: detect the blinks first (blinks_detect())")
 
