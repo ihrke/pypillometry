@@ -526,17 +526,33 @@ class QualityReports(dict):
         return ["/".join(str(k) for k in key if k is not None)
                 if isinstance(key, tuple) else str(key) for key in self]
 
-    def to_pandas(self):
+    def to_pandas(self, long: bool = False):
         """
-        All measures as a :class:`pandas.DataFrame`, one row per recording.
+        All measures as a :class:`pandas.DataFrame`.
 
-        Columns as in :meth:`QualityReport.to_dict` with ``flat=True``
-        (e.g., ``"pupil.left.missing_pct"`` and its label).
+        Parameters
+        ----------
+        long : bool, optional
+            If False (default), one row per recording, with columns as in
+            :meth:`QualityReport.to_dict` with ``flat=True`` (e.g.,
+            ``"pupil.left.missing_pct"`` and its label). If True, one row
+            per measure and recording, with columns ``subject`` (and
+            ``task``), ``section``, ``group`` (the eye, or ``"all"``),
+            ``measure``, ``value``, ``unit`` and ``label``; e.g.
+            ``df.query("section == 'calibration'")``.
         """
         import pandas as pd
-        rows = [r.to_dict(flat=True) for r in self.values()]
         keys = list(self)
-        if keys and all(isinstance(k, tuple) for k in keys):
+        tasks = bool(keys) and all(isinstance(k, tuple) for k in keys)
+        if long:
+            ids = ["subject", "task"] if tasks else ["subject"]
+            rows = [(*(k if tasks else (k,)), section, group, m.name,
+                     m.to_dict()["value"], m.unit, m.label)
+                    for k, r in self.items() for section, group, m in r.metrics()]
+            return pd.DataFrame(rows, columns=ids + ["section", "group", "measure",
+                                                     "value", "unit", "label"])
+        rows = [r.to_dict(flat=True) for r in self.values()]
+        if tasks:
             index = pd.MultiIndex.from_tuples(keys, names=["subject", "task"])
         else:
             index = pd.Index(keys, name="subject")
