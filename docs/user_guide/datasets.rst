@@ -143,7 +143,7 @@ recordings that fail (reason ``"error: ..."``).
 
 **The cache folder.** With ``cache``, the preprocessed recordings are
 written there (``sub-<subject>_task-<task>.pypil``, with
-``exclusions.csv`` and ``settings.json``) and
+``exclusions.csv``, ``settings.json`` and ``preprocess_info.json``) and
 :meth:`~PreprocessedDataset.load` reads them; calling
 :meth:`~Dataset.preprocessed` again with the same folder only preprocesses
 what is not there yet. Without ``cache``, nothing is kept, and each
@@ -156,6 +156,23 @@ apply to the files there. After changing the preprocessing or its
 arguments, use a new folder or ``overwrite=True`` (which deletes the
 preprocessed files and preprocesses everything again). Exclusions with
 :meth:`~Dataset.exclude` are not stored in the folder and always apply.
+
+**Parameters of the preprocessing.** What the preprocessing stores in
+``d.info["preprocess"]`` (a dict, e.g. tuned blink parameters or the
+missing data that an exclusion criterion uses) is collected for all
+recordings: :meth:`~PreprocessedDataset.preprocess_info` gives it as a
+table (one row per recording), without loading the recordings. It is meant
+for parameters: arrays and other objects are stored there as a short text
+(with a warning), while the recordings keep them as they are.
+
+.. code-block:: python
+
+    # in preprocess():
+    res = d.pupil.blinks_optimize_parameters()
+    d = d.pupil.blinks_interpolate(**res.params)
+    d.info["preprocess"] = dict(res.params, loss=res.loss)
+
+    dsp.preprocess_info()          # the tuned parameters of all recordings
 
 Downloading and converting
 --------------------------

@@ -256,6 +256,9 @@ class Dataset:
         arguments, which :meth:`preprocessed` passes on. The subject and
         task are in ``d.info`` (set by :meth:`load`). To preprocess a single
         recording: ``ds.preprocess(ds.load("003", "pvt"), max_missing=30)``.
+        Parameters to keep (e.g. tuned ones) go into the dict
+        ``d.info["preprocess"]``; they are collected for all recordings by
+        :meth:`PreprocessedDataset.preprocess_info`.
 
         Parameters
         ----------

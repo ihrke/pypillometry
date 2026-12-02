@@ -19,6 +19,7 @@ from ._base import Dataset, Exclude
 
 SETTINGS_FILE = "settings.json"
 EXCLUSIONS_FILE = "exclusions.csv"
+INFO_FILE = "preprocess_info.json"
 
 
 def _settings(kwargs: dict) -> dict:
@@ -30,39 +31,78 @@ def _describe(kwargs: dict) -> str:
     return ", ".join(f"{k}={v!r}" for k, v in sorted(kwargs.items())) or "no arguments"
 
 
+def _jsonable(value, where: str):
+    """`value` as it can be stored in JSON: numpy numbers as numbers, lists,
+    tuples and dicts element by element; anything else (e.g. an array) as a
+    short text, with a warning (the info is meant for parameters)."""
+    import numpy as np
+    if value is None or isinstance(value, (bool, int, float, str)):
+        return value
+    if isinstance(value, np.generic) and np.ndim(value) == 0:
+        return value.item()
+    if isinstance(value, (list, tuple)):
+        return [_jsonable(v, f"{where}[{i}]") for i, v in enumerate(value)]
+    if isinstance(value, dict):
+        return {str(k): _jsonable(v, f"{where}.{k}") for k, v in value.items()}
+    if isinstance(value, np.ndarray):
+        text = f"<array {value.shape} {value.dtype}>"
+    else:
+        text = repr(value)
+        text = text if len(text) <= 80 else text[:77] + "..."
+    logger.warning(f"{where} is a {type(value).__name__}, not a parameter: stored "
+                   f"as text in {INFO_FILE} (the recording keeps it in "
+                   "d.info['preprocess'])")
+    return text
+
+
+def _info_of(d, name: str) -> Optional[dict]:
+    """``d.info["preprocess"]`` as it is stored in the table (None if not set)."""
+    info = d.info.get("preprocess")
+    if info is None:
+        return None
+    if not isinstance(info, dict):
+        logger.warning(f"d.info['preprocess'] of {name} is a {type(info).__name__}, "
+                       "not a dict: not stored")
+        return None
+    return _jsonable(info, f"d.info['preprocess'] of {name}")
+
+
 def _preprocess_one(ds, subject, task, kwargs, fname):
     """Load and preprocess one recording; write it to `fname` (if given).
 
-    Returns ``(d, None)`` or ``(None, (reason, "preprocess"))`` if
-    :meth:`Dataset.preprocess` excluded it.
+    Returns ``(d, None, info)`` or ``(None, (reason, "preprocess"), None)``
+    if :meth:`Dataset.preprocess` excluded it; `info` is
+    ``d.info["preprocess"]`` (see :func:`_info_of`).
     """
     from ..eyedata import EyeData
     d = ds.load(subject, task)
     try:
         d = ds.preprocess(d, **kwargs)
     except Exclude as e:
-        return None, (str(e) or "excluded by preprocess()", "preprocess")
+        return None, (str(e) or "excluded by preprocess()", "preprocess"), None
     if not isinstance(d, EyeData):
         raise TypeError(f"preprocess() of '{ds.name}' must return the EyeData "
                         f"object, not {type(d).__name__}")
-    d.info["preprocessed"] = _describe(kwargs)
+    d.info["preprocess_args"] = _describe(kwargs)
+    info = _info_of(d, ds._recording_name(subject, task))
     if fname is not None:
         tmp = fname + ".part"           # no half-written file if interrupted
         d.write_file(tmp)
         os.replace(tmp, fname)
-    return d, None
+    return d, None, info
 
 
 def _job(args):
     """One recording of :meth:`PreprocessedDataset._run` -> (subject, task,
-    exclusion or None); errors as exclusions if `skip`."""
+    exclusion or None, info or None); errors as exclusions if `skip`."""
     ds, subject, task, kwargs, fname, skip = args
     try:
-        return subject, task, _preprocess_one(ds, subject, task, kwargs, fname)[1]
+        _, hit, info = _preprocess_one(ds, subject, task, kwargs, fname)
+        return subject, task, hit, info
     except Exception as e:
         if not skip:
             raise
-        return subject, task, (f"error: {e}", "error")
+        return subject, task, (f"error: {e}", "error"), None
 
 
 class PreprocessedDataset:
@@ -84,6 +124,10 @@ class PreprocessedDataset:
         the folder with the preprocessed recordings
     kwargs : dict
         the arguments passed on to :meth:`Dataset.preprocess`
+
+    What the preprocessing stores in ``d.info["preprocess"]`` (a dict, e.g.
+    tuned parameters) is collected for all recordings: see
+    :meth:`preprocess_info`.
     """
 
     def __init__(self, dataset: Dataset, cache: Optional[str] = None,
@@ -123,11 +167,27 @@ class PreprocessedDataset:
         pd.DataFrame(rows, columns=["subject", "task", "reason", "source"]).to_csv(
             os.path.join(self.cache, EXCLUSIONS_FILE), index=False)
 
+    def _read_info(self) -> dict:
+        fname = os.path.join(self.cache, INFO_FILE)
+        if not os.path.exists(fname):
+            return {}
+        with open(fname) as f:
+            rows = json.load(f)
+        return {(r["subject"], r.get("task")): r["info"] for r in rows}
+
+    def _write_info(self, info: dict):
+        rows = [{"subject": s, "task": t, "info": i} for (s, t), i in info.items()]
+        fname = os.path.join(self.cache, INFO_FILE)
+        with open(fname + ".part", "w") as f:
+            json.dump(rows, f, indent=1)
+        os.replace(fname + ".part", fname)
+
     def _clear(self, dataset: Dataset):
         """Delete the files written by preprocessed() (not other files)."""
         names = [os.path.join(self.cache, dataset._recording_name(s, t) + ext)
                  for s, t, _ in dataset._recording_index for ext in (".pypil", ".pypil.part")]
-        names += [os.path.join(self.cache, f) for f in (EXCLUSIONS_FILE, SETTINGS_FILE)]
+        names += [os.path.join(self.cache, f)
+                  for f in (EXCLUSIONS_FILE, SETTINGS_FILE, INFO_FILE)]
         n = 0
         for fname in names:
             if os.path.exists(fname):
@@ -188,9 +248,11 @@ class PreprocessedDataset:
                            "exclusions) and again at each load(); give cache= "
                            "to keep them")
             cached_excl, remaining = {}, todo
+            info = {}
         else:
             cached_excl, remaining = self._check_cache(dataset, todo, overwrite)
-        new = {}
+            info = self._read_info()
+        new, new_info = {}, {}
         try:
             jobs = [(dataset, s, t, self.kwargs, self._file(s, t), skip)
                     for s, t in remaining]
@@ -199,7 +261,9 @@ class PreprocessedDataset:
                                      for p in dataset._recording_files(s, t).values()])
             with tqdm(total=len(jobs), desc=f"Preprocessing {dataset.name}",
                       unit="recording", disable=not _show_progress() or not jobs) as pbar:
-                for s, t, hit in self._map(dataset, jobs, n_jobs):
+                for s, t, hit, rec_info in self._map(dataset, jobs, n_jobs):
+                    if rec_info is not None:
+                        new_info[(s, t)] = rec_info
                     if hit is not None:
                         new[(s, t)] = hit
                         log = logger.warning if hit[1] == "error" else logger.info
@@ -210,6 +274,9 @@ class PreprocessedDataset:
             if self.cache is not None and (new or not os.path.exists(
                     os.path.join(self.cache, EXCLUSIONS_FILE))):
                 self._write_exclusions({**cached_excl, **new})
+            if self.cache is not None and new_info:
+                self._write_info({**info, **new_info})
+            self._info = {**info, **new_info}
         todo_keys = set(todo)
         excluded = {k: v for k, v in {**cached_excl, **new}.items() if k in todo_keys}
         out = copy.copy(dataset)
@@ -267,6 +334,34 @@ class PreprocessedDataset:
         """The excluded recordings, with the reason; see :meth:`Dataset.excluded`."""
         return self.raw.excluded()
 
+    def preprocess_info(self):
+        """What the preprocessing stored in ``d.info["preprocess"]``, for all
+        recordings (without loading them).
+
+        :meth:`Dataset.preprocess` can keep parameters there (a dict, e.g.
+        tuned parameters or a quality value). They are collected while
+        preprocessing and, with a cache, kept in ``preprocess_info.json``.
+        Values that are not parameters (e.g. arrays) are stored as a short
+        text; the recordings keep them as they are. Recordings excluded by
+        the preprocessing have no info.
+
+        Returns
+        -------
+        pandas.DataFrame
+            one row per recording (index: subject, and task if the dataset
+            has tasks), one column per key; nested dicts give columns like
+            ``"blink.winsize"``
+        """
+        import pandas as pd
+        keys = [(s, t) for s, t, _ in self.raw._index]
+        rows = [self._info.get(k, {}) for k in keys]
+        df = pd.json_normalize(rows) if rows else pd.DataFrame()
+        if self.raw.has_tasks:
+            df.index = pd.MultiIndex.from_tuples(keys, names=["subject", "task"])
+        else:
+            df.index = pd.Index([s for s, _ in keys], name="subject")
+        return df
+
     def _select(self, subjects=None, tasks=None):
         return self.raw._select(subjects, tasks)
 
@@ -290,7 +385,7 @@ class PreprocessedDataset:
         Returns
         -------
         EyeData
-            ``d.info["preprocessed"]`` holds the arguments of the
+            ``d.info["preprocess_args"]`` holds the arguments of the
             preprocessing
         """
         from ..eyedata import EyeData
@@ -300,7 +395,7 @@ class PreprocessedDataset:
         fname = self._file(subject, task)
         if fname is not None and os.path.exists(fname):
             return EyeData.from_file(fname)
-        d, hit = _preprocess_one(raw, subject, task, self.kwargs, fname)
+        d, hit, _ = _preprocess_one(raw, subject, task, self.kwargs, fname)
         if hit is not None:
             raise ValueError(f"{self._recording_name(subject, task)} of '{self.name}' "
                              f"is excluded: {hit[0]}")

@@ -233,7 +233,7 @@ class Prep(Dummy):
     counts the calls."""
     calls = []
 
-    def preprocess(self, d, add=100, limit=10, fail=None):
+    def preprocess(self, d, add=100, limit=10, fail=None, info_array=False):
         subject, task = d.info["subject"], d.info.get("task")
         Prep.calls.append((subject, task))
         if subject == fail:
@@ -241,6 +241,10 @@ class Prep(Dummy):
         if int(subject) >= limit:
             raise pp.datasets.Exclude(f"subject >= {limit}")
         d.data["left_pupil"] = d.data["left_pupil"] + add
+        d.info["preprocess"] = {"add": np.float64(add), "id": int(subject),
+                                "blink": {"winsize": 10 + int(subject)}}
+        if info_array:
+            d.info["preprocess"]["arr"] = np.zeros(5000)
         return d
 
 
@@ -283,6 +287,27 @@ class TestPreprocessed:
         with pytest.raises(pp.datasets.Exclude, match="subject >= 10"):
             ds.preprocess(ds.load(10, "a"))
 
+    def test_preprocess_info(self, prep, tmp_path):
+        ds = prep().select(tasks="a")
+        dsp = ds.preprocessed()
+        df = dsp.preprocess_info()
+        assert list(df.index) == [("1", "a"), ("2", "a")]   # 10: excluded
+        assert list(df["add"]) == [100.0, 100.0]
+        assert list(df["blink.winsize"]) == [11, 12]
+        # with a cache: kept in the folder, read again without preprocessing
+        cache = str(tmp_path / "c")
+        with mock.patch.object(pp.datasets._preprocessed.logger, "warning") as warn:
+            dsp = ds.preprocessed(cache=cache, info_array=True)
+        assert any("not a parameter" in c.args[0] for c in warn.call_args_list)
+        assert os.path.exists(os.path.join(cache, "preprocess_info.json"))
+        Prep.calls.clear()
+        df = ds.preprocessed(cache=cache, info_array=True).preprocess_info()
+        assert Prep.calls == []
+        assert list(df["id"]) == [1, 2]
+        assert df["arr"].iloc[0] == "<array (5000,) float64>"
+        # the recording keeps the array
+        assert dsp.load(1, "a").info["preprocess"]["arr"].shape == (5000,)
+
     def test_no_cache(self, prep):
         ds = prep()
         with mock.patch.object(pp.datasets._preprocessed.logger, "warning") as warn:
@@ -295,7 +320,7 @@ class TestPreprocessed:
             ("10", "a", "subject >= 10", "preprocess")]
         d = dsp.load(2, "a")
         assert np.all(d.data["left_pupil"] == 102)
-        assert d.info["preprocessed"] == "no arguments"
+        assert d.info["preprocess_args"] == "no arguments"
         assert len(Prep.calls) == 6                   # preprocessed again
         with pytest.raises(ValueError, match="excluded: subject >= 10"):
             dsp.load(10, "a")
@@ -326,7 +351,7 @@ class TestPreprocessed:
         cache = tmp_path / "prep"
         dsp = prep().preprocessed(cache=str(cache), add=5)
         assert sorted(os.listdir(cache)) == [
-            "exclusions.csv", "settings.json", "sub-1_task-a.pypil",
+            "exclusions.csv", "preprocess_info.json", "settings.json", "sub-1_task-a.pypil",
             "sub-1_task-b.pypil", "sub-2_task-a.pypil", "sub-2_task-b.pypil"]
         assert len(Prep.calls) == 5
         assert np.all(dsp.load(1, "b").data["left_pupil"] == 6)
