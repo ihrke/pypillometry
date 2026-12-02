@@ -20,9 +20,12 @@ Times (``tau``, ``ell``, lags) are in ms; rates are per ms.
 """
 from dataclasses import dataclass, replace
 from math import factorial, comb
-from typing import NamedTuple
+from typing import TYPE_CHECKING, NamedTuple, Self
 
 import numpy as np
+
+if TYPE_CHECKING:
+    from .kalman import LGSSM
 
 __all__ = ["ContinuousSS", "Component", "OU", "Matern", "Constant",
            "GaussMarkovModel"]
@@ -46,7 +49,7 @@ class ContinuousSS(NamedTuple):
     Pinf: np.ndarray
 
 
-def _van_loan(F, Qn, dt):
+def _van_loan(F, Qn, dt) -> tuple[np.ndarray, np.ndarray]:
     """A = expm(F dt) and Q = int_0^dt expm(F s) Qn expm(F' s) ds."""
     from scipy.linalg import expm
     n = F.shape[0]
@@ -70,15 +73,15 @@ class Component:
     param_names = ()
 
     @property
-    def dim(self):
+    def dim(self) -> int:
         """dimension of the state"""
         return self.ss().F.shape[0]
 
-    def ss(self):
+    def ss(self) -> ContinuousSS:
         """Continuous-time state space (:class:`ContinuousSS`)."""
         raise NotImplementedError
 
-    def discretise(self, dt):
+    def discretise(self, dt) -> tuple[np.ndarray, np.ndarray]:
         """
         Exact discretisation for a time step `dt` (ms).
 
@@ -91,7 +94,7 @@ class Component:
         s = self.ss()
         return _van_loan(s.F, s.Qn, dt)
 
-    def cov(self, tau):
+    def cov(self, tau) -> np.ndarray:
         """Autocovariance k(tau) of the output at lags `tau` (ms)."""
         from scipy.linalg import expm
         s = self.ss()
@@ -99,12 +102,12 @@ class Component:
         out = [(s.H @ expm(s.F * t) @ s.Pinf @ s.H.T)[0, 0] for t in tau.ravel()]
         return np.reshape(out, tau.shape)
 
-    def variogram(self, tau):
+    def variogram(self, tau) -> np.ndarray:
         """Semivariogram gamma(tau) = k(0) - k(tau) of the output (ms)."""
         tau = np.asarray(tau, dtype=float)
         return self.cov(0.0) - self.cov(tau)
 
-    def psd(self, freq):
+    def psd(self, freq) -> np.ndarray:
         """
         One-sided power spectral density of the output at frequencies
         `freq` (Hz), in signal units squared per Hz; its integral over all
@@ -126,11 +129,11 @@ class Component:
         out = np.einsum("wi,ij,wj->w", hG, s.Qn, hG.conj()).real
         return (out / 500.0).reshape(freq.shape)
 
-    def get_params(self):
+    def get_params(self) -> dict[str, float]:
         """dict of the parameters"""
         return {k: getattr(self, k) for k in self.param_names}
 
-    def with_params(self, **kw):
+    def with_params(self, **kw) -> Self:
         """copy with some parameters (or structural fields) changed"""
         return replace(self, **kw)
 
@@ -173,20 +176,20 @@ class Matern(Component):
     nu: float = 1.5
     param_names = ("sigma", "ell")
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         p = self.nu - 0.5
         if p < 0 or abs(p - round(p)) > 1e-12:
             raise ValueError(f"nu must be 0.5, 1.5, 2.5, ...; got {self.nu}")
 
     @property
-    def p(self):
+    def p(self) -> int:
         return int(round(self.nu - 0.5))
 
     @property
-    def lam(self):
+    def lam(self) -> float:
         return np.sqrt(2 * self.nu) / self.ell
 
-    def ss(self):
+    def ss(self) -> ContinuousSS:
         from scipy.linalg import solve_continuous_lyapunov
         p, lam = self.p, self.lam
         n = p + 1
@@ -200,7 +203,7 @@ class Matern(Component):
         Pinf = solve_continuous_lyapunov(F, -Qn)
         return ContinuousSS(F, Qn, H, 0.5 * (Pinf + Pinf.T))
 
-    def cov(self, tau):
+    def cov(self, tau) -> np.ndarray:
         p, lam = self.p, self.lam
         r = np.abs(np.asarray(tau, dtype=float))
         poly = sum(factorial(p + i) / (factorial(i) * factorial(p - i))
@@ -232,13 +235,13 @@ class OU(Component):
     tau: float = 100.0
     param_names = ("sigma", "tau")
 
-    def _matern(self):
+    def _matern(self) -> Matern:
         return Matern(sigma=self.sigma, ell=self.tau, nu=0.5)
 
-    def ss(self):
+    def ss(self) -> ContinuousSS:
         return self._matern().ss()
 
-    def cov(self, tau):
+    def cov(self, tau) -> np.ndarray:
         return self._matern().cov(tau)
 
 
@@ -271,18 +274,18 @@ class Constant(Component):
     kappa: float = 1e7
     param_names = ()
 
-    def ss(self):
+    def ss(self) -> ContinuousSS:
         return ContinuousSS(np.zeros((1, 1)), np.zeros((1, 1)), np.ones((1, 1)),
                             np.array([[float(self.kappa)]]))
 
-    def discretise(self, dt):
+    def discretise(self, dt) -> tuple[np.ndarray, np.ndarray]:
         return np.eye(1), np.zeros((1, 1))
 
-    def cov(self, tau):
+    def cov(self, tau) -> np.ndarray:
         """0: the constant does not enter the covariance and the variogram."""
         return np.zeros(np.shape(tau))
 
-    def psd(self, freq):
+    def psd(self, freq) -> np.ndarray:
         return np.zeros(np.shape(freq))
 
 
@@ -323,7 +326,7 @@ class GaussMarkovModel:
     ['ou0.sigma', 'ou0.tau', 'matern1.sigma', 'matern1.ell']
     """
 
-    def __init__(self, components, noise=0.0, fixed=()):
+    def __init__(self, components, noise=0.0, fixed=()) -> None:
         if isinstance(components, dict):
             items = list(components.items())
         else:
@@ -341,16 +344,16 @@ class GaussMarkovModel:
 
     # -- structure -----------------------------------------------------------
     @property
-    def components(self):
+    def components(self) -> dict[str, Component]:
         """dict of name to component"""
         return dict(self._items)
 
     @property
-    def names(self):
+    def names(self) -> list[str]:
         return [n for n, _ in self._items]
 
     @property
-    def slices(self):
+    def slices(self) -> dict[str, slice]:
         """dict of name to the slice of the state that belongs to it"""
         out, i = {}, 0
         for name, c in self._items:
@@ -359,32 +362,32 @@ class GaussMarkovModel:
         return out
 
     @property
-    def dim(self):
+    def dim(self) -> int:
         return sum(c.dim for _, c in self._items)
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         comps = ", ".join(f"{n}={c!r}" for n, c in self._items)
         return (f"GaussMarkovModel({comps}, noise={self.noise!r}, "
                 f"fixed={sorted(self.fixed)})")
 
     # -- parameters ----------------------------------------------------------
     @property
-    def params(self):
+    def params(self) -> dict[str, float]:
         """dict of all parameters, ``{"ou0.tau": ..., "noise": ...}``"""
         out = {f"{n}.{k}": v for n, c in self._items for k, v in c.get_params().items()}
         out["noise"] = self.noise
         return out
 
     @property
-    def param_names(self):
+    def param_names(self) -> list[str]:
         return list(self.params)
 
     @property
-    def free_names(self):
+    def free_names(self) -> list[str]:
         """names of the parameters that are not fixed (the order of theta)"""
         return [k for k in self.param_names if k not in self.fixed]
 
-    def with_params(self, params):
+    def with_params(self, params) -> "GaussMarkovModel":
         """copy with the parameters in dict `params` changed"""
         unknown = set(params) - set(self.param_names)
         if unknown:
@@ -397,7 +400,7 @@ class GaussMarkovModel:
         noise = params.get("noise", self.noise)
         return GaussMarkovModel(dict(items), noise=noise, fixed=self.fixed)
 
-    def fix(self, params):
+    def fix(self, params) -> "GaussMarkovModel":
         """
         Copy with parameters held fixed when fitting.
 
@@ -413,19 +416,19 @@ class GaussMarkovModel:
         return GaussMarkovModel(dict(new._items), noise=new.noise,
                                 fixed=self.fixed | set(params))
 
-    def unfix(self, names):
+    def unfix(self, names) -> "GaussMarkovModel":
         """copy with the parameters `names` free again"""
         return GaussMarkovModel(dict(self._items), noise=self.noise,
                                 fixed=self.fixed - set(names))
 
     @property
-    def theta(self):
+    def theta(self) -> np.ndarray:
         """log of the free parameters"""
         p = self.params
         with np.errstate(divide="ignore"):
             return np.log(np.array([p[k] for k in self.free_names], dtype=float))
 
-    def from_theta(self, theta):
+    def from_theta(self, theta) -> "GaussMarkovModel":
         """copy with the free parameters set from their logs `theta`"""
         theta = np.asarray(theta, dtype=float)
         if theta.shape != (len(self.free_names),):
@@ -433,19 +436,19 @@ class GaussMarkovModel:
         return self.with_params(dict(zip(self.free_names, np.exp(theta))))
 
     # -- second-order properties --------------------------------------------
-    def cov(self, tau):
+    def cov(self, tau) -> np.ndarray:
         """autocovariance of the observations at lags `tau` (ms), with noise"""
         tau = np.asarray(tau, dtype=float)
         k = sum(c.cov(tau) for _, c in self._items)
         return k + self.noise**2 * (tau == 0)
 
-    def variogram(self, tau):
+    def variogram(self, tau) -> np.ndarray:
         """semivariogram of the observations at lags `tau` (ms), with nugget"""
         tau = np.asarray(tau, dtype=float)
         g = sum(c.variogram(tau) for _, c in self._items)
         return g + self.noise**2 * (tau != 0)
 
-    def psd(self, freq):
+    def psd(self, freq) -> np.ndarray:
         """
         One-sided power spectral density of the observations at frequencies
         `freq` (Hz), in signal units squared per Hz, without the noise
@@ -454,12 +457,12 @@ class GaussMarkovModel:
         return sum(c.psd(freq) for _, c in self._items)
 
     @property
-    def n_diffuse(self):
+    def n_diffuse(self) -> int:
         """number of components with a diffuse prior (:class:`Constant`)"""
         return sum(isinstance(c, Constant) for _, c in self._items)
 
     # -- discrete model ------------------------------------------------------
-    def to_lgssm(self, fs):
+    def to_lgssm(self, fs) -> "LGSSM":
         """
         Discrete-time model for sampling rate `fs` (Hz).
 

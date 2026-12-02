@@ -9,7 +9,7 @@ simulations of the model.
 
 Experimental: the API may change.
 """
-from typing import NamedTuple
+from typing import TYPE_CHECKING, NamedTuple
 
 import numpy as np
 
@@ -17,11 +17,14 @@ from ...units import parse_time
 from ..variogram import semivariogram
 from .bank import fit_bank, _as_prior
 
+if TYPE_CHECKING:
+    from ..variogram import Variogram
+
 __all__ = ["blocked_cv", "variogram_check", "VariogramCheck"]
 
 
 def blocked_cv(bank, theta, y, fs, segments=None, prior=None, block="60 s", folds=5,
-               refit=True, maxiter=30):
+               refit=True, maxiter=30) -> float:
     """
     Blocked cross-validation of a timescale-bank model.
 
@@ -107,7 +110,7 @@ class VariogramCheck(NamedTuple):
 
 
 def variogram_check(bank, theta, y, fs, segments=None, n_sim=40, per_decade=8,
-                    channel=0, rng=None):
+                    channel=0, rng=None) -> VariogramCheck:
     """
     Semivariogram of the data against that of the fitted model.
 
@@ -140,7 +143,7 @@ def variogram_check(bank, theta, y, fs, segments=None, n_sim=40, per_decade=8,
     rng = np.random.default_rng(rng)
     max_lag = max(b - a for a, b in segments) / 2.0 / fs * 1000.0
 
-    def vg(x):
+    def vg(x) -> "Variogram":
         return semivariogram(x, fs, max_lag=max_lag, segments=segments)
 
     emp = vg(y[:, channel]).at_log_lags(per_decade)
