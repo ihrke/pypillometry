@@ -291,21 +291,6 @@ def _short_names(sources):
     return names if len(set(names)) == len(names) else list(sources)
 
 
-def _write_html_report(fname, reports):
-    """
-    Write `reports` (list of (source, header, QualityReport)) to an HTML page.
-
-    For several reports, the page starts with a summary table that links to
-    the individual reports.
-    """
-    from .quality import _html_page
-    sources = [src for src, _, _ in reports]
-    page = _html_page([(header, r) for _, header, r in reports],
-                      names=_short_names(sources), tooltips=sources)
-    with open(fname, "w", encoding="utf-8") as f:
-        f.write(page)
-
-
 def pypilinfo_main(argv=None):
     """
     Entry point of the ``pypilinfo`` command.
@@ -372,16 +357,19 @@ def pypilinfo_main(argv=None):
             continue
         reports.append((source, header, d.quality_report()))
 
+    if reports:
+        from .quality import QualityReports
+        sources = [src for src, _, _ in reports]
+        names = _short_names(sources)
+        # the same file given twice: keep both
+        names = [n if names.count(n) == 1 else f"{n} ({names[:i + 1].count(n)})"
+                 for i, n in enumerate(names)]
+        reports = QualityReports({n: r for n, (_, _, r) in zip(names, reports)},
+                                 headers={n: h for n, (_, h, _) in zip(names, reports)},
+                                 tooltips=dict(zip(names, sources)), item="file")
+
     if args.quality and reports:
-        if len(reports) > 1:
-            from .quality import _summary_text
-            print(_summary_text(_short_names([src for src, _, _ in reports]),
-                                [r for _, _, r in reports]))
-        for i, (source, header, report) in enumerate(reports):
-            if i > 0 or len(reports) > 1:
-                print()
-            print(header)
-            print(report.to_text(descriptions=args.descriptions))
+        print(reports.to_text(descriptions=args.descriptions))
 
     if args.html and reports:
         fname = args.output
@@ -389,7 +377,7 @@ def pypilinfo_main(argv=None):
             import tempfile
             fd, fname = tempfile.mkstemp(prefix="pypilinfo_", suffix=".html")
             os.close(fd)
-        _write_html_report(fname, reports)
+        reports.to_html(fname)
         print(f"Wrote {fname}")
         if not args.no_open:
             import pathlib

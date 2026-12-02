@@ -3,7 +3,7 @@
 <div style="overflow-x:auto;">
 <table style="border-collapse:collapse;">
   <thead><tr>
-    <th style="{{ m.cell }} text-align:left;">File</th>
+    <th style="{{ m.cell }} text-align:left;">{{ (item or "file")|capitalize }}</th>
     {% for title in ["Duration", "Overall"] + sections + ["Issues"] %}
     <th style="{{ m.cell }} text-align:center;">{{ title }}</th>
     {% endfor %}

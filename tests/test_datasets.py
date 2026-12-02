@@ -518,6 +518,7 @@ class TestDescription:
         assert list(q) == [("1", "a"), ("2", "a")]
         assert isinstance(q[("1", "a")], pp.QualityReport)
         assert "1/a" in repr(q) and "1/a" in q._repr_html_()
+        assert "Summary of 2 recordings" in repr(q) and "Recording" in q._repr_html_()
         df = q.to_pandas()
         assert list(df.index) == [("1", "a"), ("2", "a")]
         assert "pupil.left.missing_pct" in df.columns

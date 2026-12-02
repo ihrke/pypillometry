@@ -9,7 +9,7 @@
 </head>
 <body style="font-family:system-ui, sans-serif; margin:16px;">
 {% if rows %}
-<h2 id="summary" style="font-size:1.2em;">Summary of {{ rows | length }} files</h2>
+<h2 id="summary" style="font-size:1.2em;">Summary of {{ rows | length }} {{ item or "file" }}s</h2>
 {% include "quality_summary.html" %}
 {% endif %}
 

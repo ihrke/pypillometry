@@ -499,7 +499,28 @@ class QualityReports(dict):
     It is shown as a summary table, one row per recording, with the overall
     label and the worst label of each section; the individual reports are
     its values (``reports["002"]``).
+
+    Parameters
+    ----------
+    data : dict, optional
+        key -> QualityReport
+    headers : dict, optional
+        key -> header shown above the report in :meth:`to_text` and
+        :meth:`to_html` (default: the name of the row)
+    tooltips : dict, optional
+        key -> text shown when hovering over the row in :meth:`to_html`
+    item : str, optional
+        what a row is, in the summary table (default ``"recording"``)
     """
+
+    def __init__(self, data=None, headers=None, tooltips=None, item: str = "recording"):
+        super().__init__(data or {})
+        self.item = item
+        self.headers = dict(headers or {})
+        self.tooltips = dict(tooltips or {})
+
+    def _headers(self) -> list:
+        return [self.headers.get(k, n) for k, n in zip(self, self._names())]
 
     def _names(self) -> list:
         return ["/".join(str(k) for k in key if k is not None)
@@ -526,15 +547,38 @@ class QualityReports(dict):
         Write the reports to an HTML page: the summary table, linked to the
         individual reports below it (as ``pypilinfo --html``).
         """
-        names = self._names()
-        page = _html_page(list(zip(names, self.values())), names=names)
+        tooltips = [self.tooltips.get(k) for k in self] if self.tooltips else None
+        page = _html_page(list(zip(self._headers(), self.values())),
+                          names=self._names(), tooltips=tooltips, item=self.item)
         with open(fname, "w", encoding="utf-8") as f:
             f.write(page)
 
-    def __repr__(self) -> str:
+    def to_text(self, reports: bool = True, color: Optional[bool] = None,
+                descriptions: bool = False) -> str:
+        """
+        The summary table (for more than one report) and the reports as text.
+
+        Parameters
+        ----------
+        reports : bool
+            also the individual reports, each below its header (default
+            True); else only the summary table
+        color, descriptions
+            see :meth:`QualityReport.to_text`
+        """
         if not self:
             return "QualityReports (no reports)"
-        return _summary_text(self._names(), list(self.values()))
+        parts = []
+        if len(self) > 1 or not reports:
+            parts.append(_summary_text(self._names(), list(self.values()), color=color,
+                                       item=self.item))
+        if reports:
+            parts += [f"{header}\n" + r.to_text(color=color, descriptions=descriptions)
+                      for header, r in zip(self._headers(), self.values())]
+        return "\n\n".join(parts)
+
+    def __repr__(self) -> str:
+        return self.to_text(reports=False)
 
     def _repr_html_(self) -> str:
         from .templates import render
@@ -545,7 +589,7 @@ class QualityReports(dict):
         for name, row in zip(self._names(), rows):
             row.update(name=name, anchor=None, tooltip=None,
                        labels=[row["overall"]] + [row["sections"][s] for s in sections])
-        return render("quality_summary.html", rows=rows,
+        return render("quality_summary.html", rows=rows, item=self.item,
                       sections=[SECTION_TITLES[s] for s in sections])
 
 
@@ -571,17 +615,18 @@ def _summary_rows(reports):
     return sections, rows
 
 
-def _summary_text(names, reports, color: Optional[bool] = None) -> str:
-    """Summary table of several reports as text (one row per report)."""
+def _summary_text(names, reports, color: Optional[bool] = None, item: str = "file") -> str:
+    """Summary table of several reports as text (one row per report; `item`:
+    what a row is, e.g. "file" or "recording")."""
     if color is None:
         color = _supports_color()
     sections, rows = _summary_rows(reports)
     titles = ["Duration", "Overall"] + [SECTION_TITLES[s] for s in sections] + ["Issues"]
-    name_w = max(len(n) for n in list(names) + ["File"])
+    name_w = max(len(n) for n in list(names) + [item.capitalize()])
     dur_w = max(len(r["duration"]) for r in rows + [dict(duration="duration")])
     widths = [dur_w] + [max(len(t), 4) for t in titles[1:]]
-    lines = [f"Summary of {len(reports)} files",
-             "  ".join(["File".ljust(name_w)] + [t.ljust(w) for t, w in zip(titles, widths)]).rstrip()]
+    lines = [f"Summary of {len(reports)} {item}s",
+             "  ".join([item.capitalize().ljust(name_w)] + [t.ljust(w) for t, w in zip(titles, widths)]).rstrip()]
     for name, row in zip(names, rows):
         labs = [row["overall"]] + [row["sections"][s] for s in sections]
         cells = [name.ljust(name_w), row["duration"].rjust(dur_w)]
@@ -592,7 +637,7 @@ def _summary_text(names, reports, color: Optional[bool] = None) -> str:
     return "\n".join(lines)
 
 
-def _html_page(entries, names=None, tooltips=None) -> str:
+def _html_page(entries, names=None, tooltips=None, item: str = "file") -> str:
     """
     Return a full HTML page with several quality reports.
 
@@ -619,7 +664,8 @@ def _html_page(entries, names=None, tooltips=None) -> str:
             row.update(name=names[i], anchor=f"report-{i}",
                        tooltip=tooltips[i] if tooltips else None,
                        labels=[row["overall"]] + [row["sections"][s] for s in sections])
-        context.update(rows=rows, sections=[SECTION_TITLES[s] for s in sections])
+        context.update(rows=rows, sections=[SECTION_TITLES[s] for s in sections],
+                       item=item)
     return render("quality_page.html", **context)
 
 
