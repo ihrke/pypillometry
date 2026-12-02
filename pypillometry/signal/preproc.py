@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from .gaussmarkov import GaussMarkovModel
 
 __all__ = [
-    "smooth_window", "velocity_savgol", "detect_blinks", "detect_partial_blinks", "flank_run",
+    "smooth_window", "velocity_savgol", "detect_blinks", "detect_partial_blinks", "detect_transients", "flank_run",
     "blink_onsets_mahot", "interpolate_blinks_mahot",
     "interpolate_blinks_kalman", "blink_stretches", "zscale",
 ]
@@ -261,7 +261,7 @@ def _threshold_runs(crossing, min_len) -> tuple[np.ndarray, np.ndarray]:
 
 
 def flank_run(vel, unusable, edge, direction, low, high, min_len=1,
-              tolerance=0) -> tuple[int, int, bool] | None:
+              tolerance=0, sign=None, max_len=None, bridge=0) -> tuple[int, int, bool] | None:
     """
     The run of fast change that touches a gap: a flank of a blink (the
     closing before the gap, the reopening after it) or of another transient.
@@ -295,6 +295,14 @@ def flank_run(vel, unusable, edge, direction, low, high, min_len=1,
         number of samples beyond `high` that make it a flank
     tolerance : int
         samples next to the gap that may be below `low`
+    sign : int, optional
+        the sign of the change (-1: falling, +1: rising) if it is not the
+        one given by `direction` (e.g., to extend a fall to later samples)
+    max_len : int, optional
+        the run stops after this many samples (a safety bound)
+    bridge : int
+        the run goes on across up to this many samples below `low` if it
+        continues after them (noise in slow parts of a transient)
 
     Returns
     -------
@@ -304,7 +312,9 @@ def flank_run(vel, unusable, edge, direction, low, high, min_len=1,
         information)
     """
     n = len(vel)
-    sign = -1.0 if direction < 0 else 1.0       # falling before, rising after
+    if sign is None:
+        sign = -1.0 if direction < 0 else 1.0   # falling before, rising after
+    limit = n if max_len is None else max_len
     i = edge
     if not 0 <= i < n or unusable[i]:
         return None
@@ -315,10 +325,17 @@ def flank_run(vel, unusable, edge, direction, low, high, min_len=1,
         skipped += 1
     start = i
     n_high = 0
-    while 0 <= i < n and not unusable[i] and sign * vel[i] >= low:
-        n_high += sign * vel[i] >= high
-        i += direction
     stop = i - direction                        # the last sample of the run
+    below = 0                                   # samples below `low` in a row
+    while 0 <= i < n and not unusable[i] and abs(i - start) < limit:
+        if sign * vel[i] >= low:
+            n_high += sign * vel[i] >= high
+            stop, below = i, 0
+        else:
+            below += 1
+            if below > bridge:
+                break
+        i += direction
     if (stop - start) * direction < 0:          # empty run
         first = last = edge
     else:
@@ -426,6 +443,103 @@ def detect_blinks(sy, smooth_winsize, flank_low, flank_high, min_len, max_len=No
     if len(blinks) > 1:                 # flanks of close blinks can overlap
         blinks = _merge_overlapping(blinks)
     return blinks, np.array(other, dtype=int).reshape(-1, 2)
+
+
+def detect_transients(sy, smooth_winsize, low, high, min_len=5, free_high=None,
+                      max_len=None, tolerance=0, unusable=None):
+    """
+    Transients in the pupil signal `sy`: fast changes that are artifacts.
+
+    Two kinds, with the same hysteresis (see :func:`flank_run`):
+
+    - the flanks of dropouts (runs of missing samples, blinks or not): the
+      fall before and the rise after a dropout, if they reach `high`
+    - free transients (with `free_high`): runs where the signal falls or
+      rises faster than `free_high` anywhere else (e.g., partial blinks,
+      jumps, spikes); without a dropout as evidence, `free_high` should be
+      stricter than `high`, since fast responses of the pupil also have a
+      high velocity
+
+    At a dropout, the flank can go either way (an artifact can also make the
+    signal jump up). Each transient extends down to `low` on both sides;
+    transients that overlap or are closer than a window (e.g., the fall and
+    the rise of a spike) are merged.
+
+    Parameters
+    ----------
+    sy : np.ndarray
+        pupil data (NaN or 0 for missing values)
+    smooth_winsize : int
+        size of the Savitzky-Golay window of the velocity in samples (odd)
+    low, high : float
+        velocity thresholds (per sample, positive) of the flanks of dropouts
+    min_len : int
+        number of samples beyond the threshold (`high` or `free_high`)
+    free_high : float, optional
+        velocity threshold (per sample, positive) of free transients; None:
+        only the flanks of dropouts
+    max_len : int, optional
+        maximum length of one flank or side of a transient (safety bound)
+    tolerance : int
+        samples next to a dropout that may be below the thresholds; also
+        the number of samples below `low` that a transient goes on across
+        (noise in its slow parts)
+    unusable : np.ndarray of bool, optional
+        samples masked for other reasons: they are not part of a transient
+        and a transient stops at them
+
+    Returns
+    -------
+    np.ndarray
+        array (n x 2) of first/last sample (both inclusive), sorted
+    """
+    sy = np.asarray(sy, dtype=float)
+    empty = np.zeros((0, 2), dtype=int)
+    missing = np.isnan(sy) | (sy == 0)
+    masked = (np.zeros(len(sy), dtype=bool) if unusable is None
+              else np.asarray(unusable, dtype=bool) & ~missing)
+    sy = np.where(masked, np.nan, sy)
+    vel_back, vel_fwd, invalid = _velocity_profiles(sy, smooth_winsize)
+    if vel_back is None:
+        return empty
+    kw = dict(tolerance=tolerance, max_len=max_len, bridge=tolerance)
+    out = []
+    # the flanks of dropouts (an artifact can go either way)
+    starts, ends = _threshold_runs(missing, 1)
+    for s, e in zip(starts.tolist(), ends.tolist()):
+        for vel, edge, direction in ((vel_back, s - 1, -1), (vel_fwd, e + 1, +1)):
+            for sign in (-1, 1):
+                f = flank_run(vel, invalid, edge, direction, low, high, min_len,
+                              sign=sign, **kw)
+                if f is not None and f[2]:
+                    out.append((f[0], f[1]))
+    # free transients: fast falls and rises (centered velocity, so that
+    # they are in place), extended on both sides
+    if free_high is not None:
+        valid = np.flatnonzero(~invalid)
+        filled = np.interp(np.arange(len(sy)), valid, sy[valid])
+        vel = velocity_savgol(filled, smooth_winsize, polyorder=1, direction="center")
+        vel[invalid] = 0
+        for sign in (-1, 1):
+            runs_s, runs_e = _threshold_runs((sign * vel >= free_high) & ~invalid, min_len)
+            for a, b in zip(runs_s.tolist(), runs_e.tolist()):
+                first = flank_run(vel, invalid, a, -1, low, free_high, sign=sign,
+                                  max_len=max_len, bridge=tolerance)[0]
+                last = flank_run(vel, invalid, b, +1, low, free_high, sign=sign,
+                                 max_len=max_len, bridge=tolerance)[1]
+                out.append((first, last))
+    if not out:
+        return empty
+    # merge the ones that overlap or are closer than a window (e.g., the
+    # rise and the fall of a spike); not across missing samples
+    out = np.array(sorted(out), dtype=int)
+    merged = [list(out[0])]
+    for a, b in out[1:].tolist():
+        if a <= merged[-1][1] + smooth_winsize and not invalid[merged[-1][1] + 1:a].any():
+            merged[-1][1] = max(merged[-1][1], b)
+        else:
+            merged.append([a, b])
+    return np.array(merged, dtype=int)
 
 
 def detect_partial_blinks(sy, smooth_winsize, low, high, min_len=5, max_len=None,

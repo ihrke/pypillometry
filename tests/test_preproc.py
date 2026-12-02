@@ -516,3 +516,66 @@ class TestBlinkDetector:
         vel[9] = 0                          # an odd sample next to the gap
         assert flank_run(vel, unusable, 9, -1, 1, 2, 4)[2] is False
         assert flank_run(vel, unusable, 9, -1, 1, 2, 4, tolerance=1) == (3, 8, True)
+
+
+class TestDetectTransients:
+    """detect_transients(): flanks of dropouts (either way) and free
+    transients; slow physiological changes are not transients"""
+
+    @staticmethod
+    def signal():
+        rng = np.random.default_rng(1)
+        x = 1000 + rng.normal(0, 2, 6000)
+        # a blink with a slow tail after the reopening
+        x[970:1000] -= np.linspace(0, 300, 30)
+        x[1000:1050] = np.nan
+        x[1050:1110] -= np.linspace(300, 100, 60)
+        x[1110:1600] -= 100 * np.exp(-np.arange(490) / 100)
+        # loss of tracking with a jump up right before it
+        x[1990:2000] += np.linspace(0, 100, 10)
+        x[2000:2100] = np.nan
+        # a spike
+        x[3000:3005] += np.linspace(0, 150, 5)
+        x[3005:3010] += np.linspace(150, 0, 5)
+        # a physiological constriction and recovery
+        x[4000:4250] -= np.linspace(0, 50, 250)
+        x[4250:4750] -= np.linspace(50, 0, 500)
+        return x
+
+    @staticmethod
+    def detect(x, **kw):
+        from pypillometry.signal.preproc import detect_transients, _velocity_profiles
+        vb, _, inv = _velocity_profiles(x, 11)
+        rsd = 1.4826 * np.median(np.abs(vb[~inv] - np.median(vb[~inv])))
+        kw = {"free_high": 10 * rsd, "tolerance": 5, **kw}
+        return detect_transients(x, 11, 2 * rsd, 5 * rsd, 5, **kw).tolist()
+
+    def test_kinds(self):
+        tr = self.detect(self.signal())
+        assert len(tr) == 4
+        closing, reopening, edge, spike = tr
+        assert 960 <= closing[0] <= 972 and closing[1] == 999
+        assert reopening[0] == 1050 and reopening[1] > 1150      # into the slow tail
+        assert 1980 <= edge[0] <= 1991 and edge[1] == 1999        # a jump up
+        assert spike[0] <= 3000 and spike[1] >= 3009              # in place
+        assert not any(a < 4750 and b > 4000 for a, b in tr)      # physiology
+
+    def test_without_free_transients(self):
+        tr = self.detect(self.signal(), free_high=None)
+        assert len(tr) == 3 and not any(a <= 3005 <= b for a, b in tr)
+
+    def test_masked_samples_end_a_transient(self):
+        x = self.signal()
+        unusable = np.zeros(len(x), dtype=bool)
+        unusable[980:985] = True
+        tr = self.detect(x, unusable=unusable)
+        # not in a transient, and not merged across
+        assert not any(a <= i <= b for a, b in tr for i in range(980, 985))
+        assert [985, 999] in tr
+
+    def test_bridge(self):
+        from pypillometry.signal.preproc import flank_run
+        vel = np.array([0, 3, 3, 0.5, 3, 3, 0, 0], dtype=float)
+        unusable = np.zeros(8, dtype=bool)
+        assert flank_run(vel, unusable, 1, +1, 1, 2, sign=1)[:2] == (1, 2)
+        assert flank_run(vel, unusable, 1, +1, 1, 2, sign=1, bridge=1)[:2] == (1, 5)
