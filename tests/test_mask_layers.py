@@ -463,7 +463,7 @@ class TestBlinkLayer:
         msgs = []
         hid = logger.add(lambda m: msgs.append(m.record["message"]), level="WARNING")
         try:
-            for kw in ({}, {"ignore_existing_mask": True}, {"min_duration": 2000}):
+            for kw in ({}, {"policy": "raw"}, {"min_duration": 2000}):
                 d.pupil.blinks_detect(**kw)
                 assert d.get_blinks("left", "pupil", units="samples")["left_pupil"].intervals \
                     == blinks

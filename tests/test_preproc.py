@@ -679,6 +679,23 @@ class TestBlinkDetector:
         blinks, other = detect_blinks(sy, 11, 2.0, 5.0, -25.0, 25.0, 5, unusable=unusable)
         assert blinks.tolist() == [] and other.tolist() == [[0, 19]]
 
+    def test_policy(self):
+        # masks of another criterion (e.g., offscreen) over the flanks
+        d = self.signal()
+        m = np.zeros(len(d), dtype=bool)
+        m[960:1000] = m[1050:1120] = True
+        d.data.set_layer("left_pupil", "offscreen", m)
+
+        def first(policy):
+            b = d.pupil.blinks_detect(policy=policy, inplace=False).get_blinks(
+                "left", "pupil", units="samples")["left_pupil"].intervals
+            return [iv for iv in b if iv[0] < 1500]
+
+        assert first("strict") == []                      # the flanks are hidden
+        found = first(pp.MaskPolicy("*", exclude=["offscreen"]))
+        assert len(found) == 1 and found[0][0] < 1000 and found[0][1] > 1100
+        assert first("raw") == found
+
     def test_flank_run(self):
         from pypillometry.signal.preproc import flank_run
         vel = np.zeros(20)

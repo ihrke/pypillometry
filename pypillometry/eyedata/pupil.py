@@ -517,7 +517,7 @@ class PupilNamespace(Namespace["EyeData"]):
                       flank_vel="5sd", flank_vel_min="2sd",
                       winsize: float=45, vel_onset="25sd", vel_offset="25sd",
                       vel_onset_min_duration: float=10.0, vel_offset_min_duration: float=10.0,
-                      margin=0, ignore_existing_mask=False, inplace=None) -> "EyeData":
+                      margin=0, policy="strict", inplace=None) -> "EyeData":
         """
         Detect blinks in the pupillary signal.
 
@@ -623,11 +623,17 @@ class PupilNamespace(Namespace["EyeData"]):
             Blinks that overlap after extending are merged. Default 0 (no
             extension). This is independent of the `margin` of
             :meth:`blinks_interpolate`, which is applied on top of it.
-        ignore_existing_mask : bool
-            if `True`, use raw data ignoring existing masks
-            if `False` (default), only detect blinks in the usable data under
-            the ``"strict"`` mask policy (masked regions are skipped, see
-            :meth:`~pypillometry.EyeData.mask`)
+        policy : str or MaskPolicy
+            which masked samples the detection leaves out (default
+            ``"strict"``; see :meth:`~pypillometry.EyeData.mask`): they are
+            no dropouts, no flank is found in them, and they do not count for
+            the thresholds relative to the velocity. ``"raw"`` uses all
+            samples. Masks of other criteria often cover the flanks of
+            blinks (e.g., the gaze dives at the closing of the lid, so
+            :meth:`~pypillometry.eyedata.gaze.GazeNamespace.mask_offscreen`
+            with the pupil masks the closing); detect blinks before them, or
+            leave their layers out, e.g.
+            ``MaskPolicy("*", exclude=["offscreen", "divergence"])``.
         inplace : bool or None
             if `True`, make change in-place and return the object
             if `False`, make and return copy before making changes                                                    
@@ -679,9 +685,9 @@ class PupilNamespace(Namespace["EyeData"]):
             # the new blinks replace the old ones, which must not mask the data
             obj.set_blinks(None, eyes=[eye], variables=["pupil"])
 
-            # pupil data: unusable samples are NaN, unless the existing mask
-            # is ignored (for the thresholds relative to the velocity)
-            pupil_data = obj.get_values(eye, "pupil", "raw" if ignore_existing_mask else "strict")
+            # pupil data: samples masked under `policy` are NaN (for the
+            # thresholds relative to the velocity)
+            pupil_data = obj.get_values(eye, "pupil", policy)
             vel_onset_samples, vel_offset_samples = self._convert_velocity_thresholds(
                 pupil_data, winsize_ix, vel_onset, vel_offset)
             flank_low, flank_high = (abs(v) for v in self._convert_velocity_thresholds(
@@ -694,7 +700,7 @@ class PupilNamespace(Namespace["EyeData"]):
             raw = np.asarray(obj.data[eye, "pupil"], dtype=float)
             if not np.isnan(blink_val):
                 raw = np.where(raw == blink_val, np.nan, raw)
-            unusable = None if ignore_existing_mask else np.isnan(pupil_data)
+            unusable = np.isnan(pupil_data)
             blinks, other = preproc.detect_blinks(
                 raw, winsize_ix, flank_low, flank_high, vel_onset_samples,
                 vel_offset_samples, min_duration_ix, max_duration_ix,
