@@ -5,6 +5,8 @@ group.py
 :class:`TimescaleGroup`: group-level (hierarchical) fit of the
 :class:`~pypillometry.TimescaleModel` of several recordings.
 """
+from typing import TYPE_CHECKING, Self
+
 import numpy as np
 from loguru import logger
 
@@ -12,6 +14,9 @@ from ..signal import gaussmarkov as gm
 from ..units import parse_time
 from .model import TimescaleModel
 from .plots import TimescaleGroupPlots
+
+if TYPE_CHECKING:
+    import pandas as pd
 
 __all__ = ["TimescaleGroup"]
 
@@ -67,7 +72,7 @@ class TimescaleGroup:
     >>> new = pp.TimescaleModel(d4, eyes="left").fit(prior=g.prior)  # doctest: +SKIP
     """
 
-    def __init__(self, models, **kwargs):
+    def __init__(self, models, **kwargs) -> None:
         if not isinstance(models, dict):
             models = list(models)
             names = [m.name for m in models]
@@ -93,7 +98,7 @@ class TimescaleGroup:
         self.group = None
 
     @classmethod
-    def from_files(cls, files, preprocess=None, **kwargs):
+    def from_files(cls, files, preprocess=None, **kwargs) -> Self:
         """
         Group from files that are read one at a time, so that only the
         reduced data of each recording stay in memory.
@@ -130,21 +135,21 @@ class TimescaleGroup:
             models[name] = TimescaleModel(d, name=name, keep_data=False, **kwargs)
         return cls(models)
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         state = "not fitted" if self.group is None else "fitted"
         return (f"TimescaleGroup({len(self.models)} recordings, {len(self._members())} "
                 f"members, {self.bank}; {state})")
 
-    def _members(self):
+    def _members(self) -> list[tuple[str, str]]:
         """(name of the recording, unit) of each member of the group"""
         return [(name, u) for name, m in self.models.items() for u in m.units]
 
-    def _group(self):
+    def _group(self) -> gm.GroupFit:
         if self.group is None:
             raise ValueError("the group is not fitted yet; call fit() first")
         return self.group
 
-    def fit(self, n_iter=5, tol=0.01, cov="diag", n_jobs=None):
+    def fit(self, n_iter=5, tol=0.01, cov="diag", n_jobs=None) -> Self:
         """
         Estimate the group distribution and the parameters of all recordings.
 
@@ -186,14 +191,14 @@ class TimescaleGroup:
         return self
 
     @property
-    def prior(self):
+    def prior(self) -> gm.GaussianPrior:
         """
         The group distribution as a prior for the fit of other recordings
         of the same kind, ``TimescaleModel(d).fit(prior=g.prior)``.
         """
         return self._group().prior
 
-    def group_summary(self):
+    def group_summary(self) -> "pd.DataFrame":
         """
         Table of the group distribution.
 
@@ -218,7 +223,7 @@ class TimescaleGroup:
                              low=nat(g.mu - e)[key], high=nat(g.mu + e)[key])
         return pd.DataFrame.from_dict(rows, orient="index")
 
-    def summary(self, cutoff="10 s", individual=False):
+    def summary(self, cutoff="10 s", individual=False) -> "pd.DataFrame":
         """
         Table of the estimates of all recordings.
 
@@ -249,6 +254,6 @@ class TimescaleGroup:
         return pd.DataFrame(rows).set_index(["recording", "unit"])
 
     @property
-    def plot(self):
+    def plot(self) -> TimescaleGroupPlots:
         """plots of the group (:class:`~pypillometry.timescale.plots.TimescaleGroupPlots`)"""
         return TimescaleGroupPlots(self)
