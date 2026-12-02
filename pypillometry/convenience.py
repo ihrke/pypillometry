@@ -259,9 +259,13 @@ def is_url(url):
 
 ## Decorator to check for optional dependencies
 import functools
-from typing import Callable, Any
+from typing import Callable, Optional, ParamSpec, TypeVar
 
-def requires_package(package_name: str, install_hint: str = None):
+_P = ParamSpec("_P")
+_R = TypeVar("_R")
+
+def requires_package(package_name: str, install_hint: Optional[str] = None
+                     ) -> Callable[[Callable[_P, _R]], Callable[_P, _R]]:
     """
     Decorator to mark functions that require optional dependencies.
 
@@ -282,9 +286,9 @@ def requires_package(package_name: str, install_hint: str = None):
     callable
         decorator that wraps the function
     """
-    def decorator(func: Callable) -> Callable:
+    def decorator(func: Callable[_P, _R]) -> Callable[_P, _R]:
         @functools.wraps(func)
-        def wrapper(*args, **kwargs) -> Any:
+        def wrapper(*args: _P.args, **kwargs: _P.kwargs) -> _R:
             try:
                 __import__(package_name)
             except ImportError:
