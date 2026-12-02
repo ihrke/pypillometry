@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from .gaussmarkov import GaussMarkovModel
 
 __all__ = [
-    "smooth_window", "velocity_savgol", "detect_blinks_velocity",
+    "smooth_window", "velocity_savgol", "detect_blinks", "flank_run", "detect_blinks_velocity",
     "detect_blinks_zero", "blink_onsets_mahot", "interpolate_blinks_mahot",
     "interpolate_blinks_kalman", "blink_stretches", "zscale",
 ]

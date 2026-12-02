@@ -2442,11 +2442,11 @@ class TestPupilBlinksDetectZero(unittest.TestCase):
         iv = self.make(p).pupil.blinks_detect(eyes=["left"], require="none", blink_val=-1).get_blinks("left", "pupil", units="samples")["left_pupil"]
         self.assertEqual(list(iv.intervals), [(1000, 1100), (3000, 3080)])
 
-    def test_same_with_ignore_existing_mask(self):
+    def test_same_with_raw_policy(self):
         p = self.signal(); p[1000:1100] = 0
-        for ign in (False, True):
+        for policy in ("strict", "raw"):
             iv = self.make(p).pupil.blinks_detect(eyes=["left"], require="none",
-                                                  ignore_existing_mask=ign).get_blinks("left", "pupil", units="samples")["left_pupil"]
+                                                  policy=policy).get_blinks("left", "pupil", units="samples")["left_pupil"]
             self.assertEqual(list(iv.intervals), [(1000, 1100)])
 
     def test_long_missing_runs_are_not_blinks(self):
