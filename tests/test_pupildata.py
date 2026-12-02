@@ -288,6 +288,25 @@ def test_blinks_interpolate_without_onset_crossing():
     d.pupil.estimate_baseline()
 
 
+
+def test_blinks_interpolate_skipped_summary():
+    """skipped blinks: the first one as a warning, then a summary"""
+    import pypillometry as pp
+    d = pp.get_example_data("rlmw_002_short").crop(0, 60, units="sec")
+    d = d.pupil.blinks_detect()
+    msgs = []
+    sink = pp.logger.add(lambda m: msgs.append(str(m)), level="WARNING")
+    try:
+        d.pupil.blinks_interpolate(eyes="left", max_duration=1, inplace=False)
+    finally:
+        pp.logger.remove(sink)
+    n = len(d.get_blinks("left", "pupil")["left_pupil"])
+    assert n > 2
+    msgs = [m for m in msgs if "kipp" in m]
+    assert len(msgs) == 2
+    assert "Skipping blink" in msgs[0]
+    assert f"Skipped {n} of {n} blinks for left ({n}: longer than max_duration" in msgs[1]
+
 class TestBlinksInterpolateParams(unittest.TestCase):
     """parameters of the methods of blinks_interpolate() as keyword arguments"""
     @classmethod
@@ -400,3 +419,20 @@ class TestBlinksInterpolateKalman(unittest.TestCase):
             r = d.pupil.blinks_interpolate(method=method, inplace=False, **kw).data["left", "pupil"]
             rmse[method] = np.sqrt(np.mean(np.concatenate([r[a:b] - y[a:b] for a, b in gaps])**2))
         self.assertLess(rmse["kalman"], rmse["mahot"])
+
+
+def test_kalman_skipped_summary():
+    """blinks without data around them: the first as a warning, then a summary"""
+    import pypillometry as pp
+    from pypillometry.signal.preproc import interpolate_blinks_kalman
+    sy = np.full(3000, np.nan)
+    blinks = [(100, 120), (1000, 1020), (2000, 2020)]
+    msgs = []
+    sink = pp.logger.add(lambda m: msgs.append(str(m)), level="WARNING")
+    try:
+        interpolate_blinks_kalman(sy, blinks, 1000, 50)
+    finally:
+        pp.logger.remove(sink)
+    assert len(msgs) == 2
+    assert "Skipping blinks in samples 50-170" in msgs[0]
+    assert "Skipped 3 of 3 blinks (3 windows)" in msgs[1]

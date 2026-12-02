@@ -896,15 +896,22 @@ def interpolate_blinks_kalman(sy, blinks, fs, window, missing=None, optimize=Fal
         obs_missing |= np.asarray(missing, dtype=bool)
 
     # detrended windows
-    wins = []
+    wins, skipped = [], []
     for ws, we, bls in _blink_groups(blinks, window, n):
         valid = ~obs_missing[ws:we]
         if valid.sum() < 2:
-            logger.warning(f"Skipping blinks in samples {ws}-{we}: no usable data around them")
+            # the first one as a warning, the others in a summary (details: DEBUG)
+            log = logger.debug if skipped else logger.warning
+            log(f"Skipping blinks in samples {ws}-{we}: no usable data around them")
+            skipped.append(len(bls))
             continue
         y = sy[ws:we]
         trend = _local_trend(np.where(valid, y, 0.0), valid, bls[0][0] - ws, bls[-1][1] - ws)
         wins.append((ws, we, bls, np.where(valid, y - trend, np.nan), trend))
+    if len(skipped) > 1:
+        logger.warning(f"Skipped {sum(skipped)} of {len(blinks)} blinks ({len(skipped)} "
+                       "windows) with no usable data around them; details with "
+                       "pp.logging_set_level('DEBUG')")
     if not wins:
         return filled, interpolated, None
 

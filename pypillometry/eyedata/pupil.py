@@ -5,6 +5,7 @@ pupil.py
 Methods of :class:`~pypillometry.EyeData` for pupil data.
 """
 
+from collections import Counter
 from typing import TYPE_CHECKING, Optional, Tuple, Union
 from dataclasses import replace
 from .history import keephistory
@@ -1247,9 +1248,16 @@ class PupilNamespace(Namespace["EyeData"]):
             pupil_data, bls, winsize_ix, vel_onset_samples, vel_offset_samples,
             margin_ix, blinkwindow_ix, interp_type=interp_type, tx=obj.tx,
             missing=self._other_unusable(obj, eye), max_duration=max_ix)
-        for ix, (t1, t2, t3, t4), reason in skipped:
-            logger.warning(f"Skipping blink {ix} for {eye}: {reason} "
-                           f"(t1={t1}, t2={t2}, t3={t3}, t4={t4})")
+        # the first one as a warning, the others in a summary (details: DEBUG)
+        for i, (ix, (t1, t2, t3, t4), reason) in enumerate(skipped):
+            log = logger.warning if i == 0 else logger.debug
+            log(f"Skipping blink {ix} for {eye}: {reason} "
+                f"(t1={t1}, t2={t2}, t3={t3}, t4={t4})")
+        if len(skipped) > 1:
+            reasons = Counter(reason.split(" (")[0] for _, _, reason in skipped)
+            logger.warning(f"Skipped {len(skipped)} of {len(bls)} blinks for {eye} ("
+                           + ", ".join(f"{n}: {r}" for r, n in reasons.items())
+                           + "); details with pp.logging_set_level('DEBUG')")
         return syr, interpolated
 
     @step
