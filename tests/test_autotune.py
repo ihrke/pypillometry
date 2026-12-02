@@ -208,7 +208,7 @@ class TestBlinksOptimizeParameters:
     def test_subsets_of_blinks(self, data):
         # 10 blinks for the search, each 3 times; the others once
         res = data.pupil.blinks_optimize_parameters(eyes="left", seed=1, **FAST)
-        assert 10 < res.n_blinks <= 30 and res.n_refine + res.n_test < 15   # as many as fit
+        assert 10 <= res.n_blinks <= 30 and res.n_refine + res.n_test < 15   # as many as fit
         # several searches, each on n_tune blinks
         res = data.pupil.blinks_optimize_parameters(eyes="left", n_starts=2, n_tune=4, repeats=1,
                                                     n_refine=2, n_test=2, seed=1, **FAST)
@@ -282,13 +282,17 @@ class TestBlinksOptimizeParameters:
 
 
 def test_only_obvious_blinks_are_transplanted(monkeypatch):
-    # blinks and tracker loss (missing samples without transients); both
-    # are detected, only the blinks are transplanted
+    # blinks and tracker loss (missing samples without transients); the
+    # detection leaves the loss out; with require="none" both are blinks,
+    # but only the blinks are transplanted
     y, _, cores = make_signal(n=30000, nblinks=20, seed=1)
     loss = cores[::4, 0] + 300
     for s in loss:
         y[s:s + 60] = np.nan
-    d = pp.EyeData(left_pupil=y, sampling_rate=500, inplace=False).pupil.blinks_detect()
+    d = pp.EyeData(left_pupil=y, sampling_rate=500, inplace=False)
+    assert len(d.pupil.blinks_detect(inplace=False).get_blinks(
+        "left", "pupil")["left_pupil"]) == len(cores)
+    d = d.pupil.blinks_detect(require="none")
     assert len(d.get_blinks("left", "pupil")["left_pupil"]) == len(cores) + len(loss)
     made = record_transplants(monkeypatch)
     d.pupil.blinks_optimize_parameters(seed=1, **FAST)

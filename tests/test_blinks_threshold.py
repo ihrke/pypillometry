@@ -22,8 +22,8 @@ def test_default_is_independent_of_the_units(signal):
     # the same blinks in other units (e.g., mm instead of pixel area)
     assert blinks(y) == blinks(y / 300.0) == blinks(y * 20.0)
     # absolute thresholds depend on the units
-    assert blinks(y, vel_onset=-5.0, vel_offset=5.0) != \
-        blinks(y / 300.0, vel_onset=-5.0, vel_offset=5.0)
+    kw = dict(flank_vel=0.5, flank_vel_min=0.2, vel_onset=-5.0, vel_offset=5.0)
+    assert blinks(y, **kw) != blinks(y / 300.0, **kw)
 
 
 def test_default_covers_the_transients(signal):

@@ -188,7 +188,7 @@ def case(case_id, description, **params):
     return deco
 
 
-BLINK_PARAMS = {"default": {}, "zero": {"strategies": ["zero"]},
+BLINK_PARAMS = {"default": {}, "zero": {"require": "none"},
                 "vel10": {"vel_onset": -10, "min_duration": 10}}
 
 

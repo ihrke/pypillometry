@@ -24,7 +24,7 @@ def _data(name="subj1"):
                       experimental_setup=pp.ExperimentalSetup(screen_resolution=(1280, 1024)))
 
 
-PREPROC = (pp.pupil.blinks_detect(strategies=["zero"])
+PREPROC = (pp.pupil.blinks_detect(require="none")
            | pp.pupil.blinks_merge_close(distance=20)
            | pp.pupil.blinks_interpolate()
            | pp.pupil.lowpass_filter(5))
@@ -41,8 +41,8 @@ class TestSteps:
     def test_same_implementation(self):
         """method call and step run the same code"""
         d = _data()
-        a = d.pupil.blinks_detect(strategies=["zero"], inplace=False)
-        b = d | pp.pupil.blinks_detect(strategies=["zero"])
+        a = d.pupil.blinks_detect(require="none", inplace=False)
+        b = d | pp.pupil.blinks_detect(require="none")
         assert a.get_blinks(units="samples")["left_pupil"].intervals \
             == b.get_blinks(units="samples")["left_pupil"].intervals
         c = d.crop(100, 2000, inplace=False)
@@ -126,7 +126,7 @@ class TestPipeline:
         """steps run in place on the copy, also with an object-level inplace=False"""
         d = _data()
         d.inplace = False
-        r = d | (pp.pupil.blinks_detect(strategies=["zero"]) | pp.crop(100, 2900))
+        r = d | (pp.pupil.blinks_detect(require="none") | pp.crop(100, 2900))
         assert {k: len(iv) for k, iv in r.get_blinks().items()}["left_pupil"] == 1
         assert {k: len(iv) for k, iv in d.get_blinks().items()}["left_pupil"] == 0
 
@@ -134,7 +134,7 @@ class TestPipeline:
         d = _data()
         r = d | PREPROC
         m = d.copy()
-        m.pupil.blinks_detect(strategies=["zero"]).pupil.blinks_merge_close(distance=20)
+        m.pupil.blinks_detect(require="none").pupil.blinks_merge_close(distance=20)
         m.pupil.blinks_interpolate().pupil.lowpass_filter(5)
         np.testing.assert_array_equal(r.data["left_pupil"], m.data["left_pupil"])
         np.testing.assert_array_equal(r.data.mask["left_pupil"], m.data.mask["left_pupil"])
@@ -149,7 +149,7 @@ class TestPipeline:
     def test_history_per_step(self):
         r = _data() | PREPROC | pp.downsample(100)
         names = [h["funcstring"] for h in r.history[-5:]]
-        assert names == ["pupil.blinks_detect(strategies=['zero'])",
+        assert names == ["pupil.blinks_detect(require='none')",
                          "pupil.blinks_merge_close(distance=20)",
                          "pupil.blinks_interpolate()", "pupil.lowpass_filter(5)",
                          "downsample(100)"]

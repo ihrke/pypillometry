@@ -620,3 +620,75 @@ class TestInterpolateBlinksMahot(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+import pypillometry as pp
+
+
+class TestBlinkDetector:
+    """blinks_detect(): dropouts with a closing before or a reopening after
+    them are blinks (with their flanks), others are not"""
+
+    @staticmethod
+    def signal():
+        rng = np.random.default_rng(1)
+        x = 1000 + rng.normal(0, 1, 6000)
+
+        def blink(at, close=30, gap=50, reopen=60, before=True, after=True):
+            if before:
+                x[at - close:at] -= np.linspace(0, 300, close)
+            x[at:at + gap] = np.nan
+            if after:
+                x[at + gap:at + gap + reopen] -= np.linspace(300, 0, reopen)
+
+        blink(1000)                                   # a blink
+        blink(2000, before=False, after=False)        # loss of tracking
+        blink(3000, before=False)                     # only the reopening
+        blink(4000, close=80, reopen=200)             # slow (tired) blink
+        x[5000:5030] -= np.linspace(0, 200, 30)       # partial blink
+        x[5030:5080] -= np.linspace(200, 0, 50)
+        x[:20] = np.nan                               # no data before/after
+        return pp.EyeData(left_pupil=x, sampling_rate=500, inplace=False)
+
+    def detect(self, **kw):
+        d = self.signal().pupil.blinks_detect(**kw)
+        return d.get_blinks("left", "pupil", units="samples")["left_pupil"].intervals
+
+    def test_either(self):
+        b = self.detect()
+        assert len(b) == 4
+        # the blinks include their flanks; the flanks have no fixed length
+        assert 965 <= b[0][0] <= 975 and 1105 <= b[0][1] <= 1115
+        assert b[1][0] == 3000 and b[1][1] > 3100
+        assert 3915 <= b[2][0] <= 3925 and b[2][1] > 4240
+        assert 4995 <= b[3][0] <= 5010 and 5065 <= b[3][1] <= 5085
+        # loss of tracking and the dropout at the start are no blinks
+        assert not any(on <= 2000 < off for on, off in b)
+        assert b[0][0] > 20
+
+    def test_both_none_no_data(self):
+        assert len(self.detect(require="both")) == 3          # not the one at 3000
+        none = self.detect(require="none")                    # all dropouts, no flanks
+        assert none == [(0, 20), (1000, 1050), (2000, 2050), (3000, 3050), (4000, 4050)]
+        # a dropout without data on both sides (masked after it): no blink
+        from pypillometry.signal.preproc import detect_blinks
+        sy = 1000 + np.random.default_rng(2).normal(0, 1, 500)
+        sy[:20] = np.nan
+        unusable = np.zeros(500, dtype=bool)
+        unusable[20:40] = True
+        blinks, other = detect_blinks(sy, 11, 2.0, 5.0, -25.0, 25.0, 5, unusable=unusable)
+        assert blinks.tolist() == [] and other.tolist() == [[0, 19]]
+
+    def test_flank_run(self):
+        from pypillometry.signal.preproc import flank_run
+        vel = np.zeros(20)
+        vel[5:10] = -3                      # a fall before the gap at 10
+        vel[3:5] = -1.5
+        unusable = np.zeros(20, dtype=bool)
+        unusable[10:] = True
+        assert flank_run(vel, unusable, 9, -1, 1, 2, min_len=5) == (3, 9, True)
+        assert flank_run(vel, unusable, 9, -1, 1, 2, min_len=6)[2] is False
+        assert flank_run(vel, unusable, 10, -1, 1, 2) is None        # no data
+        vel[9] = 0                          # an odd sample next to the gap
+        assert flank_run(vel, unusable, 9, -1, 1, 2, 4)[2] is False
+        assert flank_run(vel, unusable, 9, -1, 1, 2, 4, tolerance=1) == (3, 8, True)

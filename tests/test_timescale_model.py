@@ -32,7 +32,7 @@ def recording(seed=1, minutes=5, name="rec", inplace=False, gaps=True):
     if gaps:
         chans["left_pupil"][6000:6800] = 0.0         # 8 s without signal
     d = pp.EyeData(sampling_rate=FS, name=name, inplace=inplace, **chans)
-    return d.pupil.blinks_detect(strategies=["zero"], max_duration=None), truth
+    return d.pupil.blinks_detect(require="none", max_duration=None), truth
 
 
 @pytest.fixture(scope="module")

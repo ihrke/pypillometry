@@ -1344,7 +1344,7 @@ class TestEyeData(unittest.TestCase):
         data_copy.data['left_pupil'][:] = 1.0
         for start, end in gaps:
             data_copy.data['left_pupil'][start:end] = 0.0
-        data_copy.pupil.blinks_detect(eyes=['left'], strategies=["zero"],
+        data_copy.pupil.blinks_detect(eyes=['left'], require="none",
                                       margin=margin, inplace=True)
         return data_copy.get_blinks('left', 'pupil', units="samples")['left_pupil'].intervals
 
@@ -1602,7 +1602,7 @@ class TestEyeDataDelitem(unittest.TestCase):
         p = 1000 + 50 * np.sin(np.arange(10000) / 500)
         p[2000:2100] = np.nan                    # 100 ms
         p[5000:6500] = np.nan                    # 1.5 s
-        d = pp.EyeData(left_pupil=p, sampling_rate=1000).pupil.blinks_detect()
+        d = pp.EyeData(left_pupil=p, sampling_rate=1000).pupil.blinks_detect(require="none")
         self.assertEqual(len(d.get_blinks("left", "pupil")["left_pupil"]), 2)
         for max_duration, long_done in ((None, True), (2000, True), (1000, False)):
             r = d.pupil.blinks_interpolate(max_duration=max_duration, inplace=False)
@@ -1632,7 +1632,7 @@ class TestEyeDataDelitem(unittest.TestCase):
         original_mask = pd.data.mask['left_pupil'].copy()
         
         # First detect blinks, then interpolate
-        pd = pd.pupil.blinks_detect(eyes=['left'], min_duration=50, inplace=True)
+        pd = pd.pupil.blinks_detect(eyes=["left"], min_duration=50, require="none", inplace=True)
         pd_interp = pd.pupil.blinks_interpolate(eyes=['left'], store_as='pupil', inplace=False)
         
         # Verify manual mask is preserved (strict policy: interpolated
@@ -2428,35 +2428,35 @@ class TestPupilBlinksDetectZero(unittest.TestCase):
 
     def test_zero_coded_blink(self):
         p = self.signal(); p[1000:1100] = 0
-        iv = self.make(p).pupil.blinks_detect(eyes=["left"], strategies=["zero"]).get_blinks("left", "pupil", units="samples")["left_pupil"]
+        iv = self.make(p).pupil.blinks_detect(eyes=["left"], require="none").get_blinks("left", "pupil", units="samples")["left_pupil"]
         self.assertEqual(list(iv.intervals), [(1000, 1100)])
 
     def test_nan_coded_blink(self):
         p = self.signal(); p[3000:3080] = np.nan
         for bv in (0, np.nan):
-            iv = self.make(p).pupil.blinks_detect(eyes=["left"], strategies=["zero"], blink_val=bv).get_blinks("left", "pupil", units="samples")["left_pupil"]
+            iv = self.make(p).pupil.blinks_detect(eyes=["left"], require="none", blink_val=bv).get_blinks("left", "pupil", units="samples")["left_pupil"]
             self.assertEqual(list(iv.intervals), [(3000, 3080)])
 
     def test_custom_blink_val(self):
         p = self.signal(); p[1000:1100] = -1; p[3000:3080] = np.nan
-        iv = self.make(p).pupil.blinks_detect(eyes=["left"], strategies=["zero"], blink_val=-1).get_blinks("left", "pupil", units="samples")["left_pupil"]
+        iv = self.make(p).pupil.blinks_detect(eyes=["left"], require="none", blink_val=-1).get_blinks("left", "pupil", units="samples")["left_pupil"]
         self.assertEqual(list(iv.intervals), [(1000, 1100), (3000, 3080)])
 
     def test_same_with_ignore_existing_mask(self):
         p = self.signal(); p[1000:1100] = 0
         for ign in (False, True):
-            iv = self.make(p).pupil.blinks_detect(eyes=["left"], strategies=["zero"],
+            iv = self.make(p).pupil.blinks_detect(eyes=["left"], require="none",
                                                   ignore_existing_mask=ign).get_blinks("left", "pupil", units="samples")["left_pupil"]
             self.assertEqual(list(iv.intervals), [(1000, 1100)])
 
     def test_long_missing_runs_are_not_blinks(self):
         # longer than max_duration (default 2 s): stays missing, not a blink
         p = self.signal(); p[500:600] = np.nan; p[1000:3500] = np.nan
-        d = self.make(p).pupil.blinks_detect(eyes=["left"], strategies=["zero"])
+        d = self.make(p).pupil.blinks_detect(eyes=["left"], require="none")
         iv = d.get_blinks("left", "pupil", units="samples")["left_pupil"]
         self.assertEqual(list(iv.intervals), [(500, 600)])
         self.assertTrue(np.isnan(d.data["left_pupil"][1000:3500]).all())
-        iv = self.make(p).pupil.blinks_detect(eyes=["left"], strategies=["zero"],
+        iv = self.make(p).pupil.blinks_detect(eyes=["left"], require="none",
                                               max_duration=None).get_blinks(
             "left", "pupil", units="samples")["left_pupil"]
         self.assertEqual(list(iv.intervals), [(500, 600), (1000, 3500)])
@@ -2465,7 +2465,7 @@ class TestPupilBlinksDetectZero(unittest.TestCase):
         # a masked region with valid data must not be detected by "zero"
         d = self.make(self.signal())
         d.data.add_mask("left_pupil", np.s_[2000:2100])
-        iv = d.pupil.blinks_detect(eyes=["left"], strategies=["zero"]).get_blinks("left", "pupil", units="samples")["left_pupil"]
+        iv = d.pupil.blinks_detect(eyes=["left"], require="none").get_blinks("left", "pupil", units="samples")["left_pupil"]
         self.assertEqual(len(iv), 0)
 
 

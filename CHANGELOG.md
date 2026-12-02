@@ -16,6 +16,7 @@
 ### Changed behaviour
 
 - `Dataset.preprocess(d, **kwargs)` replaces `Dataset.preprocessing()`
+- `d.pupil.blinks_detect()`: a dropout is a blink only with a closing before or a reopening after it (`require="either"`, `"both"`, or `"none"` for every dropout); the flanks are found from the velocity with hysteresis (`flank_vel`, `flank_vel_min`) and belong to the blink; other dropouts stay missing; `strategies=` is removed
 - the HTML quality report shows its sections side by side (wrapping with the width)
 
 ### Fixed

@@ -118,7 +118,7 @@ def test_eyedata_spectrum_and_plot():
          for i, eye in enumerate(("left", "right"))}
     y["left"][3000:3050] = 0
     d = pp.EyeData(left_pupil=y["left"], right_pupil=y["right"], sampling_rate=100,
-                   inplace=False).pupil.blinks_detect(strategies=["zero"])
+                   inplace=False).pupil.blinks_detect(require="none")
     sp = d.pupil.spectrum(window="20 s")
     assert set(sp) == {"left_pupil", "right_pupil"}
     assert sp["left_pupil"].nwindows == 11 and sp["left_pupil"].freqs[0] == 0.05

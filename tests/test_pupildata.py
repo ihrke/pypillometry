@@ -271,7 +271,7 @@ def test_close_anchor_points_no_overshoot():
     y[1470:] += 300
     y[1470:1490] = np.nan                        # a short one comes
     d = pp.EyeData(left_pupil=y, sampling_rate=1000)
-    d = d.pupil.blinks_detect(strategies=["zero"], min_duration=10)
+    d = d.pupil.blinks_detect(require="none", min_duration=10)
     r = d.pupil.blinks_interpolate(inplace=False).data["left_pupil"]
     assert not np.isnan(r[1000:1400]).any()
     # a cubic through these anchor points would dip to about 750
@@ -386,7 +386,7 @@ class TestBlinksInterpolateKalman(unittest.TestCase):
         from tests.test_transplant import make_signal
         y, clean, cores = make_signal(n=30000, nblinks=20, seed=4)
         d = pp.EyeData(left_pupil=y, sampling_rate=500).pupil.blinks_detect(
-            strategies=["zero"], inplace=False)
+            require="none", inplace=False)
         err = {}
         for margin in (None, (50, 150)):
             r = d.pupil.blinks_interpolate(method="kalman", margin=margin,
@@ -412,7 +412,7 @@ class TestBlinksInterpolateKalman(unittest.TestCase):
         for a, b in gaps:
             p[a:b] = np.nan
         d = pp.EyeData(left_pupil=p, sampling_rate=500).pupil.blinks_detect(
-            strategies=["zero"], inplace=False)
+            require="none", inplace=False)
         rmse = {}
         # gaps without transients: nothing for the margins of Kalman
         for method, kw in (("mahot", {}), ("kalman", dict(margin=(0, 0)))):

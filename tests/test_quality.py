@@ -115,7 +115,7 @@ class TestQualityReport(unittest.TestCase):
 
     def test_preprocessing_measures(self):
         d = _make_data(missing=[(1000, 1100), (5000, 5100)])
-        d.pupil.blinks_detect()
+        d.pupil.blinks_detect(require="none")
         r = d.quality_report()
         self.assertIn("blinks", r)
         self.assertEqual(r["blinks"]["left"]["n"].value, len(d.get_blinks("left", "pupil")["left_pupil"]))

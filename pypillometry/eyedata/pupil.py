@@ -444,8 +444,9 @@ class PupilNamespace(Namespace["EyeData"]):
             vel_onset, vel_offset)
         return on * d.fs / 1000.0, off * d.fs / 1000.0
 
-    def _convert_velocity_thresholds(self, pupil_data, winsize_ix, vel_onset,
-                                     vel_offset) -> tuple[float, float]:
+    def _convert_velocity_thresholds(self, pupil_data, winsize_ix, vel_onset, vel_offset,
+                                     names=("vel_onset", "vel_offset")
+                                     ) -> tuple[float, float]:
         """
         Convert velocity thresholds to per-sample units.
 
@@ -459,6 +460,8 @@ class PupilNamespace(Namespace["EyeData"]):
             onset and offset thresholds: a number (pupil units per ms) or a
             multiple of the robust standard deviation of the velocity
             (``"8sd"``; negative for the onset, positive for the offset)
+        names : tuple of str
+            names of the two thresholds (for error messages)
 
         Returns
         -------
@@ -478,8 +481,8 @@ class PupilNamespace(Namespace["EyeData"]):
                                  "multiple of the robust SD of the velocity (e.g. '8sd')")
             return "abs", float(val)
 
-        specs = {"vel_onset": parse(vel_onset, "vel_onset"),
-                 "vel_offset": parse(vel_offset, "vel_offset")}
+        specs = {names[0]: parse(vel_onset, names[0]),
+                 names[1]: parse(vel_offset, names[1])}
         vel_valid = None
         if any(kind != "abs" for kind, _ in specs.values()):
             # velocity profile of the valid samples (NaN/0 filled linearly)
@@ -495,7 +498,7 @@ class PupilNamespace(Namespace["EyeData"]):
             vel_valid = vel[~invalid_mask]
         out = []
         for name, (kind, value) in specs.items():
-            sign = -1.0 if name == "vel_onset" else 1.0
+            sign = -1.0 if name == names[0] else 1.0
             if kind == "sd":
                 med = np.median(vel_valid)
                 rsd = 1.4826 * np.median(np.abs(vel_valid - med))
@@ -509,17 +512,29 @@ class PupilNamespace(Namespace["EyeData"]):
 
     @step
     @keephistory
-    def blinks_detect(self, eyes=[], min_duration:float=20, blink_val:float=0,
-                      winsize: float=45, vel_onset="25sd", vel_offset="25sd", 
+    def blinks_detect(self, eyes=[], min_duration:float=20, max_duration: float=2000,
+                      blink_val:float=0, require: str="either",
+                      flank_vel="5sd", flank_vel_min="2sd",
+                      winsize: float=45, vel_onset="25sd", vel_offset="25sd",
                       vel_onset_min_duration: float=10.0, vel_offset_min_duration: float=10.0,
-                      max_duration: float=2000, margin=0,
-                      strategies: list=["zero","velocity"],
-                      ignore_existing_mask=False, inplace=None) -> "EyeData":
+                      margin=0, ignore_existing_mask=False, inplace=None) -> "EyeData":
         """
-        Detect blinks in the pupillary signal using several strategies.
-        First, blinks are detected as consecutive sequence of `blink_val` 
-        (f.eks., 0 or NaN). Second, blinks are defined as everything between
-        two crossings of the velocity profile (from negative to positive).
+        Detect blinks in the pupillary signal.
+
+        A blink is a run of missing samples (NaN, or `blink_val`) with the
+        marks of the lid next to it: the lid covering the pupil makes the
+        signal fall fast before the dropout (the closing), and the
+        reopening makes it rise fast after it. These flanks are found from
+        the velocity, with hysteresis: a flank is the run of samples next
+        to the dropout where the velocity is beyond `flank_vel_min`, and it
+        counts if it reaches `flank_vel`; so its length comes from the data
+        (it differs between people, between closing and reopening, and
+        with tiredness). Runs of missing samples without these marks (e.g.,
+        loss of tracking, looking away) are not blinks: they stay missing,
+        but are not interpolated by :meth:`blinks_interpolate`. In
+        addition, a fast fall followed by a fast rise without missing
+        samples is a (partial) blink (thresholds `vel_onset` and
+        `vel_offset`).
         
         Detected blinks are stored in the object, as the ``"blink"``
         layer of the pupil (retrieve them with
@@ -534,9 +549,9 @@ class PupilNamespace(Namespace["EyeData"]):
         with a warning and keep their blinks: the values there are
         reconstructed, so detect blinks before interpolating them.
 
-        Finally, detected blinks have to be at least `min_duration` and at
-        most `max_duration` long; longer runs of missing samples (e.g., loss
-        of the pupil or breaks) stay missing, but are not blinks.
+        Blinks have to be at least `min_duration` and at most
+        `max_duration` long; longer runs of missing samples (e.g., loss of
+        the pupil or breaks) stay missing, but are not blinks.
         They can be extended by a `margin` on each side, e.g. to include
         the slow parts of the transient around the blink.
         
@@ -548,19 +563,42 @@ class PupilNamespace(Namespace["EyeData"]):
             minimum duration (in ms, or with units) for a sequence of missing
             numbers to be treated as blink (rounded to the nearest number of
             samples, at least 2 samples)
+        max_duration : float, str, Quantity or None
+            maximum duration (in ms, or with units) of a blink (default 2 s,
+            generous: the flanks decide what is a blink, and blinks that
+            are close are merged later, see :meth:`blinks_merge_close`).
+            `None` means no limit.
         blink_val : float
-            "missing value" code for the "zero" strategy. Missing samples
-            (NaN) are always detected; samples equal to `blink_val` (default
-            0) are detected in addition. Use `np.nan` to detect only NaN
-            (e.g., for baseline-corrected data where 0 is a valid value).
-            The "zero" strategy always uses the raw data, so regions masked
-            for other reasons are not detected as blinks.
+            "missing value" code: missing samples (NaN) are always
+            dropouts; samples equal to `blink_val` (default 0) in addition.
+            Use `np.nan` to detect only NaN (e.g., for baseline-corrected
+            data where 0 is a valid value). Regions masked for other
+            reasons are not dropouts.
+        require : str
+            which flanks a dropout needs to be a blink:
+
+            - ``"either"`` (default): a closing before or a reopening after it
+            - ``"both"``: a closing before and a reopening after it
+            - ``"none"``: none; every dropout between `min_duration` and
+              `max_duration` is a blink (e.g., for data where the tracker
+              does not show the transients, or for synthetic data)
+        flank_vel : float or str
+            velocity a flank has to reach (for at least
+            `vel_onset_min_duration` before and `vel_offset_min_duration`
+            after the dropout): ``"<k>sd"`` (default ``"5sd"``), k times
+            the robust standard deviation of the velocity, or a number in
+            pupil units per millisecond (positive; falling before, rising
+            after the dropout)
+        flank_vel_min : float or str
+            velocity down to which a flank extends (hysteresis; default
+            ``"2sd"``); the first 10 ms next to the dropout may be slower
         winsize : float, str or Quantity
             size of the Savitzky-Golay window of the velocity (in ms, or with
             units; default 45 ms), rounded to the nearest odd number of
             samples, at least 5 samples
         vel_onset : float or str
-            velocity threshold to detect blink onset (the closing of the lid):
+            velocity threshold of the closing of a partial blink (without
+            missing samples):
 
             - ``"<k>sd"`` (default ``"25sd"``): k times the robust standard
               deviation (1.4826 MAD) of the velocity of the recording, as a
@@ -569,7 +607,7 @@ class PupilNamespace(Namespace["EyeData"]):
             - a number: threshold in pupil units per millisecond (negative,
               e.g. -5.0)
         vel_offset : float or str
-            velocity threshold to detect blink offset (the reopening):
+            velocity threshold of the reopening of a partial blink:
             ``"<k>sd"`` (default ``"25sd"``, positive) or a number in pupil
             units per millisecond (positive, e.g. 5.0)
         vel_onset_min_duration : float, str or Quantity
@@ -578,11 +616,6 @@ class PupilNamespace(Namespace["EyeData"]):
         vel_offset_min_duration : float, str or Quantity
             minimum duration (in ms, or with units) that velocity must exceed threshold to detect as offset
             (to avoid noise-induced false detections)
-        max_duration : float, str, Quantity or None
-            maximum duration (in ms, or with units) of a blink (default 2 s,
-            generous for blinks that are merged later); for the "velocity"
-            strategy, an onset without an offset within this time is
-            dropped. `None` means no limit.
         margin : float, str, Quantity or tuple
             time (in ms, or with units) by which each detected blink is
             extended to the left and right, after the `min_duration` filter;
@@ -590,10 +623,6 @@ class PupilNamespace(Namespace["EyeData"]):
             Blinks that overlap after extending are merged. Default 0 (no
             extension). This is independent of the `margin` of
             :meth:`blinks_interpolate`, which is applied on top of it.
-        strategies : list
-            list of strategies to use;
-            so far, use a list containing any combination of "zero" and "velocity"
-            (other names raise a ValueError)
         ignore_existing_mask : bool
             if `True`, use raw data ignoring existing masks
             if `False` (default), only detect blinks in the usable data under
@@ -636,14 +665,10 @@ class PupilNamespace(Namespace["EyeData"]):
         if min(margin_ix) < 0:
             raise ValueError(f"margin must not be negative, got {margin!r}")
 
-        
-        # check for unknown strategies
-        if isinstance(strategies, str):
-            strategies = [strategies]
-        if not strategies or any(strat not in ("zero", "velocity") for strat in strategies):
-            raise ValueError("strategies must be a non-empty list of 'zero' and/or "
-                             f"'velocity', got {strategies!r}")
-        
+        if require not in ("either", "both", "none"):
+            raise ValueError(f"require must be 'either', 'both' or 'none', got {require!r}")
+        tolerance_ix = self._d._samples(10, rounding="nearest")
+
         for eye in eyes:
             if obj.data.get_layer(f"{eye}_pupil", "interpolated").any():
                 logger.warning(f"{eye}_pupil has interpolated samples; blink detection "
@@ -655,38 +680,33 @@ class PupilNamespace(Namespace["EyeData"]):
             obj.set_blinks(None, eyes=[eye], variables=["pupil"])
 
             # pupil data: unusable samples are NaN, unless the existing mask
-            # is ignored
+            # is ignored (for the thresholds relative to the velocity)
             pupil_data = obj.get_values(eye, "pupil", "raw" if ignore_existing_mask else "strict")
-            
-            ## detect blinks with the different strategies
-            if "velocity" in strategies:
-                # Convert velocity thresholds to per-sample units
-                vel_onset_samples, vel_offset_samples = self._convert_velocity_thresholds(
-                    pupil_data, winsize_ix, vel_onset, vel_offset
-                )
-                blinks_vel=preproc.detect_blinks_velocity(pupil_data, winsize_ix, vel_onset_samples, vel_offset_samples, vel_onset_min_samples, vel_offset_min_samples, min_duration_ix,
-                    max_duration_ix)
-                logger.debug(f"Detected {len(blinks_vel)} blinks with velocity strategy")
-            else: 
-                blinks_vel=np.array([])
-                
-            if "zero" in strategies:
-                # Look for runs of NaN or `blink_val` in the raw data. Use the
-                # raw data even when `ignore_existing_mask=False`: other masks
-                # (e.g., offscreen gaze) must not be turned into blinks.
-                raw = obj.data[eye, "pupil"]
-                if not np.isnan(blink_val):
-                    raw = np.where(raw == blink_val, np.nan, raw)
-                blinks_zero=preproc.detect_blinks_zero(raw, 1, np.nan)
-                logger.debug(f"Detected {len(blinks_zero)} blinks with zero strategy")
-            else:
-                blinks_zero=np.array([])
+            vel_onset_samples, vel_offset_samples = self._convert_velocity_thresholds(
+                pupil_data, winsize_ix, vel_onset, vel_offset)
+            flank_low, flank_high = (abs(v) for v in self._convert_velocity_thresholds(
+                pupil_data, winsize_ix, flank_vel_min, flank_vel,
+                names=("flank_vel_min", "flank_vel")))
 
-            ## merge the two blinks
-            logger.debug(f"Merging {len(blinks_vel)} blinks with {len(blinks_zero)} blinks")
-            blinks=preproc.helper_merge_blinks(blinks_vel, blinks_zero)
-            logger.debug(f"Merged {len(blinks)} blinks")
-            
+            # dropouts in the raw data (NaN or `blink_val`): other masks
+            # (e.g., offscreen gaze) must not be turned into blinks, but no
+            # flanks are found in them
+            raw = np.asarray(obj.data[eye, "pupil"], dtype=float)
+            if not np.isnan(blink_val):
+                raw = np.where(raw == blink_val, np.nan, raw)
+            unusable = None if ignore_existing_mask else np.isnan(pupil_data)
+            blinks, other = preproc.detect_blinks(
+                raw, winsize_ix, flank_low, flank_high, vel_onset_samples,
+                vel_offset_samples, min_duration_ix, max_duration_ix,
+                vel_onset_min_samples, vel_offset_min_samples, require=require,
+                tolerance=tolerance_ix, unusable=unusable)
+            logger.debug(f"{eye}_pupil: {len(blinks)} blinks, {len(other)} dropouts "
+                         "that are not blinks")
+            if len(other):
+                logger.info(f"{eye}_pupil: {len(other)} dropouts are not blinks (no "
+                            "closing or reopening next to them, or too long); they "
+                            "stay missing")
+
             # Detected offsets are inclusive, Intervals are end-exclusive.
             # Filter by minimum duration and create Intervals object
             filtered_blinks = [(int(on)-margin_ix[0], int(off)+1+margin_ix[1])

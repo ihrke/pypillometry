@@ -442,15 +442,15 @@ class TestBlinkLayer:
     def test_redetection_replaces_blinks_and_mask(self):
         # finding 4.2: masks only grew
         d = blink_data()
-        d.pupil.blinks_detect(strategies=["velocity"], min_duration=10)
+        d.pupil.blinks_detect(min_duration=10)
         n1 = int(d.data.mask["left_pupil"].sum())
-        d.pupil.blinks_detect(strategies=["velocity"], min_duration=2000)
+        d.pupil.blinks_detect(min_duration=2000)
         assert {k: len(iv) for k, iv in d.get_blinks().items()} == {"left_pupil": 0}
         nan = np.isnan(d.data["left_pupil"])
         np.testing.assert_array_equal(d.data.mask["left_pupil"].astype(bool), nan)
         assert n1 > nan.sum()
         # running it again with the first parameters gives the first result
-        d.pupil.blinks_detect(strategies=["velocity"], min_duration=10)
+        d.pupil.blinks_detect(min_duration=10)
         assert int(d.data.mask["left_pupil"].sum()) == n1
 
     def test_redetection_after_interpolation_is_skipped(self):
@@ -474,13 +474,12 @@ class TestBlinkLayer:
         assert not d.mask("left", "pupil")[d.data.get_layer("left_pupil", "blink")].any()
         assert d.mask("left", "pupil", "strict")[d.data.get_layer("left_pupil", "blink")].all()
 
-    def test_unknown_strategy_raises(self):
-        # finding 4.8: a typo only logged a warning and found 0 blinks
+    def test_unknown_require_raises(self):
         d = blink_data()
-        for strategies in (["zeros"], ["zero", "vel"], []):
-            with pytest.raises(ValueError, match="strategies"):
-                d.pupil.blinks_detect(strategies=strategies)
-        assert {k: len(iv) for k, iv in d.pupil.blinks_detect(strategies="zero").get_blinks().items()} == {"left_pupil": 3}
+        for require in ("any", "zero", None):
+            with pytest.raises(ValueError, match="require"):
+                d.pupil.blinks_detect(require=require)
+        assert {k: len(iv) for k, iv in d.pupil.blinks_detect(require="none").get_blinks().items()} == {"left_pupil": 3}
 
     def test_set_blinks_none_and_clear_layer_unmask(self):
         d = blink_data()
@@ -583,12 +582,13 @@ class TestUserLayer:
 
 
 def test_detect_returns_the_stored_blinks():
-    # blinks found by the two strategies can touch; they are one blink
+    # a dropout and a partial blink can touch; they are one blink
     from unittest import mock
     from pypillometry.signal import preproc
     d = blink_data()
-    with mock.patch.object(preproc, "helper_merge_blinks",
-                           return_value=np.array([[100, 109], [110, 130]])):
+    with mock.patch.object(preproc, "detect_blinks",
+                           return_value=(np.array([[100, 109], [110, 130]]),
+                                         np.zeros((0, 2), dtype=int))):
         d.pupil.blinks_detect(min_duration=10)
     assert d.get_blinks("left", "pupil", units="samples")["left_pupil"].intervals == [(100, 131)]
 

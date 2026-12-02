@@ -29,7 +29,7 @@ class TestDictReturns:
         assert isinstance(res["left_pupil"], pp.Intervals)
 
     def test_blink_counts_include_zero(self, data):
-        d = data.pupil.blinks_detect(strategies=["zero"])
+        d = data.pupil.blinks_detect(require="none")
         assert {k: len(iv) for k, iv in d.get_blinks(variables="pupil").items()} == {"left_pupil": 1, "right_pupil": 0}
         stats = d.blink_stats()
         assert set(stats) == {"left_pupil", "right_pupil"}
@@ -135,7 +135,7 @@ class TestMs:
     """Rule 4: plain numbers (and default units) are ms."""
 
     def test_interval_getters_in_ms(self, data):
-        d = data.pupil.blinks_detect(strategies=["zero"])
+        d = data.pupil.blinks_detect(require="none")
         assert d.get_blinks("left", "pupil")["left_pupil"].intervals == [(3000., 3200.)]
         assert d.blinks["left_pupil"].units == "ms"
         assert d.get_interpolated()["left_pupil"].units == "ms"
@@ -219,7 +219,7 @@ class TestNamespaceInplace:
         data.set_experimental_setup(screen_resolution=(1280, 1024),
                                     physical_screen_size=("30 cm", "20 cm"),
                                     eye_to_screen_center="60 cm")
-        data = data.pupil.blinks_detect(strategies=["zero"], inplace=True)
+        data = data.pupil.blinks_detect(require="none", inplace=True)
         before = self._snapshot(data)
         res = getattr(getattr(data, ns), name)(**self.CALLS[ns][name], inplace=False)
         assert isinstance(res, pp.EyeData) and res is not data

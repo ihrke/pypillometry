@@ -142,7 +142,7 @@ class TestIncompleteBlinkStores:
 
     def test_blink_stats(self, incomplete_eyedata):
         d = incomplete_eyedata
-        d.pupil.blinks_detect()
+        d.pupil.blinks_detect(require="none")
         d["mean", "x"] = d.data["left_x"]  # an eye without pupil data
         stats = d.blink_stats()
         assert set(stats) == {"left_pupil", "right_pupil"}  # not the eye "mean"
@@ -237,7 +237,7 @@ class TestIncompletePupilMethods:
             d.pupil.lowpass_filter(cutoff=5, eyes="extra")
 
     def test_blinks(self, d):
-        d.pupil.blinks_detect()
+        d.pupil.blinks_detect(require="none")
         nb = {k: len(iv) for k, iv in d.get_blinks(variables="pupil").items()}
         assert set(nb) == {"left_pupil", "right_pupil"}
         d.pupil.blinks_interpolate()

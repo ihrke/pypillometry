@@ -75,27 +75,27 @@ class TestExcluded(unittest.TestCase):
 
     def test_blinks(self):
         d = _make_data()
-        n_all = {k: len(iv) for k, iv in d.pupil.blinks_detect().get_blinks().items()}["left_pupil"]
+        n_all = {k: len(iv) for k, iv in d.pupil.blinks_detect(require="none").get_blinks().items()}["left_pupil"]
         self.assertEqual(n_all, 4)
         # blink at samples 3000-3100 (11000-11200 ms) is excluded
         e = d.exclude_intervals([(10900, 11500)])
-        e = e.pupil.blinks_detect()
+        e = e.pupil.blinks_detect(require="none")
         self.assertEqual(len(e.get_blinks("left", "pupil", units="samples")["left_pupil"]), 3)
         # a blink that ends in an excluded period is cut there
-        g = d.exclude_intervals(pp.Intervals([(3050, 3500)], "samples")).pupil.blinks_detect()
+        g = d.exclude_intervals(pp.Intervals([(3050, 3500)], "samples")).pupil.blinks_detect(require="none")
         blinks = g.get_blinks("left", "pupil", units="samples")["left_pupil"].intervals
         self.assertEqual(len(blinks), 4)
         self.assertEqual(blinks[1][1], 3050)
         # excluding after detection keeps the blinks, also one that only
         # touches the excluded period
-        f = d.pupil.blinks_detect()
+        f = d.pupil.blinks_detect(require="none")
         on, off = f.get_blinks("left", "pupil", units="samples")["left_pupil"].intervals[1]
         f = f.exclude_intervals(pp.Intervals([(off, off + 50)], "samples"))
         self.assertEqual(len(f.get_blinks("left", "pupil", units="samples")["left_pupil"]), 4)
         self.assertEqual({k: len(iv) for k, iv in f.get_blinks().items()}["left_pupil"], 4)
 
     def test_blink_next_to_excluded_keeps_its_layers(self):
-        d = _make_data().pupil.blinks_detect().pupil.blinks_interpolate()
+        d = _make_data().pupil.blinks_detect(require="none").pupil.blinks_interpolate()
         on, off = d.get_blinks("left", "pupil", units="samples")["left_pupil"].intervals[1]
         interp = d.get_interpolated("left", "pupil", units="samples")["left_pupil"].intervals
         mask = d.data.mask["left_pupil"].copy()
@@ -110,7 +110,7 @@ class TestExcluded(unittest.TestCase):
     def test_interpolation_leaves_excluded(self):
         d = _make_data().exclude_intervals([(10900, 11500)])
         before = d.data["left_pupil"].copy()
-        d = d.pupil.blinks_detect().pupil.blinks_interpolate()
+        d = d.pupil.blinks_detect(require="none").pupil.blinks_interpolate()
         excl = d._excluded_mask()
         np.testing.assert_array_equal(d.data["left_pupil"][excl], before[excl])
         self.assertTrue(np.isnan(d.data["left_pupil"][3000:3100]).all())
@@ -120,7 +120,7 @@ class TestExcluded(unittest.TestCase):
         d = _make_data()
         d.data["left_pupil"][3050:3500] = np.nan
         d = d.exclude_intervals(pp.Intervals([(3050, 3500)], "samples"))
-        d = d.pupil.blinks_detect().pupil.blinks_interpolate()
+        d = d.pupil.blinks_detect(require="none").pupil.blinks_interpolate()
         self.assertEqual(d.get_blinks("left", "pupil", units="samples")["left_pupil"].intervals[1],
                          (3000, 3050))
         interp = d.get_interpolated("left", "pupil", units="samples")["left_pupil"]
@@ -186,7 +186,7 @@ class TestIncludedSplitRemove(unittest.TestCase):
         d = _make_data()
         d.set_events(pp.Events([6000, 7500, 9000, 12500, 20000],
                                ["a", "x", "b", "y", "c"]))
-        d = d.pupil.blinks_detect()
+        d = d.pupil.blinks_detect(require="none")
         return d.exclude_intervals([(7000, 8000), (12000, 13000)])
 
     def test_get_included(self):
