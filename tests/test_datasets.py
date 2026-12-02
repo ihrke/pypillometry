@@ -522,6 +522,14 @@ class TestDescription:
         df = q.to_pandas()
         assert list(df.index) == [("1", "a"), ("2", "a")]
         assert "pupil.left.missing_pct" in df.columns
+        long = q.to_pandas(long=True)
+        assert list(long.columns) == ["subject", "task", "section", "group",
+                                      "measure", "value", "unit", "label"]
+        row = long.query("subject == '1' and section == 'pupil' and group == 'left' "
+                         "and measure == 'missing_pct'")
+        assert len(row) == 1
+        assert row["value"].iloc[0] == df.loc[("1", "a"), "pupil.left.missing_pct"]
+        assert len(long) == sum(len(list(r.metrics())) for r in q.values())
         # of the preprocessed recordings
         assert list(prep().preprocessed().quality_report(tasks="b")) == [
             ("1", "b"), ("2", "b")]
