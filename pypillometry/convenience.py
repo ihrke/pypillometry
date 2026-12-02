@@ -7,14 +7,14 @@ Some convenience functions.
 
 
 import numpy as np
-from typing import Union, Dict
+from typing import Union, Dict, Iterator, Self
 from contextlib import contextmanager
 import os, sys
 
 __all__ = []
 
 @contextmanager
-def change_dir(path: Union[str]):
+def change_dir(path: Union[str]) -> Iterator[None]:
     """Temporarily change the current working directory.
     
     Parameters
@@ -40,7 +40,7 @@ def change_dir(path: Union[str]):
         os.chdir(old_dir)
 
 
-def _flush_c_stdio():
+def _flush_c_stdio() -> None:
     """Flush all C stdio buffers (``fflush(NULL)``); does nothing if libc is not found."""
     import ctypes
     try:
@@ -50,7 +50,7 @@ def _flush_c_stdio():
 
 
 @contextmanager
-def suppress_all_output():
+def suppress_all_output() -> Iterator[None]:
     """Suppress all output including C library output."""
     # Save original file descriptors
     original_stdout_fd = os.dup(1)
@@ -83,7 +83,7 @@ def suppress_all_output():
         os.close(devnull_fd)
 
 
-def sizeof_fmt(num, suffix='B'):
+def sizeof_fmt(num, suffix='B') -> str:
     """
     Convert number of bytes in `num` into human-readable string representation.
     Taken from https://stackoverflow.com/a/1094933
@@ -152,7 +152,7 @@ class ByteSize(int):
         which case the total is the sum of both and the `"disk"` part is
         reported as cached
     """
-    def __new__(cls, bytes: Union[int, Dict[str, int]]):
+    def __new__(cls, bytes: Union[int, Dict[str, int]]) -> Self:
         if isinstance(bytes, dict):
             total_bytes = bytes['memory'] + bytes['disk']
             obj = super().__new__(cls, total_bytes)
@@ -162,13 +162,13 @@ class ByteSize(int):
             obj.cached_bytes = 0
         return obj
             
-    def __str__(self):
+    def __str__(self) -> str:
         if self.cached_bytes > 0:
             return f"{sizeof_fmt(int(self) - self.cached_bytes)} (+{sizeof_fmt(self.cached_bytes)} cached)"
         else:
             return sizeof_fmt(int(self))
         
-    def is_cached(self):
+    def is_cached(self) -> bool:
         """
         Check whether part of the size refers to cached (on-disk) data.
 
@@ -179,10 +179,10 @@ class ByteSize(int):
         """
         return self.cached_bytes > 0
             
-    def __repr__(self):
+    def __repr__(self) -> str:
         return self.__str__()
 
-def test_selector(obj, selfun, **kwargs):
+def test_selector(obj, selfun, **kwargs) -> np.ndarray:
     """
     Function to help test the output of a selector function.
 
@@ -229,12 +229,12 @@ def test_selector(obj, selfun, **kwargs):
     labels = obj.events.labels
     return labels[np.array([selfun(evlab, **kwargs) for evlab in labels])]
 
-def _user_cache_dir():
+def _user_cache_dir() -> str:
     """User cache directory of the package (``$XDG_CACHE_HOME/pypillometry``)."""
     base = os.environ.get("XDG_CACHE_HOME") or os.path.join(os.path.expanduser("~"), ".cache")
     return os.path.join(base, "pypillometry")
 
-def is_url(url):
+def is_url(url) -> bool:
     """Check if a string is a URL.
     
     Parameters
@@ -306,7 +306,7 @@ def requires_package(package_name: str, install_hint: Optional[str] = None
 from .units import UNIT_ALIASES, CANONICAL_UNITS, normalize_unit  # noqa: E402,F401
 
 
-def _warn_if_ignores_mask(fct, name, axis=None):
+def _warn_if_ignores_mask(fct, name, axis=None) -> None:
     """Log a warning if `fct` uses masked values of a masked array (e.g., `np.median`).
 
     `fct` is called on a small masked array and on its unmasked values only, as
@@ -318,7 +318,7 @@ def _warn_if_ignores_mask(fct, name, axis=None):
     probe = ma.masked_array([5.0, 1.0, 4.0, 1e9], mask=[False, False, False, True])
     valid = probe.compressed()
 
-    def call(x):
+    def call(x) -> float:
         r = fct(x) if axis is None else fct(x.reshape(1, -1), axis=axis)
         return float(np.asarray(r).ravel()[0])
     try:
@@ -331,7 +331,7 @@ def _warn_if_ignores_mask(fct, name, axis=None):
                        "Use a mask-aware function such as np.mean or np.ma.median.")
 
 
-def _check_accepts_axis(fct, name):
+def _check_accepts_axis(fct, name) -> None:
     """Raise a TypeError if `fct` cannot be called as ``fct(data, axis=...)``.
 
     Functions without a readable signature (e.g., some builtins) are not checked.

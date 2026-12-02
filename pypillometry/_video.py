@@ -5,6 +5,8 @@ Used for the scene video of head-mounted eye trackers (see
 :class:`~pypillometry.HeadMountedEyeData`). The functions that call these
 helpers are decorated with ``requires_package("av")``.
 """
+from typing import Any, Iterator
+
 import numpy as np
 
 
@@ -15,7 +17,7 @@ def _threads(threads) -> int:
     return int(threads)
 
 
-def _video_info(fname: str) -> dict:
+def _video_info(fname: str) -> dict[str, Any]:
     """Size (width, height) in pixels, frames per second and duration (s) of a video."""
     import av
     with av.open(str(fname)) as container:
@@ -110,7 +112,8 @@ def _render(fname: str, out: str, t0: float, t1: float, draw, audio: bool = True
     return n
 
 
-def _iter_gray_frames(fname: str, size: tuple, threads: int = 0):
+def _iter_gray_frames(fname: str, size: tuple, threads: int = 0
+                      ) -> Iterator[tuple[float, np.ndarray]]:
     """
     Iterate over all frames of a video: tuples of the time of the frame
     (seconds from the start of the video) and the frame as a gray-scale

@@ -18,7 +18,7 @@ import sys
 __all__ = []
 
 
-def _detect_format(fname):
+def _detect_format(fname) -> str | None:
     """Return "edf", "pickle" or "hdf5" based on the first bytes of a local file, else None."""
     with open(fname, "rb") as f:
         head = f.read(16)
@@ -32,7 +32,7 @@ def _detect_format(fname):
     return None
 
 
-def _add_common_options(parser):
+def _add_common_options(parser) -> None:
     """Add the -q/--quiet, -v/--verbose and --version options to `parser`."""
     from . import __version__
     parser.add_argument("--version", action="version",
@@ -44,7 +44,7 @@ def _add_common_options(parser):
                        help="show debug messages (including the output of eyelinkio)")
 
 
-def _set_verbosity(args):
+def _set_verbosity(args) -> None:
     """Set the log level (and progress bars) from the -q/-v options."""
     from .logging import logging_set_level
     if args.quiet:
@@ -78,7 +78,7 @@ def _read_file(source, keep_triggers=False):
     return d, fmt, size
 
 
-def _format_size(nbytes):
+def _format_size(nbytes) -> str:
     """Human-readable file size."""
     for unit in ("B", "KB", "MB", "GB"):
         if nbytes < 1024 or unit == "GB":
@@ -86,7 +86,7 @@ def _format_size(nbytes):
         nbytes /= 1024
 
 
-def _pypilview_parser():
+def _pypilview_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="pypilview",
         description="Open the pypillometry viewer for an Eyelink EDF file or "
@@ -112,7 +112,7 @@ def _pypilview_parser():
 _VIEW_VARIABLES = ("pupil", "x", "y")
 
 
-def _file_after_list_option(parser, args, argv):
+def _file_after_list_option(parser, args, argv) -> None:
     """pypilview: take the file from the end of --eyes/--variables if it was
     given after them (``pypilview --eyes right FILE``), check the variables."""
     if args.file is None:
@@ -132,7 +132,7 @@ def _file_after_list_option(parser, args, argv):
                      f"(choose from {', '.join(_VIEW_VARIABLES)})")
 
 
-def pypilview_main(argv=None):
+def pypilview_main(argv=None) -> int:
     """
     Entry point of the ``pypilview`` command.
 
@@ -179,7 +179,7 @@ def pypilview_main(argv=None):
     return 0
 
 
-def _default_output(source):
+def _default_output(source) -> str:
     """``<filebase>.pkl`` for a local file or URL (URLs: in the current directory)."""
     if "://" in source:
         from urllib.parse import urlsplit, unquote
@@ -187,7 +187,7 @@ def _default_output(source):
     return os.path.splitext(source)[0] + ".pkl"
 
 
-def _edf2pypil_parser():
+def _edf2pypil_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="edf2pypil",
         description="Read an Eyelink EDF file and save it as an EyeData object "
@@ -210,7 +210,7 @@ def _edf2pypil_parser():
     return parser
 
 
-def edf2pypil_main(argv=None):
+def edf2pypil_main(argv=None) -> int:
     """
     Entry point of the ``edf2pypil`` command.
 
@@ -254,7 +254,7 @@ def edf2pypil_main(argv=None):
     return 0
 
 
-def _pypilinfo_parser():
+def _pypilinfo_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="pypilinfo",
         description="Print a summary of Eyelink EDF files or eyedata objects "
@@ -285,13 +285,13 @@ def _pypilinfo_parser():
     return parser
 
 
-def _short_names(sources):
+def _short_names(sources) -> list[str]:
     """File names without directories if they are unique, else `sources` as given."""
     names = [os.path.basename(src.rstrip("/")) or src for src in sources]
     return names if len(set(names)) == len(names) else list(sources)
 
 
-def pypilinfo_main(argv=None):
+def pypilinfo_main(argv=None) -> int:
     """
     Entry point of the ``pypilinfo`` command.
 
@@ -386,7 +386,7 @@ def pypilinfo_main(argv=None):
     return status
 
 
-def _upgrade_parser():
+def _upgrade_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="pypil-upgrade",
         description="Convert pickle and HDF5 files saved with an older version of "
@@ -417,7 +417,7 @@ def _upgrade_parser():
     return parser
 
 
-def _upgrade_sources(paths, recursive):
+def _upgrade_sources(paths, recursive) -> list[tuple[str, str | None]]:
     """List of (file, path relative to the given folder or None) for `paths`."""
     out = []
     for path in paths:
@@ -434,7 +434,7 @@ def _upgrade_sources(paths, recursive):
     return out
 
 
-def _upgrade_targets(sources, output, single):
+def _upgrade_targets(sources, output, single) -> list[str | None]:
     """Output file for each source (None: in place)."""
     if output is None:
         return [None] * len(sources)
@@ -453,7 +453,7 @@ def _load_versions(fname):
     return obj, [version for _, version in seen]
 
 
-def _is_pickle(fname):
+def _is_pickle(fname) -> bool:
     """True if `fname` (detected as "pickle") starts with the pickle protocol
     marker after decompression (e.g., not some other gzip file)."""
     from .io import _open_maybe_compressed
@@ -464,7 +464,7 @@ def _is_pickle(fname):
         return False
 
 
-def _write_like(obj, fmt, source, target):
+def _write_like(obj, fmt, source, target) -> None:
     """Write `obj` to `target` in the format of `source` (`fmt`: "pickle" or
     "hdf5"; pickles compressed if `source` was); via a temporary file."""
     from . import hdf5, state
@@ -488,7 +488,7 @@ def _write_like(obj, fmt, source, target):
             os.remove(tmp)
 
 
-def pypil_upgrade_main(argv=None):
+def pypil_upgrade_main(argv=None) -> int:
     """
     Entry point of the ``pypil-upgrade`` command.
 
@@ -536,7 +536,7 @@ def pypil_upgrade_main(argv=None):
             parser.error("an output file is one of the input files (use -i to convert "
                          "in place)")
 
-    def report(line):
+    def report(line) -> None:
         if not args.quiet:
             print(line)
 

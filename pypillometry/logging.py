@@ -13,6 +13,7 @@ from loguru import logger
 import sys
 import logging
 from contextlib import contextmanager
+from typing import Iterator
 
 __all__ = [
     "logging_disable", "logging_enable", "logging_set_level",
@@ -27,7 +28,7 @@ cmdstanpy_logger.disabled = True
 _enabled = True
 
 
-def logging_disable():
+def logging_disable() -> None:
     """
     Disable logging for all pypillometry submodules.
     """
@@ -37,7 +38,7 @@ def logging_disable():
     _enabled = False
 
 
-def logging_enable():
+def logging_enable() -> None:
     """
     Enable logging for all pypillometry submodules.
     """
@@ -52,7 +53,7 @@ def _show_progress() -> bool:
     return _enabled and logging_get_level() in ("DEBUG", "INFO")
 
 
-def logging_set_level(level="INFO"):
+def logging_set_level(level="INFO") -> None:
     """
     Set the logging level for all pypillometry submodules.
 
@@ -81,7 +82,7 @@ def logging_set_level(level="INFO"):
         cmdstanpy_logger.disabled = True
 
 
-def logging_get_level():
+def logging_get_level() -> str:
     """
     Get the current logging level for pypillometry.
     
@@ -106,7 +107,7 @@ def logging_get_level():
 
 
 @contextmanager
-def loglevel(level: str):
+def loglevel(level: str) -> Iterator[None]:
     """
     Temporarily set the logging level for pypillometry submodules.
     The original level is restored when exiting the context.
@@ -132,7 +133,7 @@ def loglevel(level: str):
 
 
 @contextmanager
-def nologging():
+def nologging() -> Iterator[None]:
     """
     Temporarily disable logging for pypillometry submodules.
     Logging is re-enabled when exiting the context.
@@ -153,7 +154,7 @@ def nologging():
             logging_enable()
 
 
-def initialize_logging():
+def initialize_logging() -> None:
     """
     Initialize logging with default settings.
     

@@ -26,6 +26,7 @@ Numbers are read back as Python numbers (numpy scalars become ``float``,
 
 import datetime
 import json
+from typing import Any
 
 import numpy as np
 from loguru import logger
@@ -56,7 +57,7 @@ def _str_dtype():
 _MAX_ATTR_TEXT = 8000
 
 
-def write_state(st: dict, fname: str, compress: bool = True):
+def write_state(st: dict, fname: str, compress: bool = True) -> None:
     """
     Write a state dict to the HDF5 file `fname` (overwritten if it exists).
 
@@ -76,7 +77,7 @@ def write_state(st: dict, fname: str, compress: bool = True):
         _write_dict(f, st, compress, "")
 
 
-def read_state(fname: str) -> dict:
+def read_state(fname: str) -> dict[str, Any]:
     """
     Read a state dict written by :func:`write_state`.
 
@@ -105,16 +106,16 @@ def is_hdf5(fname: str) -> bool:
 # writing
 # --------------------------------------------------------------------------
 
-def _is_number(v):
+def _is_number(v) -> bool:
     return isinstance(v, (int, float, np.integer, np.floating)) \
         and not isinstance(v, (bool, np.bool_))
 
 
-def _is_bool(v):
+def _is_bool(v) -> bool:
     return isinstance(v, (bool, np.bool_))
 
 
-def _valid_keys(d):
+def _valid_keys(d) -> bool:
     return all(isinstance(k, str) and k and "/" not in k and k != "."
                and k not in _META for k in d)
 
