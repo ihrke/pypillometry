@@ -40,6 +40,7 @@ Blinks
    detect_blinks
    detect_partial_blinks
    detect_transients
+   find_islands
    flank_run
    blink_onsets_mahot
    interpolate_blinks_mahot

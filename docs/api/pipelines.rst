@@ -39,6 +39,7 @@ Each of these makes a step from the method of the same name
    reset_time
    mask_intervals
    mask_signal
+   mask_islands
    interpolate_intervals
    exclude_intervals
    keep_intervals

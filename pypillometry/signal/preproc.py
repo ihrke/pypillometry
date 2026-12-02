@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from .gaussmarkov import GaussMarkovModel
 
 __all__ = [
-    "smooth_window", "velocity_savgol", "detect_blinks", "detect_partial_blinks", "detect_transients", "flank_run",
+    "smooth_window", "velocity_savgol", "detect_blinks", "detect_partial_blinks", "detect_transients", "find_islands", "flank_run",
     "blink_onsets_mahot", "interpolate_blinks_mahot",
     "interpolate_blinks_kalman", "blink_stretches", "zscale",
 ]
@@ -564,6 +564,56 @@ def detect_transients(sy, smooth_winsize, low, high, min_len=5, free_high=None,
         else:
             merged.append([a, b])
     return np.array(merged, dtype=int)
+
+
+def find_islands(usable, min_len, max_gap=0, min_density=None):
+    """
+    Islands: short stretches of usable data between unusable ones.
+
+    Unusable stretches of up to `max_gap` samples do not separate (e.g.,
+    single missing samples every few samples in otherwise good data); the
+    usable data then fall into segments, separated by longer unusable
+    stretches (or the start and end of the data). A segment is an island if
+    its span (from its first to its last usable sample) is shorter than
+    `min_len`, or, with `min_density`, if less than this fraction of its
+    span is usable.
+
+    Parameters
+    ----------
+    usable : np.ndarray of bool
+        the usable samples
+    min_len : int
+        minimum span of a segment (in samples)
+    max_gap : int
+        longest unusable stretch that does not separate segments
+    min_density : float, optional
+        minimum fraction (0-1) of usable samples in a segment; None: no
+        minimum
+
+    Returns
+    -------
+    np.ndarray of bool
+        the usable samples that belong to islands
+    """
+    usable = np.asarray(usable, dtype=bool)
+    n = len(usable)
+    out = np.zeros(n, dtype=bool)
+    idx = np.flatnonzero(usable)
+    if idx.size == 0:
+        return out
+    # segments: split where the distance between usable samples means a
+    # gap longer than max_gap
+    breaks = np.flatnonzero(np.diff(idx) - 1 > max_gap)
+    firsts = idx[np.r_[0, breaks + 1]]
+    lasts = idx[np.r_[breaks, idx.size - 1]]
+    counts = np.diff(np.r_[0, breaks + 1, idx.size])
+    span = lasts - firsts + 1
+    bad = span < min_len
+    if min_density is not None:
+        bad |= counts / span < min_density
+    for a, b in zip(firsts[bad].tolist(), lasts[bad].tolist()):
+        out[a:b + 1] = usable[a:b + 1]
+    return out
 
 
 def detect_partial_blinks(sy, smooth_winsize, low, high, min_len=5, max_len=None,

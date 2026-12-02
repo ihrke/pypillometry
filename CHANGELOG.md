@@ -8,6 +8,7 @@
 - `ds.preprocessed()`: all recordings preprocessed (with an optional cache folder), recordings can be excluded while preprocessing (`pp.datasets.Exclude`)
 - `dsp.preprocess_info()`: what the preprocessing stored in `d.info["preprocess"]` (e.g. tuned parameters), for all recordings
 - `pp.__version__` and `--version` for the command-line tools
+- `d.mask_islands()`: masks short stretches of usable data between unusable ones (layer `"island"`); short gaps (`max_gap`) do not separate the data, `min_density` for sparse segments
 - `d.pupil.mask_transients()`: masks fast changes of the pupil that are artifacts (the flanks of all dropouts, and free transients such as partial blinks, jumps or spikes) as layer `"transient"`, with hysteresis instead of fixed margins (across up to `max_gap`, 5 ms, of missing or masked samples); for analyses that reconstruct all masked samples
 - `d.pupil.blinks_detect_partial()`: partial blinks (a fast fall and rise without missing samples) as layer `"partial_blink"`; `blinks_interpolate(partial=True)` interpolates them too; `plot_blink_clusters()` and the quality report show them
 - `d.gaze.mask_offscreen()`, `d.gaze.mask_divergences()`: `variables=` (e.g. also mask the pupil) and `margin=`, as in `d.mask_signal()`

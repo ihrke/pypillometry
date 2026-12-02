@@ -20,6 +20,7 @@ LAYER_COLORS = {
     "blink": "#d62728",
     "partial_blink": "#ff9896",
     "transient": "#393b79",
+    "island": "#9c9ede",
     "interpolated": "#2ca02c",
     "offscreen": "#ff7f0e",
     "divergence": "#8c564b",

@@ -134,6 +134,19 @@ small there, but the level is still off); a lower ``vel_min`` (down to
 ``"0sd"``, up to where the signal turns) reaches further, at the risk of
 including slow changes of the pupil.
 
+After masking, single fragments of data often remain between the masked
+stretches. :meth:`~EyeData.mask_islands` masks stretches of usable data
+shorter than ``min_duration`` (default 50 ms) as the ``"island"`` layer.
+Short gaps (up to ``max_gap``, default 5 ms) do not separate the data, so
+that data with single missing samples every few samples are not taken
+apart; ``min_density`` also masks segments in which too few samples are
+usable. Since islands are found from all other masks, it is the last of
+the masking steps:
+
+.. code-block:: python
+
+    d = d | pp.pupil.mask_transients() | pp.gaze.mask_offscreen() | pp.mask_islands()
+
 Any stretch of data can be masked or interpolated from an
 :class:`Intervals` object, e.g., periods you marked as bad by hand:
 

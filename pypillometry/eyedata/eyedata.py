@@ -3674,6 +3674,87 @@ class EyeData(state.VersionedState):
         obj._history_note = "; ".join(notes)
         return obj
 
+    @step
+    @keephistory
+    def mask_islands(self, min_duration=50, max_gap=5, min_density: Optional[float] = None,
+                     eyes=[], variables=["pupil"], policy="default", inplace=None):
+        """
+        Mask islands: short stretches of usable data between unusable ones.
+
+        After masking (dropouts, transients, off-screen gaze, quality
+        signals, ...), single fragments of data often remain between the
+        masked stretches. They are usually artifacts as well and are too
+        short to be of use. Unusable stretches of up to `max_gap` do not
+        separate the data (e.g., single missing samples every few samples in
+        otherwise good data), so that thinned-out data are not taken apart.
+        The usable data then fall into segments, separated by longer
+        unusable stretches (or the start and end of the recording); a
+        segment is an island if its span (from its first to its last usable
+        sample) is shorter than `min_duration`, or, with `min_density`, if
+        less than this fraction of it is usable (e.g., flickering data).
+
+        Islands are found from all other masks, so this is best done after
+        the other masking steps (and before interpolating). Each channel is
+        treated separately. The islands are stored as the ``"island"``
+        layer; they replace the ones masked before (masking islands does
+        not make new ones, so running it again gives the same result).
+
+        Parameters
+        ----------
+        min_duration : float, str or Quantity
+            minimum span of a segment (in ms, or with units; default 50 ms)
+        max_gap : float, str or Quantity
+            longest unusable stretch that does not separate segments (in ms,
+            or with units; default 5 ms)
+        min_density : float, optional
+            minimum fraction (0-1) of usable samples in a segment; default
+            None (no minimum)
+        eyes : str or list
+            eyes to process (default: all)
+        variables : str or list
+            variables to process (default: the pupil)
+        policy : str or MaskPolicy
+            samples that are unusable under this policy (default
+            ``"default"``; the ``"island"`` layer itself does not count)
+            separate the segments
+        inplace : bool or None
+            if `True`, make change in-place and return the object;
+            if `False`, make and return copy before making changes;
+            if `None`, use the object-level setting
+
+        Returns
+        -------
+        :class:`~pypillometry.EyeData`
+            the object with the islands masked (`self` or a copy, depending
+            on `inplace`)
+
+        Examples
+        --------
+        >>> import pypillometry as pp
+        >>> d = pp.get_example_data("rlmw_002_short")
+        >>> d = d.pupil.mask_transients().mask_islands()
+        >>> stats = d.layer_stats("island", variables="pupil")
+        """
+        from .eyedatadict import _without_layer
+        from ..signal.preproc import find_islands
+        if min_density is not None and not 0 <= min_density <= 1:
+            raise ValueError(f"min_density must be between 0 and 1, got {min_density}")
+        obj = self._get_inplace(inplace)
+        min_ix = max(1, obj._samples(min_duration, rounding="nearest"))
+        max_gap_ix = obj._samples(max_gap, rounding="nearest")
+        policy = _without_layer(policy, "island")
+        notes = []
+        for eye, var in obj.data.select(eyes, variables):
+            key = f"{eye}_{var}"
+            usable = ~obj.data.get_policy_mask(key, policy).astype(bool)
+            islands = find_islands(usable, min_ix, max_gap_ix, min_density)
+            obj.data.set_layer(key, "island", islands, replace=True)
+            n = len(Intervals.from_mask(islands))
+            notes.append(f"{key}: {n} islands ({100 * islands.mean():.2f}%)")
+            logger.debug(f"mask_islands: {notes[-1]}")
+        obj._history_note = "; ".join(notes)
+        return obj
+
     def _margin_samples(self, margin) -> tuple[int, int]:
         """(before, after) in samples from a margin (a time or a tuple of
         two; plain numbers in ms), rounded up."""

@@ -682,3 +682,48 @@ class TestMaxGap:
             return np.flatnonzero(m[:2000])[-1]
         assert last(max_gap=0) < 1100
         assert last() >= 1150
+
+
+class TestIslands:
+    """find_islands() and d.mask_islands(): short stretches of data between
+    unusable ones; short gaps do not separate"""
+
+    def test_find_islands(self):
+        from pypillometry.signal.preproc import find_islands
+        u = np.ones(100, dtype=bool)
+        u[10:30] = False
+        u[33:60] = False                      # 30-32: an island
+        u[70:72] = False                      # a gap of 2: bridged
+        u[80::3] = False                      # thinned out
+        np.testing.assert_array_equal(np.flatnonzero(find_islands(u, 10, 2)), [30, 31, 32])
+        # without bridging, the thinned-out data fall apart
+        assert find_islands(u, 10, 0)[80:].sum() > 0
+        # sparse segments with min_density (60-99: 78% usable)
+        dense = find_islands(u, 10, 2, min_density=0.8)
+        assert dense[60:].sum() == u[60:].sum() and dense[30:33].all()
+        assert not find_islands(u, 10, 2, min_density=0.7)[60:].any()
+        # at the start and the end
+        v = np.zeros(50, dtype=bool)
+        v[:3] = v[47:] = True
+        assert find_islands(v, 10).sum() == 6
+        assert not find_islands(np.zeros(5, dtype=bool), 3).any()
+
+    def test_mask_islands(self):
+        x = 1000 + np.random.default_rng(1).normal(0, 1, 2000)
+        x[100:200] = np.nan
+        x[205:300] = np.nan                   # 200-204 (10 ms): an island
+        x[500:2000:3] = np.nan                # thinned out: not islands
+        d = pp.EyeData(left_pupil=x, sampling_rate=500, inplace=False)
+        d.data.set_layer("left_pupil", "offscreen", np.isin(np.arange(2000), range(400, 450)))
+        d.data.set_layer("left_pupil", "offscreen", np.isin(np.arange(2000), range(452, 480)))
+        e = d.mask_islands()
+        isl = e.data.get_layer("left_pupil", "island")
+        np.testing.assert_array_equal(np.flatnonzero(isl), list(range(200, 205)) + [450, 451])
+        assert e.mask("left", "pupil")[isl].all()
+        # in the quality report; running again gives the same; as a step
+        assert e.quality_report()["artifacts"]["left"]["island_pct"].value > 0
+        np.testing.assert_array_equal(e.mask_islands().data.get_layer("left_pupil", "island"), isl)
+        np.testing.assert_array_equal((d | pp.mask_islands()).data.get_layer(
+            "left_pupil", "island"), isl)
+        with pytest.raises(ValueError, match="min_density"):
+            d.mask_islands(min_density=2)

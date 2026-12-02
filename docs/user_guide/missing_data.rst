@@ -67,6 +67,16 @@ exists on the channels the method checks.
      - :meth:`~EyeData.pupil.blinks_detect`,
        :meth:`~EyeData.pupil.blinks_merge_close`,
        :meth:`~EyeData.set_blinks`
+   * - ``"partial_blink"``
+     - a fast fall and rise of the pupil without missing samples
+     - :meth:`~EyeData.pupil.blinks_detect_partial`
+   * - ``"transient"``
+     - a fast change of the pupil that is an artifact (e.g., next to a
+       dropout)
+     - :meth:`~EyeData.pupil.mask_transients`
+   * - ``"island"``
+     - a short stretch of data between unusable ones
+     - :meth:`~EyeData.mask_islands`
    * - ``"offscreen"``
      - the gaze (x, y) is outside the screen
      - :meth:`~EyeData.gaze.mask_offscreen`
