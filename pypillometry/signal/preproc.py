@@ -14,7 +14,7 @@ if TYPE_CHECKING:
 
 __all__ = [
     "smooth_window", "velocity_savgol", "detect_blinks", "flank_run", "detect_blinks_velocity",
-    "detect_blinks_zero", "blink_onsets_mahot", "interpolate_blinks_mahot",
+    "blink_onsets_mahot", "interpolate_blinks_mahot",
     "interpolate_blinks_kalman", "blink_stretches", "zscale",
 ]
 
@@ -222,47 +222,6 @@ def velocity_savgol(x, window_len=11, polyorder=2, direction='center') -> np.nda
     vel = convolve1d(padded, coeffs, mode='nearest')
     return vel[half - shift:half - shift + x.size]
 
-
-def helper_merge_blinks(b1,b2) -> np.ndarray:
-    """
-    Merge two sets of blink intervals into one set of non-overlapping intervals.
-
-    Intervals from `b1` and `b2` that overlap or touch (onset of one
-    `<=` offset of the previous one) are combined into a single interval.
-
-    Parameters
-    ----------
-    b1 : np.ndarray
-        blink onset/offset indices (nblinks x 2); may be empty
-    b2 : np.ndarray
-        blink onset/offset indices (nblinks x 2); may be empty
-
-    Returns
-    -------
-    np.ndarray
-        merged blink onset/offset indices (nblinks x 2), sorted by onset;
-        if one of the inputs is empty, the other one is returned unchanged
-    """
-    if b1.size==0:
-        return b2
-    elif b2.size==0:
-        return b1
-    on=np.sort(np.concatenate( (b1[:,0], b2[:,0]) ))
-    off=np.sort(np.concatenate( (b1[:,1], b2[:,1]) ))
-    b=np.vstack((on,off)).T
-
-    newb=[]
-    on,off=b[0,:]
-    for i in range(1,b.shape[0]):
-        if b[i,0]<=off:
-            # absorb onset from next 
-            off=max(off,b[i,1])
-        else:
-            newb.append([on,off])
-            on,off=b[i,:]
-    off=b[-1,1]
-    newb.append([on,off])
-    return np.array(newb)
 
 def detect_blinks_velocity(sy, smooth_winsize, vel_onset, vel_offset, min_onset_len=5, min_offset_len=5, min_blink_samples=1,
                            max_blink_samples=None) -> np.ndarray:
@@ -600,45 +559,6 @@ def _merge_overlapping(b) -> np.ndarray:
     return np.array(out, dtype=int)
 
 
-def detect_blinks_zero(sy, min_duration, blink_val=0) -> np.ndarray:
-    """
-    Detect blinks as consecutive sequence of `blink_val` (e.g., 0 or NaN) of at least
-    `min_duration` successive values in the signal `sy`.
-    Detected blinks are put a matrix `blinks` (nblinks x 2) where start and end
-    are stored as indexes.
-
-    `blink_val=np.nan` matches NaN values; any other value is compared with
-    `sy == blink_val`.
-
-    Parameters
-    ----------
-    sy : np.ndarray
-        signal
-    min_duration : int
-        minimum number of samples for a sequence of missing numbers to be
-        treated as blink
-    blink_val : float
-        "missing value" code, e.g. 0 or `np.nan` (default 0)
-
-    Returns
-    -------
-    np.ndarray
-        array (nblinks x 2) containing the indices of the start/end of the
-        blinks (both inclusive); empty array if no blinks were found
-    """
-    missing = np.isnan(sy) if np.isnan(blink_val) else (sy==blink_val)
-    # pad with False so that runs at the start/end also have a start and end
-    x=np.diff(np.r_[0, missing.astype(int), 0])
-    starts=np.where(x==1)[0]
-    ends=np.where(x==-1)[0]-1
-    
-    logger.debug(f"Found {len(starts)} potential blinks")
-    
-    blinks=[ [start,end] for start,end in zip(starts,ends) if end-start+1>=min_duration]
-    logger.debug(f"Found {len(blinks)} blinks after duration filtering")
-    
-    return np.array(blinks)
-    
 def _blink_core(sy, start, end) -> tuple[int, int]:
     """
     Core of the blink stored as `start`-`end` (end-exclusive): the stretch

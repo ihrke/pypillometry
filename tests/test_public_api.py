@@ -49,7 +49,6 @@ INTERNAL = {
     "pypillometry.sim.steps": {"SimStep"},
     "pypillometry.sim.dist": {"Dist"},
     "pypillometry.units": {"normalize_unit"},
-    "pypillometry.signal.preproc": {"helper_merge_blinks"},
     "pypillometry.templates": {"render", "sparkline"},
     "pypillometry.state": {"to_state", "from_state", "migrate", "Field",
                            "Stateful", "VersionedState"},

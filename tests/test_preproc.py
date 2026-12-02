@@ -1,6 +1,6 @@
 import unittest
 import numpy as np
-from pypillometry.signal.preproc import smooth_window, velocity_savgol, detect_blinks_velocity, detect_blinks_zero, blink_onsets_mahot, interpolate_blinks_kalman, interpolate_blinks_mahot
+from pypillometry.signal.preproc import smooth_window, velocity_savgol, detect_blinks_velocity, blink_onsets_mahot, interpolate_blinks_kalman, interpolate_blinks_mahot
 
 
 class TestSmoothWindow(unittest.TestCase):
@@ -358,67 +358,6 @@ class TestDetectBlinksVelocity(unittest.TestCase):
             self.assertGreaterEqual(onset, 0)
             self.assertLess(offset, len(signal))
 
-
-
-class TestDetectBlinksZero(unittest.TestCase):
-    """Tests for detect_blinks_zero() with different missing-value codes"""
-
-    def setUp(self):
-        self.sy = np.ones(100)
-        self.sy[40:50] = 0
-
-    def test_zero_coded(self):
-        blinks = detect_blinks_zero(self.sy, 1, blink_val=0)
-        np.testing.assert_array_equal(blinks, [[40, 49]])
-
-    def test_nan_coded(self):
-        sy = self.sy.copy()
-        sy[40:50] = np.nan
-        blinks = detect_blinks_zero(sy, 1, blink_val=np.nan)
-        np.testing.assert_array_equal(blinks, [[40, 49]])
-
-    def test_nan_ignored_for_zero_code(self):
-        sy = self.sy.copy()
-        sy[10:20] = np.nan
-        blinks = detect_blinks_zero(sy, 1, blink_val=0)
-        np.testing.assert_array_equal(blinks, [[40, 49]])
-
-    def test_nan_coded_at_start(self):
-        sy = np.ones(100)
-        sy[0:5] = np.nan
-        sy[40:50] = np.nan
-        blinks = detect_blinks_zero(sy, 1, blink_val=np.nan)
-        np.testing.assert_array_equal(blinks, [[0, 4], [40, 49]])
-
-
-    def test_single_run_at_end(self):
-        sy = np.ones(100)
-        sy[90:] = 0
-        np.testing.assert_array_equal(detect_blinks_zero(sy, 1), [[90, 99]])
-
-    def test_single_run_at_start(self):
-        sy = np.ones(100)
-        sy[:5] = 0
-        np.testing.assert_array_equal(detect_blinks_zero(sy, 1), [[0, 4]])
-
-    def test_runs_at_start_and_end(self):
-        sy = np.ones(100)
-        sy[:5] = 0
-        sy[40:50] = 0
-        sy[95:] = 0
-        np.testing.assert_array_equal(detect_blinks_zero(sy, 1),
-                                      [[0, 4], [40, 49], [95, 99]])
-
-    def test_all_missing(self):
-        np.testing.assert_array_equal(detect_blinks_zero(np.zeros(10), 1), [[0, 9]])
-
-    def test_min_duration_counts_samples(self):
-        sy = np.ones(100)
-        sy[10] = 0          # 1 sample
-        sy[40:50] = 0       # 10 samples
-        np.testing.assert_array_equal(detect_blinks_zero(sy, 1), [[10, 10], [40, 49]])
-        np.testing.assert_array_equal(detect_blinks_zero(sy, 10), [[40, 49]])
-        self.assertEqual(len(detect_blinks_zero(sy, 11)), 0)
 
 
 class TestBlinkOnsetsMahot(unittest.TestCase):
