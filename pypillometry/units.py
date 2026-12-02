@@ -28,7 +28,7 @@ import inspect
 import math
 import re
 import warnings
-from typing import Any, Iterator
+from typing import Any, Iterator, overload
 
 import numpy as np
 
@@ -378,6 +378,18 @@ def _time_values_and_units(value, units=UNSET, fs=None):
     return values, normalize_unit(unit)
 
 
+@overload
+def parse_time(value: None, to: Any = ..., default: Any = ...,
+               fs: float | None = ...) -> None: ...
+@overload
+def parse_time(value: list | tuple | np.ndarray, to: Any = ..., default: Any = ...,
+               fs: float | None = ...) -> np.ndarray: ...
+@overload
+def parse_time(value: float | str, to: Any = ..., default: Any = ...,
+               fs: float | None = ...) -> float: ...
+@overload
+def parse_time(value: Any, to: Any = ..., default: Any = ...,
+               fs: float | None = ...) -> float | np.ndarray | None: ...
 def parse_time(value, to="ms", default="ms", fs=None) -> float | np.ndarray | None:
     """Convert a time (or tuple/array of times) to unit `to`.
 
@@ -449,6 +461,14 @@ def _warn_plain(value, unit, unit_name):
         _unit_warnings_issued.add(param_name)
 
 
+@overload
+def parse_distance(value: None) -> None: ...
+@overload
+def parse_distance(value: list | tuple | np.ndarray) -> np.ndarray: ...
+@overload
+def parse_distance(value: float | str) -> float: ...
+@overload
+def parse_distance(value: Any) -> float | np.ndarray | None: ...
 def parse_distance(value) -> float | np.ndarray | None:
     """Convert a distance to mm.
 
@@ -477,6 +497,14 @@ def parse_distance(value) -> float | np.ndarray | None:
     return _parse(value, "length", "mm", "mm")
 
 
+@overload
+def parse_angle(value: None) -> None: ...
+@overload
+def parse_angle(value: list | tuple | np.ndarray) -> np.ndarray: ...
+@overload
+def parse_angle(value: float | str) -> float: ...
+@overload
+def parse_angle(value: Any) -> float | np.ndarray | None: ...
 def parse_angle(value) -> float | np.ndarray | None:
     """Convert an angle to radians.
 

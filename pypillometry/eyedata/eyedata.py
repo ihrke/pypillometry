@@ -426,6 +426,15 @@ class EyeData(state.VersionedState):
         self.tx = tx
         self.fs = fs
 
+    @overload
+    def _samples(self, duration: tuple | list | np.ndarray, units: Any = ...,
+                 rounding: str = ...) -> tuple[int, ...]: ...
+    @overload
+    def _samples(self, duration: float | str, units: Any = ...,
+                 rounding: str = ...) -> int: ...
+    @overload
+    def _samples(self, duration: Any, units: Any = ...,
+                 rounding: str = ...) -> int | tuple[int, ...]: ...
     def _samples(self, duration, units="ms", rounding="down") -> int | tuple[int, ...]:
         """Number of samples in `duration` (e.g., a window size or margin).
 
