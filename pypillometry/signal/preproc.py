@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from .gaussmarkov import GaussMarkovModel
 
 __all__ = [
-    "smooth_window", "velocity_savgol", "detect_blinks", "detect_partial_blinks", "flank_run", "detect_blinks_velocity",
+    "smooth_window", "velocity_savgol", "detect_blinks", "detect_partial_blinks", "flank_run",
     "blink_onsets_mahot", "interpolate_blinks_mahot",
     "interpolate_blinks_kalman", "blink_stretches", "zscale",
 ]
@@ -223,72 +223,10 @@ def velocity_savgol(x, window_len=11, polyorder=2, direction='center') -> np.nda
     return vel[half - shift:half - shift + x.size]
 
 
-def detect_blinks_velocity(sy, smooth_winsize, vel_onset, vel_offset, min_onset_len=5, min_offset_len=5, min_blink_samples=1,
-                           max_blink_samples=None) -> np.ndarray:
-    """
-    Detect blinks as everything between a fast downward and a fast upward-trending PD-changes.
-
-    Each offset is paired with the last onset before it: an onset that is
-    followed by another onset before the next offset has no offset of its own
-    and is dropped.
-
-    Uses asymmetric Savitzky-Golay velocity estimation to handle NaN values properly:
-    - Backward-looking velocity for onset detection (so future NaN doesn't affect the estimate)
-    - Forward-looking velocity for offset detection (so past NaN doesn't affect the estimate)
-    
-    This works similarly to :py:func:`blink_onsets_mahot()`.
-    
-    Parameters
-    ----------
-    sy : np.ndarray
-        pupil data (can contain NaN or zeros for missing values)
-    smooth_winsize : int
-        size of the Savitzky-Golay window in samples (odd)
-    vel_onset : float
-        velocity-threshold to detect the onset of the blink; in units per sample (negative value)
-    vel_offset : float
-        velocity-threshold to detect the offset of the blink; in units per sample (positive value)
-    min_onset_len : int
-        number of consecutive samples that must cross the threshold to detect an onset
-        (runs must have at least `min_onset_len` samples)
-    min_offset_len : int
-        number of consecutive samples that must cross the threshold to detect an offset
-        (runs must have at least `min_offset_len` samples)
-    min_blink_samples : int
-        minimum duration of a blink in samples; offsets that would create shorter intervals
-        are skipped during matching (to avoid spurious short offsets stealing real onsets)
-    max_blink_samples : int or None
-        maximum duration of a blink in samples; an onset without an offset
-        within this many samples is not a blink and is dropped (otherwise it
-        would be paired with an arbitrarily distant offset); `None` means no
-        limit
-
-    Returns
-    -------
-    np.ndarray
-        array (nblinks x 2) of blink onset/offset sample indices (both
-        inclusive); the offset is the last sample of the matching offset run,
-        or the last sample of `sy` if no offset was found after the last
-        onset (and `max_blink_samples` allows it); empty array if no blinks
-        were found
-    """
-    vel_backward, vel_forward, invalid = _velocity_profiles(sy, smooth_winsize)
-    if vel_backward is None:
-        logger.debug("No valid samples - returning empty array")
-        return np.array([])
-    onsets, _ = _threshold_runs(vel_backward <= vel_onset, min_onset_len)
-    offset_starts, offset_ends = _threshold_runs(vel_forward >= vel_offset, min_offset_len)
-    logger.debug(f"Found {len(onsets)} onsets and {len(offset_starts)} offsets")
-    blinks = _pair_velocity_blinks(onsets, offset_starts, offset_ends, invalid,
-                                   min_blink_samples, max_blink_samples)
-    logger.debug(f"Found {len(blinks)} blinks")
-    return blinks
-
-
 def _velocity_profiles(sy, smooth_winsize
                        ) -> tuple[np.ndarray | None, np.ndarray | None, np.ndarray]:
     """
-    Velocity profiles for :func:`detect_blinks_velocity`: the backward- and
+    Velocity profiles for :func:`detect_blinks`: the backward- and
     forward-looking velocity of `sy` (invalid samples, NaN or 0, are filled
     linearly before, and the velocity is 0 there), and the invalid samples.
     The velocities are `None` if there are no valid samples.
@@ -321,50 +259,6 @@ def _threshold_runs(crossing, min_len) -> tuple[np.ndarray, np.ndarray]:
     keep = ends - starts + 1 >= min_len
     return starts[keep], ends[keep]
 
-
-def _pair_velocity_blinks(onsets, offset_starts, offset_ends, invalid, min_blink_samples=1,
-                          max_blink_samples=None) -> np.ndarray:
-    """
-    Pair the onsets with offset runs (see :func:`detect_blinks_velocity`):
-    the first offset run that starts after the onset and ends at least
-    `min_blink_samples` after it, unless another onset comes before it.
-    `invalid` are the invalid samples of the signal (onsets in them are
-    moved back to the last valid sample).
-    """
-    n = len(invalid)
-    onsets = np.asarray(onsets, dtype=int)
-    offset_starts = np.asarray(offset_starts, dtype=int)
-    offset_ends = np.asarray(offset_ends, dtype=int)
-    if len(onsets) == 0:
-        return np.array([])
-    # for each onset, the first offset run that starts after it and is far
-    # enough (or the end of the signal if there is none)
-    j = np.maximum(np.searchsorted(offset_starts, onsets, "right"),
-                   np.searchsorted(offset_ends, onsets + min_blink_samples, "left"))
-    has = j < len(offset_starts)
-    jj = np.minimum(j, max(0, len(offset_starts) - 1))
-    off = np.where(has, offset_ends[jj] if len(offset_ends) else 0, n - 1)
-    # a later onset before this offset: this onset has no offset of its own
-    # (e.g., a dip from an eye movement) and must not take the offset of
-    # the next blink
-    nxt = np.r_[onsets[1:], -1]
-    ok = ~(has & (np.arange(len(onsets)) < len(onsets) - 1)
-           & (nxt < (offset_starts[jj] if len(offset_starts) else 0))
-           & (off - nxt >= min_blink_samples))
-    if max_blink_samples is not None:
-        ok &= off - onsets + 1 <= max_blink_samples   # no offset close enough
-    # the blinks do not overlap: after a blink, the next onset after its offset
-    blinks, last = [], -1
-    for on, of in zip(onsets[ok].tolist(), off[ok].tolist()):
-        if on > last:
-            # onsets in an invalid region grow back to the first valid
-            # sample (offsets do not grow: the offset runs end with the
-            # recovery)
-            while on > 0 and invalid[on]:
-                on -= 1
-            blinks.append([on, of])
-            last = of
-    return np.array(blinks)
 
 def flank_run(vel, unusable, edge, direction, low, high, min_len=1,
               tolerance=0) -> tuple[int, int, bool] | None:

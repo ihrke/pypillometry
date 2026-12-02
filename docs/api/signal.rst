@@ -38,8 +38,8 @@ Blinks
 
    velocity_savgol
    detect_blinks
+   detect_partial_blinks
    flank_run
-   detect_blinks_velocity
    blink_onsets_mahot
    interpolate_blinks_mahot
    interpolate_blinks_kalman
