@@ -83,19 +83,19 @@ Another common use case is tuning blink detection parameters. Functions can retu
     eyedata = pp.get_example_data("rlmw_002_short")
 
     # Define a function that detects blinks and returns intervals
-    def detect_blinks(data, vel_onset=-5.0, vel_offset=5.0):
+    def detect_blinks(data, flank_vel=5.0, flank_vel_min=2.0):
         d = data.pupil.blinks_detect(
-            vel_onset=vel_onset,
-            vel_offset=vel_offset,
+            flank_vel=flank_vel,
+            flank_vel_min=flank_vel_min,
             inplace=False,
         )
         return d.get_blinks("left", "pupil")["left_pupil"]  # Returns Intervals
 
-    # Tweak the velocity thresholds
+    # Tweak the velocity thresholds of the flanks
     final_params = pp.tweak(
         eyedata, 
         detect_blinks, 
-        {'vel_onset': -5.0, 'vel_offset': 5.0}, 
+        {'flank_vel': 5.0, 'flank_vel_min': 2.0}, 
         variable='left_pupil'
     )
 
@@ -139,13 +139,13 @@ Example returning multiple outputs:
 
     eyedata = pp.get_example_data("rlmw_002_short")
 
-    def process(data, cutoff=4.0, vel_onset=-5.0):
+    def process(data, cutoff=4.0, flank_vel=5.0):
         # Apply filter
         filtered = data | pp.pupil.lowpass_filter(cutoff=cutoff)
         filtered_signal = np.array(filtered['left_pupil'])
         
         # Detect blinks
-        blinks = (data | pp.pupil.blinks_detect(vel_onset=vel_onset)).get_blinks()
+        blinks = (data | pp.pupil.blinks_detect(flank_vel=flank_vel)).get_blinks()
         
         # Return both
         return {
@@ -156,7 +156,7 @@ Example returning multiple outputs:
     final_params = pp.tweak(
         eyedata, 
         process, 
-        {'cutoff': 4.0, 'vel_onset': -5.0}, 
+        {'cutoff': 4.0, 'flank_vel': 5.0}, 
         variable='left_pupil'
     )
 
