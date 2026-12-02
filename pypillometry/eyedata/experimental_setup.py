@@ -7,14 +7,17 @@ camera position, and screen orientation.
 """
 
 import numpy as np
-from typing import Optional, Tuple, Union, Dict, Any
+from typing import TYPE_CHECKING, Optional, Tuple, Union, Dict, Any
 from ..units import parse_distance, parse_angle, _has_units, Quantity, u
 from loguru import logger
 from ..state import Stateful
 
+if TYPE_CHECKING:
+    from matplotlib.figure import Figure
 
 
-def _degrees_to_radians(value):
+
+def _degrees_to_radians(value) -> float | np.ndarray:
     """Angle in radians; plain numbers/arrays are degrees, strings and
     quantities carry their units."""
     if _has_units(value):
@@ -170,7 +173,7 @@ class ExperimentalSetup(Stateful):
         camera_offset: Optional[Tuple[Union[float, str], Union[float, str], Union[float, str]]] = None,
         camera_spherical: Optional[Tuple[Union[float, str], Union[float, str], Union[float, str]]] = None,
         ipd: Optional[Union[float, str]] = None,
-    ):
+    ) -> None:
         # Screen geometry (optional)
         self._screen_resolution = tuple(screen_resolution) if screen_resolution is not None else None
         self._physical_screen_size = self._parse_screen_size(physical_screen_size) if physical_screen_size is not None else None
@@ -277,12 +280,12 @@ class ExperimentalSetup(Stateful):
     # Screen properties
     # =========================================================================
     
-    def _require_screen_resolution(self):
+    def _require_screen_resolution(self) -> None:
         """Raise error if screen resolution is not set."""
         if self._screen_resolution is None:
             raise ValueError("Screen resolution not set.")
     
-    def _require_physical_screen_size(self):
+    def _require_physical_screen_size(self) -> None:
         """Raise error if physical screen size is not set."""
         if self._physical_screen_size is None:
             raise ValueError("Physical screen size not set.")
@@ -953,7 +956,7 @@ class ExperimentalSetup(Stateful):
         title: str = None,
         axes=None,
         figsize: tuple = None,
-    ):
+    ) -> "Figure":
         """
         Visualize the experimental setup geometry.
         
@@ -1057,7 +1060,7 @@ class ExperimentalSetup(Stateful):
             fig.tight_layout()
         return fig
 
-    def _plot_3d(self, theta, phi, r, d, w, h, show_gaze_samples, n_gaze_samples, ax, viewing_angle):
+    def _plot_3d(self, theta, phi, r, d, w, h, show_gaze_samples, n_gaze_samples, ax, viewing_angle) -> None:
         """3D visualization of experimental setup."""
         import matplotlib.pyplot as plt
         from mpl_toolkits.mplot3d.art3d import Poly3DCollection
@@ -1141,7 +1144,7 @@ class ExperimentalSetup(Stateful):
         elif len(viewing_angle) == 3:
             ax.view_init(elev=viewing_angle[0], azim=viewing_angle[1], roll=viewing_angle[2])
 
-    def _plot_2d(self, theta, phi, r, d, w, h, show_gaze_samples, n_gaze_samples, axes):
+    def _plot_2d(self, theta, phi, r, d, w, h, show_gaze_samples, n_gaze_samples, axes) -> None:
         """2D orthogonal projections of experimental setup."""
         import matplotlib.pyplot as plt
         import matplotlib.patches as mpatches

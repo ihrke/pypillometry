@@ -6,9 +6,12 @@ spatial calibration/validation data from eye-trackers.
 """
 
 import numpy as np
-from typing import Optional, Dict, Tuple
+from typing import TYPE_CHECKING, Optional, Dict, Tuple
 
 from ..state import Stateful
+
+if TYPE_CHECKING:
+    from matplotlib.axes import Axes
 
 
 class SpatialCalibration(Stateful):
@@ -88,7 +91,7 @@ class SpatialCalibration(Stateful):
         measured: np.ndarray,
         errors: np.ndarray,
         screen_resolution: Optional[Tuple[int, int]] = None
-    ):
+    ) -> None:
         """
         Initialize SpatialCalibration object.
         
@@ -224,7 +227,7 @@ class SpatialCalibration(Stateful):
             'min': float(np.min(self.errors[:, 0]))
         }
     
-    def plot(self, show_surface=True, interpolation='rbf', title=None, ax=None):
+    def plot(self, show_surface=True, interpolation='rbf', title=None, ax=None) -> "Axes":
         """
         Plot calibration accuracy with target points, measured points, and optional error surface.
         

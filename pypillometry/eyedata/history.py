@@ -17,7 +17,7 @@ from .namespace import Namespace
 F = TypeVar("F", bound=Callable[..., Any])
 
 
-def _history_arg(v):
+def _history_arg(v) -> str:
     """Short text for an argument in the history (no reference to the object)."""
     if isinstance(v, str):
         return repr(v)
