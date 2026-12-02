@@ -13,13 +13,20 @@ import copy
 import os
 import re
 from functools import cached_property
-from typing import Iterator, Optional
+from typing import TYPE_CHECKING, Any, Iterator, Optional, Self
 
 import numpy as np
 from loguru import logger
 
 from ..convenience import _user_cache_dir
 from ._manifest import MANIFEST_DIR, make_manifest, read_manifest
+
+if TYPE_CHECKING:
+    import pandas as pd
+
+    from ..eyedata import EyeData
+    from ..quality import QualityReports
+    from ._preprocessed import PreprocessedDataset
 
 DATA_DIR_ENV = "PYPILLOMETRY_DATA_DIR"
 
@@ -38,7 +45,7 @@ def default_cache_dir(name: str) -> str:
     return os.path.join(root, name)
 
 
-def _as_list(x) -> Optional[list]:
+def _as_list(x) -> Optional[list[str]]:
     """None, one value or several values -> None or a list of str."""
     if x is None:
         return None
@@ -47,7 +54,7 @@ def _as_list(x) -> Optional[list]:
     return [str(v) for v in x]
 
 
-def _sort_key(s) -> tuple:
+def _sort_key(s) -> tuple[int, int, str]:
     """Numbers sort numerically ("2" before "10"); None first."""
     if s is None:
         return (-1, 0, "")
@@ -62,7 +69,7 @@ def _size_str(nbytes: float) -> str:
     return ""
 
 
-def _read_table(fname: str, read: dict):
+def _read_table(fname: str, read: dict) -> "pd.DataFrame":
     """A CSV/TSV (or Excel, by extension) file as a DataFrame."""
     import pandas as pd
     if fname.lower().endswith((".xlsx", ".xls")):
@@ -221,7 +228,8 @@ class Dataset:
     # ------------------------------------------------------------------
     # to be implemented by each dataset
 
-    def read_recording(self, files: dict, subject: str, task: Optional[str]):
+    def read_recording(self, files: dict, subject: str,
+                       task: Optional[str]) -> "EyeData":
         """Read one recording into an EyeData object.
 
         Implemented by each dataset.
@@ -244,7 +252,7 @@ class Dataset:
         raise NotImplementedError(f"{type(self).__name__} does not implement "
                                   "read_recording()")
 
-    def preprocess(self, d, **kwargs):
+    def preprocess(self, d, **kwargs) -> "EyeData":
         """Preprocess one recording.
 
         Implemented by datasets that have a suggested preprocessing; used by
@@ -293,7 +301,8 @@ class Dataset:
         raise NotImplementedError(f"no preprocessing for '{self.name}'")
 
     def preprocessed(self, cache: Optional[str] = None, overwrite: bool = False,
-                     n_jobs: int = 1, on_error: str = "raise", **kwargs):
+                     n_jobs: int = 1, on_error: str = "raise",
+                     **kwargs) -> "PreprocessedDataset":
         """The dataset with all recordings preprocessed (see :meth:`preprocess`).
 
         All recordings (without the excluded ones) are preprocessed now, so
@@ -354,7 +363,7 @@ class Dataset:
         return os.path.join(self.path, CACHED_MANIFEST)
 
     @cached_property
-    def manifest(self) -> dict:
+    def manifest(self) -> dict[str, dict[str, Any]]:
         """The files: path -> dict with ``size``, ``hash`` and ``url``.
 
         For a local dataset, the files in the folder (no hash or URL).
@@ -377,7 +386,7 @@ class Dataset:
             make_manifest(self.source, fname)
         return read_manifest(fname)
 
-    def refresh(self):
+    def refresh(self) -> None:
         """List the files again.
 
         Local dataset: scan the folder again (e.g., after adding files).
@@ -401,7 +410,7 @@ class Dataset:
         local = self.local_path(path)
         return os.path.isfile(local) and os.path.getsize(local) == self.manifest[path]["size"]
 
-    def files(self, pattern: Optional[str] = None):
+    def files(self, pattern: Optional[str] = None) -> "pd.DataFrame":
         """The files of the dataset.
 
         Parameters
@@ -467,7 +476,7 @@ class Dataset:
         return self._pooch().fetch(path, downloader=downloader)
 
     def download(self, subjects=None, tasks=None, tables: bool = True,
-                 n_jobs: int = 4) -> list:
+                 n_jobs: int = 4) -> list[str]:
         """Download the recordings (and tables) of a remote dataset.
 
         Files that are already downloaded are skipped; with the default
@@ -528,7 +537,7 @@ class Dataset:
     # recordings
 
     @property
-    def _patterns(self) -> dict:
+    def _patterns(self) -> dict[str, str]:
         pat = self.recording_pattern
         if not pat:
             return {}
@@ -540,7 +549,7 @@ class Dataset:
         return any("(?P<task>" in p for p in self._patterns.values())
 
     @cached_property
-    def _recording_index(self) -> list:
+    def _recording_index(self) -> list[tuple[str, str | None, dict[str, str]]]:
         """(subject, task, files) of each complete recording."""
         patterns = {k: re.compile(p) for k, p in self._patterns.items()}
         found = {}
@@ -573,7 +582,7 @@ class Dataset:
     # ------------------------------------------------------------------
     # selection and exclusions
 
-    def _check_tasks(self, tasks) -> Optional[list]:
+    def _check_tasks(self, tasks) -> Optional[list[str]]:
         tasks = _as_list(tasks)
         if tasks is not None:
             if not self.has_tasks:
@@ -584,7 +593,7 @@ class Dataset:
                                  f"available: {list(self.tasks)}")
         return tasks
 
-    def _exclusion_key(self, item) -> tuple:
+    def _exclusion_key(self, item) -> tuple[str, str | None]:
         """subject or (subject, task) -> (subject ID, task or None)."""
         if isinstance(item, tuple):
             if len(item) != 2:
@@ -598,7 +607,7 @@ class Dataset:
         return self._subject_ids(subject)[0], task
 
     @property
-    def _exclusions(self) -> dict:
+    def _exclusions(self) -> dict[tuple[str, str | None], tuple[str, str]]:
         """(subject, task or None) -> (reason, source) of all exclusions."""
         out = {self._exclusion_key(k): (str(v), "dataset")
                for k, v in type(self).exclusions.items()}
@@ -606,7 +615,7 @@ class Dataset:
         out.update(self._extra_exclusions)
         return out
 
-    def _exclusion(self, subject, task, exclusions=None) -> Optional[tuple]:
+    def _exclusion(self, subject, task, exclusions=None) -> Optional[tuple[str, str]]:
         """(reason, source) if the recording is excluded, else None."""
         exclusions = self._exclusions if exclusions is None else exclusions
         return exclusions.get((subject, None)) or exclusions.get((subject, task))
@@ -617,7 +626,7 @@ class Dataset:
             (tasks is None or task in tasks)
 
     @property
-    def _index(self) -> list:
+    def _index(self) -> list[tuple[str, str | None, dict[str, str]]]:
         """The recording index without excluded or unselected recordings."""
         excl = self._exclusions
         return [(s, t, f) for s, t, f in self._recording_index
@@ -632,7 +641,7 @@ class Dataset:
         has = [s for s, _, _ in self._recording_index if s == subject]
         return not has or subject in {s for s, _, _ in self._index}
 
-    def exclude(self, items, reason: str = ""):
+    def exclude(self, items, reason: str = "") -> Self:
         """The dataset without some subjects or recordings.
 
         Returns a new dataset; this one is not changed. Excluded recordings
@@ -685,7 +694,7 @@ class Dataset:
         out._user_exclusions = {**self._user_exclusions, **new}
         return out
 
-    def select(self, subjects=None, tasks=None):
+    def select(self, subjects=None, tasks=None) -> Self:
         """The dataset with only some subjects and/or tasks.
 
         Returns a new dataset; this one is not changed. Selecting again
@@ -713,7 +722,7 @@ class Dataset:
                           tasks if tasks is not None else old_t)
         return out
 
-    def excluded(self):
+    def excluded(self) -> "pd.DataFrame":
         """The excluded recordings, with the reason.
 
         Returns
@@ -736,7 +745,7 @@ class Dataset:
         return pd.DataFrame(rows, columns=["subject", "task", "reason", "source"])
 
     @property
-    def tasks(self) -> dict:
+    def tasks(self) -> dict[str, str]:
         """task -> description (the tasks found in the files, if not given)."""
         tasks = {}
         for _, t, _ in self._recording_index:
@@ -744,7 +753,7 @@ class Dataset:
                 tasks.setdefault(t, "")
         return dict(sorted(tasks.items(), key=lambda kv: _sort_key(kv[0])))
 
-    def _subject_ids(self, subjects) -> Optional[list]:
+    def _subject_ids(self, subjects) -> Optional[list[str]]:
         """Subject IDs as strings; a number matches the subject with that
         number (2 -> "002")."""
         if subjects is None:
@@ -755,7 +764,7 @@ class Dataset:
         return [by_number.get(int(s), str(s)) if isinstance(s, (int, np.integer))
                 else str(s) for s in subjects]
 
-    def _select(self, subjects=None, tasks=None):
+    def _select(self, subjects=None, tasks=None) -> "pd.DataFrame":
         """The rows of the recording index for `subjects` and `tasks`."""
         import pandas as pd
         subjects, tasks = self._subject_ids(subjects), self._check_tasks(tasks)
@@ -764,7 +773,7 @@ class Dataset:
                 if (subjects is None or s in subjects) and (tasks is None or t in tasks)]
         return pd.DataFrame(rows, columns=["subject", "task", "files"])
 
-    def recordings(self, subjects=None, tasks=None):
+    def recordings(self, subjects=None, tasks=None) -> "pd.DataFrame":
         """The recordings: one per subject (and task).
 
         Parameters
@@ -789,7 +798,7 @@ class Dataset:
         df = df.drop(columns="files")
         return df if self.has_tasks else df.drop(columns="task")
 
-    def subjects(self, task: Optional[str] = None) -> list:
+    def subjects(self, task: Optional[str] = None) -> list[str]:
         """The subjects with a recording (of `task`, if given).
 
         Parameters
@@ -822,7 +831,7 @@ class Dataset:
                              f"available: {list(self.tasks)}")
         return task
 
-    def _recording_files(self, subject: str, task: Optional[str]) -> dict:
+    def _recording_files(self, subject: str, task: Optional[str]) -> dict[str, str]:
         which = self._recording_name(subject, task)
         hit = self._exclusion(subject, task)
         if hit is not None:
@@ -839,7 +848,7 @@ class Dataset:
     def _recording_name(self, subject, task) -> str:
         return f"sub-{subject}" + (f"_task-{task}" if task is not None else "")
 
-    def load(self, subject, task: Optional[str] = None):
+    def load(self, subject, task: Optional[str] = None) -> "EyeData":
         """Load one recording (raw, not preprocessed).
 
         The files are downloaded if needed. ``d.info`` holds the dataset,
@@ -872,7 +881,8 @@ class Dataset:
         d.info.update(info)
         return d
 
-    def iterload(self, subjects=None, tasks=None, on_error: str = "raise") -> Iterator:
+    def iterload(self, subjects=None, tasks=None, on_error: str = "raise"
+                 ) -> Iterator[tuple[str, str | None, "EyeData"]]:
         """Load many recordings, one at a time.
 
         Parameters
@@ -911,7 +921,8 @@ class Dataset:
                 continue
             yield subject, task, d
 
-    def load_all(self, subjects=None, tasks=None, on_error: str = "raise") -> dict:
+    def load_all(self, subjects=None, tasks=None, on_error: str = "raise"
+                 ) -> dict[str | tuple[str, str], "EyeData"]:
         """Load many recordings (all by default; see :meth:`iterload`).
 
         All recordings are kept in memory; use :meth:`iterload` to work on
@@ -932,7 +943,7 @@ class Dataset:
                 for s, t, d in self.iterload(subjects, tasks, on_error)}
 
     def quality_report(self, subjects=None, tasks=None, on_error: str = "raise",
-                       **kwargs):
+                       **kwargs) -> "QualityReports":
         """Quality reports of the recordings.
 
         :meth:`EyeData.quality_report <pypillometry.EyeData.quality_report>`
@@ -971,7 +982,7 @@ class Dataset:
         return out
 
     def convert(self, out_dir: str, subjects=None, tasks=None, overwrite: bool = False,
-                on_error: str = "raise") -> list:
+                on_error: str = "raise") -> list[str]:
         """Write recordings as pypillometry files (raw, not preprocessed).
 
         Files are named ``sub-<subject>_task-<task>.pypil`` (or
@@ -1010,7 +1021,7 @@ class Dataset:
     # ------------------------------------------------------------------
     # tables
 
-    def table(self, name: str):
+    def table(self, name: str) -> "pd.DataFrame":
         """Load a table of the study (see :attr:`tables`).
 
         Parameters
@@ -1038,7 +1049,7 @@ class Dataset:
                 df = df[keep].reset_index(drop=True)
         return df
 
-    def participants(self):
+    def participants(self) -> "pd.DataFrame":
         """The participants (demographics), one row per subject.
 
         Returns
@@ -1052,7 +1063,7 @@ class Dataset:
         return self.table(self.participants_table).set_index(
             spec.get("subject_column", self.subject_column))
 
-    def _trial_files(self, task, subjects=None) -> list:
+    def _trial_files(self, task, subjects=None) -> list[tuple[str, str]]:
         """(subject, path) of the per-subject trial files of `task`."""
         spec = self.trials_tables[task]
         if isinstance(spec, str):
@@ -1066,7 +1077,7 @@ class Dataset:
                 out.append((m.group("subject"), path))
         return sorted(out, key=lambda sp: _sort_key(sp[0]))
 
-    def trials(self, task: Optional[str] = None, subject=None):
+    def trials(self, task: Optional[str] = None, subject=None) -> "pd.DataFrame":
         """The behaviour in `task`, one row per trial.
 
         Parameters
@@ -1112,7 +1123,7 @@ class Dataset:
         """The reference of the study (please cite it when you use the data)."""
         return self.citation + (f" https://doi.org/{self.doi}" if self.doi else "")
 
-    def info(self) -> dict:
+    def info(self) -> dict[str, Any]:
         """A summary of the dataset.
 
         Returns
@@ -1140,7 +1151,7 @@ class Dataset:
     #: excluded recordings listed in the HTML display (all in excluded())
     _HTML_MAX_EXCLUDED = 50
 
-    def _html_context(self) -> dict:
+    def _html_context(self) -> dict[str, Any]:
         """Context for templates/dataset_repr.html."""
         i = self.info()
         size = _size_str(i["size"])

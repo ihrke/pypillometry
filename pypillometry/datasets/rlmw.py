@@ -6,9 +6,14 @@ with mind-wandering probes, with the behaviour of each trial and two
 questionnaires; on OSF (https://osf.io/ca95r/).
 """
 
+from typing import TYPE_CHECKING
+
 import numpy as np
 
 from ._base import Dataset
+
+if TYPE_CHECKING:
+    from ..eyedata import EyeData
 
 # notes on the data quality of each subject (from preprocessing by hand)
 QUALITY_NOTES = {
@@ -67,7 +72,7 @@ QUALITY_NOTES = {
 }
 
 
-def _read_rlmw_asc(fname_samples, fname_events, name, keep_orig=True):
+def _read_rlmw_asc(fname_samples, fname_events, name, keep_orig=True) -> "EyeData":
     """EyeData from the samples and events ASC files of the "rlmw" task.
 
     Events are the "MSG" lines after "experiment_start"; missing values
@@ -84,13 +89,13 @@ def _read_rlmw_asc(fname_samples, fname_events, name, keep_orig=True):
                               "right_x", "right_y", "right_p"])
 
     # Eyelink puts "   ." when no gaze position is available
-    def gaze(col):
+    def gaze(col) -> np.ndarray:
         x = df[col].values
         x[x == "   ."] = np.nan
         return x.astype(float)
 
     # Eyelink codes missing pupil data (e.g., blinks) as 0
-    def pupil(col):
+    def pupil(col) -> np.ndarray:
         return np.where(df[col] == 0, np.nan, df[col])
 
     # events: the "MSG" lines after "experiment_start"
@@ -185,7 +190,7 @@ class RLMW(Dataset):
                "read": {"comment": "#"}},
     }
 
-    def read_recording(self, files, subject, task):
+    def read_recording(self, files, subject, task) -> "EyeData":
         d = _read_rlmw_asc(files["samples"], files["events"], name=subject,
                           keep_orig=False)
         d.info["quality_notes"] = QUALITY_NOTES.get(subject, "")

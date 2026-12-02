@@ -12,13 +12,14 @@ download is checked against its checksum.
 import csv
 import datetime
 import os
+from typing import Any
 
 MANIFEST_DIR = os.path.join(os.path.dirname(__file__), "manifests")
 
 _COLUMNS = ("path", "size", "hash", "url")
 
 
-def _osf_rows(project: str) -> list:
+def _osf_rows(project: str) -> list[tuple[str, int, str, str]]:
     from ..io import get_osf_project_files
     rows = []
     for path, f in get_osf_project_files(project).items():
@@ -34,7 +35,7 @@ def _osf_rows(project: str) -> list:
     return rows
 
 
-def _figshare_rows(item: str) -> list:
+def _figshare_rows(item: str) -> list[tuple[str, int, str, str]]:
     from ..io import get_figshare_files
     article, _, version = item.partition("/")
     files = get_figshare_files(article, int(version) if version else None)
@@ -87,7 +88,7 @@ def make_manifest(source: str, fname: str) -> str:
     return fname
 
 
-def read_manifest(fname: str) -> dict:
+def read_manifest(fname: str) -> dict[str, dict[str, Any]]:
     """The files in a manifest (see :func:`make_manifest`).
 
     Parameters

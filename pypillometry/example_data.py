@@ -10,6 +10,8 @@ OSF (https://osf.io/p2u74/) or figshare
 (https://figshare.com/articles/dataset/Example_pypillometry_dataset/28776617).
 """
 
+from typing import Any
+
 import numpy as np
 from .eyedata import EyeData
 from .table import RecordDict
@@ -115,7 +117,7 @@ class DatasetDict(RecordDict):
     def __init__(self, data=None):
         super().__init__(data, index_names=("dataset",))
 
-    def _rows(self) -> list:
+    def _rows(self) -> list[tuple[tuple, dict[str, Any]]]:
         rows = []
         for key, info in self.items():
             rows.append(((key,), {"source": info.get("source", "unknown"),
@@ -124,7 +126,7 @@ class DatasetDict(RecordDict):
         return rows
 
 
-def get_available_datasets():
+def get_available_datasets() -> DatasetDict:
     """Return available example datasets.
     
     Returns a dict (name -> properties) that is displayed as a table.
@@ -186,7 +188,7 @@ def get_example_data(key: str, cache_dir=None) -> EyeData:
         raise ValueError(f"Function '{funcname}' not found in example datasets.")
 
 
-def _read_rlmw_asc(fname_samples, fname_events, name):
+def _read_rlmw_asc(fname_samples, fname_events, name) -> EyeData:
     """EyeData from the samples and events ASC files of the "rlmw" task
     (see `pypillometry.datasets.rlmw`); the original
     data are kept (`keep_orig=True`)."""
@@ -194,7 +196,7 @@ def _read_rlmw_asc(fname_samples, fname_events, name):
     return read_rlmw_asc(fname_samples, fname_events, name, keep_orig=True)
 
 
-def get_rlmw_002(cache_dir=None):
+def get_rlmw_002(cache_dir=None) -> EyeData:
     """Load the "rlmw_002" example dataset (downloaded from OSF).
 
     Binocular gaze and pupil data from a 20-minute reinforcement learning
@@ -225,7 +227,7 @@ def get_rlmw_002(cache_dir=None):
     return _read_rlmw_asc(fname_samples, fname_events, "rlmw_002")
 
 
-def get_rlmw_002_short():
+def get_rlmw_002_short() -> EyeData:
     """Load the "rlmw_002_short" example dataset (included in the package).
 
     Short version (first 40 sec) of the "rlmw_002" dataset: binocular gaze
@@ -244,7 +246,7 @@ def get_rlmw_002_short():
     return _read_rlmw_asc(paths["samples"], paths["events"], "rlmw_002_short")
 
 
-def get_rlmw_010_edf(cache_dir=None):
+def get_rlmw_010_edf(cache_dir=None) -> EyeData:
     """Load the "rlmw_010_edf" example dataset (downloaded from OSF).
 
     Binocular gaze and pupil data from a 20-minute reinforcement learning
@@ -276,7 +278,7 @@ def get_rlmw_010_edf(cache_dir=None):
     return d
 
 
-def get_nback_001(cache_dir=None):
+def get_nback_001(cache_dir=None) -> EyeData:
     """Load the "nback_001" example dataset (downloaded from figshare).
 
     Binocular gaze and pupil data from a 56-minute N-back task (single
@@ -347,7 +349,7 @@ def get_nback_001(cache_dir=None):
     return d
 
 
-def _get_robison(task, cache_dir=None):
+def _get_robison(task, cache_dir=None) -> EyeData:
     """EyeData of one participant of Robison & Brewer (2022) in `task`
     ("pxb", "pvt" or "cd"), loaded with :mod:`pypillometry.datasets` (see
     :func:`get_robison_pxb`)."""
@@ -402,15 +404,15 @@ _ROBISON_DOC = """
 """
 
 
-def get_robison_pxb(cache_dir=None):
+def get_robison_pxb(cache_dir=None) -> EyeData:
     return _get_robison("pxb", cache_dir)
 
 
-def get_robison_pvt(cache_dir=None):
+def get_robison_pvt(cache_dir=None) -> EyeData:
     return _get_robison("pvt", cache_dir)
 
 
-def get_robison_cd(cache_dir=None):
+def get_robison_cd(cache_dir=None) -> EyeData:
     return _get_robison("cd", cache_dir)
 
 
