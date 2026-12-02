@@ -38,7 +38,8 @@ MAX_LAYERS = 16
 
 #: the standard layers: missing data (blink, offscreen, divergence, user),
 #: reconstructed data (interpolated) and periods outside the analysis (excluded)
-STANDARD_LAYERS = ("blink", "interpolated", "offscreen", "divergence", "user", "excluded")
+STANDARD_LAYERS = ("blink", "partial_blink", "interpolated", "offscreen", "divergence", "user",
+                   "excluded")
 #: layers stored in `EyeDataDict.rec_layers` (recording-wide)
 REC_LAYERS = ("excluded",)
 #: stands for all layers in a policy (except internal ones, whose names

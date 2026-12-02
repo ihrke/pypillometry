@@ -129,6 +129,21 @@ class TestQualityReport(unittest.TestCase):
                            r["blinks"]["left"]["time_pct"].value)
         self.assertEqual(r["artifacts"]["left"]["other_pct"].value, 0)
 
+    def test_partial_blinks(self):
+        d = _make_data(missing=[(1000, 1100)])
+        lp = d.data["left_pupil"].copy()
+        lp[5000:5030] -= np.linspace(0, 200, 30)       # a partial blink
+        lp[5030:5080] -= np.linspace(200, 0, 50)
+        d["left_pupil"] = lp
+        d.pupil.blinks_detect(require="none").pupil.blinks_detect_partial(eyes="left")
+        r = d.quality_report()
+        bl = r["blinks"]["left"]
+        self.assertEqual(bl["n_partial"].value, 1)
+        part = d.data.get_layer("left_pupil", "partial_blink")
+        self.assertAlmostEqual(bl["partial_time_pct"].value, 100 * part.mean())
+        self.assertNotIn("partial_blink_pct", r["artifacts"]["left"])   # not a layer of your own
+        self.assertEqual(r["artifacts"]["left"]["other_pct"].value, 0)
+
     def test_masked_time_by_layer(self):
         d = _make_data()
         d.set_experimental_setup(screen_resolution=(1000, 800))

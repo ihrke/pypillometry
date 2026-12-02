@@ -80,6 +80,8 @@ DEFAULT_QUALITY_THRESHOLDS = {
     "blinks.mean_duration": None,
     "blinks.time_pct": (10, 20, 35),
     "blinks.n_long": None,
+    "blinks.n_partial": None,
+    "blinks.partial_time_pct": None,
     # masks and interpolation (after preprocessing)
     "artifacts.pupil_masked_pct": (10, 20, 35),
     "artifacts.gaze_masked_pct": (10, 20, 35),
@@ -940,7 +942,8 @@ def _compute_quality_report(obj, thresholds: Optional[dict] = None, eyes=[],
     blinks_mask = {}
     for eye in list(dict.fromkeys(pupil_eyes + gaze_eyes)):
         var = "pupil" if eye in pupil_eyes else "x"
-        if "blink" not in obj.data.layer_names:  # no blink detection
+        partial = "partial_blink" in obj.data.layer_names and var == "pupil"
+        if "blink" not in obj.data.layer_names and not partial:  # no blink detection
             continue
         bl = obj.get_blinks(eye, var, units="samples")[f"{eye}_{var}"]
         blinks_mask[eye] = bl.to_mask(obj).astype(bool) & inc
@@ -960,6 +963,16 @@ def _compute_quality_report(obj, thresholds: Optional[dict] = None, eyes=[],
               int(np.sum(dur_ms > LONG_BLINK_MS)), "",
               f"number of blinks longer than {LONG_BLINK_MS} ms (may be eye "
               "closures or tracking losses rather than blinks)")
+        if partial:
+            pmask = obj.data.get_layer(f"{eye}_pupil", "partial_blink") & inc
+            from .intervals import Intervals
+            n_partial = len(Intervals.from_mask(pmask))
+            b.add("blinks", eye, "n_partial", "partial blinks", n_partial, "",
+                  "number of partial blinks (a fast fall and rise of the pupil without "
+                  "missing samples, see d.pupil.blinks_detect_partial)")
+            b.add("blinks", eye, "partial_time_pct", "time in partial blinks",
+                  _pct(pmask.sum(), n), "%",
+                  "percentage of the recording covered by partial blinks")
 
     # --- artifacts (only if data was masked/interpolated) ---------------
     # percentages of the layers per channel (of the included samples), as
@@ -1039,10 +1052,12 @@ def _compute_quality_report(obj, thresholds: Optional[dict] = None, eyes=[],
             continue
         for name, title, value, desc in metrics:
             b.add("artifacts", eye, name, title, value, "%", desc)
-        other = m & ~nan & ~layer(keys, "blink") & ~layer(keys, "interpolated")
+        other = (m & ~nan & ~layer(keys, "blink") & ~layer(keys, "partial_blink")
+                 & ~layer(keys, "interpolated"))
         b.add("artifacts", eye, "other_pct", "other artifacts", _pct(other.sum(), n), "%",
               "percentage of samples masked for other reasons than missing data, blinks "
-              "or interpolation (e.g., off-screen gaze, eye divergence, user masks, "
+              "(also partial ones) or interpolation (e.g., off-screen gaze, eye "
+              "divergence, user masks, "
               "layers of your own)")
 
     # --- calibration ----------------------------------------------------

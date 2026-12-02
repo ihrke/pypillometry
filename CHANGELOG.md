@@ -8,7 +8,7 @@
 - `ds.preprocessed()`: all recordings preprocessed (with an optional cache folder), recordings can be excluded while preprocessing (`pp.datasets.Exclude`)
 - `dsp.preprocess_info()`: what the preprocessing stored in `d.info["preprocess"]` (e.g. tuned parameters), for all recordings
 - `pp.__version__` and `--version` for the command-line tools
-- `d.pupil.blinks_detect_partial()`: partial blinks (a fast fall and rise without missing samples) as layer `"partial_blink"`; `blinks_interpolate(partial=True)` interpolates them too; `plot_blink_clusters()` shows them
+- `d.pupil.blinks_detect_partial()`: partial blinks (a fast fall and rise without missing samples) as layer `"partial_blink"`; `blinks_interpolate(partial=True)` interpolates them too; `plot_blink_clusters()` and the quality report show them
 - `d.gaze.mask_offscreen()`, `d.gaze.mask_divergences()`: `variables=` (e.g. also mask the pupil) and `margin=`, as in `d.mask_signal()`
 - HTML display of datasets in notebooks (`Dataset`, `PreprocessedDataset`)
 - `ds.quality_report()`: quality reports of all recordings of a dataset (also preprocessed), as `pp.QualityReports` (summary table, `to_pandas()`, `to_html()`)
