@@ -550,11 +550,13 @@ def detect_partial_blinks(sy, smooth_winsize, low, high, min_len=5, max_len=None
     pupil, but the tracker does not lose it).
 
     The fall and the rise are runs of at least `min_len` samples beyond
-    `high`; each fall is paired with the next rise, unless another fall
-    comes first. The partial blink extends from the fall and the rise with
-    hysteresis down to `low` (see :func:`flank_run`), so its edges come from
-    the data. Dips with missing samples are not partial blinks (see
-    :func:`detect_blinks`).
+    `high` of the centred velocity; each fall is paired with the next rise,
+    unless another fall comes first. The partial blink extends from the fall
+    and the rise with hysteresis down to `low` (see :func:`flank_run`), so
+    its edges come from the data. A fall right after a fast rise, or a rise
+    right before a fast fall (within `smooth_winsize`), is the edge of an
+    upward jump, not of a partial blink. Dips with missing samples are not
+    partial blinks (see :func:`detect_blinks`).
 
     Parameters
     ----------
@@ -584,17 +586,33 @@ def detect_partial_blinks(sy, smooth_winsize, low, high, min_len=5, max_len=None
     vel_back, vel_fwd, invalid = _velocity_profiles(sy, smooth_winsize)
     if vel_back is None:
         return empty
-    falls, _ = _threshold_runs((vel_back <= -high) & ~invalid, min_len)
-    rise_starts, rise_ends = _threshold_runs((vel_fwd >= high) & ~invalid, min_len)
+    # falls and rises are found and paired with the centred velocity, on the
+    # time line of the signal (the one-sided ones lag or lead it by up to a
+    # window, so that the rise of a short dip seemed to start before its
+    # fall, and the fall was paired with a later, unrelated rise)
+    filled = np.where(invalid, np.nan, sy)
+    valid = np.flatnonzero(~invalid)
+    filled[invalid] = np.interp(np.flatnonzero(invalid), valid, sy[valid])
+    vel = velocity_savgol(filled, smooth_winsize, polyorder=1, direction="center")
+    vel[invalid] = 0
+    falls, fall_ends = _threshold_runs((vel <= -high) & ~invalid, min_len)
+    rise_starts, rise_ends = _threshold_runs((vel >= high) & ~invalid, min_len)
     out = []
     for i, f in enumerate(falls.tolist()):
-        j = np.searchsorted(rise_starts, f, "right")
+        j = np.searchsorted(rise_starts, fall_ends[i], "right")
         if j >= len(rise_starts):
             break
         if i + 1 < len(falls) and falls[i + 1] < rise_starts[j]:
             continue                        # another fall comes first
-        first = flank_run(vel_back, invalid, f, -1, low, high)[0]
-        last = flank_run(vel_fwd, invalid, int(rise_ends[j]), +1, low, high)[1]
+        # the edges from the one-sided velocities (sharp at the onset of the
+        # fall and the end of the rise), from the far end of each run
+        first = flank_run(vel_back, invalid, int(fall_ends[i]), -1, low, high)[0]
+        last = flank_run(vel_fwd, invalid, int(rise_starts[j]), +1, low, high)[1]
+        # a fall right after a fast rise (or a rise right before a fast
+        # fall) is the edge of an upward jump (e.g., a plateau), not a dip
+        if (np.any((rise_ends < first) & (rise_ends >= first - smooth_winsize))
+                or np.any((falls > last) & (falls <= last + smooth_winsize))):
+            continue
         if invalid[first:last + 1].any():
             continue                        # with missing samples: a blink
         if max_len is not None and last - first + 1 > max_len:

@@ -487,6 +487,20 @@ class TestBlinkDetector:
         d = d.pupil.blinks_detect_partial(vel=1e6)
         assert not d.data.get_layer("left_pupil", "partial_blink").any()
 
+    def test_partial_direction(self):
+        # short dips are found where they are; upward jumps (plateaus) and
+        # the baseline between them are no partial blinks
+        from pypillometry.signal.preproc import detect_partial_blinks
+        y = 400 + np.random.default_rng(0).normal(0, 0.5, 3000)
+        y[500:510] += 50                                # short plateau
+        y[1000:1060] += 50                              # long plateau
+        y[2000:2020] -= np.linspace(0, 80, 20)          # V-shaped dip
+        y[2020:2040] -= np.linspace(80, 0, 20)
+        for w in (11, 23, 45):
+            found = detect_partial_blinks(y, w, 0.3, 1.5, 5, 1000)
+            assert len(found) == 1, (w, found)
+            assert 1990 <= found[0][0] <= 2010 and 2030 <= found[0][1] <= 2050
+
     def test_policy(self):
         # masks of another criterion (e.g., offscreen) over the flanks
         d = self.signal()
