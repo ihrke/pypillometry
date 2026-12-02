@@ -807,6 +807,123 @@ class PupilNamespace(Namespace["EyeData"]):
 
     @step
     @keephistory
+    def mask_transients(self, eyes=[], method: str="velocity", vel="5sd", vel_min="2sd",
+                        free_vel="10sd", min_duration: float=10.0, winsize: float=45,
+                        max_flank: float=1000, policy="strict", inplace=None):
+        """
+        Mask transients: fast changes of the pupil that are artifacts.
+
+        Two kinds (see :func:`~pypillometry.signal.preproc.detect_transients`):
+
+        - the flanks of all dropouts (runs of missing samples, blinks or
+          not): the change next to a dropout that reaches `vel` (in either
+          direction: an artifact can also make the signal jump up)
+        - free transients: changes faster than `free_vel` anywhere else
+          (e.g., partial blinks, jumps, spikes); without a dropout as
+          evidence, `free_vel` is stricter, since fast responses of the
+          pupil also have a high velocity
+
+        Each transient extends with hysteresis down to `vel_min`, so its
+        length comes from the data (it can go on across 10 ms of noise below
+        `vel_min`). It does not need a detection of blinks: it is meant for
+        analyses that reconstruct all masked samples (e.g., with a Kalman
+        smoother), where it does not matter whether a dropout was a blink,
+        only which samples next to it are artifacts.
+
+        The transients are stored as the ``"transient"`` layer of the pupil
+        (it masks them; read them with ``get_layer_intervals("transient")``,
+        remove them with ``clear_layer("transient")``); they replace the
+        ones masked before. Eyes whose pupil has interpolated samples are
+        skipped with a warning.
+
+        Parameters
+        ----------
+        eyes : str or list
+            eyes to process; if empty, all eyes with pupil data
+        method : str
+            how far a transient goes: ``"velocity"`` (default), with
+            hysteresis down to `vel_min`
+        vel : float or str
+            velocity the flank of a dropout has to reach (for at least
+            `min_duration`): ``"<k>sd"`` (default ``"5sd"``), k times the
+            robust standard deviation of the velocity of the recording, or
+            a number in pupil units per millisecond (positive)
+        vel_min : float or str
+            velocity down to which a transient extends (default ``"2sd"``;
+            ``"0sd"``: up to where the signal turns, which can include
+            slow trends of the pupil)
+        free_vel : float, str or None
+            velocity of free transients (default ``"10sd"``); None: only the
+            flanks of dropouts
+        min_duration : float, str or Quantity
+            how long (in ms, or with units) the velocity has to be beyond
+            `vel` or `free_vel` (default 10 ms; against noise)
+        winsize : float, str or Quantity
+            size of the Savitzky-Golay window of the velocity (in ms, or
+            with units; default 45 ms)
+        max_flank : float, str, Quantity or None
+            maximum length of one side of a transient (in ms, default 1 s;
+            a safety bound)
+        policy : str or MaskPolicy
+            samples masked under this policy (default ``"strict"``; the
+            ``"transient"`` layer itself does not count) are not part of a
+            transient, and a transient stops at them; see
+            :meth:`blinks_detect`
+        inplace : bool or None
+            if `True`, make change in-place and return the object;
+            if `False`, make and return copy before making changes;
+            if `None`, use the object-level setting
+
+        Returns
+        -------
+        :class:`~pypillometry.EyeData`
+            the object with the transients masked (`self` or a copy,
+            depending on `inplace`)
+
+        Examples
+        --------
+        >>> import pypillometry as pp
+        >>> d = pp.get_example_data("rlmw_002_short")
+        >>> d = d.pupil.mask_transients()
+        >>> iv = d.get_layer_intervals("transient", "left", "pupil")["left_pupil"]
+        """
+        if method not in ("velocity",):
+            raise ValueError(f"method must be 'velocity', got {method!r}")
+        self._d._require("pupil")
+        obj = self._d._get_inplace(inplace)
+        eyes = self._d._eyes_with(eyes, "pupil")
+        winsize_ix = _velocity_window(self._d, winsize)
+        min_ix = max(1, self._d._samples(min_duration, rounding="nearest"))
+        max_ix = None if max_flank is None else self._d._samples(max_flank)
+        tolerance_ix = self._d._samples(10, rounding="nearest")
+        policy = _without_layer(policy, "transient")
+        n = len(obj)
+        for eye in eyes:
+            key = f"{eye}_pupil"
+            if obj.data.get_layer(key, "interpolated").any():
+                logger.warning(f"{key} has interpolated samples; masking of transients "
+                               "skipped (mask them before interpolating)")
+                continue
+            pupil_data = obj.get_values(eye, "pupil", policy)
+            low, high = (abs(v) for v in self._convert_velocity_thresholds(
+                pupil_data, winsize_ix, vel_min, vel, names=("vel_min", "vel")))
+            free_high = None if free_vel is None else abs(self._convert_velocity_thresholds(
+                pupil_data, winsize_ix, free_vel, vel, names=("free_vel", "vel"))[0])
+            raw = np.asarray(obj.data[key], dtype=float)
+            raw = np.where(raw == 0, np.nan, raw)
+            found = preproc.detect_transients(
+                raw, winsize_ix, low, high, min_ix, free_high=free_high, max_len=max_ix,
+                tolerance=tolerance_ix, unusable=np.isnan(pupil_data) & ~np.isnan(raw))
+            mask = np.zeros(n, dtype=bool)
+            for a, b in found.tolist():
+                mask[a:b + 1] = True
+            obj.data.set_layer(key, "transient", mask & ~obj._excluded_mask(), replace=True)
+            logger.info(f"{key}: {len(found)} transients ({100 * mask.mean():.1f}% of the "
+                        "samples)")
+        return obj
+
+    @step
+    @keephistory
     def blinks_merge_close(
         self,
         eyes: list = [],

@@ -86,6 +86,7 @@ DEFAULT_QUALITY_THRESHOLDS = {
     "artifacts.pupil_masked_pct": (10, 20, 35),
     "artifacts.gaze_masked_pct": (10, 20, 35),
     "artifacts.interpolated_pct": (10, 20, 30),
+    "artifacts.transient_pct": None,
     "artifacts.offscreen_pct": None,
     "artifacts.divergence_pct": None,
     "artifacts.user_pct": None,
@@ -1022,6 +1023,12 @@ def _compute_quality_report(obj, thresholds: Optional[dict] = None, eyes=[],
                             "policy)"))
             if eye not in pupil_eyes:
                 keys, m, nan = gkeys, gm, gnan
+        if eye in pupil_eyes and "transient" in obj.data.layer_names:
+            processed = True
+            metrics.append(("transient_pct", "masked transients",
+                            channel_pct(f"{eye}_pupil", "transient"),
+                            "percentage of pupil samples masked as transients (fast "
+                            "changes that are artifacts, see d.pupil.mask_transients)"))
         # masked time split by layer (any variable of the eye)
         for name, title, desc in (
                 ("offscreen", "masked off-screen", "gaze off the screen "

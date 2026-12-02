@@ -18,6 +18,8 @@ from ..eyedata.eyedatadict import STANDARD_LAYERS, REC_LAYERS, MaskPolicy, _as_p
 #: colors of the layer rows (when only one channel is shown)
 LAYER_COLORS = {
     "blink": "#d62728",
+    "partial_blink": "#ff9896",
+    "transient": "#393b79",
     "interpolated": "#2ca02c",
     "offscreen": "#ff7f0e",
     "divergence": "#8c564b",

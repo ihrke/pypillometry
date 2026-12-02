@@ -1,5 +1,6 @@
 import unittest
 import numpy as np
+import pytest
 from pypillometry.signal.preproc import smooth_window, velocity_savgol, blink_onsets_mahot, interpolate_blinks_kalman, interpolate_blinks_mahot
 
 
@@ -579,3 +580,39 @@ class TestDetectTransients:
         unusable = np.zeros(8, dtype=bool)
         assert flank_run(vel, unusable, 1, +1, 1, 2, sign=1)[:2] == (1, 2)
         assert flank_run(vel, unusable, 1, +1, 1, 2, sign=1, bridge=1)[:2] == (1, 5)
+
+
+class TestMaskTransients:
+    """d.pupil.mask_transients(): layer "transient" of the pupil"""
+
+    def data(self):
+        x = TestDetectTransients.signal()
+        return pp.EyeData(left_pupil=x, sampling_rate=500, inplace=False)
+
+    def test_layer(self):
+        d = self.data().pupil.mask_transients(winsize=22)
+        iv = d.get_layer_intervals("transient", "left", "pupil",
+                                   units="samples")["left_pupil"].intervals
+        assert len(iv) == 4
+        assert d.mask("left", "pupil")[d.data.get_layer("left_pupil", "transient")].all()
+        # in the quality report and the layer table
+        r = d.quality_report()
+        assert r["artifacts"]["left"]["transient_pct"].value > 0
+        assert "transient" in d.summary()["layers"]["left pupil"]
+
+    def test_options_and_rerun(self):
+        d = self.data()
+        n_all = len(d.pupil.mask_transients(winsize=22).get_layer_intervals(
+            "transient", "left", "pupil")["left_pupil"])
+        e = d.pupil.mask_transients(winsize=22, free_vel=None)
+        assert len(e.get_layer_intervals("transient", "left", "pupil")["left_pupil"]) == n_all - 1
+        # re-running replaces the layer (the layer itself is not "masked" for it)
+        e = e.pupil.mask_transients(winsize=22)
+        assert len(e.get_layer_intervals("transient", "left", "pupil")["left_pupil"]) == n_all
+        with pytest.raises(ValueError, match="method"):
+            d.pupil.mask_transients(method="fit2")
+
+    def test_policy_name_before_use(self):
+        # a standard layer: a policy may name it before it is set
+        d = self.data()
+        d.pupil.blinks_detect(policy=pp.MaskPolicy("*", exclude=["transient"]))
