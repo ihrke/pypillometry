@@ -142,7 +142,8 @@ def layer_rows(d, keys, layers=None, policies=DEFAULT_POLICIES, show_nan: bool =
     return rows
 
 
-def lanes(row: LayerRow, keys, y: float, height: float = 0.8):
+def lanes(row: LayerRow, keys, y: float,
+          height: float = 0.8) -> list[tuple[str | None, float, float]]:
     """
     Lanes of `row` (drawn around `y`): a list of ``(key, ymin, lane_height)``,
     one per channel from top to bottom, or one ``(None, ...)`` lane over the
@@ -174,7 +175,7 @@ def channel_colors(keys, colors=None) -> Dict[str, str]:
 
 
 def draw_rows(ax, rows: List[LayerRow], keys, xvals: np.ndarray, colors=None,
-              legend: bool = True):
+              legend: bool = True) -> None:
     """
     Draw `rows` (from :func:`layer_rows`) on `ax`; `xvals` are the x
     values of all samples (e.g., times in the units of the time axis).

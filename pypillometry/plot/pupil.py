@@ -4,9 +4,13 @@ from ..units import parse_time, _ms_to
 import warnings
 
 import numpy as np
-from typing import List, Optional, Tuple
+from typing import TYPE_CHECKING, List, Optional, Tuple
 
 from loguru import logger
+
+if TYPE_CHECKING:
+    from matplotlib.axes import Axes
+    from matplotlib.figure import Figure
 
 
 class PupilPlots(GenericPlots):
@@ -31,7 +35,7 @@ class PupilPlots(GenericPlots):
                    title: str = None,
                    ax=None,
                    layers_ax=None,
-                   **kwargs):
+                   **kwargs) -> "Axes":
         """Make a plot of the pupil data using `matplotlib`.
 
         Has pupil-specific options which makes it different from
@@ -289,7 +293,7 @@ class PupilPlots(GenericPlots):
         ylim=None,
         units: str = "sec",
         **kwargs,
-    ):
+    ) -> list["Figure"]:
         """
         Plot the whole dataset chunked up into segments (usually to a PDF file).
 
@@ -373,7 +377,7 @@ class PupilPlots(GenericPlots):
                    pdf_file: str|None = None, nrow: int = 5, ncol: int = 3, 
                    figsize: tuple = (10, 10),
                    pre_blink: float = 200, post_blink: float = 200, 
-                   units: str = "sec", show_index: bool = True) -> list:
+                   units: str = "sec", show_index: bool = True) -> list["Figure"]:
         """
         Plot detected blinks in separate subplots.
         
@@ -449,7 +453,8 @@ class PupilPlots(GenericPlots):
 
     def plot_pupil_spectrum(self, eyes: str|list = [], variable: str = "pupil",
                             window="200 s", scale: str = "log%", per_decade: int = 20,
-                            policy="default", ax=None, title: str|None = None, **kwargs):
+                            policy="default", ax=None, title: str|None = None,
+                            **kwargs) -> "Axes":
         """
         Plot the power spectrum of the pupil size on logarithmic axes.
 
@@ -511,7 +516,7 @@ class PupilPlots(GenericPlots):
     def plot_blink_clusters(self, eyes: str|list = [], window=(200, 500),
                             n_clusters: int = 3, min_size: float = 0.02,
                             figsize: tuple = None, title: str = None, axes=None,
-                            seed=None):
+                            seed=None) -> "Figure":
         """
         Plot the detected blinks in groups of similar shape.
 
@@ -619,13 +624,13 @@ class PupilPlots(GenericPlots):
         ticks_pre = -np.arange(0, pre * ms + 1e-9, step)[::-1]
         ticks_post = np.arange(0, post * ms + 1e-9, step)
 
-        def lines(ax, t, parts, **kw):
+        def lines(ax, t, parts, **kw) -> None:
             """all rows of `parts` as one line (NaN-separated)"""
             if len(parts):
                 y = np.c_[parts, np.full(len(parts), np.nan)].ravel()
                 ax.plot(np.tile(np.r_[t, np.nan], len(parts)), y, **kw)
 
-        def hist(ax, values, background, label):
+        def hist(ax, values, background, label) -> "Axes":
             """histogram of `values` (ms) below `ax`, with the one of
             `background` as outline, both normalized; log-spaced bins up to
             the 99th percentile of `background`, the last bin also has the
@@ -660,7 +665,7 @@ class PupilPlots(GenericPlots):
             hax.set_xlabel(label, fontsize=8)
             return hax
 
-        def ylim(ax, *parts):
+        def ylim(ax, *parts) -> None:
             values = np.concatenate([p.ravel() for p in parts])
             if np.isfinite(values).any():
                 lo, hi = np.nanpercentile(values, [0.5, 99.5])
@@ -748,7 +753,7 @@ class PupilPlots(GenericPlots):
         title: str = None,
         axes=None,
         figsize: tuple = None,
-    ):
+    ) -> "Figure":
         """
         Plot a heatmap showing average pupil size across x/y gaze positions.
         
@@ -1023,7 +1028,7 @@ class PupilPlots(GenericPlots):
         return fig
 
 
-def _has_missing(sy, blinks):
+def _has_missing(sy, blinks) -> np.ndarray:
     """True for the `blinks` (n x 2 sample indices, end-exclusive) with
     missing (NaN or 0) samples"""
     sy = np.asarray(sy, dtype=float)
@@ -1032,7 +1037,7 @@ def _has_missing(sy, blinks):
     return miss[blinks[:, 1]] - miss[blinks[:, 0]] > 0
 
 
-def _shift(part, columns):
+def _shift(part, columns) -> None:
     """`part` (in place) shifted to 0 at the mean of `columns` (or of all
     columns if they are missing)"""
     with warnings.catch_warnings():
@@ -1042,7 +1047,8 @@ def _shift(part, columns):
     part -= level[:, None]
 
 
-def _blink_segments(sy, blinks, pre, post):
+def _blink_segments(sy, blinks, pre,
+                    post) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """
     The `pre` samples before and `post` samples after the core of each blink
     (`blinks`: n x 2 sample indices, end-exclusive). The core is the stretch
@@ -1071,7 +1077,7 @@ def _blink_segments(sy, blinks, pre, post):
     return before, after, core
 
 
-def _centered_segments(sy, blinks, pre, post):
+def _centered_segments(sy, blinks, pre, post) -> np.ndarray:
     """
     The `pre` samples before and `post` samples from the middle of each
     blink (`blinks`: n x 2 sample indices, end-exclusive), shifted to 0 at
@@ -1091,7 +1097,7 @@ def _centered_segments(sy, blinks, pre, post):
 
 
 def _cluster_blinks(before, after, core, n_clusters, min_size, step, rng,
-                    max_n=5000):
+                    max_n=5000) -> np.ndarray:
     """
     Groups of blinks (see :meth:`PupilPlots.plot_blink_clusters`): Ward
     clustering of the parts `before` and `after` the cores (means over
@@ -1107,7 +1113,7 @@ def _cluster_blinks(before, after, core, n_clusters, min_size, step, rng,
     if n < 2:
         return np.zeros(n, dtype=int)
 
-    def blocks(x, right):
+    def blocks(x, right) -> np.ndarray:
         m = x.shape[1] // step * step
         x = x[:, x.shape[1] - m:] if right else x[:, :m]
         return x.reshape(len(x), -1, step)

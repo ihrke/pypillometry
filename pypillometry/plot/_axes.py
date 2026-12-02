@@ -12,12 +12,17 @@ All plotting functions of the package follow one of three conventions:
   the list of figures (:func:`write_pdf`)
 """
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import numpy as np
 from loguru import logger
 
+if TYPE_CHECKING:
+    from matplotlib.axes import Axes
+    from matplotlib.figure import Figure
 
-def get_ax(ax=None):
+
+def get_ax(ax=None) -> "Axes":
     """`ax`, or the current axes if `ax` is None."""
     import matplotlib.pyplot as plt
     return plt.gca() if ax is None else ax
@@ -25,7 +30,7 @@ def get_ax(ax=None):
 
 def get_axes(axes, n: int, what: str = "panel", figsize=None,
              nrows: int = None, ncols: int = None, subplot_kw=None,
-             height_ratios=None):
+             height_ratios=None) -> tuple["Figure", list["Axes"]]:
     """
     The axes of a multi-panel plot: the given `axes` or a new figure.
 
