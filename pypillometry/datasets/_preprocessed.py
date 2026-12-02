@@ -39,7 +39,7 @@ def _preprocess_one(ds, subject, task, kwargs, fname):
     from ..eyedata import EyeData
     d = ds.load(subject, task)
     try:
-        d = ds.preprocess(d, subject, task, **kwargs)
+        d = ds.preprocess(d, **kwargs)
     except Exclude as e:
         return None, (str(e) or "excluded by preprocess()", "preprocess")
     if not isinstance(d, EyeData):

@@ -246,16 +246,17 @@ Options (all optional, as class attributes; see :class:`Dataset`):
   description), ...
 - **exclusions**: ``exclusions = {"07": "eyetracker failed", ("12", "rl"):
   "fell asleep"}`` (subject: all tasks; ``(subject, task)``: one recording)
-- **preprocessing**: a method ``preprocess(self, d, subject, task, **kwargs)``
-  that returns the preprocessed recording (used by
-  :meth:`~Dataset.preprocessed`). It can treat subjects differently and
+- **preprocessing**: a method ``preprocess(self, d, **kwargs)`` that returns
+  the preprocessed recording (used by :meth:`~Dataset.preprocessed`; for a
+  single recording: ``ds.preprocess(ds.load("10"))``). The subject and task
+  are in ``d.info``. It can treat subjects differently and
   exclude a recording by raising :class:`Exclude` with the reason; keyword
   arguments make criteria adjustable:
 
   .. code-block:: python
 
-      def preprocess(self, d, subject, task, max_missing=50):
-          margin = 100 if subject in ("10", "18") else 50   # slow eye opening
+      def preprocess(self, d, max_missing=50):
+          margin = 100 if d.info["subject"] in ("10", "18") else 50   # slow eye opening
           d = d | pp.pupil.blinks_detect(margin=margin) | pp.pupil.blinks_interpolate()
           missing = d.quality_report()["pupil"]["left"]["missing_pct"].value
           if missing > max_missing:

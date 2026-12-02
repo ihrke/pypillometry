@@ -244,7 +244,7 @@ class Dataset:
         raise NotImplementedError(f"{type(self).__name__} does not implement "
                                   "read_recording()")
 
-    def preprocess(self, d, subject: str, task: Optional[str], **kwargs):
+    def preprocess(self, d, **kwargs):
         """Preprocess one recording.
 
         Implemented by datasets that have a suggested preprocessing; used by
@@ -253,16 +253,16 @@ class Dataset:
         a difficult recording) and can exclude a recording with
         ``raise Exclude("reason")`` (e.g., too much missing data after
         preprocessing); thresholds for this are best given as keyword
-        arguments, which :meth:`preprocessed` passes on.
+        arguments, which :meth:`preprocessed` passes on. The subject and
+        task are in ``d.info`` (set by :meth:`load`). To preprocess a single
+        recording: ``ds.preprocess(ds.load("003", "pvt"), max_missing=30)``.
 
         Parameters
         ----------
         d : EyeData
-            the raw recording (from :meth:`load`)
-        subject : str
-            the subject ID
-        task : str or None
-            the task (None if the dataset has no tasks)
+            the raw recording (from :meth:`load`); ``d.info["subject"]``
+            is the subject ID, ``d.info.get("task")`` the task (missing if
+            the dataset has no tasks)
         **kwargs
             the keyword arguments of :meth:`preprocessed`
 
@@ -280,7 +280,7 @@ class Dataset:
         --------
         ::
 
-            def preprocess(self, d, subject, task, max_missing=50):
+            def preprocess(self, d, max_missing=50):
                 d = d | pp.pupil.blinks_detect() | pp.pupil.blinks_interpolate()
                 q = d.quality_report()["pupil"]["left"]["missing_pct"].value
                 if q > max_missing:

@@ -233,7 +233,8 @@ class Prep(Dummy):
     counts the calls."""
     calls = []
 
-    def preprocess(self, d, subject, task, add=100, limit=10, fail=None):
+    def preprocess(self, d, add=100, limit=10, fail=None):
+        subject, task = d.info["subject"], d.info.get("task")
         Prep.calls.append((subject, task))
         if subject == fail:
             raise RuntimeError("broken")
@@ -250,8 +251,8 @@ class LocalPrep(Dataset):
     def read_recording(self, files, subject, task):
         return pp.EyeData.from_file(files["recording"])
 
-    def preprocess(self, d, subject, task, limit=10):
-        if int(subject) >= limit:
+    def preprocess(self, d, limit=10):
+        if int(d.info["subject"]) >= limit:
             raise pp.datasets.Exclude("too high")
         d.data["left_pupil"] = d.data["left_pupil"] + 100
         return d
@@ -273,6 +274,14 @@ class TestPreprocessed:
     def test_no_preprocessing(self, remote):
         with pytest.raises(NotImplementedError, match="no preprocessing"):
             remote[0]().preprocessed()
+
+    def test_single_recording(self, prep):
+        ds = prep()
+        d = ds.preprocess(ds.load(2, "a"), add=5)
+        assert np.all(d.data["left_pupil"] == 7)
+        assert Prep.calls == [("2", "a")]
+        with pytest.raises(pp.datasets.Exclude, match="subject >= 10"):
+            ds.preprocess(ds.load(10, "a"))
 
     def test_no_cache(self, prep):
         ds = prep()
@@ -509,7 +518,7 @@ class TestDescription:
         assert ds.cite() == "Doe (2020). https://doi.org/10.1/x"
         assert "Dummy ('dummy')" in repr(ds)
         with pytest.raises(NotImplementedError):
-            ds.preprocess(None, "1", None)
+            ds.preprocess(None)
 
     def test_quality_report(self, remote, prep):
         ds = remote[0]().exclude(10)
@@ -606,7 +615,7 @@ class TestShippedDatasets:
         for task, spec in ds.trials_tables.items():
             assert spec in ds.tables if isinstance(spec, str) else ds._trial_files(task)
         with pytest.raises(NotImplementedError):          # not yet
-            ds.preprocess(None, "1", None)
+            ds.preprocess(None)
 
     def test_robison(self):
         ds = pp.datasets.RobisonBrewer2022()

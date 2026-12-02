@@ -12,7 +12,7 @@
 
 ### Changed behaviour
 
-- `Dataset.preprocess(d, subject, task, **kwargs)` replaces `Dataset.preprocessing()`
+- `Dataset.preprocess(d, **kwargs)` replaces `Dataset.preprocessing()`
 - the HTML quality report shows its sections side by side (wrapping with the width)
 
 ### Fixed
