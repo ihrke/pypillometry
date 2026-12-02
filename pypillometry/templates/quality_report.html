@@ -1,15 +1,18 @@
 {#- One quality report. Context: report (QualityReport), tables (report._tables()), issues (report.issues()). -#}
 {% import "quality_macros.html" as m %}
-<div style="font-family:system-ui, sans-serif; border:1px solid rgba(128,128,128,0.4); border-radius:6px; padding:12px; max-width:720px;">
+<div style="font-family:system-ui, sans-serif; border:1px solid rgba(128,128,128,0.4); border-radius:6px; padding:8px 12px; box-sizing:border-box; width:100%; min-width:0;">
   <div style="display:flex; align-items:center; gap:12px; margin-bottom:8px;">
     <h3 style="margin:0;">Quality report — {{ report.name }}
       <span style="opacity:0.6; font-weight:normal;">({{ report.class_name }})</span></h3>
     {{ m.badge(report.overall, big=True) }}
   </div>
 
+  {#- the sections side by side; they wrap to the width of the output -#}
+  <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:flex-start;">
   {% for table in tables %}
-  <div style="font-weight:600; margin-top:10px;">{{ table.title }}</div>
-  <table style="border-collapse:collapse; margin-top:4px; min-width:60%;">
+  <div style="flex:1 1 auto; max-width:100%; overflow-x:auto; box-sizing:border-box; border:1px solid rgba(128,128,128,0.25); border-radius:4px; padding:4px 8px 6px 8px;">
+  <div style="font-weight:600;">{{ table.title }}</div>
+  <table style="border-collapse:collapse; margin-top:2px; width:100%;">
     {% if table.section != "info" %}
     <thead><tr>
       <th style="{{ m.cell }}"></th>
@@ -21,7 +24,7 @@
     <tbody>
       {% for row in table.rows %}
       <tr>
-        <td style="{{ m.cell }} text-align:left;">
+        <td style="{{ m.cell }} text-align:left; white-space:nowrap;">
           {%- if row.description -%}
           <span title="{{ row.description }}{% if row.thresholds %} (labels: {{ row.thresholds | bounds(row.unit) }}){% endif %}" style="text-decoration:underline dotted rgba(128,128,128,0.7); text-underline-offset:3px; cursor:help;">{{ row.title }}</span>
           {%- else %}{{ row.title }}{% endif -%}
@@ -37,7 +40,9 @@
       {% endfor %}
     </tbody>
   </table>
+  </div>
   {% endfor %}
+  </div>
 
   {% if issues %}
   <div style="font-weight:600; margin-top:10px;">Issues</div>
