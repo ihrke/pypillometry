@@ -51,6 +51,18 @@ view
 
 import os.path
 
+def _installed_version() -> str:
+    from importlib.metadata import version, PackageNotFoundError
+    try:
+        return version("pypillometry")
+    except PackageNotFoundError:
+        return "unknown"
+
+
+#: the installed version of pypillometry ("unknown" if not installed)
+__version__ = _installed_version()
+del _installed_version
+
 # ---------------------------------------------------------------------------
 # Data classes
 from .eyedata import (

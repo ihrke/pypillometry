@@ -30,6 +30,8 @@ import json
 import numpy as np
 from loguru import logger
 
+from . import __version__
+
 __all__ = []
 
 # arrays with fewer elements are stored without compression
@@ -70,7 +72,7 @@ def write_state(st: dict, fname: str, compress: bool = True):
     import h5py
     # the file format of HDF5 1.10 stores small groups more compactly
     with h5py.File(fname, "w", track_order=True, libver="v110") as f:
-        f.attrs["pypillometry_version"] = _package_version()
+        f.attrs["pypillometry_version"] = __version__
         _write_dict(f, st, compress, "")
 
 
@@ -91,15 +93,6 @@ def read_state(fname: str) -> dict:
     import h5py
     with h5py.File(fname, "r") as f:
         return _read_group(f)
-
-
-def _package_version():
-    """Installed version of pypillometry (or "unknown")."""
-    from importlib.metadata import version, PackageNotFoundError
-    try:
-        return version("pypillometry")
-    except PackageNotFoundError:
-        return "unknown"
 
 
 def is_hdf5(fname: str) -> bool:

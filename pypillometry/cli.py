@@ -32,8 +32,11 @@ def _detect_format(fname):
     return None
 
 
-def _add_verbosity(parser):
-    """Add the -q/--quiet and -v/--verbose options to `parser`."""
+def _add_common_options(parser):
+    """Add the -q/--quiet, -v/--verbose and --version options to `parser`."""
+    from . import __version__
+    parser.add_argument("--version", action="version",
+                        version=f"%(prog)s (pypillometry {__version__})")
     group = parser.add_mutually_exclusive_group()
     group.add_argument("-q", "--quiet", action="store_true",
                        help="show only warnings and errors (no progress bars)")
@@ -102,7 +105,7 @@ def _pypilview_parser():
     parser.add_argument("--keep-triggers", action="store_true",
                         help="EDF only: keep Eyelink triggers (calibration, "
                              "validation etc.) in the events")
-    _add_verbosity(parser)
+    _add_common_options(parser)
     return parser
 
 
@@ -203,7 +206,7 @@ def _edf2pypil_parser():
     parser.add_argument("--keep-triggers", action="store_true",
                         help="keep Eyelink triggers (calibration, validation "
                              "etc.) in the events")
-    _add_verbosity(parser)
+    _add_common_options(parser)
     return parser
 
 
@@ -278,7 +281,7 @@ def _pypilinfo_parser():
                              "temporary file)")
     parser.add_argument("--no-open", action="store_true",
                         help="with --html: do not open the browser")
-    _add_verbosity(parser)
+    _add_common_options(parser)
     return parser
 
 
@@ -422,7 +425,7 @@ def _upgrade_parser():
                         help="with -o: overwrite existing output files")
     parser.add_argument("-r", "--recursive", action="store_true",
                         help="also convert the files in subfolders of the given folders")
-    _add_verbosity(parser)
+    _add_common_options(parser)
     return parser
 
 

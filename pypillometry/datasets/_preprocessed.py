@@ -14,6 +14,7 @@ from typing import Iterator, Optional
 
 from loguru import logger
 
+from .. import __version__
 from ._base import Dataset, Exclude
 
 SETTINGS_FILE = "settings.json"
@@ -27,14 +28,6 @@ def _settings(kwargs: dict) -> dict:
 
 def _describe(kwargs: dict) -> str:
     return ", ".join(f"{k}={v!r}" for k, v in sorted(kwargs.items())) or "no arguments"
-
-
-def _version() -> str:
-    try:
-        from importlib.metadata import version
-        return version("pypillometry")
-    except Exception:
-        return ""
 
 
 def _preprocess_one(ds, subject, task, kwargs, fname):
@@ -180,7 +173,7 @@ class PreprocessedDataset:
         if settings is None:
             with open(settings_file, "w") as f:
                 json.dump({"dataset": dataset.name, "kwargs": _settings(self.kwargs),
-                           "pypillometry": _version()}, f, indent=2)
+                           "pypillometry": __version__}, f, indent=2)
         return cached_excl, remaining
 
     def _run(self, dataset: Dataset, overwrite: bool, n_jobs: int, skip: bool) -> Dataset:
