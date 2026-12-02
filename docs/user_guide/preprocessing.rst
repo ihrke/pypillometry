@@ -114,6 +114,26 @@ to very different places are usually artifacts:
 :meth:`~EyeData.gaze.mask_offscreen` needs the screen size (see
 :meth:`~EyeData.set_experimental_setup` and :doc:`gaze`).
 
+If the masked samples are reconstructed later in one go (e.g., with a
+Kalman smoother over the whole signal), it does not matter whether a dropout
+was a blink, only which samples next to it are artifacts.
+:meth:`~EyeData.pupil.mask_transients` masks them as the ``"transient"``
+layer: the fast change next to every dropout (in either direction), and
+fast changes elsewhere (partial blinks, jumps, spikes) with a stricter
+threshold (``free_vel``), since fast responses of the pupil also have a high
+velocity. Each transient extends with hysteresis down to ``vel_min``, so its
+length comes from the data, not from a fixed margin:
+
+.. code-block:: python
+
+    d = d.pupil.mask_transients()          # vel="5sd", vel_min="2sd", free_vel="10sd"
+    d.layer_stats("transient", variables="pupil")
+
+The slow end of the reopening of the lid can be missed (the velocity is
+small there, but the level is still off); a lower ``vel_min`` (down to
+``"0sd"``, up to where the signal turns) reaches further, at the risk of
+including slow changes of the pupil.
+
 Any stretch of data can be masked or interpolated from an
 :class:`Intervals` object, e.g., periods you marked as bad by hand:
 
