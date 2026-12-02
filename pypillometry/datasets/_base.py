@@ -512,6 +512,10 @@ class Dataset:
         with ThreadPoolExecutor(max_workers=max(1, n_jobs)) as pool, \
              tqdm(total=len(todo), desc=f"Downloading {self.name}", unit="file",
                   disable=not _show_progress()) as pbar:
+            # the folders first: pooch creates them without exist_ok, which
+            # fails when two threads download into the same new folder
+            for d in {os.path.dirname(self.local_path(p)) for p in todo}:
+                os.makedirs(d, exist_ok=True)
             futures = [pool.submit(self.fetch, p, False) for p in todo]
             for fut in as_completed(futures):
                 fut.result()
