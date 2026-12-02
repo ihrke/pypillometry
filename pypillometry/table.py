@@ -11,7 +11,12 @@ used as dicts:
   statistics in :meth:`EyeData.layer_stats
   <pypillometry.EyeData.layer_stats>`)
 """
+from typing import TYPE_CHECKING, Any
+
 import numpy as np
+
+if TYPE_CHECKING:
+    import pandas as pd
 
 __all__ = ["Table", "RecordDict"]
 
@@ -66,7 +71,7 @@ class Table(dict):
         """Number of rows."""
         return len(next(iter(self.values()))) if self else 0
 
-    def to_pandas(self):
+    def to_pandas(self) -> "pd.DataFrame":
         """
         The table as a :class:`pandas.DataFrame`.
 
@@ -122,7 +127,7 @@ class RecordDict(dict):
         super().__init__(data or {})
         self.index_names = None if index_names is None else tuple(index_names)
 
-    def _rows(self) -> list:
+    def _rows(self) -> list[tuple[tuple, dict[str, Any]]]:
         """(index tuple, record) of each row."""
         rows = []
         for key, value in self.items():
@@ -132,7 +137,7 @@ class RecordDict(dict):
                 rows.append(((key,), dict(value)))
         return rows
 
-    def to_pandas(self):
+    def to_pandas(self) -> "pd.DataFrame":
         """
         The records as a :class:`pandas.DataFrame`, one row per record.
 

@@ -1,6 +1,8 @@
 """Functions to handle intervals (blinks, erpds, etc.) in eyetracking data.
 """
 
+from typing import TYPE_CHECKING, Any, Iterator
+
 import numpy as np
 
 from pypillometry.convenience import requires_package, normalize_unit
@@ -10,13 +12,17 @@ from pypillometry.state import Stateful
 from pypillometry.events import _meta_dict, _concat_meta
 from pypillometry.epochs import Epochs
 
+if TYPE_CHECKING:
+    import pandas as pd
+    from matplotlib.axes import Axes
+
 __all__ = [
     "Intervals", "concat_intervals",
 ]
 
 _MS_PER_UNIT = {"ms": 1.0, "sec": 1000.0, "min": 60000.0, "h": 3600000.0}
 
-def concat_intervals(*args, label: str = "combined"):
+def concat_intervals(*args, label: str = "combined") -> "Intervals":
     """
     Put the intervals of several Intervals objects into one.
 
@@ -85,7 +91,7 @@ def _concat_rows(intervals_list):
     """
     lengths = [len(obj) for obj in intervals_list]
 
-    def column(get, fill):
+    def column(get, fill) -> list[Any] | None:
         if all(get(obj) is None for obj in intervals_list):
             return None
         return [v for obj, k in zip(intervals_list, lengths)
@@ -122,7 +128,7 @@ def _as_intervals(obj, what="intervals"):
     raise TypeError(f"{what} must be Intervals or Epochs, got {type(obj).__name__}")
 
 
-def stat_event_interval(tx,sy,intervals,statfct=np.mean):
+def stat_event_interval(tx,sy,intervals,statfct=np.mean) -> np.ndarray:
     """
     Return result of applying a statistical function to pupillometric data in
     each of a list of intervals. For example, extract mean pupil-size in the
@@ -275,7 +281,7 @@ class Intervals(Stateful):
         self.event_meta = None if event_meta is None \
             else _meta_dict(event_meta, len(self.intervals))
 
-    def _copy_with(self, **changes):
+    def _copy_with(self, **changes) -> "Intervals":
         """New Intervals with the attributes of this one, except `changes`."""
         kwargs = dict(intervals=self.intervals, units=self.units, label=self.label,
                       event_labels=self.event_labels,
@@ -301,15 +307,15 @@ class Intervals(Stateful):
                              "first, e.g., to_units('ms', d)") from None
         return value.astype(int) if np.ndim(value) else int(value)
 
-    def __len__(self):
+    def __len__(self) -> int:
         """Return number of intervals."""
         return len(self.intervals)
     
-    def __iter__(self):
+    def __iter__(self) -> Iterator[tuple[float, float]]:
         """Iterate over intervals."""
         return iter(self.intervals)
     
-    def __getitem__(self, idx):
+    def __getitem__(self, idx) -> tuple[float, float] | list[tuple[float, float]]:
         """Get interval(s) by index."""
         return self.intervals[idx]
     
@@ -639,7 +645,7 @@ class Intervals(Stateful):
             intervals=[tuple(row) for row in np.asarray(converted).tolist()],
             units=target_units, event_onsets=onsets)
     
-    def merge(self, merge_sep='_', distance: float = 0):
+    def merge(self, merge_sep='_', distance: float = 0) -> 'Intervals':
         """
         Merge overlapping or close intervals.
         
@@ -765,7 +771,7 @@ class Intervals(Stateful):
         result.label = f"not {self.label}" if self.label else "complement"
         return result
 
-    def pad(self, left: float = 0, right: float = 0):
+    def pad(self, left: float = 0, right: float = 0) -> 'Intervals':
         """
         Add padding to the left (start) and right (end) of each interval.
         
@@ -829,7 +835,7 @@ class Intervals(Stateful):
             event_meta=self.event_meta
         )
     
-    def stats(self):
+    def stats(self) -> dict[str, Any]:
         """
         Get statistics about interval durations.
         
@@ -992,7 +998,7 @@ class Intervals(Stateful):
         )
 
     @requires_package("pandas")
-    def as_pandas(self):
+    def as_pandas(self) -> "pd.DataFrame":
         """
         Represent intervals as a :class:`pandas.DataFrame`.
 
@@ -1031,7 +1037,8 @@ class Intervals(Stateful):
 
         return pd.DataFrame(records)
     
-    def plot(self, show_labels: bool = True, title: str = None, ax=None, **kwargs):
+    def plot(self, show_labels: bool = True, title: str = None, ax=None,
+             **kwargs) -> "Axes":
         """
         Plot intervals as horizontal lines on a timeline.
 
@@ -1118,7 +1125,7 @@ class Intervals(Stateful):
             ax.set_title(title)
         return ax
     
-    def __repr__(self):
+    def __repr__(self) -> str:
         """
         String representation with statistics.
         

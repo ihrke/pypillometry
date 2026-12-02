@@ -28,11 +28,14 @@ import os
 import sys
 import textwrap
 from dataclasses import dataclass
-from typing import Optional, Union
+from typing import TYPE_CHECKING, Any, Iterator, KeysView, Optional, Union
 
 import numpy as np
 
 from .templates import render
+
+if TYPE_CHECKING:
+    import pandas as pd
 
 __all__ = ["QualityReport", "QualityMetric"]
 
@@ -227,7 +230,7 @@ class QualityMetric:
         sep = "" if self.unit in ("%", "°") else " "
         return s + sep + self.unit
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> dict[str, Any]:
         """Return the metric as a dict (value, unit, label, description)."""
         v = self.value
         if isinstance(v, (np.floating, np.integer)):
@@ -273,17 +276,17 @@ class QualityReport:
         self.sections = sections
         self.thresholds = thresholds
 
-    def __getitem__(self, section):
+    def __getitem__(self, section) -> dict[str, dict[str, QualityMetric]]:
         return self.sections[section]
 
-    def __contains__(self, section):
+    def __contains__(self, section) -> bool:
         return section in self.sections
 
-    def keys(self):
+    def keys(self) -> KeysView[str]:
         """Return the available sections."""
         return self.sections.keys()
 
-    def metrics(self):
+    def metrics(self) -> Iterator[tuple[str, str, QualityMetric]]:
         """Iterate over all measures as ``(section, group, QualityMetric)``."""
         for section, groups in self.sections.items():
             for group, metrics in groups.items():
@@ -295,7 +298,7 @@ class QualityReport:
         """Worst label of all measures (None if no measure has a label)."""
         return _worst(m.label for _, _, m in self.metrics())
 
-    def labels(self) -> dict:
+    def labels(self) -> dict[str, dict[str, str]]:
         """
         Return the worst label for each section and group.
 
@@ -313,7 +316,7 @@ class QualityReport:
                 res[section] = labs
         return res
 
-    def issues(self, min_label: str = "poor") -> list:
+    def issues(self, min_label: str = "poor") -> list[tuple[str, str, QualityMetric]]:
         """
         Return the measures with a label of `min_label` or worse.
 
@@ -334,7 +337,7 @@ class QualityReport:
                if m.label is not None and LABELS.index(m.label) >= imin]
         return sorted(res, key=lambda x: -LABELS.index(x[2].label))
 
-    def to_dict(self, flat: bool = False) -> dict:
+    def to_dict(self, flat: bool = False) -> dict[str, Any]:
         """
         Return the report as a dictionary.
 
@@ -394,7 +397,7 @@ class QualityReport:
         if color is None:
             color = _supports_color()
 
-        def lab(label, width=0):
+        def lab(label, width=0) -> str:
             return _ansi_label(label, width, color)
 
         overall = self.overall
@@ -453,7 +456,7 @@ class QualityReport:
     # ------------------------------------------------------------------
     # HTML representation
     # ------------------------------------------------------------------
-    def _tables(self) -> list:
+    def _tables(self) -> list[dict[str, Any]]:
         """
         Return the sections as tables (shared by the text and HTML output).
 
@@ -477,7 +480,7 @@ class QualityReport:
                                groups=group_names, rows=rows))
         return tables
 
-    def _html_context(self) -> dict:
+    def _html_context(self) -> dict[str, Any]:
         """Context for templates/quality_report.html."""
         return dict(report=self, tables=self._tables(), issues=self.issues())
 
@@ -519,14 +522,14 @@ class QualityReports(dict):
         self.headers = dict(headers or {})
         self.tooltips = dict(tooltips or {})
 
-    def _headers(self) -> list:
+    def _headers(self) -> list[str]:
         return [self.headers.get(k, n) for k, n in zip(self, self._names())]
 
-    def _names(self) -> list:
+    def _names(self) -> list[str]:
         return ["/".join(str(k) for k in key if k is not None)
                 if isinstance(key, tuple) else str(key) for key in self]
 
-    def to_pandas(self, long: bool = False):
+    def to_pandas(self, long: bool = False) -> "pd.DataFrame":
         """
         All measures as a :class:`pandas.DataFrame`.
 
@@ -558,7 +561,7 @@ class QualityReports(dict):
             index = pd.Index(keys, name="subject")
         return pd.DataFrame(rows, index=index)
 
-    def to_html(self, fname: str):
+    def to_html(self, fname: str) -> None:
         """
         Write the reports to an HTML page: the summary table, linked to the
         individual reports below it (as ``pypilinfo --html``).
@@ -609,7 +612,7 @@ class QualityReports(dict):
                       sections=[SECTION_TITLES[s] for s in sections])
 
 
-def _summary_rows(reports):
+def _summary_rows(reports) -> tuple[list[str], list[dict[str, Any]]]:
     """
     Return the columns and rows of a summary table for several reports.
 
@@ -688,7 +691,7 @@ def _html_page(entries, names=None, tooltips=None, item: str = "file") -> str:
 # ----------------------------------------------------------------------
 # Computation
 # ----------------------------------------------------------------------
-def _merge_thresholds(thresholds: Optional[dict]) -> dict:
+def _merge_thresholds(thresholds: Optional[dict]) -> dict[str, Optional[tuple]]:
     """Merge user thresholds into the defaults (and check them)."""
     res = dict(DEFAULT_QUALITY_THRESHOLDS)
     for key, bounds in (thresholds or {}).items():
@@ -764,7 +767,7 @@ class _Builder:
         self.thresholds = thresholds
         self.sections = {}
 
-    def add(self, section, group, name, title, value, unit="", description=""):
+    def add(self, section, group, name, title, value, unit="", description="") -> None:
         bounds = self.thresholds.get(f"{section}.{name}")
         m = QualityMetric(name=name, title=title, value=value, unit=unit,
                           label=_label(value, bounds), description=description,
@@ -804,7 +807,7 @@ def _compute_quality_report(obj, thresholds: Optional[dict] = None, eyes=[],
     n = int(inc.sum())
     dur_min = n / fs / 60.0
 
-    def included(v):
+    def included(v) -> np.ndarray:
         return np.where(inc, v, np.nan)
 
     raw = {k: included(v) for k, v in obj.data.data.items()}
@@ -837,7 +840,7 @@ def _compute_quality_report(obj, thresholds: Optional[dict] = None, eyes=[],
               "number of gaps in the time vector, where the eye tracker stored no "
               "samples (filled with missing data when the data were read)")
 
-    def dropouts(section, eye, missing):
+    def dropouts(section, eye, missing) -> None:
         # `missing` is False in excluded periods, so dropouts end there
         runs = _run_lengths(missing)
         b.add(section, eye, "dropout_rate", "dropouts",
@@ -963,17 +966,17 @@ def _compute_quality_report(obj, thresholds: Optional[dict] = None, eyes=[],
     # in d.layer_stats()
     stats = obj.layer_stats(policy=policy)
 
-    def channel_pct(key, name):
+    def channel_pct(key, name) -> float:
         """Percentage of `key` in layer `name` (0 if the layer is not set there)."""
         if n == 0:
             return np.nan
         return stats.get(key, {}).get(name, {}).get("percent", 0.0)
 
-    def layer(keys, name):
+    def layer(keys, name) -> np.ndarray:
         """Included samples where layer `name` is set for one of `keys`."""
         return np.logical_or.reduce([obj.data.get_layer(k, name) for k in keys]) & inc
 
-    def missing(keys):
+    def missing(keys) -> np.ndarray:
         """Included samples that are NaN in one of `keys`."""
         return np.logical_or.reduce([~np.isfinite(raw[k]) for k in keys]) & inc
 
