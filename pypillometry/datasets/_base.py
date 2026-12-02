@@ -488,7 +488,8 @@ class Dataset:
         list of str
             local paths of the files
         """
-        from concurrent.futures import ThreadPoolExecutor, as_completed
+        from concurrent.futures import as_completed
+        from concurrent.futures.thread import ThreadPoolExecutor   # see _preprocessed._map
         from tqdm import tqdm
         from ..logging import _show_progress
         paths = [p for files in self._select(subjects, tasks)["files"]

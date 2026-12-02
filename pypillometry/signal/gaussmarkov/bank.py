@@ -1110,7 +1110,7 @@ def fit_bank(bank, y, fs, segments=None, prior="medium", theta0=None, hessian=Tr
     try:
         options = dict(maxiter=maxiter)
         if n_threads > 1:
-            from concurrent.futures import ThreadPoolExecutor
+            from concurrent.futures.thread import ThreadPoolExecutor
             pool = ThreadPoolExecutor(max_workers=n_threads)
             options["workers"] = pool.map
         callback = None

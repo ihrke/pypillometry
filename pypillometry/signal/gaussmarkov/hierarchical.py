@@ -135,7 +135,7 @@ def _map(fct, jobs, n_jobs, what):
     logger.info(f"fit_group: {what} ({len(jobs)} recordings)")
     if n_jobs == 1 or len(jobs) == 1:
         return [fct(j) for j in jobs]
-    from concurrent.futures import ProcessPoolExecutor
+    from concurrent.futures.process import ProcessPoolExecutor
     import os
     workers = min(n_jobs or max((os.cpu_count() or 2) - 1, 1), len(jobs))
     with ProcessPoolExecutor(max_workers=workers) as ex:

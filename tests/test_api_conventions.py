@@ -264,3 +264,16 @@ class TestPlainNumbers:
         seg = data.get_segments(iv, "left_pupil")
         self.assert_plain(seg.summary())
         assert "np.float64" not in repr(seg)
+
+
+def test_no_lazy_executor_imports():
+    """`from concurrent.futures import ThreadPoolExecutor` (or
+    ProcessPoolExecutor) is a lazy import on Python 3.15, which PySide6's
+    import hook leaves unresolved inside functions: import them from
+    concurrent.futures.thread / .process instead."""
+    import re
+    from pathlib import Path
+    root = Path(pp.__file__).parent
+    rx = re.compile(r"from concurrent\.futures import [^\n]*PoolExecutor")
+    bad = [str(p.relative_to(root)) for p in root.rglob("*.py") if rx.search(p.read_text())]
+    assert bad == []

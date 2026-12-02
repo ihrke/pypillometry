@@ -12,6 +12,10 @@
 
 - `Dataset.preprocess(d, subject, task, **kwargs)` replaces `Dataset.preprocessing()`
 
+### Fixed
+
+- `ds.download()` and parallel fits crashed on Python 3.15 after the viewer (PySide6) was loaded
+
 ## 2.3.1 (2026-12-01)
 
 ### Added
