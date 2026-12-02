@@ -194,6 +194,9 @@ class PreprocessedDataset:
         try:
             jobs = [(dataset, s, t, self.kwargs, self._file(s, t), skip)
                     for s, t in remaining]
+            # download first (one progress bar), then preprocess
+            dataset._download_files([p for s, t in remaining
+                                     for p in dataset._recording_files(s, t).values()])
             with tqdm(total=len(jobs), desc=f"Preprocessing {dataset.name}",
                       unit="recording", disable=not _show_progress() or not jobs) as pbar:
                 for s, t, hit in self._map(dataset, jobs, n_jobs):
@@ -223,9 +226,6 @@ class PreprocessedDataset:
         # not `from concurrent.futures import ...`: a lazy import there, which
         # PySide6's import hook leaves unresolved (Python 3.15)
         from concurrent.futures.process import ProcessPoolExecutor
-        # download first (here, with a progress bar), then preprocess in parallel
-        dataset._download_files([p for _, s, t, _, _, _ in jobs
-                                 for p in dataset._recording_files(s, t).values()])
         workers = min(n_jobs if n_jobs > 0 else (os.cpu_count() or 1), len(jobs))
         with ProcessPoolExecutor(max_workers=workers) as pool:
             for fut in as_completed([pool.submit(_job, j) for j in jobs]):
