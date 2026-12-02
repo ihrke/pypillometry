@@ -9,6 +9,7 @@ loading and converting are the same for all datasets. A dataset is either
 remote (on OSF or figshare, downloaded when needed) or local (a folder).
 """
 
+import copy
 import os
 import re
 from functools import cached_property
@@ -75,6 +76,15 @@ def _subject_ids(col, digits: Optional[int]):
     return col.str.zfill(digits) if digits else col
 
 
+class Exclude(Exception):
+    """Exclude a recording while preprocessing it.
+
+    Raised in :meth:`Dataset.preprocess` with the reason, e.g.
+    ``raise Exclude("missing data > 50%")``; the recording is then left out
+    of the preprocessed dataset (see :meth:`Dataset.preprocessed`).
+    """
+
+
 class Dataset:
     """A study with many recordings: download, load and convert them.
 
@@ -85,6 +95,8 @@ class Dataset:
       (demographics, questionnaires, behaviour, ...)
     - :meth:`load` one recording, :meth:`iterload` or :meth:`load_all` many,
       as :class:`~pypillometry.EyeData`, raw (not preprocessed)
+    - :meth:`exclude`, :meth:`select`, :meth:`excluded`: leave out
+      subjects or recordings (with a reason)
     - :meth:`preprocessing`: suggested preprocessing, if the dataset has
       one (a :class:`~pypillometry.Pipeline`, applied with ``d | pipeline``)
     - :meth:`download`: the raw files, :meth:`convert`: write pypillometry
@@ -162,6 +174,10 @@ class Dataset:
         the manifest of a remote dataset; default
         ``pypillometry/datasets/manifests/<name>.tsv`` if it exists, else
         cached in `path`
+    exclusions : dict
+        recordings that are left out (e.g., from notes of the experimenter
+        or because the data are unusable): subject (all tasks) or
+        ``(subject, task)`` -> reason; more with :meth:`exclude`
     """
 
     name: str = ""
@@ -180,6 +196,7 @@ class Dataset:
     subject_column: str = "subject"
     trials_tables: dict = {}
     manifest_file: Optional[str] = None
+    exclusions: dict = {}
 
     def __init__(self, path: Optional[str] = None):
         self.name = self.name or type(self).__name__.lower()
@@ -191,6 +208,8 @@ class Dataset:
                 raise ValueError(f"Folder '{path}' does not exist")
         self.path = os.path.abspath(path or default_cache_dir(self.name))
         self._downloader = None     # pooch downloader (None: by URL)
+        self._user_exclusions = {}  # (subject, task or None) -> reason
+        self._selection = (None, None)   # subjects, tasks (None: all)
 
     @property
     def is_local(self) -> bool:
@@ -460,6 +479,168 @@ class Dataset:
                                  _sort_key(r[1])))
         return rows
 
+    # ------------------------------------------------------------------
+    # selection and exclusions
+
+    def _check_tasks(self, tasks) -> Optional[list]:
+        tasks = _as_list(tasks)
+        if tasks is not None:
+            if not self.has_tasks:
+                raise ValueError(f"'{self.name}' has no tasks")
+            unknown = sorted(set(tasks) - set(self.tasks))
+            if unknown:
+                raise ValueError(f"Unknown task(s) {unknown} in '{self.name}'; "
+                                 f"available: {list(self.tasks)}")
+        return tasks
+
+    def _exclusion_key(self, item) -> tuple:
+        """subject or (subject, task) -> (subject ID, task or None)."""
+        if isinstance(item, tuple):
+            if len(item) != 2:
+                raise ValueError(f"Exclusion {item!r}: give a subject or "
+                                 "(subject, task)")
+            subject, task = item
+            task = None if task is None or (isinstance(task, float) and np.isnan(task)) \
+                else str(task)
+        else:
+            subject, task = item, None
+        return self._subject_ids(subject)[0], task
+
+    @property
+    def _exclusions(self) -> dict:
+        """(subject, task or None) -> (reason, source) of all exclusions."""
+        out = {self._exclusion_key(k): (str(v), "dataset")
+               for k, v in type(self).exclusions.items()}
+        out.update({k: (v, "user") for k, v in self._user_exclusions.items()})
+        return out
+
+    def _exclusion(self, subject, task, exclusions=None) -> Optional[tuple]:
+        """(reason, source) if the recording is excluded, else None."""
+        exclusions = self._exclusions if exclusions is None else exclusions
+        return exclusions.get((subject, None)) or exclusions.get((subject, task))
+
+    def _is_selected(self, subject, task) -> bool:
+        subjects, tasks = self._selection
+        return (subjects is None or subject in subjects) and \
+            (tasks is None or task in tasks)
+
+    @property
+    def _index(self) -> list:
+        """The recording index without excluded or unselected recordings."""
+        excl = self._exclusions
+        return [(s, t, f) for s, t, f in self._recording_index
+                if self._is_selected(s, t) and self._exclusion(s, t, excl) is None]
+
+    def _keep_subject(self, subject) -> bool:
+        """False if all recordings of `subject` are excluded or unselected
+        (for tables; subjects without recordings are kept)."""
+        subjects, _ = self._selection
+        if subjects is not None and subject not in subjects:
+            return False
+        has = [s for s, _, _ in self._recording_index if s == subject]
+        return not has or subject in {s for s, _, _ in self._index}
+
+    def exclude(self, items, reason: str = ""):
+        """The dataset without some subjects or recordings.
+
+        Returns a new dataset; this one is not changed. Excluded recordings
+        are not listed, loaded, downloaded or converted; the tables leave
+        out subjects without remaining recordings. :meth:`excluded` lists
+        them with the reason.
+
+        Parameters
+        ----------
+        items : str, int, tuple, list, dict or pandas.DataFrame
+            a subject (all its tasks), ``(subject, task)`` (one recording),
+            a list of these, a dict item -> reason, or a table with the
+            columns ``subject`` and optionally ``task`` and ``reason``
+            (e.g., from :meth:`excluded` of another dataset)
+        reason : str, optional
+            why (for the items without a reason)
+
+        Returns
+        -------
+        Dataset
+
+        Examples
+        --------
+        >>> ds2 = ds.exclude(["012", "039"], reason="eyetracker failed")  # doctest: +SKIP
+        >>> ds2 = ds.exclude({("002", "pvt"): "fell asleep"})  # doctest: +SKIP
+        """
+        import pandas as pd
+        if isinstance(items, pd.DataFrame):
+            if "subject" not in items.columns:
+                raise ValueError("The table of exclusions needs a 'subject' column")
+            tasks = items["task"] if "task" in items.columns else [None] * len(items)
+            reasons = items["reason"] if "reason" in items.columns else [reason] * len(items)
+            items = {(s, t): (r if isinstance(r, str) and r else reason)
+                     for s, t, r in zip(items["subject"], tasks, reasons)}
+        elif not isinstance(items, dict):
+            if isinstance(items, (str, int, np.integer, tuple)):
+                items = [items]
+            items = {i: reason for i in items}
+        known = {s for s, _, _ in self._recording_index}
+        new = {}
+        for item, why in items.items():
+            key = self._exclusion_key(item)
+            if key[0] not in known:
+                raise ValueError(f"Unknown subject '{key[0]}' in '{self.name}' "
+                                 "(see subjects())")
+            if key[1] is not None:
+                self._check_tasks(key[1])
+            new[key] = str(why)
+        out = copy.copy(self)
+        out._user_exclusions = {**self._user_exclusions, **new}
+        return out
+
+    def select(self, subjects=None, tasks=None):
+        """The dataset with only some subjects and/or tasks.
+
+        Returns a new dataset; this one is not changed. Selecting again
+        narrows the selection further.
+
+        Parameters
+        ----------
+        subjects : str or list, optional
+            only these subjects; default all
+        tasks : str or list, optional
+            only these tasks; default all
+
+        Returns
+        -------
+        Dataset
+        """
+        subjects, tasks = self._subject_ids(subjects), self._check_tasks(tasks)
+        old_s, old_t = self._selection
+        if subjects is not None and old_s is not None:
+            subjects = [s for s in subjects if s in old_s]
+        if tasks is not None and old_t is not None:
+            tasks = [t for t in tasks if t in old_t]
+        out = copy.copy(self)
+        out._selection = (subjects if subjects is not None else old_s,
+                          tasks if tasks is not None else old_t)
+        return out
+
+    def excluded(self):
+        """The excluded recordings, with the reason.
+
+        Returns
+        -------
+        pandas.DataFrame
+            ``subject``, ``task``, ``reason`` and ``source`` (``"dataset"``:
+            :attr:`exclusions` of the dataset, ``"user"``: :meth:`exclude`);
+            one row per recording (of the selected subjects and tasks)
+        """
+        import pandas as pd
+        excl = self._exclusions
+        rows = []
+        for s, t, _ in self._recording_index:
+            hit = self._exclusion(s, t, excl) if self._is_selected(s, t) else None
+            if hit is not None:
+                rows.append({"subject": s, "task": t, "reason": hit[0],
+                             "source": hit[1]})
+        return pd.DataFrame(rows, columns=["subject", "task", "reason", "source"])
+
     @property
     def tasks(self) -> dict:
         """task -> description (the tasks found in the files, if not given)."""
@@ -476,23 +657,16 @@ class Dataset:
             return None
         if isinstance(subjects, (str, int, np.integer)):
             subjects = [subjects]
-        by_number = {int(s): s for s in self.subjects() if s.isdigit()}
+        by_number = {int(s): s for s, _, _ in self._recording_index if s.isdigit()}
         return [by_number.get(int(s), str(s)) if isinstance(s, (int, np.integer))
                 else str(s) for s in subjects]
 
     def _select(self, subjects=None, tasks=None):
         """The rows of the recording index for `subjects` and `tasks`."""
         import pandas as pd
-        subjects, tasks = self._subject_ids(subjects), _as_list(tasks)
-        if tasks is not None:
-            if not self.has_tasks:
-                raise ValueError(f"'{self.name}' has no tasks")
-            unknown = sorted(set(tasks) - set(self.tasks))
-            if unknown:
-                raise ValueError(f"Unknown task(s) {unknown} in '{self.name}'; "
-                                 f"available: {list(self.tasks)}")
+        subjects, tasks = self._subject_ids(subjects), self._check_tasks(tasks)
         rows = [{"subject": s, "task": t, "files": f}
-                for s, t, f in self._recording_index
+                for s, t, f in self._index
                 if (subjects is None or s in subjects) and (tasks is None or t in tasks)]
         return pd.DataFrame(rows, columns=["subject", "task", "files"])
 
@@ -534,7 +708,7 @@ class Dataset:
         list of str
             subject IDs
         """
-        subs = {s for s, t, _ in self._recording_index if task is None or t == str(task)}
+        subs = {s for s, t, _ in self._index if task is None or t == str(task)}
         return sorted(subs, key=_sort_key)
 
     def _task(self, task) -> Optional[str]:
@@ -555,6 +729,12 @@ class Dataset:
         return task
 
     def _recording_files(self, subject: str, task: Optional[str]) -> dict:
+        which = self._recording_name(subject, task)
+        hit = self._exclusion(subject, task)
+        if hit is not None:
+            raise ValueError(f"{which} of '{self.name}' is excluded: {hit[0]}")
+        if not self._is_selected(subject, task):
+            raise ValueError(f"{which} of '{self.name}' is not selected")
         for s, t, f in self._recording_index:
             if s == subject and t == task:
                 return f
@@ -708,7 +888,9 @@ class Dataset:
         Returns
         -------
         pandas.DataFrame
-            the subject column (if any) holds strings, like :meth:`subjects`
+            the subject column (if any) holds strings, like :meth:`subjects`;
+            without subjects whose recordings are all excluded (see
+            :meth:`exclude`) or not selected (see :meth:`select`)
         """
         if name not in self.tables:
             raise ValueError(f"Unknown table '{name}' in '{self.name}'; "
@@ -718,6 +900,9 @@ class Dataset:
         df = _read_table(self.fetch(spec["path"]), spec.get("read", {}))
         if col in df.columns:
             df[col] = _subject_ids(df[col], spec.get("subject_digits"))
+            keep = df[col].map(self._keep_subject)
+            if not keep.all():
+                df = df[keep].reset_index(drop=True)
         return df
 
     def participants(self):
@@ -743,7 +928,8 @@ class Dataset:
         out = []
         for path in self.manifest:
             m = rx.fullmatch(path)
-            if m and (subjects is None or m.group("subject") in subjects):
+            if m and (subjects is None or m.group("subject") in subjects) \
+                    and self._keep_subject(m.group("subject")):
                 out.append((m.group("subject"), path))
         return sorted(out, key=lambda sp: _sort_key(sp[0]))
 
@@ -800,16 +986,18 @@ class Dataset:
         -------
         dict
             name, title, citation, url, license, tracker, sampling rate,
-            source, tasks, number of subjects and recordings, size and how
+            source, tasks, number of subjects and recordings (without the
+            excluded ones), number of excluded recordings, size and how
             much of it is downloaded, tables and the local folder
         """
-        recs = self._recording_index
+        recs = self._index
         return {
             "name": self.name, "title": self.title, "description": self.description,
             "citation": self.cite(), "url": self.url, "license": self.license,
             "tracker": self.tracker, "sampling_rate": self.sampling_rate,
             "source": self.source or "local", "tasks": dict(self.tasks),
             "subjects": len(self.subjects()), "recordings": len(recs),
+            "excluded": len(self.excluded()),
             "size": sum(self.manifest[p]["size"] for _, _, f in recs for p in f.values()),
             "downloaded": sum(all(self._is_cached(p) for p in f.values())
                               for _, _, f in recs),
@@ -829,6 +1017,8 @@ class Dataset:
         rec += (f"({_size_str(i['size'])})" if self.is_local else
                 f"({_size_str(i['size'])}, {i['downloaded']} downloaded)")
         lines.append(rec)
+        if i["excluded"]:
+            lines.append(f"  excluded:   {i['excluded']} recordings (see excluded())")
         if i["tables"]:
             lines.append(f"  tables:     {', '.join(i['tables'])}")
         if self.license:

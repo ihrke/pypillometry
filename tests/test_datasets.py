@@ -169,6 +169,65 @@ class TestRecordings:
         assert os.path.getmtime(files[0]) == mtime
 
 
+class TestExclusions:
+    def test_exclude(self, remote):
+        make, _, downloaded = remote
+        ds = make()
+        ds2 = ds.exclude(10, reason="bad").exclude({("1", "b"): "asleep"})
+        assert ds.subjects() == ["1", "2", "10"]          # not changed
+        assert ds2.subjects() == ["1", "2"]
+        rec = ds2.recordings()
+        assert list(zip(rec.subject, rec.task)) == [("1", "a"), ("2", "a"), ("2", "b")]
+        ex = ds2.excluded()
+        assert list(zip(ex.subject, ex.task, ex.reason, ex.source)) == [
+            ("1", "b", "asleep", "user"), ("10", "a", "bad", "user")]
+        with pytest.raises(ValueError, match="excluded: asleep"):
+            ds2.load(1, "b")
+        assert [(s, t) for s, t, _ in ds2.iterload()] == rec[["subject", "task"]] \
+            .apply(tuple, axis=1).tolist()
+        assert ds2.info()["excluded"] == 2 and "excluded:   2" in repr(ds2)
+        assert "rec/b/sub-1.pypil" not in downloaded
+        # tables: subject 10 has no recording left
+        assert list(ds2.participants().index) == ["1", "2"]
+        assert list(ds.participants().index) == ["1", "2", "10"]
+        # a table of exclusions (e.g. from another dataset)
+        ds3 = ds.exclude(ex)
+        assert ds3.excluded()[["subject", "task", "reason"]].equals(
+            ex[["subject", "task", "reason"]])
+        with pytest.raises(ValueError, match="Unknown subject"):
+            ds.exclude("99")
+        with pytest.raises(ValueError, match="Unknown task"):
+            ds.exclude(("1", "c"))
+
+    def test_dataset_exclusions(self, remote):
+        make = remote[0]
+
+        class WithExclusions(Dummy):
+            exclusions = {"2": "noisy", ("1", "a"): "glasses"}
+
+        ds = make()
+        ds.__class__ = WithExclusions
+        assert ds.subjects() == ["1", "10"]
+        ex = ds.excluded()
+        assert list(zip(ex.subject, ex.task, ex.source)) == [
+            ("1", "a", "dataset"), ("2", "a", "dataset"), ("2", "b", "dataset")]
+        # per-subject trial files: subject 2 left out
+        assert set(ds.trials("b").subject) == {"1"}
+
+    def test_select(self, remote):
+        ds = remote[0]()
+        sel = ds.select(subjects=[1, 2]).select(tasks="a")
+        assert list(sel.recordings().subject) == ["1", "2"]
+        assert sel.subjects() == ["1", "2"]
+        assert list(sel.participants().index) == ["1", "2"]
+        with pytest.raises(ValueError, match="not selected"):
+            sel.load(1, "b")
+        assert sel.excluded().empty
+        assert sel.exclude(2).subjects() == ["1"]
+        with pytest.raises(ValueError, match="Unknown task"):
+            ds.select(tasks="c")
+
+
 class TestTables:
     def test_tables(self, remote):
         ds = remote[0]()
