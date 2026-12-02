@@ -461,7 +461,7 @@ def detect_blinks(sy, smooth_winsize, flank_low, flank_high, min_len, max_len=No
 
 
 def detect_transients(sy, smooth_winsize, low, high, min_len=5, free_high=None,
-                      max_len=None, tolerance=0, unusable=None, max_gap=0):
+                      max_len=None, tolerance=0, unusable=None, max_gap=0) -> np.ndarray:
     """
     Transients in the pupil signal `sy`: fast changes that are artifacts.
 
@@ -542,11 +542,12 @@ def detect_transients(sy, smooth_winsize, low, high, min_len=5, free_high=None,
         for sign in (-1, 1):
             runs_s, runs_e = _threshold_runs((sign * vel >= free_high) & ~invalid, min_len)
             for a, b in zip(runs_s.tolist(), runs_e.tolist()):
-                first = flank_run(vel, invalid, a, -1, low, free_high, sign=sign,
-                                  max_len=max_len, bridge=tolerance, max_gap=max_gap)[0]
-                last = flank_run(vel, invalid, b, +1, low, free_high, sign=sign,
-                                 max_len=max_len, bridge=tolerance, max_gap=max_gap)[1]
-                out.append((first, last))
+                # a and b are usable samples, so there is always a run
+                back = flank_run(vel, invalid, a, -1, low, free_high, sign=sign,
+                                 max_len=max_len, bridge=tolerance, max_gap=max_gap)
+                fwd = flank_run(vel, invalid, b, +1, low, free_high, sign=sign,
+                                max_len=max_len, bridge=tolerance, max_gap=max_gap)
+                out.append((back[0] if back else a, fwd[1] if fwd else b))
     if not out:
         return empty
     # merge the ones that overlap or are closer than a window (e.g., the
@@ -557,8 +558,9 @@ def detect_transients(sy, smooth_winsize, low, high, min_len=5, free_high=None,
         return not len(runs_s) or (runs_e - runs_s + 1).max() <= max_gap
 
     out = np.array(sorted(out), dtype=int)
-    merged = [list(out[0])]
-    for a, b in out[1:].tolist():
+    merged = [[int(out[0, 0]), int(out[0, 1])]]
+    for row in out[1:]:
+        a, b = int(row[0]), int(row[1])
         if a <= merged[-1][1] + smooth_winsize and gap_ok(merged[-1][1] + 1, a):
             merged[-1][1] = max(merged[-1][1], b)
         else:
@@ -566,7 +568,7 @@ def detect_transients(sy, smooth_winsize, low, high, min_len=5, free_high=None,
     return np.array(merged, dtype=int)
 
 
-def find_islands(usable, min_len, max_gap=0, min_density=None):
+def find_islands(usable, min_len, max_gap=0, min_density=None) -> np.ndarray:
     """
     Islands: short stretches of usable data between unusable ones.
 
@@ -680,8 +682,11 @@ def detect_partial_blinks(sy, smooth_winsize, low, high, min_len=5, max_len=None
             continue                        # another fall comes first
         # the edges from the one-sided velocities (sharp at the onset of the
         # fall and the end of the rise), from the far end of each run
-        first = flank_run(vel_back, invalid, int(fall_ends[i]), -1, low, high)[0]
-        last = flank_run(vel_fwd, invalid, int(rise_starts[j]), +1, low, high)[1]
+        # the ends of the runs are usable samples, so there is always a run
+        back = flank_run(vel_back, invalid, int(fall_ends[i]), -1, low, high)
+        fwd = flank_run(vel_fwd, invalid, int(rise_starts[j]), +1, low, high)
+        first = back[0] if back else int(fall_ends[i])
+        last = fwd[1] if fwd else int(rise_starts[j])
         # a fall right after a fast rise (or a rise right before a fast
         # fall) is the edge of an upward jump (e.g., a plateau), not a dip
         if (np.any((rise_ends < first) & (rise_ends >= first - smooth_winsize))

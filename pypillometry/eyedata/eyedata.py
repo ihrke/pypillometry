@@ -3677,7 +3677,7 @@ class EyeData(state.VersionedState):
     @step
     @keephistory
     def mask_islands(self, min_duration=50, max_gap=5, min_density: Optional[float] = None,
-                     eyes=[], variables=["pupil"], policy="default", inplace=None):
+                     eyes=[], variables=["pupil"], policy="default", inplace=None) -> Self:
         """
         Mask islands: short stretches of usable data between unusable ones.
 

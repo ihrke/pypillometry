@@ -815,7 +815,7 @@ class PupilNamespace(Namespace["EyeData"]):
     def mask_transients(self, eyes=[], method: str="velocity", vel="5sd", vel_min="2sd",
                         free_vel="10sd", min_duration: float=10.0, max_gap: float=5,
                         winsize: float=45, max_flank: float=1000, policy="strict",
-                        inplace=None):
+                        inplace=None) -> "EyeData":
         """
         Mask transients: fast changes of the pupil that are artifacts.
 
