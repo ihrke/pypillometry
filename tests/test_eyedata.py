@@ -781,7 +781,7 @@ class TestEyeData(unittest.TestCase):
         data_copy.data['left_pupil'][100:150] = 0.0
         data_copy.data['left_pupil'][300:360] = 0.0
 
-        result = data_copy.pupil.blinks_detect(eyes=['left'], blink_val=0.0)
+        result = data_copy.pupil.blinks_detect(eyes=['left'])
 
         blinks = result.get_blinks('left', 'pupil', units="samples")['left_pupil']
         self.assertGreater(len(blinks), 0)
@@ -1310,7 +1310,7 @@ class TestEyeData(unittest.TestCase):
         data_copy.data['left_pupil'][:] = 1.0
         data_copy.data['left_pupil'][100:150] = 0.0
         
-        result = data_copy.pupil.blinks_detect(eyes=['left'], blink_val=0.0)
+        result = data_copy.pupil.blinks_detect(eyes=['left'])
         self.assertIs(result, data_copy)
         blinks = result.get_blinks('left', 'pupil', units="samples")['left_pupil']
         self.assertIsInstance(blinks, Intervals)
@@ -1330,7 +1330,7 @@ class TestEyeData(unittest.TestCase):
         data_copy.data['right_pupil'][:] = 1.0
         data_copy.data['right_pupil'][200:250] = 0.0
         
-        result = data_copy.pupil.blinks_detect(eyes=['left', 'right'], blink_val=0.0)
+        result = data_copy.pupil.blinks_detect(eyes=['left', 'right'])
         result = result.get_blinks(variables='pupil', units="samples")
         self.assertIsInstance(result, dict)
         self.assertIn('left_pupil', result)
@@ -2417,7 +2417,7 @@ class TestGetIntervalsBetweenEvents(unittest.TestCase):
 
 
 class TestPupilBlinksDetectZero(unittest.TestCase):
-    """The "zero" strategy must find missing samples (H3): pupil 0 is stored as NaN."""
+    """Missing samples (NaN or 0) are dropouts (H3)."""
 
     def make(self, pupil):
         t = np.arange(len(pupil))
@@ -2433,14 +2433,8 @@ class TestPupilBlinksDetectZero(unittest.TestCase):
 
     def test_nan_coded_blink(self):
         p = self.signal(); p[3000:3080] = np.nan
-        for bv in (0, np.nan):
-            iv = self.make(p).pupil.blinks_detect(eyes=["left"], require="none", blink_val=bv).get_blinks("left", "pupil", units="samples")["left_pupil"]
-            self.assertEqual(list(iv.intervals), [(3000, 3080)])
-
-    def test_custom_blink_val(self):
-        p = self.signal(); p[1000:1100] = -1; p[3000:3080] = np.nan
-        iv = self.make(p).pupil.blinks_detect(eyes=["left"], require="none", blink_val=-1).get_blinks("left", "pupil", units="samples")["left_pupil"]
-        self.assertEqual(list(iv.intervals), [(1000, 1100), (3000, 3080)])
+        iv = self.make(p).pupil.blinks_detect(eyes=["left"], require="none").get_blinks("left", "pupil", units="samples")["left_pupil"]
+        self.assertEqual(list(iv.intervals), [(3000, 3080)])
 
     def test_same_with_raw_policy(self):
         p = self.signal(); p[1000:1100] = 0

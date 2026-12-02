@@ -308,8 +308,8 @@ samples. You rarely need it for a standard analysis.
 Detecting and interpolating
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-- :meth:`~EyeData.pupil.blinks_detect` looks for runs of NaN (and
-  ``blink_val``) in the stored values with a closing or reopening of the
+- :meth:`~EyeData.pupil.blinks_detect` looks for runs of NaN (or 0) in
+  the stored values with a closing or reopening of the
   lid next to them (found in the velocity of the usable samples; no
   flanks are found in masked samples), and for partial blinks in the
   velocity profile, where no sample is NaN. Blinks are cut at excluded

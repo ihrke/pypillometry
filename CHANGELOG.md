@@ -16,7 +16,8 @@
 ### Changed behaviour
 
 - `Dataset.preprocess(d, **kwargs)` replaces `Dataset.preprocessing()`
-- `d.pupil.blinks_detect()`: a dropout is a blink only with a closing before or a reopening after it (`require="either"`, `"both"`, or `"none"` for every dropout); the flanks are found from the velocity with hysteresis (`flank_vel`, `flank_vel_min`) and belong to the blink; other dropouts stay missing; `strategies=` is removed; `policy=` replaces `ignore_existing_mask` (which masked samples the detection leaves out)
+- `d.pupil.blinks_detect()`: a dropout is a blink only with a closing before or a reopening after it (`require="either"`, `"both"`, or `"none"` for every dropout); the flanks are found from the velocity with hysteresis (`flank_vel`, `flank_vel_min`) and belong to the blink; other dropouts stay missing; `strategies=` is removed; `policy=` replaces `ignore_existing_mask` (which masked samples the detection leaves out); `blink_val` is removed (NaN and 0 are missing), also from `blinks_optimize_parameters()`
+- `pp.signal.detect_blinks_zero()` and `helper_merge_blinks()` are removed (replaced by `detect_blinks()`)
 - the HTML quality report shows its sections side by side (wrapping with the width)
 
 ### Fixed

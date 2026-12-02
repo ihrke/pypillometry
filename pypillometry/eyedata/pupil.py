@@ -513,7 +513,7 @@ class PupilNamespace(Namespace["EyeData"]):
     @step
     @keephistory
     def blinks_detect(self, eyes=[], min_duration:float=20, max_duration: float=2000,
-                      blink_val:float=0, require: str="either",
+                      require: str="either",
                       flank_vel="5sd", flank_vel_min="2sd",
                       winsize: float=45, vel_onset="25sd", vel_offset="25sd",
                       vel_onset_min_duration: float=10.0, vel_offset_min_duration: float=10.0,
@@ -521,7 +521,7 @@ class PupilNamespace(Namespace["EyeData"]):
         """
         Detect blinks in the pupillary signal.
 
-        A blink is a run of missing samples (NaN, or `blink_val`) with the
+        A blink is a run of missing samples (NaN or 0) with the
         marks of the lid next to it: the lid covering the pupil makes the
         signal fall fast before the dropout (the closing), and the
         reopening makes it rise fast after it. These flanks are found from
@@ -568,12 +568,6 @@ class PupilNamespace(Namespace["EyeData"]):
             generous: the flanks decide what is a blink, and blinks that
             are close are merged later, see :meth:`blinks_merge_close`).
             `None` means no limit.
-        blink_val : float
-            "missing value" code: missing samples (NaN) are always
-            dropouts; samples equal to `blink_val` (default 0) in addition.
-            Use `np.nan` to detect only NaN (e.g., for baseline-corrected
-            data where 0 is a valid value). Regions masked for other
-            reasons are not dropouts.
         require : str
             which flanks a dropout needs to be a blink:
 
@@ -694,12 +688,11 @@ class PupilNamespace(Namespace["EyeData"]):
                 pupil_data, winsize_ix, flank_vel_min, flank_vel,
                 names=("flank_vel_min", "flank_vel")))
 
-            # dropouts in the raw data (NaN or `blink_val`): other masks
-            # (e.g., offscreen gaze) must not be turned into blinks, but no
-            # flanks are found in them
+            # dropouts in the raw data (NaN or 0, a pupil cannot be 0):
+            # other masks (e.g., offscreen gaze) must not be turned into
+            # blinks, but no flanks are found in them
             raw = np.asarray(obj.data[eye, "pupil"], dtype=float)
-            if not np.isnan(blink_val):
-                raw = np.where(raw == blink_val, np.nan, raw)
+            raw = np.where(raw == 0, np.nan, raw)
             unusable = np.isnan(pupil_data)
             blinks, other = preproc.detect_blinks(
                 raw, winsize_ix, flank_low, flank_high, vel_onset_samples,
@@ -823,8 +816,8 @@ class PupilNamespace(Namespace["EyeData"]):
         other = obj.data.get_policy_mask(key, _without_layer("strict", "blink"))
         return other & ~np.isnan(obj.data[key])
 
-    def _obvious_donors(self, obj, eye, window, quantile, max_core,
-                        blink_val) -> tuple[np.ndarray, int]:
+    def _obvious_donors(self, obj, eye, window, quantile,
+                        max_core) -> tuple[np.ndarray, int]:
         """cores (samples) of the detected blinks of `eye` in `obj` that are
         obvious blinks (see :meth:`blinks_optimize_parameters`), and the
         number of detected blinks"""
@@ -837,7 +830,7 @@ class PupilNamespace(Namespace["EyeData"]):
         blinks = blinks[np.argsort(blinks[:, 0])]
         # the core of each blink as in the interpolation: its first to its
         # last missing sample (blinks without missing samples have none)
-        missing = transplant._missing(sy, blink_val)
+        missing = transplant._missing(sy, 0)
         cores, ok = np.zeros_like(blinks), np.zeros(len(blinks), dtype=bool)
         for i, (a, b) in enumerate(blinks):
             ix = np.flatnonzero(missing[a:b])
@@ -856,7 +849,7 @@ class PupilNamespace(Namespace["EyeData"]):
         obvious = transplant._obvious_blinks(sy, cores, (pre, post), quantile=quantile,
                                              missing=self._other_unusable(obj, eye),
                                              avoid=obj.data.get_layer(key, "blink"),
-                                             blink_val=blink_val)
+                                             blink_val=0)
         logger.debug(f"{eye}: {obvious.sum()} obvious of {len(blinks)} detected blinks "
                      f"({ok.sum()} with missing samples and no other blink nearby)")
         return cores[obvious], len(blinks)
@@ -886,7 +879,7 @@ class PupilNamespace(Namespace["EyeData"]):
                         start=None, bounds=None, fixed=None,
                         quantile: float=0.99, max_core: float=500, pad: float=100,
                         clearance: float=1000,
-                        mode: str="additive", shrink: bool=True, blink_val: float=0,
+                        mode: str="additive", shrink: bool=True,
                         seed=None, **kwargs) -> autotune.BlinkTuneResult:
         """
         Tune the parameters of :meth:`blinks_interpolate` for this recording.
@@ -1015,8 +1008,6 @@ class PupilNamespace(Namespace["EyeData"]):
             remove the fluctuations of the signal around the blinks from
             their artifacts (default; see
             :func:`~pypillometry.signal.transplant.shrink_blink_artifacts`)
-        blink_val : float
-            "missing value" code in addition to NaN (default 0)
         seed : int, optional
             seed of the random numbers (choice of the blinks, their
             places, search)
@@ -1135,11 +1126,11 @@ class PupilNamespace(Namespace["EyeData"]):
             if d.data.get_layer(f"{eye}_pupil", "interpolated").any():
                 raise ValueError(f"{eye}_pupil has interpolated samples; tune the parameters "
                                  "before interpolating the blinks")
-        targs = dict(window=window, pad=pad, mode=mode, shrink=shrink, blink_val=blink_val,
+        targs = dict(window=window, pad=pad, mode=mode, shrink=shrink, blink_val=0,
                      clearance=clearance)
         donors, n_detected = {}, 0
         for eye in eyes:
-            cores, n = self._obvious_donors(d, eye, window, quantile, max_core, blink_val)
+            cores, n = self._obvious_donors(d, eye, window, quantile, max_core)
             n_detected += n
             donors[eye] = self._transplant(d, eye, n=0, seed=rng, cores=cores, **targs).donors
         n_donors = sum(len(v) for v in donors.values())
