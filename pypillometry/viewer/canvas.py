@@ -26,6 +26,20 @@ EYE_COLOR_PALETTE = [
 ]
 
 
+def _union_mask(masks) -> Optional[np.ndarray]:
+    """The union of the masks of the channels in one row (None if nothing
+    is masked); arrays without a mask (or None) are skipped."""
+    out = None
+    for m in masks:
+        if isinstance(m, np.ma.MaskedArray):
+            m = None if m.mask is np.ma.nomask else m.mask
+        if m is None:
+            continue
+        m = np.asarray(m, dtype=bool)
+        out = m.copy() if out is None else out | m
+    return out if out is not None and out.any() else None
+
+
 def _short_label(row) -> str:
     """Label of a row of the layer panel; policies are shortened to fit
     the width of the y-axes (e.g., 'policy "default"')."""
@@ -387,16 +401,10 @@ class ViewerCanvas(SceneCanvas):
                 label = var_type[6:]  # Remove 'extra_' prefix
                 arrays = self.extra_plots.get(label, [])
                 
-                # Add mask regions (orange highlights) for the first masked array
-                mask_added = False
-                for arr in arrays:
-                    if isinstance(arr, np.ma.MaskedArray) and arr.mask is not np.ma.nomask:
-                        mask = arr.mask
-                        if np.any(mask):
-                            mask_vis = DynamicMaskRegions(viewbox, time, mask)
-                            self.mask_regions.append(mask_vis)
-                            mask_added = True
-                            break  # Only add one mask region per subplot
+                # Add mask regions (orange highlights): union of all arrays
+                mask = _union_mask(arrays)
+                if mask is not None:
+                    self.mask_regions.append(DynamicMaskRegions(viewbox, time, mask))
                 
                 # Add event markers to extra plots too
                 if event_times is not None:
@@ -430,16 +438,16 @@ class ViewerCanvas(SceneCanvas):
             # Standard EyeData modality plotting
             modalities = self.available_modalities.get(var_type, [])
             
-            # Add mask regions
+            # Add mask regions: union of the masks of all channels in the row
+            masks = []
             for modality in modalities:
                 try:
-                    mask = self.eyedata.data.mask.get(modality)
-                    if mask is not None and np.any(mask):
-                        mask_vis = DynamicMaskRegions(viewbox, time, mask)
-                        self.mask_regions.append(mask_vis)
-                        break
+                    masks.append(self.eyedata.data.mask.get(modality))
                 except (AttributeError, KeyError):
                     pass
+            mask = _union_mask(masks)
+            if mask is not None:
+                self.mask_regions.append(DynamicMaskRegions(viewbox, time, mask))
             
             # Add event markers (labels only in first plot)
             if event_times is not None:
@@ -486,14 +494,10 @@ class ViewerCanvas(SceneCanvas):
         for viewbox, var_type in zip(self.viewboxes, self.view_types):
             arrays = self.plot_spec.get(var_type, [])
             
-            # Add mask regions (orange highlights) for the first masked array
-            for arr in arrays:
-                if isinstance(arr, np.ma.MaskedArray) and arr.mask is not np.ma.nomask:
-                    mask = arr.mask
-                    if np.any(mask):
-                        mask_vis = DynamicMaskRegions(viewbox, time, mask)
-                        self.mask_regions.append(mask_vis)
-                        break  # Only add one mask region per subplot
+            # Add mask regions (orange highlights): union of all arrays
+            mask = _union_mask(arrays)
+            if mask is not None:
+                self.mask_regions.append(DynamicMaskRegions(viewbox, time, mask))
             
             for i, arr in enumerate(arrays):
                 color = array_colors[i % len(array_colors)]

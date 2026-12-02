@@ -18,6 +18,7 @@
 ### Fixed
 
 - `ds.download()` and parallel fits crashed on Python 3.15 after the viewer (PySide6) was loaded
+- `pp.view()`: the orange shading of a row shows the masks of all its channels (was: only the first masked one, e.g. only the left eye)
 
 ## 2.3.1 (2026-12-01)
 
