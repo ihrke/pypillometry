@@ -384,7 +384,7 @@ class EyeDataDict(MutableMapping, Stateful):
             key = _join_key(key)
         return self.data[key]
 
-    def __setitem__(self, key: str, value: NDArray) -> None:
+    def __setitem__(self, key: str | tuple[str, str], value: NDArray) -> None:
         if value is None or len(value) == 0:
             return
         value = np.array(value).astype(float)

@@ -85,7 +85,7 @@ class Table(dict):
     def __repr__(self) -> str:
         return repr(self.to_pandas())
 
-    def _repr_html_(self) -> str:
+    def _repr_html_(self) -> str | None:
         return self.to_pandas()._repr_html_()
 
 
@@ -161,5 +161,5 @@ class RecordDict(dict):
     def __repr__(self) -> str:
         return repr(self.to_pandas())
 
-    def _repr_html_(self) -> str:
+    def _repr_html_(self) -> str | None:
         return self.to_pandas()._repr_html_()

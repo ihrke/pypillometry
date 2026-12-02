@@ -417,7 +417,7 @@ class PreprocessedDataset:
         return Dataset.iterload(self, subjects, tasks, on_error)
 
     def load_all(self, subjects=None, tasks=None, on_error: str = "raise"
-                 ) -> dict[str | tuple[str, str], "EyeData"]:
+                 ) -> dict[str | tuple[str, str | None], "EyeData"]:
         """Load many preprocessed recordings; see :meth:`Dataset.load_all`."""
         return Dataset.load_all(self, subjects, tasks, on_error)
 

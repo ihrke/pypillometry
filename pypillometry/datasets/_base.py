@@ -922,7 +922,7 @@ class Dataset:
             yield subject, task, d
 
     def load_all(self, subjects=None, tasks=None, on_error: str = "raise"
-                 ) -> dict[str | tuple[str, str], "EyeData"]:
+                 ) -> dict[str | tuple[str, str | None], "EyeData"]:
         """Load many recordings (all by default; see :meth:`iterload`).
 
         All recordings are kept in memory; use :meth:`iterload` to work on
