@@ -28,7 +28,8 @@ class GazeNamespace(Namespace["EyeData"]):
 
     @step
     @keephistory
-    def mask_divergences(self, threshold: float = .99, thr_type: str = "percentile", 
+    def mask_divergences(self, threshold: float = .99, thr_type: str = "percentile",
+                           variables: str|list = ["x", "y"], margin=0,
                            store_as: str|None = None,
                            ignore_existing_mask: bool = True, inplace=None):
         """
@@ -37,7 +38,8 @@ class GazeNamespace(Namespace["EyeData"]):
         This method computes the distance between corresponding (x,y) coordinates in the left
         and right eyes. Points where the distance exceeds a threshold are detected as divergences
         and masked: they replace the
-        ``"divergence"`` layer of x and y of both eyes (so running the method
+        ``"divergence"`` layer of `variables` (default x and y) of both eyes
+        (so running the method
         again with another threshold gives the same result as running it
         once; ``clear_layer("divergence")`` removes them). Read the
         divergences with ``get_layer_intervals("divergence")``. Samples
@@ -55,6 +57,13 @@ class GazeNamespace(Namespace["EyeData"]):
 
             - "percentile": threshold is calculated as the given percentile of the distance distribution
             - "pixel": threshold is the maximum allowed distance in pixels
+        variables : str or list, default=["x", "y"]
+            variables of both eyes to mask; e.g. ``["x", "y", "pupil"]`` to
+            mask the pupil as well (divergent gaze often comes with a
+            distorted pupil image)
+        margin : float, str, Quantity or tuple, default=0
+            time added before and after each divergence (plain numbers in
+            ms; a tuple ``(before, after)`` for different margins)
         store_as : str or None, default=None
             Name of the channel in ``d.aux`` to store the distance in; if
             None, it is not stored. A name without ``_`` gets the prefix
@@ -102,6 +111,9 @@ class GazeNamespace(Namespace["EyeData"]):
 
         >>> # Only check non-masked data points
         >>> d = d.gaze.mask_divergences(ignore_existing_mask=False)
+
+        >>> # Mask the pupil as well, 50 ms before and after each divergence
+        >>> d = d.gaze.mask_divergences(variables=["x", "y", "pupil"], margin=50)
         """
         self._d._require("x", "y")
         obj = self._d._get_inplace(inplace)
@@ -136,20 +148,20 @@ class GazeNamespace(Namespace["EyeData"]):
         if store_as is not None and "_" not in store_as:
             store_as = f"gaze_{store_as}"
         return obj.mask_signal(dist, upper=threshold, percentile=(thr_type == "percentile"),
-                               eyes=["left", "right"], variables=["x", "y"],
+                               eyes=["left", "right"], variables=variables, margin=margin,
                                layer="divergence", store_as=store_as, inplace=True)
     
     @step
     @keephistory
-    def mask_offscreen(self, eyes: str|list = [],
-                             ignore_existing_mask: bool = False, inplace=None):
+    def mask_offscreen(self, eyes: str|list = [], variables: str|list = ["x", "y"],
+                             margin=0, ignore_existing_mask: bool = False, inplace=None):
         """
         Detect and mask gaze coordinates that fall outside the screen boundaries.
         
         This method identifies points where the (x,y) coordinates fall outside the 
         defined screen limits. These points are masked:
-        they replace the ``"offscreen"`` layer of x and y of the checked eyes
-        (so running the method again with other screen limits gives the same
+        they replace the ``"offscreen"`` layer of `variables` (default x and
+        y) of the checked eyes (so running the method again with other screen limits gives the same
         result as running it once; ``clear_layer("offscreen")`` removes
         them). Read the off-screen periods with
         ``get_layer_intervals("offscreen")``.
@@ -160,6 +172,15 @@ class GazeNamespace(Namespace["EyeData"]):
             Eye(s) to check for offscreen coordinates. If empty, checks all available eyes
             that have x and y data.
             Can be a single eye name (e.g., "left") or a list (e.g., ["left", "right"]).
+        variables : str or list, default=["x", "y"]
+            variables of the checked eyes to mask. Off-screen is a statement
+            about the gaze, and the pupil can still be fine (e.g., with
+            :meth:`~pypillometry.eyedata.pupil.PupilNamespace.correct_foreshortening`);
+            ``["x", "y", "pupil"]`` masks the pupil as well (e.g., against
+            eyelids or tracking glitches at the edge of the screen).
+        margin : float, str, Quantity or tuple, default=0
+            time added before and after each off-screen period (plain
+            numbers in ms; a tuple ``(before, after)`` for different margins)
         ignore_existing_mask : bool, default=False
             If False (default), only check the data points that are usable
             under the default mask policy for offscreen coordinates (the
@@ -193,6 +214,9 @@ class GazeNamespace(Namespace["EyeData"]):
 
         >>> # Check all data including already masked points (e.g., during blinks)
         >>> d = d.gaze.mask_offscreen(ignore_existing_mask=True)
+
+        >>> # Mask the pupil as well, 100 ms before and after
+        >>> d = d.gaze.mask_offscreen(variables=["x", "y", "pupil"], margin=100)
         """
         self._d._require("x", "y")
         obj = self._d._get_inplace(inplace)
@@ -204,8 +228,11 @@ class GazeNamespace(Namespace["EyeData"]):
                 "Use set_experimental_setup() to configure it."
             )
         
-        # Get eyes to check
+        # Get eyes to check, and the variables to mask
         eyes_list = obj._eyes_with(eyes, ["x", "y"])
+        targets = obj.data.select(eyes_list, variables)
+        from .eyedata import _dilate_mask
+        before, after = obj._margin_samples(margin)
         
         # Get screen limits from experimental_setup
         xlim = obj.experimental_setup.screen_xlim
@@ -240,8 +267,12 @@ class GazeNamespace(Namespace["EyeData"]):
             if isinstance(offscreen_mask, np.ma.MaskedArray):
                 offscreen_mask = offscreen_mask.filled(False)
             logger.debug(f"Detected {offscreen_mask.sum()} offscreen samples for {eye} eye")
+            offscreen_mask = _dilate_mask(np.asarray(offscreen_mask, dtype=bool),
+                                          before, after)
 
-            # replace the offscreen layer of x and y
-            for var in ("x", "y"):
-                obj.data.set_layer(f"{eye}_{var}", "offscreen", offscreen_mask, replace=True)
+            # replace the offscreen layer of the variables
+            for e, var in targets:
+                if e == eye:
+                    obj.data.set_layer(f"{eye}_{var}", "offscreen", offscreen_mask,
+                                       replace=True)
         return obj

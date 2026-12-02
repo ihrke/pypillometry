@@ -825,3 +825,44 @@ class TestMergeEyesLayers:
         d = self.make().merge_eyes(variables="pupil")
         np.testing.assert_array_equal(d.data["mean_pupil"][10:20], 20.)
         np.testing.assert_array_equal(d.data["mean_pupil"][50:60], 15.)
+
+
+class TestGazeMaskVariables:
+    """variables= and margin= for mask_offscreen and mask_divergences"""
+
+    def gaze(self):
+        import pypillometry as pp
+        x = np.array([500., 500, 500, 2000, 500, 500, 500, 500, 500, 500])
+        y = np.full(10, 300.)
+        p = np.full(10, 1000.)
+        d = pp.EyeData(left_x=x, left_y=y, left_pupil=p, right_x=x + 1, right_y=y,
+                       right_pupil=p, sampling_rate=100, inplace=False)
+        d.set_experimental_setup(screen_resolution=(1000, 800))
+        return d
+
+    def test_offscreen_default_gaze_only(self):
+        d = self.gaze().gaze.mask_offscreen()
+        assert d.data.get_layer("left_x", "offscreen")[3]
+        assert not d.data.get_layer("left_pupil", "offscreen").any()
+
+    def test_offscreen_pupil_and_margin(self):
+        d = self.gaze().gaze.mask_offscreen(variables=["x", "y", "pupil"], margin=20)
+        expected = np.isin(np.arange(10), [1, 2, 3, 4, 5])      # 20 ms = 2 samples
+        for key in ("left_x", "left_y", "left_pupil", "right_pupil"):
+            np.testing.assert_array_equal(d.data.get_layer(key, "offscreen"), expected)
+        # one eye, only the pupil
+        e = self.gaze().gaze.mask_offscreen(eyes="right", variables="pupil")
+        assert e.data.get_layer("right_pupil", "offscreen")[3]
+        assert not e.data.get_layer("right_x", "offscreen").any()
+        assert not e.data.get_layer("left_pupil", "offscreen").any()
+
+    def test_divergences_pupil_and_margin(self):
+        d = self.gaze()
+        d["right_x"] = d.data["right_x"] + np.where(np.arange(10) == 6, 300, 0)
+        e = d.gaze.mask_divergences(threshold=100, thr_type="pixel")
+        assert not e.data.get_layer("left_pupil", "divergence").any()
+        e = d.gaze.mask_divergences(threshold=100, thr_type="pixel",
+                                    variables=["x", "y", "pupil"], margin=(10, 20))
+        expected = np.isin(np.arange(10), [5, 6, 7, 8])
+        for key in ("left_x", "right_y", "left_pupil", "right_pupil"):
+            np.testing.assert_array_equal(e.data.get_layer(key, "divergence"), expected)
