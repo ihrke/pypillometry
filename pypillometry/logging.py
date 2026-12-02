@@ -13,7 +13,7 @@ from loguru import logger
 import sys
 import logging
 from contextlib import contextmanager
-from typing import Iterator
+from typing import Generator
 
 __all__ = [
     "logging_disable", "logging_enable", "logging_set_level",
@@ -107,7 +107,7 @@ def logging_get_level() -> str:
 
 
 @contextmanager
-def loglevel(level: str) -> Iterator[None]:
+def loglevel(level: str) -> Generator[None, None, None]:
     """
     Temporarily set the logging level for pypillometry submodules.
     The original level is restored when exiting the context.
@@ -133,7 +133,7 @@ def loglevel(level: str) -> Iterator[None]:
 
 
 @contextmanager
-def nologging() -> Iterator[None]:
+def nologging() -> Generator[None, None, None]:
     """
     Temporarily disable logging for pypillometry submodules.
     Logging is re-enabled when exiting the context.

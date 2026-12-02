@@ -66,7 +66,7 @@ Version history
 import contextlib
 import pickle
 from collections import namedtuple
-from typing import Any, Iterator, Self
+from typing import Any, Generator, Self
 
 import numpy as np
 from loguru import logger
@@ -172,7 +172,7 @@ def migrate(state: dict, class_name: str) -> dict[str, Any]:
 
 
 @contextlib.contextmanager
-def _recording_versions() -> Iterator[list[tuple[str, int]]]:
+def _recording_versions() -> Generator[list[tuple[str, int]], None, None]:
     """
     Context manager that collects the format versions of the objects loaded
     in its block.

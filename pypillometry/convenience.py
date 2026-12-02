@@ -7,14 +7,14 @@ Some convenience functions.
 
 
 import numpy as np
-from typing import Union, Dict, Iterator, Self
+from typing import Union, Dict, Generator, Self
 from contextlib import contextmanager
 import os, sys
 
 __all__ = []
 
 @contextmanager
-def change_dir(path: Union[str]) -> Iterator[None]:
+def change_dir(path: Union[str]) -> Generator[None, None, None]:
     """Temporarily change the current working directory.
     
     Parameters
@@ -50,7 +50,7 @@ def _flush_c_stdio() -> None:
 
 
 @contextmanager
-def suppress_all_output() -> Iterator[None]:
+def suppress_all_output() -> Generator[None, None, None]:
     """Suppress all output including C library output."""
     # Save original file descriptors
     original_stdout_fd = os.dup(1)

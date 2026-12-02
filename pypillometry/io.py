@@ -24,7 +24,7 @@ import gzip
 import pickle
 import os
 from contextlib import contextmanager
-from typing import TYPE_CHECKING, Any, Iterator, Optional
+from typing import TYPE_CHECKING, Any, Generator, Optional
 
 if TYPE_CHECKING:     # imported where used (slow)
     import eyelinkio
@@ -748,7 +748,7 @@ def local_copy(
     autodelete: Optional[bool] = None,
     force_download: bool = False,
     session: Optional["requests.Session"] = None,
-    cache_layout: str = "flat") -> Iterator[str]:
+    cache_layout: str = "flat") -> Generator[str, None, None]:
     """Context manager that gives a local filename for `source`.
 
     HTTP(S) and SSH URLs are downloaded with :func:`fetch_url`; local
@@ -1203,7 +1203,7 @@ def read_gazepoint(fname: str, keep_initial_label: bool = False) -> dict[str, An
 
 
 @contextmanager
-def _c_time_locale() -> Iterator[None]:
+def _c_time_locale() -> Generator[None, None, None]:
     """Use the "C" locale for times while reading an EDF file.
 
     eyelinkio parses the English date in the file header ("Fri Feb 14
