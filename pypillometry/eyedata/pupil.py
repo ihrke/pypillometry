@@ -876,40 +876,57 @@ class PupilNamespace(Namespace["EyeData"]):
 
     @step
     @keephistory
-    def mask_transients(self, eyes=[], rate=None, free_rate="0.6%/ms", rate_min="2sd",
+    def mask_transients(self, eyes=[], rate=None, free_rate="0.6%/ms", method="excess",
+                        z: float=4, scales=(10, 300), smooth: float=5, rate_min="2sd",
                         max_gap: float=5, winsize: float=10, max_flank: float=1000,
-                        level=None, policy="strict", method="velocity", z: float=4,
-                        scales=(10, 300), smooth: float=5,
-                        inplace=None) -> "EyeData":
+                        level=None, policy="strict", inplace=None) -> "EyeData":
         """
         Mask transients: fast changes of the pupil that are artifacts.
 
-        Two kinds (see :func:`~pypillometry.signal.preproc.detect_transients`):
+        Two kinds:
 
         - the flanks of all dropouts (runs of missing samples, blinks or
           not, and of samples masked under `policy`): the change next to a
-          dropout that is faster than `rate` (in either direction: an
-          artifact can also make the signal jump up)
+          dropout that is faster than the pupil can manage (in either
+          direction: an artifact can also make the signal jump up)
         - free transients: changes faster than `free_rate` anywhere else
           (e.g., partial blinks, jumps, spikes); without a dropout as
           evidence, `free_rate` is stricter
 
-        The rates are speeds the pupil itself does not reach: by default in
-        percent of the pupil size per millisecond (the pupil changes by at
-        most about 0.1 %/ms in diameter; in area, the percentages are about
-        twice those in diameter). The velocity is taken from a short window
-        (`winsize`, 10 ms), so that steps stay sharp and in place, also in
-        narrow artifacts. A change counts if it is faster than the rate for
-        at least 2 samples and changes the signal clearly more than the
-        noise (5 times its standard deviation, from the differences of
-        successive samples).
+        The rates are speeds of the pupil, by default in percent of the
+        pupil size per millisecond (the pupil changes by at most about
+        0.1 %/ms in diameter; in area, the percentages are about twice
+        those in diameter).
 
-        Each transient extends with hysteresis down to `rate_min`, so its
-        length comes from the data (it can go on across 10 ms of noise below
-        `rate_min`). It does not need a detection of blinks: it is meant for
-        analyses that reconstruct all masked samples (e.g., with a Kalman
-        smoother), where it does not matter whether a dropout was a blink,
-        only which samples next to it are artifacts.
+        The flanks of dropouts are found with one of two tests (`method`):
+
+        - ``"excess"`` (default; see
+          :func:`~pypillometry.signal.preproc.excess_flank`): the change from
+          the edge of the dropout over many intervals (`scales`, 10 to 300
+          ms) is compared with the largest change the pupil can manage in
+          that interval (`rate` times its length). An artifact that is too
+          slow to stand out in a short window (e.g., a slow reopening of the
+          lid) clearly exceeds it at some scale. A flank counts if the
+          excess is larger than `z` times the noise of a difference; it ends
+          where the excess is largest, where the change has slowed to a
+          pace the pupil could manage.
+        - ``"velocity"`` (see
+          :func:`~pypillometry.signal.preproc.detect_transients`): the
+          velocity in a short window (`winsize`, 10 ms), so that steps stay
+          sharp and in place, also in narrow artifacts. A flank counts if it
+          is faster than `rate` for at least 2 samples and changes the
+          signal by more than 5 times the noise; it extends with hysteresis
+          down to `rate_min`.
+
+        Free transients are always found from the velocity, with hysteresis
+        down to `rate_min` (it can go on across 10 ms of noise below it).
+        The noise is the standard deviation of a sample, from the
+        differences of successive samples.
+
+        It does not need a detection of blinks: it is meant for analyses
+        that reconstruct all masked samples (e.g., with a Kalman smoother),
+        where it does not matter whether a dropout was a blink, only which
+        samples next to it are artifacts.
 
         The transients are stored as the ``"transient"`` layer of the pupil
         (it masks them; read them with ``get_layer_intervals("transient")``,
@@ -917,47 +934,52 @@ class PupilNamespace(Namespace["EyeData"]):
         ones masked before. Eyes whose pupil has interpolated samples are
         skipped with a warning.
 
-        With ``method="excess"`` (experimental), the flanks of dropouts are
-        found by a different test (see
-        :func:`~pypillometry.signal.preproc.excess_flank`): the change from
-        the edge of the dropout over many intervals (`scales`, 10 to 300 ms)
-        is compared with the largest change the pupil can manage in that
-        interval (`rate` times its length). An artifact that is too slow to
-        stand out in a short window (e.g., a slow reopening of the lid)
-        clearly exceeds it at some scale. A flank counts if the excess is
-        larger than `z` times the noise of a difference; it ends where the
-        excess is largest. `rate_min`, `max_gap`, `winsize` and `max_flank`
-        then only apply to free transients, which are found as with
-        ``method="velocity"``.
-
         Parameters
         ----------
         eyes : str or list
             eyes to process; if empty, all eyes with pupil data
         rate : float, str or None
-            how fast the flank of a dropout has to be: ``"<p>%/ms"``
-            (default ``"0.3%/ms"``; with ``method="excess"``, the largest
-            plausible rate of the pupil, default ``"0.1%/ms"``), p percent of the local pupil size per
-            millisecond (of the unscaled pupil if the data were scaled with
-            :meth:`~pypillometry.EyeData.scale`); ``"<k>sd"``, k times the
-            robust standard deviation of the velocity of the recording; or a
-            number in units of the data per millisecond
+            the rate of the flanks of dropouts: with ``method="excess"``, the
+            largest plausible rate of the pupil (default ``"0.1%/ms"``); with
+            ``method="velocity"``, how fast a flank has to be (default
+            ``"0.3%/ms"``). ``"<p>%/ms"``: p percent of the local pupil size
+            per millisecond (of the unscaled pupil if the data were scaled
+            with :meth:`~pypillometry.EyeData.scale`); ``"<k>sd"``: k times
+            the robust standard deviation of the velocity of the recording;
+            a number: units of the data per millisecond
         free_rate : float, str or None
             how fast a free transient has to be (default ``"0.6%/ms"``, same
             forms); None: only the flanks of dropouts
+        method : str
+            test of the flanks of dropouts: ``"excess"`` (default) or
+            ``"velocity"`` (see above)
+
+        z : float
+            excess test: threshold of the excess change, in standard deviations of the
+            noise of a difference of two samples (default 4)
+        scales : tuple
+            excess test: shortest and longest interval of the test (in ms, or with units;
+            default 10 and 300 ms); the longest also bounds the length of a
+            flank
+        smooth : float, str or Quantity
+            excess test: width of the running median of the signal and of
+            the start value at the edge (in ms, or with units; default 5 ms)
+
         rate_min : float or str
-            rate down to which a transient extends (default ``"2sd"``, same
-            forms; ``"0sd"``: up to where the signal turns, which can include
-            slow trends of the pupil)
+            velocity (the flanks with ``method="velocity"``, and the free
+            transients): rate down to which a transient extends (default ``"2sd"``, same
+            forms as `rate`; ``"0sd"``: up to where the signal turns, which
+            can include slow trends of the pupil)
         max_gap : float, str or Quantity
-            a transient goes on across missing or masked samples up to this
-            long (in ms, or with units; default 5 ms), e.g. a short dropout
-            during the reopening or a sample removed by another criterion
+            velocity: a transient goes on across missing or masked samples
+            up to this long (in ms, or with units; default 5 ms), e.g. a
+            short dropout during the reopening or a sample removed by
+            another criterion
         winsize : float, str or Quantity
-            size of the Savitzky-Golay window of the velocity (in ms, or
-            with units; default 10 ms)
+            velocity: size of the Savitzky-Golay window of the velocity (in
+            ms, or with units; default 10 ms)
         max_flank : float, str, Quantity or None
-            maximum length of one side of a transient (in ms, default 1 s;
+            velocity: maximum length of one side of a transient (in ms, default 1 s;
             a safety bound)
         level : dict, optional
             settings of the local pupil size that rates in ``"%/ms"`` refer
@@ -968,27 +990,11 @@ class PupilNamespace(Namespace["EyeData"]):
         policy : str or MaskPolicy
             samples masked under this policy (default ``"strict"``; the
             ``"transient"`` layer itself does not count) are not part of a
-            transient, and a transient stops at them (unless they are
-            shorter than `max_gap`); they are dropouts like missing
+            transient, and a transient stops at them (with
+            ``method="velocity"``, unless they are shorter than `max_gap`);
+            they are dropouts like missing
             samples, so the fast change next to them is a transient; see
             :meth:`blinks_detect`
-        method : str
-            test of the flanks of dropouts: ``"velocity"`` (default; the
-            velocity in a window of `winsize`, with hysteresis down to
-            `rate_min`) or ``"excess"`` (experimental; the change over many
-            scales, see above)
-        z : float
-            ``method="excess"``: threshold of the excess change, in standard
-            deviations of the noise of a difference of two samples (default
-            4)
-        scales : tuple
-            ``method="excess"``: shortest and longest interval of the test
-            (in ms, or with units; default 10 and 300 ms); the longest also
-            bounds the length of a flank
-        smooth : float, str or Quantity
-            ``method="excess"``: width of the running median of the signal
-            and of the start value at the edge (in ms, or with units;
-            default 5 ms)
         inplace : bool or None
             if `True`, make change in-place and return the object;
             if `False`, make and return copy before making changes;

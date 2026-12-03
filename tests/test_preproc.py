@@ -714,7 +714,7 @@ class TestMaskTransients:
 
     #: thresholds relative to the velocity (the slow synthetic reopening,
     #: about 0.17 %/ms, is below the default rate)
-    SD = dict(rate="5sd", free_rate="10sd", winsize=22)
+    SD = dict(rate="5sd", free_rate="10sd", winsize=22, method="velocity")
 
     def data(self):
         x = TestDetectTransients.signal()
@@ -785,14 +785,16 @@ class TestMaskTransients:
 
     def test_method_excess(self):
         """the slow reopening (0.17 %/ms) is below the default rate of the
-        velocity, but found as an excess change over many scales"""
+        velocity, but found as an excess change over many scales (the
+        default)"""
         x = 1000 + np.random.default_rng(6).normal(0, 2, 6000)
         x[1000:1050] = np.nan
         x[1050:] -= 250 * np.exp(-np.arange(4950) / 50)
         d = pp.EyeData(left_pupil=x, sampling_rate=500, inplace=False)
         kw = dict(inplace=False, free_rate=None)
-        m = d.pupil.mask_transients(**kw).data.get_layer("left_pupil", "transient")
-        e = d.pupil.mask_transients(method="excess", **kw).data.get_layer(
+        m = d.pupil.mask_transients(method="velocity", **kw).data.get_layer(
+            "left_pupil", "transient")
+        e = d.pupil.mask_transients(**kw).data.get_layer(
             "left_pupil", "transient")
         # slows to the rate (1 unit/ms) after 100 ln(2.5) ~ 92 ms (46 samples)
         assert e[1050:1085].all() and not e[1120:].any()
@@ -851,7 +853,7 @@ class TestMaxGap:
         d.data.set_layer("left_pupil", "user", np.isin(np.arange(3000), [1100, 1101]))
         def last(**kw):
             m = d.pupil.mask_transients(inplace=False, rate=1.0, rate_min=0.02, free_rate=None,
-                                        winsize=45, **kw).data.get_layer(
+                                        winsize=45, method="velocity", **kw).data.get_layer(
                 "left_pupil", "transient")
             return np.flatnonzero(m[:2000])[-1]
         assert last(max_gap=0) < 1100
