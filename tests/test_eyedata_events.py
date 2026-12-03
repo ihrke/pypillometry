@@ -104,6 +104,13 @@ class TestEventsFollowTime(unittest.TestCase):
         d = make_data().reset_time(2000, inplace=False)
         np.testing.assert_array_equal(d.events.onsets, [-500, 1000, 3000, 5000, 7000])
 
+    def test_recording_time(self):
+        # reset_time() twice and a closed gap: back to the time of the recording
+        d = make_data().reset_time(inplace=False).reset_time(500, inplace=False)
+        self.assertEqual(d.params["time_zero"], 1500)
+        d = d.remove_intervals([(1000, 2000)], inplace=False)   # 2500-3500 ms
+        np.testing.assert_allclose(d._recording_time([0, 999, 1000]), [1500, 2499, 3500])
+
     def test_crop(self):
         d = make_data().crop(3000, 7000, inplace=False)
         np.testing.assert_array_equal(d.events.onsets, [3000, 5000, 7000])

@@ -1419,7 +1419,8 @@ class EyeData(state.VersionedState):
 
         `t0` is subtracted from the time-vector, the event onsets and the
         periods in ``params["removed_intervals"]`` (see
-        :meth:`remove_intervals`).
+        :meth:`remove_intervals`). ``params["time_zero"]`` holds the time
+        of the recording (before all resets) that is now time zero.
 
         Parameters
         ----------
@@ -1451,6 +1452,7 @@ class EyeData(state.VersionedState):
                                                for a, b in obj.params["removed_intervals"]]
         if "removed_shifts" in obj.params:
             obj.params["removed_shifts"] = [(t - t0, sh) for t, sh in obj.params["removed_shifts"]]
+        obj.params["time_zero"] = float(obj.params.get("time_zero", 0.0) + t0)
         return obj
 
     def _as_spans(self, intervals) -> Intervals:
@@ -1496,6 +1498,15 @@ class EyeData(state.VersionedState):
             return t.copy()
         ts, shifts = np.asarray(table, dtype=float).T
         return t + shifts[np.maximum(np.searchsorted(ts, t, side="right") - 1, 0)]
+
+    def _recording_time(self, t) -> np.ndarray:
+        """
+        Time of the recording of the times `t` (ms) on the current clock:
+        before :meth:`remove_intervals` closed gaps (see
+        :meth:`_original_time`) and before :meth:`reset_time`
+        (``params["time_zero"]``).
+        """
+        return self._original_time(t) + self.params.get("time_zero", 0.0)
 
     def _set_removed_shifts(self, orig) -> None:
         """Store the shifts to the original time `orig` of the samples (one
