@@ -976,13 +976,24 @@ def find_islands(usable, min_len, max_gap=0, min_density=None) -> np.ndarray:
 
 
 def detect_partial_blinks(sy, smooth_winsize, low, high, min_len=5, max_len=None,
-                          unusable=None, max_bottom=None) -> np.ndarray:
+                          unusable=None, max_bottom=None, method="velocity", noise=None,
+                          smooth=5, min_scale=10, max_scale=300, z=4.0) -> np.ndarray:
     """
     Partial blinks in the pupil signal `sy`: a fast fall followed by a fast
     rise without missing samples between them (the lid covers part of the
     pupil, but the tracker does not lose it).
 
-    The fall and the rise are runs of at least `min_len` samples beyond
+    With ``method="excess"``, the tip of the dip takes the place of the
+    dropout of a blink: from each minimum of the signal (smoothed with a
+    running median of `smooth` samples) that stands out by more than the
+    threshold of the test, the signal has to grow faster than the pupil can
+    manage on both sides (the fall before and the rise after it, see
+    :func:`excess_flank`; `high` is the largest plausible rate of the
+    pupil). The partial blink extends to where the excess is largest on
+    each side. A dip whose flank reaches missing or masked samples is the
+    flank of a blink, not a partial blink.
+
+    With ``method="velocity"``, the fall and the rise are runs of at least `min_len` samples beyond
     `high` of the centred velocity; each fall is paired with the next rise,
     unless another fall comes first. The partial blink extends from the fall
     and the rise with hysteresis down to `low` (see :func:`flank_run`), so
@@ -1018,16 +1029,36 @@ def detect_partial_blinks(sy, smooth_winsize, low, high, min_len=5, max_len=None
     max_bottom : int or None
         maximum number of samples of the bottom of a partial blink beyond
         that of a V (None: no limit)
+    method : str
+        ``"velocity"`` (default) or ``"excess"`` (see above); with
+        ``"excess"``, `smooth_winsize`, `low` and `min_len` are not used
+    noise : float, optional
+        standard deviation of the noise of a sample (``method="excess"``;
+        required)
+    smooth, min_scale, max_scale : int
+        width of the running median and range of the scales (samples;
+        ``method="excess"``, see :func:`excess_flank`); `max_scale` also
+        bounds the length of each side of a partial blink
+    z : float
+        threshold of the excess change (``method="excess"``)
 
     Returns
     -------
     np.ndarray
         array (n x 2) of first/last sample (both inclusive), sorted
     """
+    if method not in ("velocity", "excess"):
+        raise ValueError(f"method={method!r}: use 'velocity' or 'excess'")
     sy = np.asarray(sy, dtype=float)
     empty = np.zeros((0, 2), dtype=int)
     if unusable is not None:
         sy = np.where(np.asarray(unusable, dtype=bool), np.nan, sy)
+    if method == "excess":
+        if noise is None:
+            raise ValueError("method='excess' needs the noise of the signal")
+        out = _partial_blinks_excess(sy, high, noise, smooth, min_scale, max_scale, z,
+                                     max_len, max_bottom)
+        return _merge_overlapping(out) if len(out) else empty
     vel_back, vel_fwd, invalid = _velocity_profiles(sy, smooth_winsize)
     if vel_back is None:
         return empty
@@ -1071,6 +1102,49 @@ def detect_partial_blinks(sy, smooth_winsize, low, high, min_len=5, max_len=None
     if not out:
         return empty
     return _merge_overlapping(np.array(out, dtype=int))
+
+
+def _partial_blinks_excess(sy, rate, noise, smooth, min_scale, max_scale, z,
+                           max_len, max_bottom) -> np.ndarray:
+    """
+    Partial blinks with the excess test from the tips of the dips (see
+    :func:`detect_partial_blinks`); `sy` has NaN where it is missing or
+    masked. Returns an array (n x 2) of first/last sample (both inclusive),
+    not merged.
+    """
+    from scipy.ndimage import median_filter
+    from scipy.signal import find_peaks
+    invalid = np.isnan(sy) | (sy == 0)
+    threshold = z * np.sqrt(2) * noise
+    k = max(1, int(smooth))
+    out = []
+    # candidate tips: minima that stand out by more than the threshold, in
+    # each stretch of usable samples
+    starts, ends = _threshold_runs(~invalid, 1)
+    for a, b in zip(starts.tolist(), ends.tolist()):
+        if b - a + 1 < 3:
+            continue
+        seg = sy[a:b + 1]
+        sm = median_filter(seg, size=min(k, len(seg)), mode="nearest") if k > 1 else seg
+        tips, _ = find_peaks(-sm, prominence=threshold)
+        for t in (a + tips).tolist():
+            # the signal grows away from the tip on both sides
+            before = excess_flank(sy, invalid, t, -1, rate, noise, smooth, min_scale,
+                                  max_scale, z, sign=+1)
+            after = excess_flank(sy, invalid, t, +1, rate, noise, smooth, min_scale,
+                                 max_scale, z, sign=+1)
+            if not (before and after and before[2] and after[2]):
+                continue
+            first, last = before[0], after[1]
+            # a flank that runs up to missing or masked samples: a blink
+            if (first > 0 and invalid[first - 1]) or (last + 1 < len(sy) and invalid[last + 1]):
+                continue
+            if max_len is not None and last - first + 1 > max_len:
+                continue
+            if max_bottom is not None and _dip_bottom(sy, first, last) > max_bottom:
+                continue                    # not V-shaped
+            out.append((first, last))
+    return np.array(sorted(out), dtype=int).reshape(-1, 2)
 
 
 def _dip_bottom(sy, first, last, frac=0.2) -> float:

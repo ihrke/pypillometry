@@ -574,6 +574,36 @@ class TestBlinkDetector:
         assert len(found) == 2
         found = detect_partial_blinks(y, 11, 0.3, 1.5, 5, 1000, max_bottom=20)
         assert len(found) == 1 and 1990 <= found[0][0] <= 2010
+        # the same with the excess test
+        kw = dict(method="excess", noise=0.5, max_len=1000)
+        assert len(detect_partial_blinks(y, 11, 0, 0.4, **kw)) == 2
+        found = detect_partial_blinks(y, 11, 0, 0.4, max_bottom=20, **kw)
+        assert len(found) == 1 and 1990 <= found[0][0] <= 2010
+
+    def test_partial_excess(self):
+        # V-shaped dips from their tips: upward plateaus, slow changes of the
+        # pupil and dips that run into a dropout (a blink) are none
+        from pypillometry.signal.preproc import detect_partial_blinks
+        y = 400 + np.random.default_rng(0).normal(0, 0.5, 5000)
+        y[500:510] += 50                                # short plateau
+        y[1000:1060] += 50                              # long plateau
+        y[2000:2020] -= np.linspace(0, 80, 20)          # V-shaped dip
+        y[2020:2040] -= np.linspace(80, 0, 20)
+        y[3000:3300] -= np.linspace(0, 20, 300)         # slow constriction
+        y[3300:3600] -= np.linspace(20, 0, 300)
+        y[4000:4020] -= np.linspace(0, 80, 20)          # closing of a blink
+        y[4020:4060] = np.nan
+        y[4060:4080] -= np.linspace(80, 0, 20)
+        found = detect_partial_blinks(y, 11, 0, 0.4, method="excess", noise=0.5)
+        assert len(found) == 1, found
+        assert 1990 <= found[0][0] <= 2005 and 2035 <= found[0][1] <= 2050
+        # the slow constriction with a rate the pupil cannot manage
+        found = detect_partial_blinks(y, 11, 0, 0.01, method="excess", noise=0.5)
+        assert any(f[0] < 3300 < f[1] for f in found.tolist())
+        with pytest.raises(ValueError):
+            detect_partial_blinks(y, 11, 0, 0.4, method="excess")
+        with pytest.raises(ValueError):
+            detect_partial_blinks(y, 11, 0, 0.4, method="spline")
 
     def test_policy(self):
         # masks of another criterion (e.g., offscreen) over the flanks

@@ -822,22 +822,36 @@ class PupilNamespace(Namespace["EyeData"]):
     
     @step
     @keephistory
-    def blinks_detect_partial(self, eyes=[], rate="25sd", rate_min="2sd",
-                              min_duration: float=10.0, max_duration: float=1000,
-                              max_bottom: float=20, winsize: float=45, level=None,
-                              policy="strict",
+    def blinks_detect_partial(self, eyes=[], rate=None, method: str="excess",
+                              z: float=4, scales=(10, 300), smooth: float=5,
+                              rate_min="2sd", min_duration: float=10.0,
+                              max_duration: float=1000, max_bottom: float=20,
+                              winsize: float=45, level=None, policy="strict",
                               inplace=None) -> "EyeData":
         """
         Detect partial blinks: a fast fall followed by a fast rise of the pupil
         without missing samples between them (the lid covers part of the
         pupil, but the tracker does not lose it).
 
-        The fall and the rise have to reach `rate` for at least
-        `min_duration`; each partial blink extends from them with hysteresis
-        down to `rate_min`, so its edges come from the data. Without a
-        dropout as evidence, the threshold is much stricter than for the
-        flanks of blinks (see :meth:`blinks_detect`). Dips with missing
-        samples are not partial blinks. A partial blink is V-shaped (the lid
+        The fall and the rise are found with one of two tests (`method`, as
+        in :meth:`blinks_detect`):
+
+        - ``"excess"`` (default; see
+          :func:`~pypillometry.signal.preproc.excess_flank`): the tip of the
+          dip takes the place of the dropout of a blink. From each minimum
+          of the signal, the change over many intervals (`scales`) is
+          compared with the largest change the pupil can manage in that
+          interval (`rate` times its length); the signal has to grow faster
+          on both sides, by more than `z` times the noise of a difference.
+          Each side ends where the excess is largest.
+        - ``"velocity"``: the velocity (window `winsize`) of the fall and
+          of the rise has to reach `rate` for at least `min_duration`; each
+          partial blink extends from them with hysteresis down to
+          `rate_min`. Without a dropout as evidence, the threshold is much
+          stricter than for the flanks of blinks.
+
+        Dips with missing samples, or whose flanks run up to missing or
+        masked samples, are not partial blinks (see :meth:`blinks_detect`). A partial blink is V-shaped (the lid
         goes down and straight back up): a dip with a bottom longer than
         `max_bottom` is not one (e.g., a step down and a later step up from
         two saccades).
@@ -855,19 +869,35 @@ class PupilNamespace(Namespace["EyeData"]):
         ----------
         eyes : str or list
             eyes to process; if empty, all eyes with pupil data
-        rate : float or str
-            how fast (the rate of change of the signal) the fall and the
-            rise have to be: ``"<k>sd"`` (default ``"25sd"``), k times the
-            robust standard deviation of the velocity of the recording;
-            ``"<p>%/ms"``, p percent of the local pupil size per
-            millisecond; or a number in units of the data per millisecond
-            (see :meth:`blinks_detect`)
+        rate : float, str or None
+            with ``method="excess"``, the largest plausible rate of the
+            pupil (default ``"0.1%/ms"``); with ``method="velocity"``, how
+            fast the fall and the rise have to be (default ``"25sd"``).
+            ``"<k>sd"``: k times the robust standard deviation of the
+            velocity of the recording; ``"<p>%/ms"``: p percent of the local
+            pupil size per millisecond; a number: units of the data per
+            millisecond (see :meth:`blinks_detect`)
+        method : str
+            test of the fall and the rise: ``"excess"`` (default) or
+            ``"velocity"`` (see above)
+        z : float
+            excess test: threshold of the excess change, in standard
+            deviations of the noise of a difference of two samples (default
+            4)
+        scales : tuple
+            excess test: shortest and longest interval of the test (in ms,
+            or with units; default 10 and 300 ms); the longest also bounds
+            the length of each side of a partial blink
+        smooth : float, str or Quantity
+            excess test: width of the running median of the signal and of
+            the start value at the tip (in ms, or with units; default 5 ms)
         rate_min : float or str
-            rate down to which a partial blink extends (hysteresis; default
-            ``"2sd"``, same forms; ``"0sd"``: up to where the signal turns)
+            velocity: rate down to which a partial blink extends
+            (hysteresis; default ``"2sd"``, same forms; ``"0sd"``: up to
+            where the signal turns)
         min_duration : float, str or Quantity
-            how long (in ms, or with units) the fall and the rise have to be
-            beyond `rate` (default 10 ms)
+            velocity: how long (in ms, or with units) the fall and the rise
+            have to be beyond `rate` (default 10 ms)
         max_duration : float, str, Quantity or None
             maximum duration of a partial blink (default 1 s); None: no limit
         max_bottom : float, str, Quantity or None
@@ -878,8 +908,8 @@ class PupilNamespace(Namespace["EyeData"]):
             straight lines has there (0 for a sharp V, about the length of
             the flat part for a dip with a flat bottom); None: no limit
         winsize : float, str or Quantity
-            size of the Savitzky-Golay window of the velocity (in ms, or
-            with units; default 45 ms)
+            velocity: size of the Savitzky-Golay window of the velocity (in
+            ms, or with units; default 45 ms; also for rates in ``"sd"``)
         level : dict, optional
             settings of the local pupil size that rates in ``"%/ms"`` refer
             to (``scales``, ``min_coverage``, ``max_dev``; see
@@ -910,10 +940,15 @@ class PupilNamespace(Namespace["EyeData"]):
         self._d._require("pupil")
         obj = self._d._get_inplace(inplace)
         eyes = self._d._eyes_with(eyes, "pupil")
+        if method not in ("velocity", "excess"):
+            raise ValueError(f"method={method!r}: use 'velocity' or 'excess'")
+        if rate is None:
+            rate = "25sd" if method == "velocity" else "0.1%/ms"
         winsize_ix = _velocity_window(self._d, winsize)
         min_ix = max(1, self._d._samples(min_duration, rounding="nearest"))
         max_ix = None if max_duration is None else self._d._samples(max_duration)
         bottom_ix = None if max_bottom is None else self._d._samples(max_bottom)
+        smooth_ix, min_scale_ix, max_scale_ix = _excess_settings(self._d, smooth, scales)
         n = len(obj)
         for eye in eyes:
             key = f"{eye}_pupil"
@@ -931,7 +966,9 @@ class PupilNamespace(Namespace["EyeData"]):
             raw = np.where(raw == 0, np.nan, raw)
             found = preproc.detect_partial_blinks(
                 raw, winsize_ix, low, high, min_ix, max_ix,
-                unusable=np.isnan(pupil_data) & ~np.isnan(raw), max_bottom=bottom_ix)
+                unusable=np.isnan(pupil_data) & ~np.isnan(raw), max_bottom=bottom_ix,
+                method=method, noise=_sample_noise(raw), smooth=smooth_ix,
+                min_scale=min_scale_ix, max_scale=max_scale_ix, z=z)
             mask = np.zeros(n, dtype=bool)
             for a, b in found.tolist():
                 mask[a:b + 1] = True
