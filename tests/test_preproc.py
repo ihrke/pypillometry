@@ -794,3 +794,51 @@ class TestIslands:
             "left_pupil", "island"), isl)
         with pytest.raises(ValueError, match="min_density"):
             d.mask_islands(min_density=2)
+
+
+class TestLocalLevel:
+    """local_level(): a robust multi-scale moving median"""
+
+    SCALES = [200, 400, 800, 1600, 3200]          # 2-32 s at 100 Hz
+
+    @staticmethod
+    def signal(n=60000, seed=1):
+        rng = np.random.default_rng(seed)
+        return 1000 + rng.normal(0, 2, n)
+
+    def test_follows_level_changes(self):
+        from pypillometry.signal.preproc import local_level
+        x = self.signal()
+        x[30000:] *= 0.7                          # -30 %: larger than max_dev
+        lev, sc = local_level(x, self.SCALES)
+        assert abs(lev[20000] - 1000) < 5 and abs(lev[40000] - 700) < 5
+        assert (sc[[20000, 40000]] == 0).all()   # the finest scale
+
+    def test_artifact_does_not_pull(self):
+        from pypillometry.signal.preproc import local_level
+        x = self.signal()
+        x[10000:10030] -= 300                     # a box dip of 300 ms
+        lev, _ = local_level(x, self.SCALES)
+        assert abs(lev[10015] - 1000) < 5
+
+    def test_gaps_and_plateaus_lead_to_coarser_scales(self):
+        from pypillometry.signal.preproc import local_level
+        x = self.signal()
+        x[20000:20300] = np.nan                   # mostly missing: 2 s window fails
+        x[40000:40150] = 600                      # a plateau of 1.5 s: 2 s window deviates
+        lev, sc = local_level(x, self.SCALES)
+        assert sc[20150] > 0 and abs(lev[20150] - 1000) < 5
+        assert sc[40075] > 0 and abs(lev[40075] - 1000) < 50   # 4 s window: 37 % plateau
+
+    def test_fallback_and_details(self):
+        from pypillometry.signal.preproc import local_level
+        x = np.full(1000, np.nan)
+        x[::50] = 1000.                           # too sparse for any window
+        lev, sc = local_level(x, [100, 200], min_coverage=0.5)
+        assert (sc == -1).all() and np.allclose(lev, 1000)
+        lev, sc = local_level(np.full(100, np.nan), [10])
+        assert np.isnan(lev).all()
+        x = self.signal(5000)
+        lev, sc, info = local_level(x, [100, 400, 10000], details=True)
+        assert info["scales"] == [100, 400]       # longer than the signal: left out
+        assert len(info["median"]) == 2 and len(info["centers"][0]) == len(info["coverage"][0])

@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from .gaussmarkov import GaussMarkovModel
 
 __all__ = [
-    "smooth_window", "velocity_savgol", "detect_blinks", "detect_partial_blinks", "detect_transients", "find_islands", "flank_run",
+    "smooth_window", "velocity_savgol", "detect_blinks", "detect_partial_blinks", "detect_transients", "find_islands", "flank_run", "local_level",
     "blink_onsets_mahot", "interpolate_blinks_mahot",
     "interpolate_blinks_kalman", "blink_stretches", "zscale",
 ]
@@ -597,6 +597,115 @@ def detect_transients(sy, smooth_winsize, low, high, min_len=5, free_high=None,
         else:
             merged.append([a, b])
     return np.array(merged, dtype=int)
+
+
+def _window_medians(x, w, step, chunk=2000):
+    """Median and coverage (share of non-NaN samples) of `x` (NaN: not
+    usable) in windows of `w` samples, every `step` samples; returns the
+    centers of the windows, the medians and the coverage."""
+    import warnings
+    from numpy.lib.stride_tricks import sliding_window_view
+    starts = np.arange(0, len(x) - w + 1, step)
+    if starts.size and starts[-1] != len(x) - w:
+        starts = np.r_[starts, len(x) - w]
+    view = sliding_window_view(x, w)
+    med = np.empty(starts.size)
+    cov = np.empty(starts.size)
+    for i in range(0, starts.size, chunk):
+        block = view[starts[i:i + chunk]]
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", RuntimeWarning)   # windows without data
+            med[i:i + chunk] = np.nanmedian(block, axis=1)
+        cov[i:i + chunk] = np.isfinite(block).mean(axis=1)
+    return starts + w // 2, med, cov
+
+
+def local_level(x, scales, usable=None, min_coverage=0.5, max_dev=0.2,
+                details=False):
+    """
+    The local level of a signal: a robust, multi-scale moving median.
+
+    For each scale (window length, ascending), the median of the usable
+    samples in a window around each sample is computed (on a grid of a
+    quarter of the window, interpolated in between), and the share of usable
+    samples in it (coverage). For each sample, the level is then chosen from
+    coarse to fine: it starts with the coarsest scale whose coverage is at
+    least `min_coverage` (the median of all usable samples if there is
+    none); the next finer scale is taken if its coverage is at least
+    `min_coverage` and its median deviates by at most `max_dev` (a fraction)
+    from the level chosen so far; at the first scale that fails, the coarser
+    level is kept. So the level follows the data closely where they are good, while
+    gaps or long artifacts (which make a fine window deviate from the
+    coarser ones) lead to a coarser scale. Finally, the level is smoothed
+    with a moving average over the finest window (so that it does not jump
+    where the scale changes).
+
+    Parameters
+    ----------
+    x : np.ndarray
+        the signal
+    scales : sequence of int
+        window lengths in samples (e.g., 2, 4, ..., 128 s); scales longer
+        than the signal are left out
+    usable : np.ndarray of bool, optional
+        the samples that count (default: the finite ones)
+    min_coverage : float
+        minimum share (0-1) of usable samples in a window
+    max_dev : float
+        maximum deviation of a scale from the next coarser chosen level, as
+        a fraction of that level
+    details : bool
+        also return the medians and coverage of each scale (for plots)
+
+    Returns
+    -------
+    level : np.ndarray
+        the local level of each sample (NaN if no sample is usable)
+    scale : np.ndarray of int
+        the index (into `scales`) of the scale chosen for each sample; -1:
+        the median of all usable samples
+    details : dict, only with `details`
+        ``"scales"`` (the scales used) and, per scale, ``"centers"``,
+        ``"median"`` and ``"coverage"`` (on the grid)
+    """
+    x = np.asarray(x, dtype=float)
+    n = len(x)
+    ok = np.isfinite(x) if usable is None else np.asarray(usable, dtype=bool) & np.isfinite(x)
+    xm = np.where(ok, x, np.nan)
+    scales = sorted(int(w) for w in scales if 1 <= int(w) <= n)
+    level = np.full(n, np.nan)
+    scale = np.full(n, -1, dtype=int)
+    info = {"scales": scales, "centers": [], "median": [], "coverage": []}
+    if ok.any():
+        level[:] = np.median(x[ok])
+        grids = [_window_medians(xm, w, max(1, w // 4)) for w in scales]
+        started = np.zeros(n, dtype=bool)      # a scale was taken
+        refining = np.ones(n, dtype=bool)      # no scale has failed after that
+        t = np.arange(n)
+        for i in range(len(scales) - 1, -1, -1):          # coarse to fine
+            centers, med, cov = grids[i]
+            good = np.isfinite(med)
+            if not good.any():
+                refining &= ~started
+                continue
+            m = np.interp(t, centers[good], med[good])
+            c = np.interp(t, centers, cov) >= min_coverage
+            close = np.abs(m - level) <= max_dev * np.abs(level)
+            take = (~started & c) | (started & refining & c & close)
+            refining &= ~started | take        # a failed step ends the refinement
+            level[take] = m[take]
+            scale[take] = i
+            started |= take
+        if scales:                                         # no jumps between scales
+            from scipy.ndimage import uniform_filter1d
+            level = uniform_filter1d(level, scales[0], mode="nearest")
+        for (centers, med, cov) in grids:
+            info["centers"].append(centers)
+            info["median"].append(med)
+            info["coverage"].append(cov)
+    if details:
+        return level, scale, info
+    return level, scale
 
 
 def find_islands(usable, min_len, max_gap=0, min_density=None) -> np.ndarray:
