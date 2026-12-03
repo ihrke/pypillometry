@@ -240,21 +240,35 @@ class TestOverlayEyeData(unittest.TestCase):
 
     def test_lines_per_eye_and_variable(self):
         from pypillometry.viewer import _overlays_from_eyedata
-        res = _overlays_from_eyedata(self.k, len(self.d.tx))
+        res = _overlays_from_eyedata(self.k, self.d.tx)
         self.assertEqual(set(res), {"pupil", "x", "y"})
         self.assertEqual(set(res["pupil"]), {"kalman left", "kalman right"})
         np.testing.assert_array_equal(res["pupil"]["kalman left"], self.k.data["left_pupil"])
         # only the given eyes; the same name twice is numbered
-        res = _overlays_from_eyedata([self.k, self.k], len(self.d.tx), eyes="left")
+        res = _overlays_from_eyedata([self.k, self.k], self.d.tx, eyes="left")
         self.assertEqual(set(res["pupil"]), {"kalman left", "kalman (2) left"})
+
+    def test_other_time_axis(self):
+        from pypillometry.viewer import _overlays_from_eyedata, _on_time_axis
+        # cropped: NaN outside, the same values inside
+        c = self.k.crop(0, 10, units="sec", inplace=False)
+        res = _overlays_from_eyedata(c, self.d.tx)["pupil"]["kalman left"]
+        self.assertEqual(len(res), len(self.d.tx))
+        inside = (self.d.tx >= c.tx[0]) & (self.d.tx <= c.tx[-1])
+        self.assertTrue(np.isnan(res[~inside]).all())
+        np.testing.assert_allclose(res[inside], c.data["left_pupil"])
+        # other sampling rate: linear interpolation, gaps not bridged
+        tx_from = np.arange(0, 100, 10.)
+        v = np.arange(10.)
+        v[5] = np.nan
+        out = _on_time_axis(tx_from, v, np.array([5., 15., 45., 55., 95.]))
+        np.testing.assert_array_equal(out[:2], [0.5, 1.5])
+        self.assertTrue(np.isnan(out[2:]).all())
 
     def test_errors(self):
         from pypillometry.viewer import _overlays_from_eyedata
         with self.assertRaisesRegex(TypeError, "EyeData"):
-            _overlays_from_eyedata(np.zeros(10), 10)
-        with self.assertRaisesRegex(ValueError, "samples"):
-            _overlays_from_eyedata(self.k.crop(0, 10, units="sec", inplace=False),
-                                   len(self.d.tx))
+            _overlays_from_eyedata(np.zeros(10), np.arange(10.))
         # checked before the viewer opens
         with self.assertRaisesRegex(TypeError, "overlay_pupil must be a dict"):
             self.pp.view(self.d, overlay_pupil=self.k)
@@ -524,18 +538,18 @@ class TestOverlayDict(unittest.TestCase):
         d = pp.EyeData(left_pupil=np.ones(10), sampling_rate=10, name="other")
         d["left_pupilsmooth"] = np.zeros(10)
         a = np.arange(10.)
-        from_data, arrays = _split_overlay([d, {"left": a, "pupilsmooth": list(a)}], 10)
+        from_data, arrays = _split_overlay([d, {"left": a, "pupilsmooth": list(a)}], d.tx)
         self.assertEqual(set(from_data), {"pupil", "pupilsmooth"})
         self.assertEqual(list(from_data["pupilsmooth"]), ["other left"])
         self.assertEqual(list(arrays), ["left", "pupilsmooth"])
         np.testing.assert_array_equal(arrays["pupilsmooth"], a)
         masked = np.ma.masked_array(a, mask=a > 7)
-        _, arrays = _split_overlay({"x": masked}, 10)
+        _, arrays = _split_overlay({"x": masked}, d.tx)
         self.assertTrue(np.isnan(arrays["x"][8:]).all())
         with self.assertRaises(ValueError):
-            _split_overlay({"left": np.ones(9)}, 10)
+            _split_overlay({"left": np.ones(9)}, d.tx)
         with self.assertRaises(TypeError):
-            _split_overlay([np.ones(10)], 10)
+            _split_overlay([np.ones(10)], d.tx)
 
     def test_place_on_canvas(self):
         """the arrays go into the overlays of their plots"""
@@ -679,7 +693,7 @@ class TestOverlayBands(unittest.TestCase):
         o = pp.EyeData(left_pupil=np.ones(10), sampling_rate=10, name="m")
         o["left_pupil_lower"] = np.zeros(10)
         o["left_pupil_upper"] = 2 * np.ones(10)
-        c = self.canvas(_overlays_from_eyedata(o, 10))
+        c = self.canvas(_overlays_from_eyedata(o, o.tx))
         lo, hi = c._overlay_band("pupil", "m left", c.overlays["pupil"]["m left"])
         np.testing.assert_array_equal(hi, 2 * np.ones(10))
         self.assertIsNone(c._overlay_band("x", "m left", np.ones(10)))

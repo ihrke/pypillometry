@@ -182,13 +182,16 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
         Ignored for EyeData objects, where `data.tx` (converted to seconds)
         is used.
     overlay : EyeData, dict of arrays or a list of them, optional
-        (EyeData only) other versions of the data to overlay, with the
-        same number of samples as `data`:
+        (EyeData only) other versions of the data to overlay:
 
         - **EyeData**: e.g., with the blinks interpolated in another way;
           its variables are drawn on the plots of the same variable
           (pupil, x, y and the other shown variables), one line per eye,
-          labelled with its name (``data.name``) and the eye
+          labelled with its name (``data.name``) and the eye. If its time
+          axis differs from that of `data` (e.g., the raw data with a
+          higher sampling rate or before cropping), it is interpolated
+          linearly onto ``data.tx``; times outside of its range and
+          samples next to a NaN become NaN (gaps are not bridged)
         - **dict** ``{key: array}``: the key (also the label) says where
           the array is drawn: ``"<eye>_<variable>"`` (e.g.,
           ``"left_pupilsmooth"``) and ``"<variable>"`` (e.g., ``"x"``) on
@@ -372,7 +375,7 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
     if overlay is not None and mode != 'eyedata':
         raise TypeError("overlay= can only be used when viewing an EyeData object")
     from_overlay, overlay_arrays = ({}, {}) if overlay is None else \
-        _split_overlay(overlay, len(plot_spec.tx), eyes)
+        _split_overlay(overlay, plot_spec.tx, eyes)
     colors = _check_colors(colors)
     if show_layers and mode != 'eyedata':
         raise TypeError("show_layers= can only be used when viewing an EyeData object")
@@ -738,14 +741,15 @@ def _aux_variables(data, variables,
     return keep, plots
 
 
-def _split_overlay(overlay, n, eyes=None
+def _split_overlay(overlay, tx, eyes=None
                    ) -> tuple[dict[str, dict[str, np.ndarray]], dict[str, np.ndarray]]:
     """`overlay` (EyeData, dict of arrays or a list of them) as overlays
-    from EyeData objects (``{variable: {label: array}}``, see
-    `_overlays_from_eyedata`) and the arrays of the dicts (``{key:
-    array}``; where they are drawn is decided by the viewer, see
-    `_overlay_panel`). Raises a TypeError for other objects and a
-    ValueError for arrays that do not have `n` samples."""
+    from EyeData objects (``{variable: {label: array}}`` on the time axis
+    `tx` of the data, see `_overlays_from_eyedata`) and the arrays of the
+    dicts (``{key: array}``; where they are drawn is decided by the viewer,
+    see `_overlay_panel`). Raises a TypeError for other objects and a
+    ValueError for arrays that do not have as many samples as `tx`."""
+    n = len(tx)
     items = list(overlay) if isinstance(overlay, (list, tuple)) else [overlay]
     objs, arrays = [], {}
     for item in items:
@@ -764,7 +768,7 @@ def _split_overlay(overlay, n, eyes=None
         else:
             raise TypeError(f"overlay must be EyeData, a dict of arrays or a list of them, "
                             f"got {type(item).__name__}")
-    return (_overlays_from_eyedata(objs, n, eyes) if objs else {}), arrays
+    return (_overlays_from_eyedata(objs, tx, eyes) if objs else {}), arrays
 
 
 def _check_colors(colors) -> dict:
@@ -803,13 +807,14 @@ def _overlay_panel(key, panels, eyes) -> str | None:
     return panels[0] if len(panels) == 1 else None
 
 
-def _overlays_from_eyedata(overlay, n,
+def _overlays_from_eyedata(overlay, tx,
                            eyes=None) -> dict[str, dict[str, np.ndarray]]:
     """Overlays (``{variable: {label: array}}``) from an EyeData object or a
     list of them: all their variables for each eye (of `eyes`, if given),
     labelled with the name of the object and the eye (the viewer draws
-    those of the shown variables). Raises a TypeError for other objects
-    and a ValueError if they do not have `n` samples."""
+    those of the shown variables). Objects with another time axis than
+    `tx` (the time axis of the data, ms) are interpolated onto it (see
+    `_on_time_axis`). Raises a TypeError for other objects."""
     objs = list(overlay) if isinstance(overlay, (list, tuple)) else [overlay]
     if isinstance(eyes, str):
         eyes = [eyes]
@@ -818,8 +823,6 @@ def _overlays_from_eyedata(overlay, n,
         if not (hasattr(obj, 'tx') and hasattr(obj, 'data')):
             raise TypeError(f"overlay must be EyeData or a list of EyeData, got "
                             f"{type(obj).__name__}")
-        if len(obj.tx) != n:
-            raise ValueError(f"overlay {obj.name!r} has {len(obj.tx)} samples, the data {n}")
         name = obj.name
         for key in obj.data.keys():
             eye, _, var = key.partition('_')
@@ -828,8 +831,20 @@ def _overlays_from_eyedata(overlay, n,
             label = f"{name} {eye}"
             if label in out.get(var, {}):        # the same name twice
                 label = f"{name} ({i + 1}) {eye}"
-            out.setdefault(var, {})[label] = np.asarray(obj.data[key], dtype=float)
+            out.setdefault(var, {})[label] = _on_time_axis(obj.tx, obj.data[key], tx)
     return out
+
+
+def _on_time_axis(tx_from, values, tx) -> np.ndarray:
+    """`values` at the times `tx_from` on the time axis `tx`: as they are
+    if the time axes are the same, otherwise interpolated linearly (NaN
+    outside of `tx_from` and next to NaN values, so gaps are not
+    bridged)."""
+    values = np.asarray(values, dtype=float)
+    tx_from, tx = np.asarray(tx_from, dtype=float), np.asarray(tx, dtype=float)
+    if tx_from.shape == tx.shape and np.allclose(tx_from, tx):
+        return values
+    return np.interp(tx, tx_from, values, left=np.nan, right=np.nan)
 
 
 def _highlight_by_panel(highlight, panels) -> dict[str, "Intervals"]:
