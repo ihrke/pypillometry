@@ -266,6 +266,7 @@ class GenericPlots(Namespace):
             show_mask_highlight: bool=True,
             show_layers: bool=False,
             layers_kw: dict=None,
+            show_bands: bool=True,
             label_prefix: str="",
             style: dict=None,
             highlight=None,
@@ -312,6 +313,13 @@ class GenericPlots(Namespace):
         layers_kw : dict, optional
             options of the layer panel: `layers`, `policies`, `show_nan`
             and `colors` (see :meth:`plot_masked`)
+        show_bands : bool
+            draw the uncertainty band of a variable ``V`` if the variables
+            ``V_lower`` and ``V_upper`` exist (e.g., from
+            :meth:`TimescaleModel.store(interval=...) <pypillometry.TimescaleModel.store>`):
+            a light area in the color of its line, which does not change
+            the limits of the axes; the limits are then not plotted on
+            their own. Default True.
         label_prefix : str
             Prefix to add to labels in the legend. Useful for overlaying multiple datasets.
             Default is "" (no prefix).
@@ -389,10 +397,14 @@ class GenericPlots(Namespace):
            >>> fig = d.plot.plot_timeseries(plot_range=(0, 20) * u.sec, variables="pupil",
            ...                              show_layers=True, figsize=(10, 5))
         """
+        from ._bands import band_keys, fill_band, without_band_variables
         obj = self._d
         pairs = obj.data.select(eyes, variables)
         eyes = list(dict.fromkeys(eye for eye, _ in pairs))
         variables = list(dict.fromkeys(var for _, var in pairs))
+        if show_bands:
+            variables = without_band_variables(variables)
+            pairs = [(e, v) for e, v in pairs if v in variables]
         
         # Validate plot_range
         plot_range = self._plot_range_in(plot_range, units)
@@ -500,7 +512,11 @@ class GenericPlots(Namespace):
                         # Use masked array - gaps will appear where data is masked
                         data_to_plot = obj[eye, var][startix:endix]
                     
-                    ax.plot(tx, data_to_plot, **plot_kwargs)
+                    line, = ax.plot(tx, data_to_plot, **plot_kwargs)
+                    band = band_keys(obj.data, vname) if show_bands else None
+                    if band is not None:
+                        fill_band(ax, tx, obj.data[band[0]][startix:endix],
+                                  obj.data[band[1]][startix:endix], line.get_color())
                     
                     # Highlight masked regions with axvspan (automatically extends full height)
                     if show_mask_highlight and vname in obj.data:

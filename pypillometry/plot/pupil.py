@@ -27,6 +27,7 @@ class PupilPlots(GenericPlots):
                    show_blinks: bool=True,
                    show_layers: bool=False,
                    layers_kw: dict=None,
+                   show_bands: bool=True,
                    units: str="sec",
                    label_prefix: str="",
                    style: dict=None,
@@ -63,6 +64,12 @@ class PupilPlots(GenericPlots):
         layers_kw : dict, optional
             options of the layer panel: `layers`, `policies`, `show_nan`
             and `colors` (see :meth:`plot_masked`)
+        show_bands : bool
+            draw the uncertainty band of the pupil if the variables
+            ``pupil_lower`` and ``pupil_upper`` exist (e.g., from
+            :meth:`TimescaleModel.store("signal", store_as="pupil", interval=...) <pypillometry.TimescaleModel.store>`):
+            a light area in the color of the line, which does not change
+            the limits of the axes. Default True.
         units : str
             units of the time axis: one of "sec"=seconds (default),
             "ms"=millisec, "min"=minutes, "h"=hours
@@ -146,6 +153,7 @@ class PupilPlots(GenericPlots):
            >>> fig, ax = plt.subplots(figsize=(10, 4))
            >>> ax = d.plot.plot_pupil(plot_range=(0, 20) * u.sec, show_layers=True, ax=ax)
         """
+        from ._bands import band_keys, fill_band
         self._d._require("pupil")
         eyes = self._d._eyes_with(eyes, "pupil")
         logger.debug("Plotting eyes %s"%eyes)
@@ -225,7 +233,11 @@ class PupilPlots(GenericPlots):
                 plot_kwargs['linestyle'] = linestyles[idx % len(linestyles)]
             plot_kwargs.update(kwargs)
 
-            ax.plot(tx, self._d.data[eye,"pupil"][startix:endix], **plot_kwargs)
+            line, = ax.plot(tx, self._d.data[eye,"pupil"][startix:endix], **plot_kwargs)
+            band = band_keys(self._d.data, f"{eye}_pupil") if show_bands else None
+            if band is not None:
+                fill_band(ax, tx, self._d.data[band[0]][startix:endix],
+                          self._d.data[band[1]][startix:endix], line.get_color())
 
         # plot grey lines for events
         if show_events:

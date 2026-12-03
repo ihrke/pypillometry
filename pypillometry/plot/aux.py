@@ -32,6 +32,7 @@ class AuxPlots(GenericPlots):
             show_mask_highlight: bool=True,
             show_layers: bool=False,
             layers_kw: dict=None,
+            show_bands: bool=True,
             label_prefix: str="",
             style: dict=None,
             highlight=None,
@@ -87,6 +88,11 @@ class AuxPlots(GenericPlots):
         layers_kw : dict, optional
             options of the layer panel: `layers`, `policies`, `show_nan`
             and `colors` (see :meth:`plot_masked`)
+        show_bands : bool
+            draw the uncertainty band of a variable ``V`` of the eyes if
+            ``V_lower`` and ``V_upper`` exist: a light area in the color of
+            its line, which does not change the limits of the axes; the
+            limits are then not plotted on their own. Default True.
         label_prefix : str
             Prefix to add to labels in the legend. Default is "" (no prefix).
         style : dict or dict of dicts
@@ -133,11 +139,16 @@ class AuxPlots(GenericPlots):
         variables = [variables] if isinstance(variables, str) else list(variables)
         common = dict(eyes=eyes, units=units, show_onsets=show_onsets, show_masked=show_masked,
                       show_mask_highlight=show_mask_highlight, label_prefix=label_prefix,
+                      show_bands=show_bands,
                       style=style, highlight=highlight, highlight_color=highlight_color)
         # one panel per variable: its channels in aux, or None for a variable of the eyes
         panels, unknown = obj._resolve_variables(variables, eyes)
         if unknown:
             raise ValueError(obj._unknown_variables_message(unknown))
+        if show_bands:      # the limits of a band are not plotted on their own
+            from ._bands import without_band_variables
+            keep = set(without_band_variables([v for v, ch in panels if ch is None]))
+            panels = [(v, ch) for v, ch in panels if ch is not None or v in keep]
         if all(channels is None for _, channels in panels):
             return super().plot_timeseries(plot_range, variables=variables, title=title,
                                            axes=axes, figsize=figsize, show_layers=show_layers,
