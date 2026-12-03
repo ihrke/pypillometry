@@ -703,8 +703,9 @@ class TestMaskTransients:
             x[at:at + 10] += np.linspace(0, 40, 10)
             x[at + 10:] += 40
         d = pp.EyeData(left_pupil=x, sampling_rate=500, inplace=False)
-        m = d.pupil.mask_transients(rate="0.3%/ms", free_rate="0.3%/ms").data.get_layer(
-            "left_pupil", "transient")
+        fine = dict(scales=["2 s", "4 s", "8 s", "16 s"])     # the default is coarser
+        m = d.pupil.mask_transients(rate="0.3%/ms", free_rate="0.3%/ms",
+                                    level=fine).data.get_layer("left_pupil", "transient")
         # 0.3 %/ms: 3 units/ms at 1000, 1.5 units/ms at 500
         assert not m[14990:15020].any() and m[44990:45020].any()
 
@@ -869,14 +870,16 @@ class TestLocalLevelEyeData:
 
     def test_method(self):
         d = self.data()
-        level, scale = d.local_level("left")
+        fine = ["2 s", "4 s", "8 s", "16 s", "32 s"]
+        level, scale = d.local_level("left", scales=fine)
         assert abs(level[20000] - 1000) < 5 and abs(level[40000] - 700) < 5
         assert scale[20000] == 2.0                      # seconds
+        assert d.local_level("left")[1][20000] in (30, 60, 120, 240)   # the default
         # masked samples do not count
         d.data.set_layer("left_pupil", "user", np.arange(len(d)) >= 30000)
-        level, scale = d.local_level("left")
+        level, scale = d.local_level("left", scales=fine)
         assert abs(level[40000] - 1000) < 5 and np.isinf(scale[40000])
-        lev, sc, info = d.local_level("left", details=True)
+        lev, sc, info = d.local_level("left", scales=fine, details=True)
         assert info["scales"][0] == 2.0 and len(info["median"]) == len(info["scales"])
         with pytest.raises(KeyError):
             d.local_level("right")
@@ -917,7 +920,8 @@ class TestLevelSettings:
     def test_level(self):
         d = self.data()
         kw = dict(rate="0.3%/ms", free_rate="0.3%/ms")
-        local = d.pupil.mask_transients(**kw).data.get_layer("left_pupil", "transient")
+        local = d.pupil.mask_transients(level=dict(scales=["2 s", "4 s", "8 s"]), **kw
+                                        ).data.get_layer("left_pupil", "transient")
         assert local[44990:45020].any()
         # scales longer than the recording (120 s): the median of all samples,
         # 0.3 %/ms of ~770 = 2.3 units/ms: the change is not found

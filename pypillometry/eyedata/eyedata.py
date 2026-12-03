@@ -3764,7 +3764,7 @@ class EyeData(state.VersionedState):
         return 1.0, 0.0
 
     #: default scales of :meth:`local_level`
-    LOCAL_LEVEL_SCALES = ("2 s", "4 s", "8 s", "16 s", "32 s", "64 s", "128 s")
+    LOCAL_LEVEL_SCALES = ("30 s", "60 s", "120 s", "240 s")
 
     def local_level(self, eye: str, variable: str = "pupil", scales=LOCAL_LEVEL_SCALES,
                     min_coverage: float = 0.5, max_dev: float = 0.2, policy="strict",
@@ -3787,8 +3787,9 @@ class EyeData(state.VersionedState):
         variable : str
             the variable (default ``"pupil"``)
         scales : sequence of float, str or Quantity
-            window lengths (plain numbers in ms; default 2 s to 128 s,
-            doubling)
+            window lengths (plain numbers in ms; default 30, 60, 120 and
+            240 s: a rough reference, so that rates in %/ms are not
+            misaligned)
         min_coverage : float
             minimum share (0-1) of usable samples in a window (default 0.5)
         max_dev : float
