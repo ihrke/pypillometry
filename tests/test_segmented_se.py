@@ -108,3 +108,168 @@ class TestData:
         st["format_version"] = 4
         del st["se"]
         assert state.from_state(st).se == {}
+
+
+class TestMeanSE:
+    """_mean_se(): mean and its standard error with uncertain values"""
+
+    def test_without_errors_mean_and_sem(self):
+        import scipy.stats
+        from pypillometry.segmented import _mean_se
+        rng = np.random.default_rng(1)
+        x = ma.masked_array(rng.normal(size=(50, 8)), mask=rng.random((50, 8)) < 0.2)
+        for weighting in ("precision", "equal"):
+            m, e = _mean_se(x, np.zeros(x.shape), weighting)
+            np.testing.assert_allclose(m, x.mean(axis=1))
+            np.testing.assert_allclose(e, scipy.stats.mstats.sem(x, axis=1))
+
+    def test_formulas(self):
+        from pypillometry.segmented import _mean_se
+        x = ma.masked_array([[1., 2., 3., 10.]])
+        se = np.array([[0., 0., 0., 3.]])
+        tau2 = np.var([1, 2, 3], ddof=1)            # of the values known exactly
+        m, e = _mean_se(x, se)                      # equal weights (default)
+        assert m[0] == pytest.approx(x.mean())
+        assert e[0] == pytest.approx(np.sqrt(np.sum(tau2 + se[0] ** 2)) / 4)
+        w = 1 / (tau2 + se[0] ** 2)
+        m, e = _mean_se(x, se, "precision")
+        assert m[0] == pytest.approx(np.sum(w * x[0]) / w.sum())
+        assert e[0] == pytest.approx(np.sqrt(1 / w.sum()))
+        assert m[0] < x.mean()                      # the uncertain value counts less
+
+    def test_no_exact_values(self):
+        """all values uncertain (e.g., averages): tau² is the variance minus
+        the mean se², so that the equal-weight se is the SEM"""
+        import scipy.stats
+        from pypillometry.segmented import _mean_se
+        rng = np.random.default_rng(4)
+        x = ma.masked_array(rng.normal(0, 3, (20, 6)))
+        se = np.full(x.shape, 0.5)
+        m, e = _mean_se(x, se)
+        np.testing.assert_allclose(e, scipy.stats.mstats.sem(x, axis=1))
+
+    def test_edge_cases(self):
+        from pypillometry.segmented import _mean_se
+        x = ma.masked_array([[1., 2.], [5., 0.], [3., 3.], [0., 0.]],
+                            mask=[[0, 0], [0, 1], [0, 0], [1, 1]])
+        se = np.array([[0., 1.], [2., 0.], [0., 0.], [0., 0.]])
+        for weighting in ("equal", "precision"):
+            m, e = _mean_se(x, se, weighting)
+            assert m[1] == 5 and np.isnan(e[1])     # one value: as the SEM
+            assert m[2] == 3 and e[2] == 0          # no spread, no error
+            assert m.mask[3] and not m.mask[:3].any()   # no value: masked
+        with pytest.raises(ValueError, match="weighting"):
+            _mean_se(x, se, "median")
+
+    def test_coverage(self):
+        """95 % intervals of the mean of the trials cover the true mean
+        (each time point is one simulation): the trials vary around the
+        mean, some values have an error of known size"""
+        from pypillometry.segmented import _mean_se
+        rng = np.random.default_rng(2)
+        T, n = 4000, 20
+        se = np.where(rng.random((T, n)) < 0.3, rng.uniform(0.5, 3, (T, n)), 0.)
+        x = ma.masked_array(rng.normal(0, 1, (T, n)) + rng.normal(0, 1, (T, n)) * se)
+        for weighting in ("equal", "precision"):
+            m, e = _mean_se(x, se, weighting)
+            assert 0.92 <= np.mean(np.abs(m) < 1.96 * e) <= 0.98, weighting
+        # precision weights: a smaller error of the mean
+        m_eq, _ = _mean_se(x, se, "equal")
+        m_pr, _ = _mean_se(x, se, "precision")
+        assert np.sqrt(np.mean(m_pr ** 2)) < np.sqrt(np.mean(m_eq ** 2))
+
+
+class TestAverage:
+
+    def data(self):
+        """Six trials, the last two with large uncertain deviations."""
+        tx = np.arange(5.)
+        rng = np.random.default_rng(3)
+        x = rng.normal(0, 1, (5, 6))
+        x[:, 4:] += 8
+        se = np.zeros((5, 6))
+        se[:, 4:] = 10.
+        ep = pp.Epochs(np.arange(6) * 1000., (0, 5), labels=["a"] * 6,
+                       meta={"cond": np.array(["x", "y"] * 3)})
+        return SegmentedEyeData("s", tx, {"left_pupil": x, "left_x": x.copy()},
+                                epochs=ep, sampling_rate=1000., se={"left_pupil": se})
+
+    def test_without_se_as_before(self):
+        seg = self.data()
+        avg = seg.average()
+        np.testing.assert_allclose(avg["left_x"][:, 0], seg["left_x"].mean(axis=1))
+        assert "left_x" not in avg.se
+
+    def test_equal_and_precision(self):
+        from pypillometry.segmented import _mean_se
+        seg = self.data()
+        avg = seg.average()                          # equal weights: the mean
+        np.testing.assert_allclose(avg["left_pupil"][:, 0], seg["left_pupil"].mean(axis=1))
+        _, e = _mean_se(seg["left_pupil"], seg.se["left_pupil"])
+        np.testing.assert_allclose(avg.se["left_pupil"][:, 0], e)
+        pr = seg.average(weighting="precision")
+        m, e = _mean_se(seg["left_pupil"], seg.se["left_pupil"], "precision")
+        np.testing.assert_allclose(pr["left_pupil"][:, 0], m)
+        np.testing.assert_allclose(pr.se["left_pupil"][:, 0], e)
+        # the uncertain trials count less
+        assert (np.abs(pr["left_pupil"][:, 0]) < np.abs(avg["left_pupil"][:, 0])).all()
+        with pytest.raises(ValueError, match="weighting"):
+            seg.average(weighting="none")
+
+    def test_groups_and_averages_of_averages(self):
+        import scipy.stats
+        seg = self.data()
+        avg = seg.average(by="cond")
+        assert avg.se["left_pupil"].shape == (5, 2)
+        top = avg.average()
+        np.testing.assert_allclose(top["left_pupil"][:, 0], avg["left_pupil"].mean(axis=1))
+        # the spread of the averages contains their uncertainty: the SEM,
+        # unless they vary less than their se (then sqrt(mean se² / k))
+        x, se = avg["left_pupil"], avg.se["left_pupil"]
+        sem = np.asarray(scipy.stats.mstats.sem(x, axis=1))
+        floor = np.sqrt(np.mean(se ** 2, axis=1) / 2)
+        np.testing.assert_allclose(top.se["left_pupil"][:, 0], np.maximum(sem, floor))
+
+    def test_single_trial_group(self):
+        seg = self.data().keep(np.array([1, 0, 0, 0, 0, 0], bool))
+        avg = seg.average()
+        np.testing.assert_allclose(avg["left_pupil"][:, 0], seg["left_pupil"][:, 0])
+        assert np.isfinite(avg.se["left_pupil"]).all()
+
+    def test_other_meanfct(self):
+        seg = self.data()
+        avg = seg.average(meanfct=np.ma.median, weighting="precision")
+        np.testing.assert_allclose(avg["left_pupil"][:, 0],
+                                   np.ma.median(seg["left_pupil"], axis=1))
+        assert "left_pupil" in avg.se
+
+    def test_group_segments(self):
+        seg = self.data()
+        group = pp.group_segments({"s1": seg, "s2": seg})
+        assert group.se["left_pupil"].shape == (5, 2)
+        assert "left_x" not in group.se
+
+
+class TestPlot:
+
+    def test_ribbon_and_weighting(self):
+        import matplotlib
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+        from pypillometry.segmented import _mean_se
+        seg = TestAverage().data()
+        x, se = seg["left_pupil"], seg.se["left_pupil"]
+        ax = seg.pupil.plot(show_missing=False)
+        np.testing.assert_allclose(ax.get_lines()[0].get_ydata(), x.mean(axis=1))
+        _, e = _mean_se(x, se)
+        top = ax.collections[0].get_paths()[0].vertices[:, 1].max()
+        assert top == pytest.approx((x.mean(axis=1) + e).max())
+        plt.figure()
+        ax = seg.pupil.plot(weighting="precision")
+        m, _ = _mean_se(x, se, "precision")
+        np.testing.assert_allclose(ax.get_lines()[0].get_ydata(), m)
+        # other functions: as before
+        plt.figure()
+        ax = seg.pupil.plot(meanfct=np.ma.median, varfct=None)
+        np.testing.assert_allclose(ax.get_lines()[0].get_ydata(), np.ma.median(x, axis=1))
+        plt.close("all")

@@ -16,6 +16,7 @@ The columns of the segments are single trials or averages of trials
 are combined with :func:`concat_segments` and :func:`group_segments`.
 """
 import copy
+import warnings
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, Self
 
@@ -267,6 +268,68 @@ def sem(data, axis=None) -> np.ndarray | float:
     return scipy.stats.sem(data, axis=axis)
 
 
+def _is_mean(fct) -> bool:
+    return fct in (np.mean, np.ma.mean, np.nanmean)
+
+
+def _is_sem(fct) -> bool:
+    import scipy.stats
+    return fct is sem or fct is scipy.stats.sem
+
+
+def _mean_se(values, se, weighting="equal") -> tuple[ma.MaskedArray, np.ndarray]:
+    """
+    Mean over the columns of `values` (masked, time points x columns) whose
+    values have the standard errors `se` (same shape), and its standard
+    error, at each time point.
+
+    Each value is taken as the quantity of its column (a trial, the mean of
+    a participant) plus an error with the standard deviation `se`; the
+    quantities vary around the mean with the variance tau². tau² is the
+    variance of the values that are known exactly (`se` 0) if there are at
+    least two, otherwise the variance of all values minus the mean of
+    ``se²`` (at least 0).
+
+    - ``weighting="equal"``: the plain mean, with the standard error
+      ``sqrt(sum(tau² + se²)) / n``
+    - ``weighting="precision"``: the values weighted by ``1 / (tau² +
+      se²)``, with the standard error ``sqrt(1 / sum(weights))``
+
+    Without errors (`se` 0), both are the mean and the standard error of
+    the mean (SEM). Masked values are left out; with no value, the mean is
+    masked; with one, the mean is the value and its standard error NaN (as
+    the SEM).
+    """
+    if weighting not in ("precision", "equal"):
+        raise ValueError(f"unknown weighting {weighting!r}; use 'precision' or 'equal'")
+    x = np.asarray(ma.getdata(values), dtype=float)
+    valid = ~ma.getmaskarray(values) & np.isfinite(x)
+    s2 = np.where(valid, np.asarray(se, dtype=float) ** 2, 0.)
+    n = valid.sum(axis=1)
+    xv = np.where(valid, x, np.nan)
+    known = valid & (s2 == 0)
+    with np.errstate(all="ignore"), warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)
+        tau2_known = np.nanvar(np.where(known, x, np.nan), axis=1, ddof=1)
+        tau2_all = np.maximum(np.nanvar(xv, axis=1, ddof=1) - s2.sum(axis=1) / n, 0.)
+        tau2 = np.where(known.sum(axis=1) >= 2, tau2_known, tau2_all)
+        denom = tau2[:, None] + s2
+        if weighting == "precision":
+            exact = valid & (denom == 0)          # no spread and no error
+            w = np.where(valid, 1. / denom, 0.)
+            w = np.where(exact.any(axis=1)[:, None], exact.astype(float), w)
+            sw = w.sum(axis=1)
+            mean = (w * np.where(valid, x, 0.)).sum(axis=1) / sw
+            err = np.where(exact.any(axis=1), 0., np.sqrt(1. / sw))
+        else:
+            mean = np.nanmean(xv, axis=1)
+            err = np.sqrt(np.where(valid, denom, 0.).sum(axis=1)) / n
+    one = n == 1
+    mean = np.where(one, np.nansum(xv, axis=1), mean)
+    err = np.where(n < 2, np.nan, err)
+    return ma.masked_array(mean, mask=n == 0), err
+
+
 # --------------------------------------------------------------------------
 # Namespaces
 # --------------------------------------------------------------------------
@@ -397,7 +460,8 @@ class SegmentedPupilNamespace(Namespace["SegmentedEyeData"]):
     def plot(self, eyes=[], meanfct=np.mean, varfct=sem,
              show_missing: bool = None, show_zero_line: bool = True,
              show_legend: bool = None, title: str = None, label: str = None,
-             ribbon_alpha: float = 0.3, ax=None, **kwargs) -> "Axes":
+             ribbon_alpha: float = 0.3, ax=None, weighting: str = "equal",
+             **kwargs) -> "Axes":
         """
         Plot the event-related pupil dilation: mean and error ribbon of the
         pupil channels over time.
@@ -442,6 +506,7 @@ class SegmentedPupilNamespace(Namespace["SegmentedEyeData"]):
                             show_missing=show_missing, show_zero_line=show_zero_line,
                             show_legend=show_legend, title=title, label=label,
                             ylabel="mean pupil", ribbon_alpha=ribbon_alpha, ax=ax,
+                            weighting=weighting,
                             **kwargs)
 
 
@@ -819,13 +884,14 @@ class SegmentedEyeData(state.VersionedState):
     deviation (``<channel>_sd``, e.g., ``left_pupil_sd``),
     :meth:`~pypillometry.EyeData.get_segments` keeps it as the standard
     error of each value of the channel (`se`; 0 for observed samples). It
-    is not a channel of its own. With it, :meth:`average` and :meth:`plot`
-    weight the values by their precision and include the uncertainty in
-    the error of the mean, :meth:`SegmentedPupilNamespace.baseline_correct
+    is not a channel of its own. With it, the error of the mean in
+    :meth:`average` and :meth:`plot` includes the uncertainty of the values
+    (optionally, the values are weighted by their precision),
+    :meth:`SegmentedPupilNamespace.baseline_correct
     <pypillometry.segmented.SegmentedPupilNamespace.baseline_correct>`
-    passes it on, and the averages keep the standard error of each average
-    (so that averages of averages, e.g., of participants, are weighted in
-    the same way). Channels without `se` are treated as before.
+    passes it on, and the averages keep their standard error as `se` (for
+    averages of averages, e.g., of participants). Channels without `se`
+    are treated as before.
 
     Parameters
     ----------
@@ -1225,7 +1291,8 @@ class SegmentedEyeData(state.VersionedState):
         number of trials)."""
         return ~(self._n_trials() == 1)
 
-    def average(self, by=None, meanfct=np.mean, name: str = None) -> 'SegmentedEyeData':
+    def average(self, by=None, meanfct=np.mean, name: str = None,
+                weighting: str = "equal") -> 'SegmentedEyeData':
         """
         Average the segments: all trials, or the trials of each group.
 
@@ -1245,6 +1312,28 @@ class SegmentedEyeData(state.VersionedState):
         masked; its share of usable trials (`valid_share`) is kept for the
         missing data in :meth:`plot`.
 
+        Channels with standard errors of their values (`se`, e.g., from
+        reconstructed samples) are averaged as before, and the averages
+        get a standard error as their `se` that includes the uncertainty of
+        the values: ``sqrt(sum(tau² + se²)) / n`` at each time point, where
+        tau² is the variance between the trials (or participants),
+        estimated from the values that are known exactly (se 0), or from
+        all values minus the mean of se² if fewer than two are. Without
+        uncertain values, it is the standard error of the mean (SEM). An
+        average of averages (e.g., of participants) uses their `se` in the
+        same way; as the spread of the averages already contains their
+        uncertainty, its standard error is then the SEM of the averages
+        (or more, if they vary less than their `se`).
+
+        With ``weighting="precision"``, the values are weighted by ``1 /
+        (tau² + se²)`` instead, so that uncertain values count less (but
+        not much less than the spread of the trials), and the standard
+        error of the average is ``sqrt(1 / sum of the weights)``. This
+        reduces the influence of reconstructed values, e.g., where the
+        reconstruction is pulled towards the signal outside of the events
+        and underestimates the response to them; it does not remove this
+        bias. Channels without `se` are averaged with `meanfct`, as before.
+
         Parameters
         ----------
         by : str or list of str, optional
@@ -1258,6 +1347,11 @@ class SegmentedEyeData(state.VersionedState):
             warning is logged otherwise)
         name : str, optional
             name of the result (default: the name of the segments)
+        weighting : str, optional
+            for channels with `se`: ``"equal"`` (default; the mean, as
+            before) or ``"precision"`` (see above). Precision weights need
+            the mean: with another `meanfct`, these channels are averaged
+            with `meanfct` (with a warning).
 
         Returns
         -------
@@ -1302,18 +1396,35 @@ class SegmentedEyeData(state.VersionedState):
         idx = [np.array(g) for g in groups.values()]
         firsts = [g[0] for g in idx]
 
+        if weighting not in ("precision", "equal"):
+            raise ValueError(f"unknown weighting {weighting!r}; use 'precision' or 'equal'")
+        if self.se and weighting == "precision" and not _is_mean(meanfct):
+            logger.warning("precision weights need the mean: the channels with se are "
+                           "averaged with equal weights and meanfct")
+            weighting = "equal"
         n_trials = self._n_trials()
-        data, shares = {}, {}
+        data, shares, errors = {}, {}, {}
         for ch, arr in self.data.items():
             share = self._valid_share(ch)
-            cols, share_cols = [], []
+            err = self.se.get(ch)
+            cols, share_cols, err_cols = [], [], []
             for g in idx:
-                cols.append(ma.asarray(meanfct(arr[:, g], axis=1)))
+                if err is None:
+                    cols.append(ma.asarray(meanfct(arr[:, g], axis=1)))
+                else:
+                    m, e = _mean_se(arr[:, g], err[:, g], weighting)
+                    if not _is_mean(meanfct):
+                        m = ma.asarray(meanfct(arr[:, g], axis=1))
+                    cols.append(m)
+                    err_cols.append(e)
                 w = n_trials[g] if np.isfinite(n_trials[g]).all() else np.ones(len(g))
                 share_cols.append(share[:, g] @ w / w.sum())
             data[ch] = ma.column_stack(cols)
             shares[ch] = np.column_stack(share_cols)
             data[ch][shares[ch] == 0] = ma.masked   # no usable trial
+            if err is not None:
+                # NaN (a single value): no estimate of the spread, 0 for the se
+                errors[ch] = np.nan_to_num(np.column_stack(err_cols), nan=0.)
 
         meta = {col: values[firsts] for col, values in table.items()
                 if col not in ("label", "n_trials")
@@ -1330,7 +1441,7 @@ class SegmentedEyeData(state.VersionedState):
                                  label=None if ep is None else ep.label)
         return type(self)(name=self.name if name is None else name, tx=self.tx.copy(),
                           data=data, epochs=epochs, sampling_rate=self.sampling_rate,
-                          valid_share=shares)
+                          valid_share=shares, se=errors)
 
     # ----------------------------------------------------------------------
     # Creating
@@ -1525,7 +1636,7 @@ class SegmentedEyeData(state.VersionedState):
              show_missing: bool = None, show_zero_line: bool = True,
              show_legend: bool = None, title: str = None, label: str = None,
              ylabel: str = None, ribbon_alpha: float = 0.3, ax=None,
-             **kwargs) -> "Axes":
+             weighting: str = "precision", **kwargs) -> "Axes":
         """
         Plot mean and error ribbon over time, one line per channel.
 
@@ -1568,6 +1679,12 @@ class SegmentedEyeData(state.VersionedState):
             Alpha (transparency) for error ribbon (default: 0.3)
         ax : matplotlib.axes.Axes, optional
             Axes to plot on. If None, uses current axes (standalone mode)
+        weighting : str
+            for channels with standard errors of their values (`se`) and
+            the default `meanfct` and `varfct`: the error ribbon is the
+            standard error of the mean that includes the uncertainty of the
+            values; ``"equal"`` (default) plots the mean, ``"precision"``
+            the precision-weighted mean (see :meth:`average`)
         **kwargs : dict
             Additional arguments passed to ax.plot() (e.g., color, linestyle, linewidth)
 
@@ -1579,7 +1696,8 @@ class SegmentedEyeData(state.VersionedState):
         Raises
         ------
         ValueError
-            if `channels` is None and the channels are of several variables
+            if `channels` is None and the channels are of several variables,
+            or `weighting` is unknown
 
         Examples
         --------
@@ -1604,12 +1722,19 @@ class SegmentedEyeData(state.VersionedState):
             _check_accepts_axis(varfct, "varfct")
             _warn_if_ignores_mask(varfct, "varfct", axis=1)
 
+        if weighting not in ("precision", "equal"):
+            raise ValueError(f"unknown weighting {weighting!r}; use 'precision' or 'equal'")
+        with_se = _is_mean(meanfct) and (varfct is None or _is_sem(varfct))
         single = len(channels) == 1
         line_color = kwargs.get('color', kwargs.get('c', None))
         lines = []
         for ch in channels:
             data = self[ch]
-            mean_data = meanfct(data, axis=1)
+            if with_se and ch in self.se:
+                mean_data, err_data = _mean_se(data, self.se[ch], weighting)
+            else:
+                mean_data = meanfct(data, axis=1)
+                err_data = varfct(data, axis=1) if callable(varfct) else None
             if single:
                 plot_label = label if label is not None else self.name
             else:
@@ -1617,9 +1742,8 @@ class SegmentedEyeData(state.VersionedState):
             line, = ax1.plot(self.tx, mean_data, label=plot_label, **kwargs)
             lines.append(line)
             if callable(varfct):
-                sd_data = varfct(data, axis=1)
                 ribbon_color = line_color or line.get_color()
-                ax1.fill_between(self.tx, mean_data - sd_data, mean_data + sd_data,
+                ax1.fill_between(self.tx, mean_data - err_data, mean_data + err_data,
                                  color=ribbon_color, alpha=ribbon_alpha)
 
         if show_zero_line:
