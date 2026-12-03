@@ -72,6 +72,24 @@ def _extract_epochs(eyedata, epochs, variable,
     return tx, ma.masked_array(values, mask=mask)
 
 
+#: suffix of the EyeData variable with the standard deviation (uncertainty)
+#: of the values of a channel, e.g. ``left_pupil_sd`` for ``left_pupil``
+SD_SUFFIX = "_sd"
+
+
+def _extract_values(eyedata, epochs, channel) -> np.ndarray:
+    """Values of `channel` in the segments of `epochs` (time points x
+    epochs; NaN outside the data), as :func:`_extract_epochs`."""
+    w0, w1 = epochs.window
+    n = eyedata._samples(w1 - w0, rounding="nearest")
+    starts = np.atleast_1d(_ms_to_samples(eyedata, epochs.onsets + w0))
+    ix = starts[None, :] + np.arange(n)[:, None]
+    inside = (ix >= 0) & (ix < len(eyedata.tx))
+    values = np.full(ix.shape, np.nan)
+    values[inside] = eyedata.data[channel][ix[inside]]
+    return values
+
+
 def _epochs_from_spans(eyedata, intervals) -> "Epochs":
     """
     Epochs for Intervals of the same length: onsets at the starts, window
@@ -795,6 +813,20 @@ class SegmentedEyeData(state.VersionedState):
     `valid_share` holds the share of its trials that were usable at each
     time point (used for the missing data in :meth:`plot`).
 
+    **Uncertainty of the values.** Reconstructed samples (e.g., by
+    :meth:`TimescaleModel.interpolate(sd=True) <pypillometry.TimescaleModel.interpolate>`)
+    are not known exactly. If the data have a variable with their standard
+    deviation (``<channel>_sd``, e.g., ``left_pupil_sd``),
+    :meth:`~pypillometry.EyeData.get_segments` keeps it as the standard
+    error of each value of the channel (`se`; 0 for observed samples). It
+    is not a channel of its own. With it, :meth:`average` and :meth:`plot`
+    weight the values by their precision and include the uncertainty in
+    the error of the mean, :meth:`SegmentedPupilNamespace.baseline_correct
+    <pypillometry.segmented.SegmentedPupilNamespace.baseline_correct>`
+    passes it on, and the averages keep the standard error of each average
+    (so that averages of averages, e.g., of participants, are weighted in
+    the same way). Channels without `se` are treated as before.
+
     Parameters
     ----------
     name : str
@@ -816,13 +848,17 @@ class SegmentedEyeData(state.VersionedState):
         usable, an array of the shape of the channel (for averages; created
         by :meth:`average`); channels that are not in it have 1 where they
         are not masked and 0 where they are
+    se : dict, optional
+        channel name -> standard error of each value (an array of the shape
+        of the channel, 0 for values that are known exactly; see above);
+        channels that are not in it are treated as before
 
     Raises
     ------
     ValueError
         if there are no channels, a channel name does not have the form
         ``"<eye>_<variable>"``, or the shapes of the channels, the time axis,
-        the epochs and `valid_share` do not match
+        the epochs, `valid_share` and `se` do not match, or `se` is negative
 
     Examples
     --------
@@ -844,10 +880,11 @@ class SegmentedEyeData(state.VersionedState):
 
     # state (see pypillometry.state); `epochs` is Epochs or Intervals
     _STATE_FIELDS = ("name", "tx", ("data", "dict:masked"), ("epochs", "tagged"),
-                     "sampling_rate", "valid_share")
+                     "sampling_rate", "valid_share", "se")
 
     def __init__(self, name: str, tx: np.ndarray, data: dict, epochs=None,
-                 sampling_rate: float = None, valid_share: dict = None) -> None:
+                 sampling_rate: float = None, valid_share: dict = None,
+                 se: dict = None) -> None:
         if not isinstance(data, Mapping):
             raise TypeError(f"data must be a dict (channel name -> array of shape "
                             f"(time points, segments)), got {type(data).__name__}")
@@ -860,6 +897,7 @@ class SegmentedEyeData(state.VersionedState):
         self.sampling_rate = None if sampling_rate is None else float(sampling_rate)
         self.data = {}
         self.valid_share = {}
+        self.se = {}
         for channel, values in data.items():
             self[channel] = values
         if epochs is not None and len(epochs) != self.n_segments:
@@ -871,6 +909,39 @@ class SegmentedEyeData(state.VersionedState):
                 raise ValueError(f"valid_share of channel {channel!r} must have the shape "
                                  f"of the channel {self[channel].shape}, got {share.shape}")
             self.valid_share[channel] = share
+        for channel, err in (se or {}).items():
+            self.set_se(channel, err)
+
+    def set_se(self, channel: str, se) -> None:
+        """
+        Set the standard error of each value of `channel` (see `se`; None
+        removes it).
+
+        Parameters
+        ----------
+        channel : str
+            channel name (e.g., ``"left_pupil"``)
+        se : array-like or None
+            standard errors, of the shape of the channel (NaN counts as 0)
+
+        Raises
+        ------
+        KeyError
+            if there is no channel `channel`
+        ValueError
+            if `se` does not have the shape of the channel or is negative
+        """
+        self[channel]  # raises a KeyError if missing
+        if se is None:
+            self.se.pop(channel, None)
+            return
+        err = np.nan_to_num(np.asarray(ma.getdata(se), dtype=float), nan=0.)
+        if err.shape != self[channel].shape:
+            raise ValueError(f"se of channel {channel!r} must have the shape of the "
+                             f"channel {self[channel].shape}, got {err.shape}")
+        if (err < 0).any():
+            raise ValueError(f"se of channel {channel!r} must not be negative")
+        self.se[channel] = err
 
     # ----------------------------------------------------------------------
     # Channels and shape
@@ -940,6 +1011,10 @@ class SegmentedEyeData(state.VersionedState):
                 self.valid_share[channel] = np.where(ma.getmaskarray(values), 0., share)
             else:
                 del self.valid_share[channel]
+        # ... and its standard errors (unless the shape changes)
+        err = self.se.get(channel)
+        if err is not None and err.shape != values.shape:
+            del self.se[channel]
 
     def __contains__(self, channel) -> bool:
         return channel in self.data
@@ -949,6 +1024,7 @@ class SegmentedEyeData(state.VersionedState):
         new = copy.copy(self)
         new.data = dict(self.data)
         new.valid_share = dict(self.valid_share)
+        new.se = dict(self.se)
         return new
 
     def _with_channels(self, channels) -> Self:
@@ -957,6 +1033,7 @@ class SegmentedEyeData(state.VersionedState):
         new.data = {ch: self.data[ch].copy() for ch in channels}
         new.valid_share = {ch: share.copy() for ch, share in self.valid_share.items()
                            if ch in channels}
+        new.se = {ch: err.copy() for ch, err in self.se.items() if ch in channels}
         return new
 
     def select_channels(self, channels=None, eyes=[], variables=[]) -> 'SegmentedEyeData':
@@ -1039,6 +1116,7 @@ class SegmentedEyeData(state.VersionedState):
         new = self._copy()
         new.data = {ch: arr[:, mask] for ch, arr in self.data.items()}
         new.valid_share = {ch: share[:, mask] for ch, share in self.valid_share.items()}
+        new.se = {ch: err[:, mask] for ch, err in self.se.items()}
         new.epochs = _keep_epochs(self.epochs, mask)
         return new
 
@@ -1294,7 +1372,10 @@ class SegmentedEyeData(state.VersionedState):
         Returns
         -------
         SegmentedEyeData
-            new instance with extracted segments
+            new instance with extracted segments; the variables with the
+            standard deviation of a channel (``<channel>_sd``, e.g.,
+            ``left_pupil_sd``) are its standard errors (`se`), not channels
+            of their own (unless they are given in `channels`)
         """
         from .intervals import Intervals
         from .epochs import Epochs
@@ -1312,15 +1393,21 @@ class SegmentedEyeData(state.VersionedState):
                                    f"{', '.join(eyedata.data.keys())})")
         else:
             channels = [f"{e}_{v}" for e, v in eyedata.data.select(eyes, variables)]
+            # the standard deviations of channels belong to them
+            channels = [ch for ch in channels if not (
+                ch.endswith(SD_SUFFIX) and ch[:-len(SD_SUFFIX)] in eyedata.data)]
 
         if name is None:
             name = epochs.label if epochs.label is not None else "segments"
         if isinstance(epochs, Intervals):
             epochs = _epochs_from_spans(eyedata, epochs)
-        data = {}
+        data, se = {}, {}
         for ch in channels:
             tx, data[ch] = _extract_epochs(eyedata, epochs, ch, policy)
-        return cls(name=name, tx=tx, data=data, epochs=epochs, sampling_rate=eyedata.fs)
+            if ch + SD_SUFFIX in eyedata.data:
+                se[ch] = _extract_values(eyedata, epochs, ch + SD_SUFFIX)
+        return cls(name=name, tx=tx, data=data, epochs=epochs, sampling_rate=eyedata.fs,
+                   se=se)
 
     # ----------------------------------------------------------------------
     # Display
@@ -1886,9 +1973,13 @@ def concat_segments(segments, name: str = None, channels=None,
     data = {ch: ma.concatenate([seg[ch] for seg in segments], axis=1) for ch in channels}
     shares = {ch: np.concatenate([seg._valid_share(ch) for seg in segments], axis=1)
               for ch in channels if any(ch in seg.valid_share for seg in segments)}
+    # standard errors: 0 for the segments that have none
+    se = {ch: np.concatenate([seg.se.get(ch, np.zeros(seg[ch].shape)) for seg in segments],
+                             axis=1)
+          for ch in channels if any(ch in seg.se for seg in segments)}
     return SegmentedEyeData(name=first.name if name is None else name, tx=first.tx.copy(),
                             data=data, epochs=epochs, sampling_rate=first.sampling_rate,
-                            valid_share=shares)
+                            valid_share=shares, se=se)
 
 
 def group_segments(segments, meanfct=np.mean, name: str = None,

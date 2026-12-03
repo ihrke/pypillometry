@@ -74,7 +74,7 @@ from loguru import logger
 __all__ = []
 
 #: version of the state written by this version of pypillometry
-FORMAT_VERSION = 4
+FORMAT_VERSION = 5
 
 # classes that moved: (old module, old name) -> (new module, new name),
 # used when reading pickle files (see _Unpickler) and states (see _find_class)
@@ -761,5 +761,15 @@ def _migrate_3_to_4(state, class_name):
     return state
 
 
-_MIGRATIONS = [_migrate_0_to_1, _migrate_1_to_2, _migrate_2_to_3, _migrate_3_to_4]
+def _migrate_4_to_5(state, class_name):
+    """Version 4 -> 5: segments have the standard errors of their values
+    (`se`, a dict channel -> array; empty for the older ones)."""
+    state = dict(state)
+    if class_name in _SEGMENTED_CLASSES:
+        state.setdefault("se", {})
+    return state
+
+
+_MIGRATIONS = [_migrate_0_to_1, _migrate_1_to_2, _migrate_2_to_3, _migrate_3_to_4,
+               _migrate_4_to_5]
 assert len(_MIGRATIONS) == FORMAT_VERSION
