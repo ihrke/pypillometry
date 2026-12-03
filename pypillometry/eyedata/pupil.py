@@ -971,8 +971,8 @@ class PupilNamespace(Namespace["EyeData"]):
             forms as `rate`; ``"0sd"``: up to where the signal turns, which
             can include slow trends of the pupil)
         max_gap : float, str or Quantity
-            velocity: a transient goes on across missing or masked samples
-            up to this long (in ms, or with units; default 5 ms), e.g. a
+            a transient goes on across missing or masked samples up to this
+            long (in ms, or with units; default 5 ms), e.g. a
             short dropout during the reopening or a sample removed by
             another criterion
         winsize : float, str or Quantity
@@ -990,9 +990,8 @@ class PupilNamespace(Namespace["EyeData"]):
         policy : str or MaskPolicy
             samples masked under this policy (default ``"strict"``; the
             ``"transient"`` layer itself does not count) are not part of a
-            transient, and a transient stops at them (with
-            ``method="velocity"``, unless they are shorter than `max_gap`);
-            they are dropouts like missing
+            transient, and a transient stops at them (unless they are
+            shorter than `max_gap`); they are dropouts like missing
             samples, so the fast change next to them is a transient; see
             :meth:`blinks_detect`
         inplace : bool or None
@@ -1059,7 +1058,7 @@ class PupilNamespace(Namespace["EyeData"]):
             if method == "excess":
                 flanks = preproc.detect_transients_excess(
                     raw, high, noise, smooth_ix, min_scale_ix, max_scale_ix, z,
-                    unusable=unusable)
+                    unusable=unusable, max_gap=max_gap_ix)
                 found = np.concatenate([found, flanks])
             mask = np.zeros(n, dtype=bool)
             for a, b in found.tolist():

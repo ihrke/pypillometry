@@ -721,6 +721,12 @@ class TestExcessFlank:
         f = excess_flank(x, unusable, 1100, +1, self.RATE, self.NOISE, sign=1, max_gap=1)
         assert f[1] == 1129                                  # gap too long
 
+    def test_max_gap_in_detection(self):
+        x = self.signal(5)
+        x[1130:1132] = np.nan
+        assert self.detect(x)[0][1] == 1129
+        assert self.detect(x, max_gap=2)[0][1] >= 1160
+
     def test_edges(self):
         from pypillometry.signal.preproc import excess_flank
         x = np.full(100, 300.0)

@@ -729,7 +729,7 @@ def excess_flank(sy, unusable, edge, direction, rate, noise, smooth=5, min_scale
 
 
 def detect_transients_excess(sy, rate, noise, smooth=5, min_scale=10, max_scale=300,
-                             z=4.0, unusable=None) -> np.ndarray:
+                             z=4.0, unusable=None, max_gap=0) -> np.ndarray:
     """
     The flanks of dropouts that change faster than the pupil can manage,
     tested over many scales (see :func:`excess_flank`): the change before
@@ -752,6 +752,9 @@ def detect_transients_excess(sy, rate, noise, smooth=5, min_scale=10, max_scale=
     unusable : np.ndarray of bool, optional
         samples masked for other reasons: they are dropouts too, and a
         flank stops at them
+    max_gap : int
+        a flank goes on across up to this many missing or masked samples in
+        a row (see :func:`excess_flank`)
 
     Returns
     -------
@@ -768,7 +771,7 @@ def detect_transients_excess(sy, rate, noise, smooth=5, min_scale=10, max_scale=
     for s, e in zip(starts.tolist(), ends.tolist()):
         for edge, direction in ((s - 1, -1), (e + 1, +1)):
             f = excess_flank(sy, invalid, edge, direction, rate, noise, smooth,
-                             min_scale, max_scale, z)
+                             min_scale, max_scale, z, max_gap=max_gap)
             if f is not None and f[2]:
                 out.append((f[0], f[1]))
     if not out:
