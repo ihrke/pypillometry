@@ -282,6 +282,8 @@ Selecting and cleaning up data
    EyeData.remove_intervals
    EyeData.reset_time
    EyeData.drop_data
+   EyeData.rename_variable
+   EyeData.copy_variable
    EyeData.drop_original
    EyeData.fill_time_discontinuities
    EyeData.copy
@@ -298,6 +300,9 @@ events after a removed period are shifted back, so that there are no gaps.
 blinks, events, the experimental setup and all other data are kept. Like
 all transforming methods, it works in place unless ``inplace=False`` is
 given (or set as the default, see :doc:`settings`).
+:meth:`~EyeData.copy_variable` keeps a variable under a new name before a
+step replaces it (e.g., ``d.copy_variable("pupil", "pupilraw")``);
+:meth:`~EyeData.rename_variable` moves it.
 
 
 References

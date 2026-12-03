@@ -51,6 +51,8 @@ Each of these makes a step from the method of the same name
    add_events
    set_experimental_setup
    drop_data
+   rename_variable
+   copy_variable
    drop_original
    fill_time_discontinuities
 

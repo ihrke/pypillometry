@@ -24,6 +24,7 @@
 - `ds.segments()`: the segments of all recordings of a dataset (also preprocessed) around events, stacked into one `SegmentedEyeData` with the columns `subject` and `task` (and participant columns with `participants=`); `fn=` for epochs per recording (trial tables, rejected trials)
 - `dsp.view()`, `dsp.plot()`: a preprocessed recording with the raw data in gray behind it (viewer or matplotlib), on its clock (also after `reset_time()` and `remove_intervals()`); `excluded=True` also for excluded recordings (only the raw data if the preprocessing excludes it)
 - `reset_time()`: `d.params["time_zero"]` holds the time of the recording that is now time zero
+- `d.rename_variable()`, `d.copy_variable()` (also as pipeline steps): a variable under a new name, with its mask layers, band and scaling parameters; `EyeDataDict.rename()`, `copy_key()` for single keys (also of `d.aux`)
 - `pp.view(overlay_behind=...)`: overlays drawn behind the data (by label or EyeData name)
 - `pp.view(overlay=...)`: EyeData overlays with another time axis (e.g. the raw data of a downsampled or cropped recording) are interpolated onto that of the data
 
