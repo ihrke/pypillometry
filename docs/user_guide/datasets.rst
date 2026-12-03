@@ -131,6 +131,11 @@ all recordings and gives a dataset with the same methods whose
     for subject, task, d in dsp.iterload():
         ...
     dsp.raw.load("1727", "pvt")    # the raw data
+    dsp.view("1727", "pvt")        # preprocessed with the raw data (viewer)
+    dsp.plot("1727", "pvt", excluded=True)   # also if excluded
+
+:meth:`~PreprocessedDataset.view` and :meth:`~PreprocessedDataset.plot`
+show what the preprocessing did, with the raw data in gray.
 
 All recordings are preprocessed when :meth:`~Dataset.preprocessed` is
 called, because the preprocessing can exclude recordings (e.g., if too much

@@ -22,6 +22,8 @@
 - `ds.quality_report()`: quality reports of all recordings of a dataset (also preprocessed), as `pp.QualityReports` (summary table, `to_pandas()`, `to_html()`)
 - `pp.view(colors=...)`: colors of single traces (channels, overlays, arrays) by their name
 - `ds.segments()`: the segments of all recordings of a dataset (also preprocessed) around events, stacked into one `SegmentedEyeData` with the columns `subject` and `task` (and participant columns with `participants=`); `fn=` for epochs per recording (trial tables, rejected trials)
+- `dsp.view()`, `dsp.plot()`: a preprocessed recording with the raw data in gray (viewer or matplotlib); `excluded=True` also for excluded recordings (only the raw data if the preprocessing excludes it)
+- `pp.view(overlay=...)`: EyeData overlays with another time axis (e.g. the raw data of a downsampled or cropped recording) are interpolated onto that of the data
 
 ### Changed behaviour
 
