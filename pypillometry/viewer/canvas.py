@@ -69,7 +69,8 @@ class ViewerCanvas(SceneCanvas):
     def __init__(self, data, mode='eyedata', time_seconds=None, variables=None,
                  eyes=None, overlays=None, extra_plots=None, extra_labels=None, highlight=None, highlight_color='lightblue',
                  sample_index=False, show_layers=False, layers_kw=None,
-                 overlay_arrays=None, colors=None, show_bands=True) -> None:
+                 overlay_arrays=None, colors=None, show_bands=True,
+                 overlay_behind=None) -> None:
         """Initialize the viewer canvas.
         
         Parameters
@@ -118,6 +119,9 @@ class ViewerCanvas(SceneCanvas):
             For EyeData mode: start with the uncertainty bands of the
             channels shown (``<key>_lower`` to ``<key>_upper``); the B key
             shows or hides them.
+        overlay_behind : list of str, optional
+            overlays drawn behind the data (see `view`); the names used are
+            collected in `used_behind_keys`.
         """
         self.mode = mode
         
@@ -145,6 +149,8 @@ class ViewerCanvas(SceneCanvas):
         self.unfreeze()
         self.colors = dict(colors or {})
         self.used_color_keys = set()
+        self.overlay_behind = set(overlay_behind or [])
+        self.used_behind_keys = set()
         self.overlays = {var: dict(d) for var, d in (overlays or {}).items()}
         self.overlay_bands = {}     # label -> (lower, upper) of dict overlays
         self.extra_plots = extra_plots or {}  # {label: [arrays]} for extra subplots
@@ -637,7 +643,7 @@ class ViewerCanvas(SceneCanvas):
                     mask=None,
                     width=1.5,
                     lod_factors=lod_factors,
-                    order=2000 + len(self.overlay_lines)  # on top of the data
+                    order=self._overlay_order(label)
                 )
                 self.overlay_lines.append(overlay_line)
                 
@@ -651,6 +657,18 @@ class ViewerCanvas(SceneCanvas):
                 # Store info for legend
                 self.overlay_info.append((label, color, var_type))
     
+    def _overlay_order(self, label: str) -> int:
+        """Draw order of the overlay `label`: on top of the data (2000 + i),
+        or behind it (500 + i, above the bands and the highlights) if it or,
+        for an overlay from an EyeData object, its name is in
+        `overlay_behind`."""
+        base, _, eye = label.rpartition(' ')
+        keys = [label] + ([base] if base and self.eyes_filter and eye in self.eyes_filter
+                          else [])
+        hit = [k for k in keys if k in self.overlay_behind]
+        self.used_behind_keys.update(hit)
+        return (500 if hit else 2000) + len(self.overlay_lines)
+
     def _overlay_band(self, var_type, label, data_spec) -> Optional[tuple]:
         """The (lower, upper) limits of the band of an overlay, or None:
 

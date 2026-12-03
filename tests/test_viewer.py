@@ -671,6 +671,21 @@ class TestBands(unittest.TestCase):
         self.assertEqual(list(ViewerCanvas._detect_modalities(canvas)), ["pupil", "pupilsmooth"])
 
 
+class TestOverlayBehind(unittest.TestCase):
+    """overlay_behind=: overlays drawn behind the data"""
+
+    def test_order(self):
+        from types import SimpleNamespace
+        from pypillometry.viewer.canvas import ViewerCanvas
+        c = SimpleNamespace(overlay_behind={"raw", "k"}, used_behind_keys=set(),
+                            eyes_filter=["left", "right"], overlay_lines=[1, 2])
+        order = ViewerCanvas._overlay_order.__get__(c)
+        self.assertEqual(order("raw left"), 502)        # EyeData name
+        self.assertEqual(order("k"), 502)               # label
+        self.assertEqual(order("other left"), 2002)     # on top
+        self.assertEqual(c.used_behind_keys, {"raw", "k"})
+
+
 class TestOverlayBands(unittest.TestCase):
     """the bands of overlays: EyeData, dicts of arrays and keys of the data"""
 

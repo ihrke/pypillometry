@@ -425,6 +425,7 @@ class TestRawAndPreprocessed:
         assert raw.name == "raw" and np.all(raw.data["left_pupil"] == 2)
         assert set(call.kwargs["colors"]) == {"raw", "x"}
         assert call.kwargs["variables"] == "pupil"
+        assert call.kwargs["overlay_behind"] == ["raw"]
         # more overlays, another color of the raw data
         other = prep_d.copy(new_name="other")
         call = self.view(dsp, 2, "a", overlay=other, colors={"raw": "red"})

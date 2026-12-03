@@ -512,7 +512,8 @@ class PreprocessedDataset:
         """Show a preprocessed recording with the raw data in the viewer.
 
         Opens :func:`pypillometry.view` with the preprocessed recording and
-        the raw recording as an overlay (in gray, labelled ``raw``), on the
+        the raw recording as an overlay (in gray behind the data, labelled
+        ``raw``), on the
         clock of the preprocessed recording (also after
         :meth:`~pypillometry.EyeData.reset_time` and
         :meth:`~pypillometry.EyeData.remove_intervals`). If the time axes
@@ -556,7 +557,10 @@ class PreprocessedDataset:
         others = [] if overlay is None else \
             list(overlay) if isinstance(overlay, (list, tuple)) else [overlay]
         colors = {"raw": RAW_COLOR, **(kwargs.pop("colors", None) or {})}
-        return view(prep, overlay=[d] + others, colors=colors, **kwargs)
+        behind = kwargs.pop("overlay_behind", None)
+        behind = ["raw"] + ([behind] if isinstance(behind, str) else list(behind or []))
+        return view(prep, overlay=[d] + others, colors=colors, overlay_behind=behind,
+                    **kwargs)
 
     def plot(self, subject, task: Optional[str] = None, excluded: bool = False,
              variables=None, eyes=None, **kwargs) -> "Figure":

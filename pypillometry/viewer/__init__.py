@@ -131,7 +131,7 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
          extra_plots=None, colors=None,
          highlight=None, highlight_color='lightblue',
          show_layers=False, layers_kw=None,
-         show_bands=True) -> Optional[Dict[str, 'Intervals']]:
+         show_bands=True, overlay_behind=None) -> Optional[Dict[str, 'Intervals']]:
     """View eye-tracking data or numpy arrays with GPU-accelerated rendering.
     
     Opens an interactive viewer window using VisPy for fast GPU-based
@@ -237,6 +237,11 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
         that name no trace are ignored with a warning. Samples in masked
         periods are drawn in a lighter version of the color.
         Example: ``colors={"left_pupil": "lightgray", "smooth": "black"}``.
+    overlay_behind : str or list of str, optional
+        (EyeData only) overlays drawn behind the data instead of on top of
+        it (e.g., the raw data under a reconstruction): their labels or,
+        for an EyeData object in `overlay`, its name (all eyes), as in
+        `colors`. Names that match no overlay are ignored with a warning.
     highlight : Intervals or dict, optional
         Intervals to highlight in the plots. Can be:
 
@@ -377,6 +382,7 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
     from_overlay, overlay_arrays = ({}, {}) if overlay is None else \
         _split_overlay(overlay, plot_spec.tx, eyes)
     colors = _check_colors(colors)
+    behind = [overlay_behind] if isinstance(overlay_behind, str) else list(overlay_behind or [])
     if show_layers and mode != 'eyedata':
         raise TypeError("show_layers= can only be used when viewing an EyeData object")
     if layers_kw:
@@ -469,6 +475,7 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
             layers_kw=layers_kw,
             colors=colors,
             show_bands=show_bands,
+            overlay_behind=behind,
         )
     else:
         # Array mode
@@ -499,6 +506,10 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
     if unused:
         from loguru import logger
         logger.warning(f"colors: no trace named {', '.join(map(repr, unused))}")
+    unused = [k for k in behind if k not in canvas.used_behind_keys]
+    if unused:
+        from loguru import logger
+        logger.warning(f"overlay_behind: no overlay named {', '.join(map(repr, unused))}")
 
     # Show canvas
     canvas.show()
