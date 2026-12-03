@@ -677,7 +677,25 @@ class TimescaleModel:
         obj.add_to_history({"funcstring": f"TimescaleModel.{call}",
                             "funcname": f"TimescaleModel.{call.split('(')[0]}"})
 
-    def interpolate(self, data=None, eyes=[], store_as=None,
+    def _sd(self, what, eyes, cutoff="10 s") -> dict[str, np.ndarray]:
+        """Posterior standard deviation of part `what` (with the mean) at the
+        original samples, in the units of the data (to first order: the
+        value times the standard deviation in log-% / 100)."""
+        cutoff = self._cutoff(cutoff)
+        out = {}
+        for eye in self._eyes(eyes):
+            unit, ch = self._where(eye)
+            theta = self._fit(unit).theta
+            w = self.bank.select(what, cutoff, channel=ch, theta=theta)
+            if w[ch] == 0:
+                raise ValueError("the standard deviation in the units of the data is only "
+                                 "available for parts that contain the mean (e.g. 'signal', "
+                                 "'slow')")
+            (m,), (v,) = self._upsampled(eye, [w])
+            out[eye] = self.scale[eye] * np.exp(m / 100.0) * np.sqrt(v) / 100.0
+        return out
+
+    def interpolate(self, data=None, eyes=[], store_as=None, sd: bool = False,
                     inplace=None) -> "EyeData":
         """
         Replace the unusable samples of the whole recording (blinks,
@@ -694,6 +712,13 @@ class TimescaleModel:
         ``"interpolated"`` layer. Samples outside the segments of the model
         (e.g., excluded periods) are not changed.
 
+        With `sd`, the posterior standard deviation of the replaced samples
+        is stored as ``<store_as>_sd`` (e.g., ``d["left", "pupil_sd"]``; 0
+        for the other samples). Segments of the data
+        (:meth:`~pypillometry.EyeData.get_segments`) take it as the
+        uncertainty of the values, which their averages and plots include in
+        the error of the mean (see :class:`~pypillometry.SegmentedEyeData`).
+
         Parameters
         ----------
         data : EyeData, optional
@@ -704,6 +729,9 @@ class TimescaleModel:
         store_as : str, optional
             variable the result is stored in; default: the variable of the
             model (``"pupil"``), which is replaced
+        sd : bool
+            also store the posterior standard deviation of the replaced
+            samples (see above); default False
         inplace : bool or None
             if `True`, change `data` in place and return it; if `False`,
             return a changed copy; if `None`, use the setting of the object
@@ -718,6 +746,7 @@ class TimescaleModel:
         eyes = self._eyes(eyes)
         store_as = self.variable if store_as is None else store_as
         signal = self.predict("signal", eyes)
+        sds = self._sd("signal", eyes) if sd else {}
         for eye in eyes:
             key, target = f"{eye}_{self.variable}", f"{eye}_{store_as}"
             replace = ~self._usable(obj, eye) & np.isfinite(signal[eye])
@@ -728,12 +757,15 @@ class TimescaleModel:
             else:
                 obj.data._set_channel(target, values, obj.data.layers[key])
             obj.data.set_layer(target, "interpolated", replace)
+            if sd:
+                obj.data[eye, f"{store_as}_sd"] = np.where(replace, sds[eye], 0.)
             logger.debug(f"{target}: {replace.sum()} samples replaced by the model")
-        self._record(obj, f"interpolate(eyes={eyes},store_as={store_as!r})")
+        self._record(obj, f"interpolate(eyes={eyes},store_as={store_as!r}"
+                          f"{',sd=True' if sd else ''})")
         return obj
 
     def store(self, what="slow", store_as=None, data=None, eyes=[], cutoff="10 s",
-              interval=None, inplace=None) -> "EyeData":
+              interval=None, sd: bool = False, inplace=None) -> "EyeData":
         """
         Store a part of the signal as a variable of the data (in the units
         of the data, one value per sample; see :meth:`predict`).
@@ -751,6 +783,12 @@ class TimescaleModel:
         a log scale. Later steps treat the limits as any other variable;
         after averaging (e.g., downsampling or segment means) they are only
         approximately the limits of the averaged signal.
+
+        With `sd`, the posterior standard deviation is stored as
+        ``<store_as>_sd`` (in the units of the data, to first order).
+        Segments of the data (:meth:`~pypillometry.EyeData.get_segments`)
+        take it as the uncertainty of the values (see
+        :class:`~pypillometry.SegmentedEyeData`).
 
         Parameters
         ----------
@@ -773,6 +811,9 @@ class TimescaleModel:
             if given (e.g. 0.95), also store the limits of the pointwise
             posterior interval with this probability (see above); only for
             parts that contain the mean (``"signal"``, ``"slow"``)
+        sd : bool
+            also store the posterior standard deviation (see above); only
+            for parts that contain the mean; default False
         inplace : bool or None
             if `True`, change `data` in place and return it; if `False`,
             return a changed copy; if `None`, use the setting of the object
@@ -793,15 +834,19 @@ class TimescaleModel:
         eyes = self._eyes(eyes)
         names = [store_as] if interval is None else \
             [store_as, f"{store_as}_lower", f"{store_as}_upper"]
+        sds = self._sd(what, eyes, cutoff) if sd else {}
         for eye, values in self.predict(what, eyes, cutoff=cutoff,
                                         interval=interval).items():
             no_data = ~self._usable(obj, eye)
-            for name, v in zip(names, [values] if interval is None else values):
+            values = [values] if interval is None else list(values)
+            for name, v in zip(names + ([f"{store_as}_sd"] if sd else []),
+                               values + ([sds[eye]] if sd else [])):
                 obj.data[eye, name] = v
                 obj.data.set_layer(f"{eye}_{name}", "interpolated",
                                    no_data & np.isfinite(v), replace=True)
         self._record(obj, f"store({what!r},store_as={store_as!r},eyes={eyes},"
-                          f"cutoff={cutoff!r},interval={interval!r})")
+                          f"cutoff={cutoff!r},interval={interval!r}"
+                          f"{',sd=True' if sd else ''})")
         return obj
 
     # -- checks --------------------------------------------------------------

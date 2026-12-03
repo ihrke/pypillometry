@@ -220,6 +220,31 @@ def test_store(rec, model):
         model.store(["3s"])
 
 
+def test_sd(rec, model):
+    """posterior standard deviation (store and interpolate, sd=True), taken
+    by the segments as the uncertainty of the values"""
+    d, _ = rec
+    ds = model.store("signal", interval=0.95, sd=True)
+    est, lo, hi = (ds.data[f"left_pupilsmooth{s}"] for s in ("", "_lower", "_upper"))
+    sd = ds.data["left_pupilsmooth_sd"]
+    ok = np.isfinite(est)
+    # first order: the value times the sd in log-% / 100
+    assert np.allclose(sd[ok], est[ok] * np.log(hi[ok] / est[ok]) / 1.959964, rtol=1e-6)
+    assert "sd=True" in ds.history[-1]["funcstring"]
+    with pytest.raises(ValueError, match="mean"):
+        model.store("detrended", sd=True)
+    di = model.interpolate(sd=True)
+    usable = model._usable(d, "left")
+    s = di.data["left_pupil_sd"]
+    assert (s[usable] == 0).all() and (s[~usable] > 0).all()
+    # the segments keep it as the se of the pupil
+    ep = pp.Epochs(np.arange(5000., 280000., 20000.), (0, 10000), labels=["e"] * 14)
+    seg = di.get_segments(ep, eyes="left", variables="pupil")
+    assert seg.channels == ["left_pupil"] and (seg.se["left_pupil"] > 0).any()
+    avg = seg.average()
+    assert (avg.se["left_pupil"] > 0).all()
+
+
 def test_store_interval_and_layer(rec, model):
     d, _ = rec
     ds = model.store("signal", interval=0.95)
