@@ -408,6 +408,63 @@ class TestPreprocessed:
         assert np.all(dsp.load(2, "b").data["left_pupil"] == 102)
 
 
+class TestRawAndPreprocessed:
+    """dsp.view(), dsp.plot(): the preprocessed recording with the raw data"""
+
+    def view(self, dsp, *args, **kwargs):
+        with mock.patch("pypillometry.viewer.view") as view:
+            dsp.view(*args, **kwargs)
+        return view.call_args
+
+    def test_view(self, prep):
+        dsp = prep().preprocessed()
+        call = self.view(dsp, 2, "a", variables="pupil", colors={"x": "red"})
+        prep_d, = call.args
+        assert np.all(prep_d.data["left_pupil"] == 102)
+        raw, = call.kwargs["overlay"]
+        assert raw.name == "raw" and np.all(raw.data["left_pupil"] == 2)
+        assert set(call.kwargs["colors"]) == {"raw", "x"}
+        assert call.kwargs["variables"] == "pupil"
+        # more overlays, another color of the raw data
+        other = prep_d.copy(new_name="other")
+        call = self.view(dsp, 2, "a", overlay=other, colors={"raw": "red"})
+        assert [o.name for o in call.kwargs["overlay"]] == ["raw", "other"]
+        assert call.kwargs["colors"] == {"raw": "red"}
+
+    def test_excluded(self, prep):
+        dsp = prep().exclude(("1", "a"), reason="asleep").preprocessed(fail="2",
+                                                                       on_error="skip")
+        for subject, reason in ((10, "subject >= 10"), (1, "asleep"), (2, "broken")):
+            with pytest.raises(ValueError, match=f"excluded: .*{reason}.*excluded=True"):
+                dsp.view(subject, "a")
+        # excluded by the user: preprocessed
+        prep_d, = self.view(dsp, 1, "a", excluded=True).args
+        assert np.all(prep_d.data["left_pupil"] == 101)
+        # excluded or failed while preprocessing: only the raw data
+        for subject, msg in ((10, "excludes it"), (2, "fails")):
+            with mock.patch.object(pp.datasets._preprocessed.logger, "warning") as warn:
+                call = self.view(dsp, subject, "a", excluded=True)
+            assert msg in warn.call_args.args[0]
+            assert "overlay" not in call.kwargs
+            assert np.all(call.args[0].data["left_pupil"] == subject)
+        fig = dsp.plot(10, "a", excluded=True)
+        assert "excluded: subject >= 10" in fig._suptitle.get_text()
+
+    def test_plot(self, prep):
+        import matplotlib
+        matplotlib.use("Agg")
+        dsp = prep().preprocessed()
+        fig = dsp.plot(2, "a", plot_range=(0, 1), units="sec")
+        ax, = fig.axes
+        lines = {line.get_label(): line for line in ax.get_lines()}
+        assert set(lines) == {"left", "raw_left"}
+        assert np.all(lines["raw_left"].get_ydata() == 2)
+        assert np.all(lines["left"].get_ydata() == 102)
+        assert lines["raw_left"].get_zorder() < lines["left"].get_zorder()
+        assert ax.get_xlabel() == "sec"
+        assert fig._suptitle.get_text() == "dummy_sub-2_task-a"
+
+
 class TestTables:
     def test_tables(self, remote):
         ds = remote[0]()

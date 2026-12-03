@@ -19,14 +19,21 @@ from ._base import Dataset, Exclude
 
 if TYPE_CHECKING:
     import pandas as pd
+    from matplotlib.figure import Figure
 
     from ..eyedata import EyeData
+    from ..intervals import Intervals
     from ..quality import QualityReports
     from ..segmented import SegmentedEyeData
 
 SETTINGS_FILE = "settings.json"
 EXCLUSIONS_FILE = "exclusions.csv"
 INFO_FILE = "preprocess_info.json"
+
+#: color of the raw data in :meth:`PreprocessedDataset.view` (vispy, RGBA)
+#: and :meth:`PreprocessedDataset.plot` (matplotlib line style)
+RAW_COLOR = (0.5, 0.5, 0.5, 0.6)
+RAW_STYLE = {"color": "0.6", "linewidth": 1, "zorder": 1.9}
 
 
 def _settings(kwargs: dict) -> dict[str, Any]:
@@ -439,6 +446,157 @@ class PreprocessedDataset:
 
     def _participant_columns(self, participants) -> dict[str, dict]:
         return Dataset._participant_columns(self, participants)
+
+    # ------------------------------------------------------------------
+    # raw and preprocessed together
+
+    def _raw_and_preprocessed(self, subject, task, excluded: bool
+                              ) -> tuple["EyeData", Optional["EyeData"], str]:
+        """(raw, preprocessed, title) of a recording; the preprocessed
+        recording is None if the preprocessing excludes it (only with
+        `excluded`)."""
+        from ..eyedata import EyeData
+        raw = self.raw
+        subject, task = raw._subject_ids(subject)[0], raw._task(task)
+        which = f"{self._recording_name(subject, task)} of '{self.name}'"
+        hit = raw._exclusion(subject, task)
+        if hit is not None and not excluded:
+            raise ValueError(f"{which} is excluded: {hit[0]} (excluded=True "
+                             "shows it anyway)")
+        d = raw._load(subject, task, excluded=True)
+        title = d.name
+        if hit is None:
+            return d, self.load(subject, task), title
+        title += f" (excluded: {hit[0]})"
+        fname = self._file(subject, task)
+        if fname is not None and os.path.exists(fname):
+            return d, EyeData.from_file(fname), title
+        try:
+            prep = raw.preprocess(d.copy(new_name=d.name), **self.kwargs)
+        except Exclude as e:
+            logger.warning(f"{which}: preprocess() excludes it ({e}); only the raw data")
+            return d, None, title
+        except Exception as e:
+            if hit[1] != "error":
+                raise
+            logger.warning(f"{which}: preprocess() fails ({e}); only the raw data")
+            return d, None, title
+        return d, prep, title
+
+    def view(self, subject, task: Optional[str] = None, excluded: bool = False,
+             **kwargs) -> Optional[dict[str, "Intervals"]]:
+        """Show a preprocessed recording with the raw data in the viewer.
+
+        Opens :func:`pypillometry.view` with the preprocessed recording and
+        the raw recording as an overlay (in gray, labelled ``raw``). If the
+        time axes differ (e.g., downsampled or cropped while
+        preprocessing), the raw data are interpolated onto that of the
+        preprocessed recording.
+
+        Parameters
+        ----------
+        subject : str or int
+            subject ID (see :meth:`subjects`)
+        task : str, optional
+            task (see :attr:`tasks`); can be left out if the dataset has
+            only one task (or none)
+        excluded : bool
+            also show an excluded recording (else an error): preprocessed
+            as with the other recordings; if the preprocessing excludes it
+            (or fails), only the raw data
+        **kwargs
+            passed on to :func:`pypillometry.view` (e.g., `variables`,
+            `eyes`); more overlays in `overlay` are added to the raw data,
+            `colors` can change the color of the raw data (key ``"raw"``)
+
+        Returns
+        -------
+        dict or None
+            the selections made in the viewer (see :func:`pypillometry.view`)
+
+        Examples
+        --------
+        >>> dsp = ds.preprocessed(cache="prep")  # doctest: +SKIP
+        >>> dsp.view("002", variables="pupil")  # doctest: +SKIP
+        >>> dsp.view(10, excluded=True)  # doctest: +SKIP
+        """
+        from ..viewer import view
+        d, prep, _ = self._raw_and_preprocessed(subject, task, excluded)
+        if prep is None:
+            return view(d, **kwargs)
+        d.name = "raw"
+        overlay = kwargs.pop("overlay", None)
+        others = [] if overlay is None else \
+            list(overlay) if isinstance(overlay, (list, tuple)) else [overlay]
+        colors = {"raw": RAW_COLOR, **(kwargs.pop("colors", None) or {})}
+        return view(prep, overlay=[d] + others, colors=colors, **kwargs)
+
+    def plot(self, subject, task: Optional[str] = None, excluded: bool = False,
+             variables=None, eyes=None, **kwargs) -> "Figure":
+        """Plot a preprocessed recording with the raw data.
+
+        The preprocessed recording is plotted with
+        :meth:`d.plot.plot_timeseries
+        <pypillometry.plot.PlotNamespace.plot_timeseries>`, the raw data in gray
+        below it (legend ``raw_<eye>``), in the plots of the variables
+        that the raw recording has too.
+
+        Parameters
+        ----------
+        subject : str or int
+            subject ID (see :meth:`subjects`)
+        task : str, optional
+            task (see :attr:`tasks`); can be left out if the dataset has
+            only one task (or none)
+        excluded : bool
+            also plot an excluded recording (else an error): preprocessed
+            as with the other recordings; if the preprocessing excludes it
+            (or fails), only the raw data
+        variables, eyes : str or list, optional
+            which variables and eyes (see :meth:`d.plot.plot_timeseries
+            <pypillometry.plot.PlotNamespace.plot_timeseries>`); default all
+        **kwargs
+            passed on to :meth:`d.plot.plot_timeseries
+            <pypillometry.plot.PlotNamespace.plot_timeseries>` of the preprocessed
+            recording (e.g., `plot_range`, `units`, `show_layers`);
+            `plot_range` and `units` also for the raw data. Default title:
+            the recording (and why it is excluded)
+
+        Returns
+        -------
+        matplotlib.figure.Figure
+
+        Examples
+        --------
+        >>> dsp = ds.preprocessed(cache="prep")  # doctest: +SKIP
+        >>> fig = dsp.plot("002", variables="pupil", plot_range=(0, 60))  # doctest: +SKIP
+        """
+        from ..plot._bands import without_band_variables
+        d, prep, title = self._raw_and_preprocessed(subject, task, excluded)
+        kwargs.setdefault("title", title)
+        var_eyes = {} if variables is None else {"variables": variables}
+        if eyes is not None:
+            var_eyes["eyes"] = eyes
+        if prep is None:
+            return d.plot.plot_timeseries(**var_eyes, **kwargs)
+        fig = prep.plot.plot_timeseries(**var_eyes, **kwargs)
+        # the plots of the variables, in the order of plot_timeseries()
+        pairs = prep.data.select(eyes or [], variables or [])
+        shown_eyes = list(dict.fromkeys(e for e, _ in pairs))
+        shown = list(dict.fromkeys(v for _, v in pairs))
+        if kwargs.get("show_bands", True):
+            shown = without_band_variables(shown)
+        raw_kwargs = {k: kwargs[k] for k in ("plot_range", "units") if k in kwargs}
+        for var, ax in zip(shown, fig.axes):
+            raw_eyes = [e for e in shown_eyes if f"{e}_{var}" in d.data]
+            if not raw_eyes:
+                continue
+            xlabel = ax.get_xlabel()
+            d.plot.plot_timeseries(variables=var, eyes=raw_eyes, axes=[ax], label_prefix="raw",
+                              style=RAW_STYLE, show_onsets="none", show_bands=False,
+                              show_mask_highlight=False, **raw_kwargs)
+            ax.set_xlabel(xlabel)
+        return fig
 
     def convert(self, out_dir: str, subjects=None, tasks=None, overwrite: bool = False,
                 on_error: str = "raise") -> list[str]:

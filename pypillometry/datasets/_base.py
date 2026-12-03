@@ -864,10 +864,13 @@ class Dataset:
                              f"available: {list(self.tasks)}")
         return task
 
-    def _recording_files(self, subject: str, task: Optional[str]) -> dict[str, str]:
+    def _recording_files(self, subject: str, task: Optional[str],
+                         excluded: bool = False) -> dict[str, str]:
+        """The files of a recording; an error if it is excluded (unless
+        `excluded`), not selected or unknown."""
         which = self._recording_name(subject, task)
         hit = self._exclusion(subject, task)
-        if hit is not None:
+        if hit is not None and not excluded:
             raise ValueError(f"{which} of '{self.name}' is excluded: {hit[0]}")
         if not self._is_selected(subject, task):
             raise ValueError(f"{which} of '{self.name}' is not selected")
@@ -903,7 +906,13 @@ class Dataset:
             (``<dataset>_sub-<subject>`` without tasks)
         """
         subject, task = self._subject_ids(subject)[0], self._task(task)
-        files = {k: self.fetch(p) for k, p in self._recording_files(subject, task).items()}
+        return self._load(subject, task)
+
+    def _load(self, subject: str, task: Optional[str], excluded: bool = False) -> "EyeData":
+        """:meth:`load` with the subject ID and task; `excluded`: also an
+        excluded recording."""
+        files = {k: self.fetch(p) for k, p in
+                 self._recording_files(subject, task, excluded).items()}
         d = self.read_recording(files, subject, task)
         d.name = f"{self.name}_{self._recording_name(subject, task)}"
         info = dict(dataset=self.name, subject=subject)
