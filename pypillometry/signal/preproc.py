@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from .gaussmarkov import GaussMarkovModel
 
 __all__ = [
-    "smooth_window", "velocity_savgol", "detect_blinks", "detect_partial_blinks", "detect_transients", "find_islands", "flank_run", "local_level",
+    "smooth_window", "velocity_savgol", "detect_blinks", "detect_partial_blinks", "detect_transients", "detect_transients_excess", "excess_flank", "find_islands", "flank_run", "local_level",
     "blink_onsets_mahot", "interpolate_blinks_mahot",
     "interpolate_blinks_kalman", "blink_stretches", "zscale",
 ]
@@ -480,7 +480,7 @@ def detect_blinks(sy, smooth_winsize, flank_low, flank_high, min_len, max_len=No
 
 def detect_transients(sy, smooth_winsize, low, high, min_len=5, free_high=None,
                       max_len=None, tolerance=0, unusable=None, max_gap=0,
-                      min_change=None) -> np.ndarray:
+                      min_change=None, flanks=True) -> np.ndarray:
     """
     Transients in the pupil signal `sy`: fast changes that are artifacts.
 
@@ -532,6 +532,9 @@ def detect_transients(sy, smooth_winsize, low, high, min_len=5, free_high=None,
         a flank or free transient only counts if the signal changes by more
         than this across it (from its first to its last sample; e.g., a few
         times the noise, against fast but tiny changes)
+    flanks : bool
+        False: only free transients (e.g., with the flanks of dropouts from
+        :func:`detect_transients_excess`)
 
     Returns
     -------
@@ -557,6 +560,8 @@ def detect_transients(sy, smooth_winsize, low, high, min_len=5, free_high=None,
     # count as dropouts too: otherwise a flank next to a masked sample (e.g.,
     # the margin of another mask right at a blink) is never looked at
     starts, ends = _threshold_runs(missing | masked, 1)
+    if not flanks:
+        starts, ends = starts[:0], ends[:0]
     for s, e in zip(starts.tolist(), ends.tolist()):
         for vel, edge, direction in ((vel_back, s - 1, -1), (vel_fwd, e + 1, +1)):
             for sign in (-1, 1):
@@ -596,6 +601,162 @@ def detect_transients(sy, smooth_winsize, low, high, min_len=5, free_high=None,
     for row in out[1:]:
         a, b = int(row[0]), int(row[1])
         if a <= merged[-1][1] + smooth_winsize and gap_ok(merged[-1][1] + 1, a):
+            merged[-1][1] = max(merged[-1][1], b)
+        else:
+            merged.append([a, b])
+    return np.array(merged, dtype=int)
+
+
+def excess_flank(sy, unusable, edge, direction, rate, noise, smooth=5, min_scale=10,
+                 max_scale=300, z=4.0, n_scales=16) -> tuple[int, int, bool] | None:
+    """
+    The flank of a dropout as a change faster than the pupil can manage,
+    tested over many scales.
+
+    Over any interval of Δ samples, the pupil changes by at most
+    ``rate * Δ`` plus noise. From the edge of the dropout, away from it,
+    the excess change is
+
+        E(Δ) = ±(p(edge + Δ) - p(edge)) - rate * Δ
+
+    with `p` lightly smoothed (a running median of `smooth` samples) and
+    ``p(edge)`` the median of the first `smooth` samples (the samples next
+    to a dropout are often odd; Δ counts from the middle of these). The
+    noise of the difference stays about constant over the scales, the
+    allowed change grows with Δ, and an artifact grows quickly and then
+    stops: at some scale it clearly exceeds both, also if it is too slow
+    to stand out in a short window.
+
+    It is a flank if ``E(Δ) > z * sqrt(2) * noise`` at one of `n_scales`
+    log-spaced scales between `min_scale` and `max_scale` (in either
+    direction). It ends where E is largest: the excess grows only while the
+    signal changes faster than `rate`, so its maximum is where the change
+    has slowed to a pace the pupil could manage.
+
+    Δ runs only over usable samples, up to the next unusable one or
+    `max_scale`; a usable stretch shorter than that is also tested over its
+    full length (e.g., a short stretch between two dropouts).
+
+    Parameters
+    ----------
+    sy : np.ndarray
+        pupil data
+    unusable : np.ndarray of bool
+        samples without data (missing or masked)
+    edge : int
+        the first sample next to the gap (the last one before it, or the
+        first one after it)
+    direction : int
+        -1: the flank before the gap (Δ runs to earlier samples); +1: after
+    rate : float or np.ndarray
+        the largest plausible change of the pupil per sample (positive; one
+        for all samples or one per sample: the allowed change over an
+        interval is the sum over its samples)
+    noise : float
+        standard deviation of the noise of a sample
+    smooth : int
+        width (samples) of the running median and of the anchor
+    min_scale, max_scale : int
+        range of the scales (samples) of the test; `max_scale` also bounds
+        the length of the flank
+    z : float
+        threshold in standard deviations of the noise of a difference
+    n_scales : int
+        number of scales of the test
+
+    Returns
+    -------
+    (first, last, is_flank) or None
+        the flank (both inclusive; ``(edge, edge, False)`` if there is
+        none); None if there is no usable sample next to the gap
+    """
+    from scipy.ndimage import median_filter
+    n = len(sy)
+    if not 0 <= edge < n or unusable[edge]:
+        return None
+    idx = np.arange(edge, edge + direction * (max_scale + 1), direction)
+    idx = idx[(idx >= 0) & (idx < n)]
+    bad = np.flatnonzero(unusable[idx])
+    if bad.size:
+        idx = idx[:bad[0]]
+    m = len(idx)
+    k = max(1, min(int(smooth), m))
+    c = (k - 1) // 2                                # the anchor's middle
+    if m - 1 <= c:                                  # too short to tell
+        return edge, edge, False
+    seg = np.asarray(sy, dtype=float)[idx]
+    sm = median_filter(seg, size=k, mode="nearest") if k > 1 else seg
+    change = sm - np.median(seg[:k])
+    rates = np.broadcast_to(np.asarray(rate, dtype=float), (n,))[idx]
+    allowed = np.cumsum(np.where(np.arange(m) > c, rates, 0.0))
+    # the scales of the test (offsets from the anchor's middle), and the
+    # full length of the stretch
+    longest = m - 1 - c
+    lo = min(max(1, int(min_scale)), longest)
+    grid = np.unique(np.r_[np.geomspace(lo, longest, max(2, int(n_scales))).astype(int),
+                           longest]) + c
+    threshold = z * np.sqrt(2) * noise
+    best = None
+    for sign in (-1.0, 1.0):
+        excess = sign * change - allowed
+        peak = excess[grid].max()
+        if peak > threshold and (best is None or peak > best[0]):
+            best = (peak, excess)
+    if best is None:
+        return edge, edge, False
+    end = idx[c + 1 + int(np.argmax(best[1][c + 1:]))]
+    return min(edge, end), max(edge, end), True
+
+
+def detect_transients_excess(sy, rate, noise, smooth=5, min_scale=10, max_scale=300,
+                             z=4.0, unusable=None) -> np.ndarray:
+    """
+    The flanks of dropouts that change faster than the pupil can manage,
+    tested over many scales (see :func:`excess_flank`): the change before
+    and after each run of missing or masked samples, in either direction.
+
+    Parameters
+    ----------
+    sy : np.ndarray
+        pupil data (NaN or 0 for missing values)
+    rate : float or np.ndarray
+        the largest plausible change of the pupil per sample (positive; one
+        for all samples or one per sample)
+    noise : float
+        standard deviation of the noise of a sample
+    smooth, min_scale, max_scale : int
+        width of the running median and range of the scales (samples; see
+        :func:`excess_flank`)
+    z : float
+        threshold in standard deviations of the noise of a difference
+    unusable : np.ndarray of bool, optional
+        samples masked for other reasons: they are dropouts too, and a
+        flank stops at them
+
+    Returns
+    -------
+    np.ndarray
+        array (n x 2) of first/last sample (both inclusive), sorted, the
+        ones that overlap or touch merged
+    """
+    sy = np.asarray(sy, dtype=float)
+    invalid = np.isnan(sy) | (sy == 0)
+    if unusable is not None:
+        invalid = invalid | np.asarray(unusable, dtype=bool)
+    out = []
+    starts, ends = _threshold_runs(invalid, 1)
+    for s, e in zip(starts.tolist(), ends.tolist()):
+        for edge, direction in ((s - 1, -1), (e + 1, +1)):
+            f = excess_flank(sy, invalid, edge, direction, rate, noise, smooth,
+                             min_scale, max_scale, z)
+            if f is not None and f[2]:
+                out.append((f[0], f[1]))
+    if not out:
+        return np.zeros((0, 2), dtype=int)
+    out.sort()
+    merged = [list(out[0])]
+    for a, b in out[1:]:
+        if a <= merged[-1][1] + 1:
             merged[-1][1] = max(merged[-1][1], b)
         else:
             merged.append([a, b])

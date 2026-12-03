@@ -40,6 +40,8 @@ Blinks
    detect_blinks
    detect_partial_blinks
    detect_transients
+   detect_transients_excess
+   excess_flank
    find_islands
    local_level
    flank_run
