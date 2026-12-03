@@ -244,6 +244,90 @@ class LODLine:
             self.line_masked.visible = visible
 
 
+def _band_mesh(time, lower, upper, factor) -> tuple[np.ndarray, np.ndarray]:
+    """Vertices and faces of a band from `lower` to `upper` (triangle
+    strip), downsampled by `factor`: per chunk of `factor` samples, the
+    minimum of `lower` and the maximum of `upper` (so that the band covers
+    all of its samples); no faces between points without a finite value."""
+    n = len(time)
+    size = max(1, min(factor, n))
+    n_out = n // size
+    if n_out == 0:
+        return np.zeros((0, 2), np.float32), np.zeros((0, 3), np.uint32)
+    lo = lower[:n_out * size].reshape(n_out, size)
+    hi = upper[:n_out * size].reshape(n_out, size)
+    with np.errstate(all="ignore"):
+        valid = np.isfinite(lo) & np.isfinite(hi)
+        lo = np.where(valid, lo, np.inf).min(axis=1)
+        hi = np.where(valid, hi, -np.inf).max(axis=1)
+    ok = valid.any(axis=1)
+    t = time[:n_out * size].reshape(n_out, size)[:, size // 2]
+    vertices = np.zeros((2 * n_out, 2), dtype=np.float32)
+    vertices[0::2, 0] = t
+    vertices[1::2, 0] = t
+    vertices[0::2, 1] = np.where(ok, lo, 0.0)
+    vertices[1::2, 1] = np.where(ok, hi, 0.0)
+    i = np.flatnonzero(ok[:-1] & ok[1:]).astype(np.uint32)
+    faces = np.empty((2 * len(i), 3), dtype=np.uint32)
+    faces[0::2] = np.column_stack([2 * i, 2 * i + 1, 2 * i + 2])
+    faces[1::2] = np.column_stack([2 * i + 1, 2 * i + 3, 2 * i + 2])
+    return vertices, faces
+
+
+class LODBand:
+    """Uncertainty band (from a lower to an upper limit) with LOD: a light
+    area in the color of its line, behind the lines."""
+
+    def __init__(self, viewbox: scene.ViewBox, time: np.ndarray, lower: np.ndarray,
+                 upper: np.ndarray, color: str = '#0000FF', alpha: float = 0.15,
+                 lod_factors: Tuple[int, ...] = (1, 10, 100, 1000)) -> None:
+        self.viewbox = viewbox
+        self.time_full = np.asarray(time, dtype=np.float32)
+        self.lod_factors = lod_factors
+        lower = np.asarray(ma.getdata(lower), dtype=np.float32)
+        upper = np.asarray(ma.getdata(upper), dtype=np.float32)
+        self.lods = {f: _band_mesh(self.time_full, lower, upper, f) for f in lod_factors}
+        rgba = list(Color(color).rgba)
+        rgba[3] = alpha
+        self.rgba = rgba
+        self.current_lod = max(lod_factors)
+        self.mesh = None
+        self.visible = True
+        self._set(self.current_lod)
+
+    def _set(self, factor) -> None:
+        vertices, faces = self.lods[factor]
+        if len(faces) == 0:
+            if self.mesh is not None:
+                self.mesh.visible = False
+            return
+        if self.mesh is None:
+            self.mesh = scene.Mesh(vertices=vertices, faces=faces, color=self.rgba,
+                                   parent=self.viewbox.scene)
+            self.mesh.order = 0                # behind the lines, before the masks
+            self.mesh.set_gl_state('translucent', depth_test=False)
+        else:
+            self.mesh.set_data(vertices=vertices, faces=faces, color=self.rgba)
+        self.mesh.visible = self.visible
+
+    def update_for_view(self, x_min: float, x_max: float) -> None:
+        """Update the LOD based on the current view range (as :class:`LODLine`)."""
+        total_span = self.time_full[-1] - self.time_full[0]
+        zoom_ratio = total_span / max(x_max - x_min, 1e-6)
+        target = 1 if zoom_ratio > 50 else 10 if zoom_ratio > 10 else \
+            100 if zoom_ratio > 2 else 1000
+        available = [f for f in self.lod_factors if f <= target]
+        new = max(available) if available else min(self.lod_factors)
+        if new != self.current_lod:
+            self.current_lod = new
+            self._set(new)
+
+    def set_visible(self, visible: bool) -> None:
+        self.visible = visible
+        if self.mesh is not None:
+            self.mesh.visible = visible
+
+
 class DynamicMaskRegions:
     """Mask regions that update based on visible range."""
     

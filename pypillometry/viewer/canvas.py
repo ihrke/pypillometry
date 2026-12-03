@@ -5,7 +5,7 @@ from vispy import scene
 from vispy.scene import SceneCanvas
 from typing import List, Dict, Optional
 
-from .visuals import (LODLine, DynamicMaskRegions, DynamicEventMarkers, SelectionRegion,
+from .visuals import (LODLine, LODBand, DynamicMaskRegions, DynamicEventMarkers, SelectionRegion,
                       HighlightRegion, LayerLanes, _RowTicker, _share_fonts,
                       layer_lane_colors)
 from .navigation import NavigationHandler
@@ -69,7 +69,7 @@ class ViewerCanvas(SceneCanvas):
     def __init__(self, data, mode='eyedata', time_seconds=None, variables=None,
                  eyes=None, overlays=None, extra_plots=None, extra_labels=None, highlight=None, highlight_color='lightblue',
                  sample_index=False, show_layers=False, layers_kw=None,
-                 overlay_arrays=None, colors=None) -> None:
+                 overlay_arrays=None, colors=None, show_bands=True) -> None:
         """Initialize the viewer canvas.
         
         Parameters
@@ -114,6 +114,10 @@ class ViewerCanvas(SceneCanvas):
         colors : dict, optional
             Colors of the traces, ``{name: color}`` (see `view`); the
             keys used are collected in `used_color_keys`.
+        show_bands : bool
+            For EyeData mode: start with the uncertainty bands of the
+            channels shown (``<key>_lower`` to ``<key>_upper``); the B key
+            shows or hides them.
         """
         self.mode = mode
         
@@ -147,6 +151,9 @@ class ViewerCanvas(SceneCanvas):
         self.highlight = highlight
         self.highlight_color = highlight_color
         self.sample_index = sample_index
+        if variables is not None:   # the limits of a band are drawn as the band
+            from ..plot._bands import without_band_variables
+            variables = without_band_variables(list(variables))
         self.variables_filter = variables  # Store the filter for later use
         
         self.time_seconds = time_seconds
@@ -190,6 +197,8 @@ class ViewerCanvas(SceneCanvas):
         # Visibility states
         self.events_visible = True
         self.masks_visible = True
+        self.bands_visible = bool(show_bands)
+        self.bands: List[LODBand] = []
         
         # Selection mode state
         self.selection_mode = False
@@ -446,7 +455,8 @@ class ViewerCanvas(SceneCanvas):
             return (1,)
     
     def _plot_eyedata(self, time: np.ndarray, lod_factors: tuple) -> None:
-        """Plot EyeData modalities with masks and events."""
+        """Plot EyeData modalities with masks, events and uncertainty bands."""
+        from ..plot._bands import band_keys
         event_times = None
         event_labels = None
         if self.has_events:
@@ -535,6 +545,12 @@ class ViewerCanvas(SceneCanvas):
                     lod_factors=lod_factors
                 )
                 self.lod_lines.append(lod_line)
+                band = band_keys(self.eyedata.data, modality)
+                if band is not None:
+                    vis = LODBand(viewbox, time, self.eyedata.data[band[0]],
+                                  self.eyedata.data[band[1]], color, lod_factors=lod_factors)
+                    vis.set_visible(self.bands_visible)
+                    self.bands.append(vis)
     
     def _plot_arrays(self, time: np.ndarray, lod_factors: tuple) -> None:
         """Plot raw numpy arrays."""
@@ -879,6 +895,9 @@ class ViewerCanvas(SceneCanvas):
         
         for overlay_line in self.overlay_lines:
             overlay_line.update_for_view(x_min, x_max)
+
+        for band in self.bands:
+            band.update_for_view(x_min, x_max)
         
         for mask_vis in self.mask_regions:
             mask_vis.update_for_view(x_min, x_max)
@@ -917,6 +936,13 @@ class ViewerCanvas(SceneCanvas):
             lod_line.set_mask_visible(self.masks_visible)
         self.update()
     
+    def _toggle_bands(self) -> None:
+        """Show or hide the uncertainty bands."""
+        self.bands_visible = not self.bands_visible
+        for band in self.bands:
+            band.set_visible(self.bands_visible)
+        self.update()
+
     def _toggle_layers(self) -> None:
         """Show or hide the layer panel (built when it is first shown); the
         other panels take its space while it is hidden."""
@@ -1513,6 +1539,7 @@ class ViewerCanvas(SceneCanvas):
 <table>
 <tr><td><b>M</b></td><td>Toggle mask regions</td></tr>
 <tr><td><b>L</b></td><td>Show/hide the mask layers panel</td></tr>
+<tr><td><b>B</b></td><td>Show/hide the uncertainty bands</td></tr>
 <tr><td><b>O</b></td><td>Toggle event markers</td></tr>
 </table>
 
@@ -1558,6 +1585,11 @@ class ViewerCanvas(SceneCanvas):
         # Toggle the mask layers with 'l'
         if key in ['l', 'L']:
             self._toggle_layers()
+            return
+
+        # Toggle the uncertainty bands with 'b'
+        if key in ['b', 'B']:
+            self._toggle_bands()
             return
         
         # Selection mode with 's'

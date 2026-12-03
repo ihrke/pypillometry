@@ -610,3 +610,48 @@ class TestColors(unittest.TestCase):
             _check_colors({1: "red"})
         with self.assertRaises(ValueError):
             _check_colors({"a": "notacolor"})
+
+
+class TestBands(unittest.TestCase):
+    """uncertainty bands in the viewer (show_bands)"""
+
+    def test_band_mesh(self):
+        from pypillometry.viewer.visuals import _band_mesh
+        t = np.arange(8, dtype=np.float32)
+        lo = np.array([0, 1, 2, np.nan, 4, 5, 6, 7], dtype=np.float32)
+        hi = lo + 1
+        v, f = _band_mesh(t, lo, hi, 1)
+        self.assertEqual(v.shape, (16, 2))
+        # no faces across the NaN: pairs 0-1, 1-2, 4-5, 5-6, 6-7
+        self.assertEqual(len(f), 2 * 5)
+        # downsampled: the envelope of each chunk
+        v, f = _band_mesh(t, lo, hi, 4)
+        np.testing.assert_array_equal(v[:, 1], [0, 3, 4, 8])
+        self.assertEqual(len(f), 2)
+
+    def test_lod_band(self):
+        from vispy import scene
+        from pypillometry.viewer.visuals import LODBand
+        t = np.arange(1000, dtype=np.float32)
+        band = LODBand(scene.ViewBox(), t, np.zeros(1000), np.ones(1000), "red",
+                       lod_factors=(1, 10))
+        self.assertEqual(band.current_lod, 10)
+        self.assertLess(band.mesh.color.alpha, 0.5)
+        band.update_for_view(0, 10)
+        self.assertEqual(band.current_lod, 1)
+        band.set_visible(False)
+        self.assertFalse(band.mesh.visible)
+
+    def test_band_variables_not_shown_alone(self):
+        from types import SimpleNamespace
+        import pypillometry as pp
+        from pypillometry.viewer.canvas import ViewerCanvas
+        from pypillometry.plot._bands import without_band_variables
+        d = pp.EyeData(left_pupil=np.ones(10), sampling_rate=10)
+        for v in ("pupilsmooth", "pupilsmooth_lower", "pupilsmooth_upper"):
+            d["left_" + v] = np.ones(10)
+        variables = without_band_variables(["pupil", "pupilsmooth", "pupilsmooth_lower",
+                                            "pupilsmooth_upper"])
+        canvas = SimpleNamespace(STANDARD_VARIABLES=ViewerCanvas.STANDARD_VARIABLES,
+                                 variables_filter=variables, eyes_filter=["left"], eyedata=d)
+        self.assertEqual(list(ViewerCanvas._detect_modalities(canvas)), ["pupil", "pupilsmooth"])

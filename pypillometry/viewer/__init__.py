@@ -130,7 +130,8 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
          overlay_pupil=None, overlay_x=None, overlay_y=None,
          extra_plots=None, colors=None,
          highlight=None, highlight_color='lightblue',
-         show_layers=False, layers_kw=None) -> Optional[Dict[str, 'Intervals']]:
+         show_layers=False, layers_kw=None,
+         show_bands=True) -> Optional[Dict[str, 'Intervals']]:
     """View eye-tracking data or numpy arrays with GPU-accelerated rendering.
     
     Opens an interactive viewer window using VisPy for fast GPU-based
@@ -263,6 +264,14 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
         (EyeData only) options of the layer panel: `layers`, `policies`,
         `show_nan` and `colors` (see
         :meth:`~pypillometry.plot.PlotNamespace.plot_masked`)
+    show_bands : bool, optional
+        (EyeData only) start with the uncertainty bands shown: a shown
+        channel ``<eye>_V`` has a band if ``<eye>_V_lower`` and
+        ``<eye>_V_upper`` exist (e.g., from
+        :meth:`TimescaleModel.store(interval=...) <pypillometry.TimescaleModel.store>`),
+        drawn as a light area in the color of its line (it does not change
+        the y-range); the limits are then not shown as variables of their
+        own. The ``B`` key shows or hides the bands. Default True.
     
     Returns
     -------
@@ -297,6 +306,7 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
     - Shift + Space: Reset Y-axis of the plot under the mouse
     - M: Toggle mask regions (EyeData only)
     - L: Show/hide the panel with the mask layers (EyeData only)
+    - B: Show/hide the uncertainty bands (EyeData only)
     - O: Toggle event markers (EyeData only)
     - S: Enter/exit selection mode (drag to mark a region)
     - D/Backspace: Remove last selection
@@ -451,6 +461,7 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
             show_layers=show_layers,
             layers_kw=layers_kw,
             colors=colors,
+            show_bands=show_bands,
         )
     else:
         # Array mode
