@@ -21,6 +21,7 @@
 - HTML display of datasets in notebooks (`Dataset`, `PreprocessedDataset`)
 - `ds.quality_report()`: quality reports of all recordings of a dataset (also preprocessed), as `pp.QualityReports` (summary table, `to_pandas()`, `to_html()`)
 - `pp.view(colors=...)`: colors of single traces (channels, overlays, arrays) by their name
+- `ds.segments()`: the segments of all recordings of a dataset (also preprocessed) around events, stacked into one `SegmentedEyeData` with the columns `subject` and `task` (and participant columns with `participants=`); `fn=` for epochs per recording (trial tables, rejected trials)
 
 ### Changed behaviour
 

@@ -174,6 +174,25 @@ for parameters: arrays and other objects are stored there as a short text
 
     dsp.preprocess_info()          # the tuned parameters of all recordings
 
+Event-related analysis across recordings
+----------------------------------------
+
+:meth:`~Dataset.segments` cuts all recordings around events and stacks the
+segments into one :class:`~pypillometry.SegmentedEyeData` with the metadata
+columns ``subject`` and ``task``, so the group average is an average of the
+participants' averages:
+
+.. code-block:: python
+
+    seg = dsp.segments("stim", (-500, 2500) * u.ms, variables="pupil")
+    seg = seg.pupil.baseline_correct((-200, 0))
+    group = seg.average(by=["subject", "cond"]).average(by="cond")
+    group.pupil.plot()
+
+For anything beyond the same events in all recordings (merging the trial
+table, rejecting trials), pass a function ``fn(d)`` that returns the epochs
+of one recording; see :meth:`~Dataset.segments`.
+
 Downloading and converting
 --------------------------
 
