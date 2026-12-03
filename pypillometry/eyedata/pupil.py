@@ -824,7 +824,8 @@ class PupilNamespace(Namespace["EyeData"]):
     @keephistory
     def blinks_detect_partial(self, eyes=[], rate="25sd", rate_min="2sd",
                               min_duration: float=10.0, max_duration: float=1000,
-                              winsize: float=45, level=None, policy="strict",
+                              max_bottom: float=20, winsize: float=45, level=None,
+                              policy="strict",
                               inplace=None) -> "EyeData":
         """
         Detect partial blinks: a fast fall followed by a fast rise of the pupil
@@ -836,7 +837,10 @@ class PupilNamespace(Namespace["EyeData"]):
         down to `rate_min`, so its edges come from the data. Without a
         dropout as evidence, the threshold is much stricter than for the
         flanks of blinks (see :meth:`blinks_detect`). Dips with missing
-        samples are not partial blinks.
+        samples are not partial blinks. A partial blink is V-shaped (the lid
+        goes down and straight back up): a dip with a bottom longer than
+        `max_bottom` is not one (e.g., a step down and a later step up from
+        two saccades).
 
         The partial blinks are stored as the ``"partial_blink"`` layer of
         the pupil (it masks them, like any layer; read them with
@@ -866,6 +870,13 @@ class PupilNamespace(Namespace["EyeData"]):
             beyond `rate` (default 10 ms)
         max_duration : float, str, Quantity or None
             maximum duration of a partial blink (default 1 s); None: no limit
+        max_bottom : float, str, Quantity or None
+            maximum duration of the bottom of a partial blink (default
+            20 ms), measured on the signal: the stretch within 20% of the
+            depth of the dip above its minimum (the depth from the lower of
+            its two edges), less the 20% of the width of the dip that a V of
+            straight lines has there (0 for a sharp V, about the length of
+            the flat part for a dip with a flat bottom); None: no limit
         winsize : float, str or Quantity
             size of the Savitzky-Golay window of the velocity (in ms, or
             with units; default 45 ms)
@@ -902,6 +913,7 @@ class PupilNamespace(Namespace["EyeData"]):
         winsize_ix = _velocity_window(self._d, winsize)
         min_ix = max(1, self._d._samples(min_duration, rounding="nearest"))
         max_ix = None if max_duration is None else self._d._samples(max_duration)
+        bottom_ix = None if max_bottom is None else self._d._samples(max_bottom)
         n = len(obj)
         for eye in eyes:
             key = f"{eye}_pupil"
@@ -919,7 +931,7 @@ class PupilNamespace(Namespace["EyeData"]):
             raw = np.where(raw == 0, np.nan, raw)
             found = preproc.detect_partial_blinks(
                 raw, winsize_ix, low, high, min_ix, max_ix,
-                unusable=np.isnan(pupil_data) & ~np.isnan(raw))
+                unusable=np.isnan(pupil_data) & ~np.isnan(raw), max_bottom=bottom_ix)
             mask = np.zeros(n, dtype=bool)
             for a, b in found.tolist():
                 mask[a:b + 1] = True

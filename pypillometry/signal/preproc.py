@@ -976,7 +976,7 @@ def find_islands(usable, min_len, max_gap=0, min_density=None) -> np.ndarray:
 
 
 def detect_partial_blinks(sy, smooth_winsize, low, high, min_len=5, max_len=None,
-                          unusable=None) -> np.ndarray:
+                          unusable=None, max_bottom=None) -> np.ndarray:
     """
     Partial blinks in the pupil signal `sy`: a fast fall followed by a fast
     rise without missing samples between them (the lid covers part of the
@@ -990,6 +990,16 @@ def detect_partial_blinks(sy, smooth_winsize, low, high, min_len=5, max_len=None
     right before a fast fall (within `smooth_winsize`), is the edge of an
     upward jump, not of a partial blink. Dips with missing samples are not
     partial blinks (see :func:`detect_blinks`).
+
+    A partial blink is V-shaped: the lid goes down and straight back up.
+    With `max_bottom`, a dip with a longer bottom is not a partial blink
+    (e.g., a step down and a later step up of the signal, such as the
+    transients of two saccades). The bottom is measured on the signal, not
+    on the (smoothed) velocity: the stretch from the first to the last
+    sample within 20% of the depth of the dip above its minimum (the depth
+    from the lower of its two edges), less the 20% of the width of the dip
+    that a V of straight lines has there (so 0 for a sharp V, about the
+    length of the flat part for a dip with a flat bottom).
 
     Parameters
     ----------
@@ -1005,6 +1015,9 @@ def detect_partial_blinks(sy, smooth_winsize, low, high, min_len=5, max_len=None
         maximum number of samples of a partial blink (None: no limit)
     unusable : np.ndarray of bool, optional
         samples masked for other reasons: no partial blink includes them
+    max_bottom : int or None
+        maximum number of samples of the bottom of a partial blink beyond
+        that of a V (None: no limit)
 
     Returns
     -------
@@ -1012,7 +1025,6 @@ def detect_partial_blinks(sy, smooth_winsize, low, high, min_len=5, max_len=None
         array (n x 2) of first/last sample (both inclusive), sorted
     """
     sy = np.asarray(sy, dtype=float)
-    n = len(sy)
     empty = np.zeros((0, 2), dtype=int)
     if unusable is not None:
         sy = np.where(np.asarray(unusable, dtype=bool), np.nan, sy)
@@ -1053,10 +1065,30 @@ def detect_partial_blinks(sy, smooth_winsize, low, high, min_len=5, max_len=None
             continue                        # with missing samples: a blink
         if max_len is not None and last - first + 1 > max_len:
             continue
+        if max_bottom is not None and _dip_bottom(sy, first, last) > max_bottom:
+            continue                        # not V-shaped
         out.append((first, last))
     if not out:
         return empty
     return _merge_overlapping(np.array(out, dtype=int))
+
+
+def _dip_bottom(sy, first, last, frac=0.2) -> float:
+    """
+    Number of samples of the bottom of the dip `first`-`last` (both
+    inclusive, without missing samples) beyond that of a V: the stretch from
+    the first to the last sample within `frac` of the depth above the
+    minimum (the depth from the lower of the two edges), less the `frac` of
+    the width of the dip that a V of straight lines has there. 0 for a
+    sharp V (or a dip without depth).
+    """
+    seg = sy[first:last + 1]
+    m = int(np.argmin(seg))
+    depth = min(seg[0], seg[-1]) - seg[m]
+    if depth <= 0:
+        return 0.0
+    below = np.flatnonzero(seg <= seg[m] + frac * depth)
+    return max(0.0, float(below[-1] - below[0] + 1) - frac * len(seg))
 
 
 def _merge_overlapping(b) -> np.ndarray:

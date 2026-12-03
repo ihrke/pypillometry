@@ -560,6 +560,21 @@ class TestBlinkDetector:
             assert len(found) == 1, (w, found)
             assert 1990 <= found[0][0] <= 2010 and 2030 <= found[0][1] <= 2050
 
+    def test_partial_bottom(self):
+        # a step down and a later step up (e.g., two saccades) is not
+        # V-shaped: no partial blink with max_bottom; the V is kept
+        from pypillometry.signal.preproc import detect_partial_blinks
+        y = 400 + np.random.default_rng(0).normal(0, 0.5, 3000)
+        y[1000:1010] -= np.linspace(0, 50, 10)          # step down
+        y[1010:1090] -= 50                              # flat bottom
+        y[1090:1100] -= np.linspace(50, 0, 10)          # step up
+        y[2000:2020] -= np.linspace(0, 80, 20)          # V-shaped dip
+        y[2020:2040] -= np.linspace(80, 0, 20)
+        found = detect_partial_blinks(y, 11, 0.3, 1.5, 5, 1000)
+        assert len(found) == 2
+        found = detect_partial_blinks(y, 11, 0.3, 1.5, 5, 1000, max_bottom=20)
+        assert len(found) == 1 and 1990 <= found[0][0] <= 2010
+
     def test_policy(self):
         # masks of another criterion (e.g., offscreen) over the flanks
         d = self.signal()
