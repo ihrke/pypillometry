@@ -2346,6 +2346,161 @@ class EyeData(state.VersionedState):
         """
         return self._events
 
+    def _variable_keys(self, old: str, new: str, eyes) -> list[tuple[str, str]]:
+        """(old key, new key) of variable `old` -> `new` for `eyes` (all if
+        empty), with the limits of its band (``<key>_lower``,
+        ``<key>_upper``)."""
+        from ..plot._bands import band_keys
+        if not isinstance(new, str) or not new or new.startswith("_"):
+            raise ValueError(f"Not a variable name: {new!r}")
+        pairs = []
+        for eye, _ in self.data.select(eyes, old):
+            key = f"{eye}_{old}"
+            pairs.append((key, f"{eye}_{new}"))
+            band = band_keys(self.data, key)
+            if band is not None:
+                pairs += [(k, f"{eye}_{new}{k[len(key):]}") for k in band]
+        return pairs
+
+    def _move_variable(self, old, new, eyes, overwrite, copy, inplace) -> Self:
+        """:meth:`rename_variable` (`copy` False) or :meth:`copy_variable`."""
+        obj = self._get_inplace(inplace)
+        pairs = obj._variable_keys(old, new, eyes)
+        for _, k in pairs:
+            obj.data._new_key(pairs[0][0], k, overwrite)  # all checked first
+        if overwrite:       # the band of the replaced variable, if `old` has none
+            from ..plot._bands import band_keys
+            for eye, _ in obj.data.select(eyes, old):
+                stale = band_keys(obj.data, f"{eye}_{new}")
+                if stale is not None and band_keys(obj.data, f"{eye}_{old}") is None:
+                    for k in stale:
+                        del obj.data[k]
+        scale = obj.params.get("scale") or {}
+        for a, b in pairs:
+            if copy:
+                obj.data.copy_key(a, b, overwrite=overwrite)
+            else:
+                obj.data.rename(a, b, overwrite=overwrite)
+            for entries in scale.values():      # center, scale, method
+                if a in entries:
+                    entries[b] = entries[a] if copy else entries.pop(a)
+                elif b in entries:
+                    del entries[b]
+        return obj
+
+    @step
+    @keephistory
+    def rename_variable(self, old: str, new: str, eyes: str|list = [],
+                        overwrite: bool = False, inplace=None) -> Self:
+        """
+        Rename a variable (of all eyes or of `eyes`).
+
+        Values, mask layers and the parameters of :meth:`scale` move to the
+        new name; so do the limits of an uncertainty band
+        (``<eye>_<old>_lower`` and ``_upper``). Typical use: move a
+        variable out of the way before another one takes its name. For the
+        channels in :attr:`aux`, see :meth:`EyeDataDict.rename
+        <pypillometry.EyeDataDict.rename>`.
+
+        Parameters
+        ----------
+        old : str
+            the variable (e.g., ``"pupil"``)
+        new : str
+            its new name (e.g., ``"pupilraw"``)
+        eyes : str or list of str, optional
+            only these eyes; default all eyes with the variable
+        overwrite : bool, optional
+            replace the variable `new` if it exists (else an error)
+        inplace : bool or None, optional
+            if `True`, make change in-place and return the object;
+            if `False`, make and return copy before making changes;
+            if `None`, use the object-level setting (specified in the constructor)
+
+        Returns
+        -------
+        :class:`~pypillometry.EyeData`
+            the object with the renamed variable (`self` or a copy,
+            depending on `inplace`)
+
+        Raises
+        ------
+        KeyError
+            if the variable does not exist (for an eye in `eyes`)
+        ValueError
+            if `new` exists (and not `overwrite`)
+
+        See Also
+        --------
+        copy_variable : keep the variable and add a copy
+
+        Examples
+        --------
+        >>> import pypillometry as pp
+        >>> d = pp.get_example_data("rlmw_002_short")
+        >>> d = d.rename_variable("pupil", "pupilraw", inplace=False)
+        >>> d.data.variables
+        ['x', 'y', 'pupilraw']
+        """
+        return self._move_variable(old, new, eyes, overwrite, False, inplace)
+
+    @step
+    @keephistory
+    def copy_variable(self, old: str, new: str, eyes: str|list = [],
+                      overwrite: bool = False, inplace=None) -> Self:
+        """
+        Copy a variable (of all eyes or of `eyes`) to a new name.
+
+        Values, mask layers and the parameters of :meth:`scale` are copied;
+        so are the limits of an uncertainty band (``<eye>_<old>_lower`` and
+        ``_upper``). Typical use: keep the original before a step replaces
+        the variable, e.g., ``d.copy_variable("pupil", "pupilraw")`` before
+        storing a reconstruction as ``"pupil"``. For the channels in
+        :attr:`aux`, see :meth:`EyeDataDict.copy_key
+        <pypillometry.EyeDataDict.copy_key>`.
+
+        Parameters
+        ----------
+        old : str
+            the variable (e.g., ``"pupil"``)
+        new : str
+            the name of the copy (e.g., ``"pupilraw"``)
+        eyes : str or list of str, optional
+            only these eyes; default all eyes with the variable
+        overwrite : bool, optional
+            replace the variable `new` if it exists (else an error)
+        inplace : bool or None, optional
+            if `True`, make change in-place and return the object;
+            if `False`, make and return copy before making changes;
+            if `None`, use the object-level setting (specified in the constructor)
+
+        Returns
+        -------
+        :class:`~pypillometry.EyeData`
+            the object with the copy (`self` or a copy, depending on
+            `inplace`)
+
+        Raises
+        ------
+        KeyError
+            if the variable does not exist (for an eye in `eyes`)
+        ValueError
+            if `new` exists (and not `overwrite`)
+
+        See Also
+        --------
+        rename_variable : rename the variable instead
+
+        Examples
+        --------
+        >>> import pypillometry as pp
+        >>> d = pp.get_example_data("rlmw_002_short")
+        >>> d = d.copy_variable("pupil", "pupilraw", inplace=False)
+        >>> d.data.variables
+        ['x', 'y', 'pupil', 'pupilraw']
+        """
+        return self._move_variable(old, new, eyes, overwrite, True, inplace)
+
     @step
     @keephistory
     def set_experimental_setup(self, **kwargs) -> Self:

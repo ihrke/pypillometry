@@ -2658,3 +2658,51 @@ def test_summary_keys():
         assert "parameters" not in s
         assert "glimpse" not in s
         assert "glimpse" in repr(obj)
+
+
+class TestRenameCopyVariable:
+    """d.rename_variable(), d.copy_variable()"""
+
+    def make(self):
+        import pypillometry as pp
+        d = pp.EyeData(left_pupil=np.arange(10.), right_pupil=np.arange(10.),
+                       left_x=np.zeros(10), left_y=np.zeros(10), sampling_rate=10,
+                       inplace=False)
+        d.data.set_layer("left_pupil", "blink", np.arange(10) == 3)
+        d["left_pupil_lower"] = np.zeros(10)
+        d["left_pupil_upper"] = np.ones(10)
+        return d.scale("pupil")
+
+    def test_rename(self):
+        d = self.make().rename_variable("pupil", "pupilraw")
+        assert set(d.data.keys()) == {"left_pupilraw", "right_pupilraw", "left_x", "left_y",
+                                      "left_pupilraw_lower", "left_pupilraw_upper"}
+        assert d.data.get_layer("left_pupilraw", "blink")[3]
+        assert set(d.params["scale"]["center"]) == {"left_pupilraw", "right_pupilraw"}
+        assert "rename_variable" in str(d.history)
+        # one eye
+        d = self.make().rename_variable("pupil", "pupilraw", eyes="right")
+        assert "left_pupil" in d.data and "right_pupilraw" in d.data
+
+    def test_copy_and_pipe(self):
+        import pypillometry as pp
+        d0 = self.make()
+        d = d0 | pp.copy_variable("pupil", "pupilraw")
+        assert "left_pupil" in d.data and "left_pupilraw_upper" in d.data
+        assert d.params["scale"]["scale"]["left_pupilraw"] == d.params["scale"]["scale"]["left_pupil"]
+        d.data["left_pupilraw"][0] = 99
+        assert d.data["left_pupil"][0] != 99
+        assert "left_pupilraw" not in d0.data
+
+    def test_errors_and_overwrite(self):
+        d = self.make()
+        with pytest.raises(KeyError):
+            d.rename_variable("pupilsmooth", "a")
+        d = d.copy_variable("pupil", "x", eyes="right")
+        with pytest.raises(ValueError, match="exists already"):
+            d.copy_variable("pupil", "x")
+        assert "left_pupil" in d.data and "right_x" in d.data    # nothing changed
+        # overwrite: the band of the replaced variable goes, if the new one has none
+        d = self.make().copy_variable("pupil", "smooth")
+        d = d.rename_variable("x", "smooth", overwrite=True)
+        assert "left_smooth_lower" not in d.data and "left_smooth" in d.data
