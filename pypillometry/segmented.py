@@ -380,7 +380,12 @@ class SegmentedPupilNamespace(Namespace["SegmentedEyeData"]):
         method : str, optional
             ``"subtract"`` (default), ``"divide"`` or ``"percent"``;
             segments whose baseline is masked (or 0, for ``"divide"`` and
-            ``"percent"``) are masked
+            ``"percent"``) are masked. The standard errors of the values
+            (`se`, if any) are passed on, with the uncertainty of the
+            baseline: for a window, the mean `se` of its samples (an upper
+            bound, as the errors of neighbouring reconstructed samples are
+            correlated), taken as independent of the error of each value;
+            for ``"divide"`` and ``"percent"``, to first order
         eyes : str or list of str, optional
             eyes whose pupil channels are corrected (default: all)
         inplace : bool or None, optional
@@ -431,23 +436,41 @@ class SegmentedPupilNamespace(Namespace["SegmentedEyeData"]):
         _check_baseline_window(seg.tx, seg.sampling_rate, window)
         channels = self._channels(eyes)
 
-        corrected = {}
+        corrected, errors = {}, {}
         for ch in channels:
             arr = seg[ch].copy()
+            err = seg.se.get(ch)
             if np.ndim(window) == 0:
                 # single time point
-                base = arr[np.argmin(np.abs(seg.tx - window))].copy()
+                i = np.argmin(np.abs(seg.tx - window))
+                base = arr[i].copy()
+                base_err = None if err is None else err[i]
             else:
                 # time window
                 i0, i1 = (np.argmin(np.abs(bw - seg.tx)) for bw in window)
                 base = arr[i0:i1].mean(axis=0)
+                # the errors of reconstructed samples are correlated: the
+                # mean of their se is an upper bound of the se of the mean
+                base_err = None if err is None else ma.filled(ma.masked_array(
+                    err[i0:i1], mask=ma.getmaskarray(arr[i0:i1])).mean(axis=0), 0.)
             if method == "subtract":
-                arr -= base
+                new = arr - base
             elif method == "divide":
-                arr = arr / base
+                new = arr / base
             else:
-                arr = (arr - base) / base * 100.
-            corrected[ch] = arr
+                new = (arr - base) / base * 100.
+            corrected[ch] = new
+            if err is not None:
+                # x - b: sqrt(se_x² + se_b²); x / b: sqrt(se_x² + (x/b)² se_b²) / |b|
+                if method == "subtract":
+                    errors[ch] = np.sqrt(err ** 2 + base_err ** 2)
+                else:
+                    ratio = ma.getdata(arr) / ma.getdata(base)
+                    with np.errstate(all="ignore"):
+                        e = np.sqrt(err ** 2 + ratio ** 2 * base_err ** 2) / \
+                            np.abs(ma.getdata(base))
+                    errors[ch] = np.where(ma.getmaskarray(new), 0., e) * \
+                        (100. if method == "percent" else 1.)
         logger.info(f"Baseline correction ({method}) applied using window {window}")
 
         if inplace is None:
@@ -455,6 +478,8 @@ class SegmentedPupilNamespace(Namespace["SegmentedEyeData"]):
         out = seg if inplace else seg._copy()
         for ch, arr in corrected.items():
             out[ch] = arr
+        for ch, err in errors.items():
+            out.set_se(ch, err)
         return out
 
     def plot(self, eyes=[], meanfct=np.mean, varfct=sem,

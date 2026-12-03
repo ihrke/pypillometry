@@ -273,3 +273,44 @@ class TestPlot:
         ax = seg.pupil.plot(meanfct=np.ma.median, varfct=None)
         np.testing.assert_allclose(ax.get_lines()[0].get_ydata(), np.ma.median(x, axis=1))
         plt.close("all")
+
+
+class TestBaselineCorrection:
+
+    def data(self):
+        tx = np.arange(6.)
+        x = np.array([[10., 20.], [10., 20.], [12., 30.], [14., 40.], [16., 50.], [18., 60.]])
+        se = np.zeros((6, 2))
+        se[0:2, 1] = 2.               # an uncertain baseline in segment 2
+        se[4, 0] = 1.
+        return SegmentedEyeData("s", tx, {"left_pupil": x, "left_x": x.copy()},
+                                sampling_rate=1000., se={"left_pupil": se})
+
+    def test_subtract(self):
+        seg = self.data().pupil.baseline_correct((0, 2), inplace=False)
+        err = seg.se["left_pupil"]
+        # segment 1: exact baseline, the se of the values stays
+        np.testing.assert_allclose(err[:, 0], [0, 0, 0, 0, 1, 0])
+        # segment 2: the mean se of the baseline window (2), with the se of
+        # the values (taken as independent: conservative in the window)
+        np.testing.assert_allclose(err[:, 1], [np.sqrt(8), np.sqrt(8), 2, 2, 2, 2])
+        np.testing.assert_allclose(seg["left_pupil"][:, 1], [0, 0, 10, 20, 30, 40])
+        assert "left_x" not in seg.se
+
+    def test_divide_and_percent(self):
+        seg = self.data()
+        div = seg.pupil.baseline_correct((0, 2), method="divide", inplace=False)
+        # x / b with b = 20 (se 2): sqrt(se_x² + (x/b)² se_b²) / b
+        x, se_x = seg["left_pupil"][:, 1], seg.se["left_pupil"][:, 1]
+        np.testing.assert_allclose(div.se["left_pupil"][:, 1],
+                                   np.sqrt(se_x ** 2 + (x / 20) ** 2 * 4) / 20)
+        np.testing.assert_allclose(div.se["left_pupil"][:, 0], [0, 0, 0, 0, 0.1, 0])
+        pct = seg.pupil.baseline_correct((0, 2), method="percent", inplace=False)
+        np.testing.assert_allclose(pct.se["left_pupil"], 100 * div.se["left_pupil"])
+
+    def test_single_point_and_without_se(self):
+        seg = self.data().pupil.baseline_correct(1, inplace=False)
+        np.testing.assert_allclose(seg.se["left_pupil"][:, 1], np.sqrt(
+            self.data().se["left_pupil"][:, 1] ** 2 + 4))
+        plain = segments(eyedata(sd=False)).pupil.baseline_correct((-100, 0), inplace=False)
+        assert plain.se == {}
