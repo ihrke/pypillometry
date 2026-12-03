@@ -128,7 +128,7 @@ def _normalize_input(data, time=None) -> tuple[str, Any, np.ndarray]:
 
 def view(data, variables=None, eyes=None, time=None, overlay=None,
          overlay_pupil=None, overlay_x=None, overlay_y=None,
-         extra_plots=None,
+         extra_plots=None, colors=None,
          highlight=None, highlight_color='lightblue',
          show_layers=False, layers_kw=None) -> Optional[Dict[str, 'Intervals']]:
     """View eye-tracking data or numpy arrays with GPU-accelerated rendering.
@@ -214,6 +214,25 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
         below the EyeData variables. Keys become subplot labels (y-axis), 
         values are arrays or lists of arrays. Arrays must have the same length
         as the EyeData. Example: ``extra_plots={"velocity": vel, "custom": [a, b]}``
+    colors : dict, optional
+        Colors of the traces, ``{name: color}``, with any color vispy
+        understands (a name like ``"lightgray"``, ``"#808080"`` or an RGB(A)
+        tuple); the other traces keep their default colors. Names are
+
+        - **channels of the eyes**: the channel (``"left_pupil"``) or the
+          eye (``"left"``, all channels of the eye)
+        - **overlays**: their label, i.e., the key in `overlay` or
+          `overlay_pupil` etc.; for an EyeData object in `overlay` its
+          label (``"<name> <eye>"``) or its name (``data.name``, all eyes)
+        - **arrays** (`extra_plots`, channels in ``data.aux`` and raw
+          arrays): the legend name (``"<label> #<i>"``, the channel name)
+          or the plot label (all arrays of the plot)
+
+        A key that names several traces (e.g., ``"left"`` for the left eye
+        and an overlay with the key ``"left"``) colors all of them; keys
+        that name no trace are ignored with a warning. Samples in masked
+        periods are drawn in a lighter version of the color.
+        Example: ``colors={"left_pupil": "lightgray", "smooth": "black"}``.
     highlight : Intervals or dict, optional
         Intervals to highlight in the plots. Can be:
 
@@ -319,6 +338,11 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
     
     >>> smoothed = np.convolve(data['left_pupil'], np.ones(100)/100, 'same')  # doctest: +SKIP
     >>> pp.view(data, overlay_pupil={'smoothed': smoothed})  # doctest: +SKIP
+
+    A smoothed signal on top of the raw signal in light gray:
+
+    >>> pp.view(data, variables="pupil", overlay={"smoothed": smoothed},  # doctest: +SKIP
+    ...         colors={"left_pupil": "lightgray", "smoothed": "black"})
     """
     import sys
     import locale
@@ -335,6 +359,7 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
         raise TypeError("overlay= can only be used when viewing an EyeData object")
     from_overlay, overlay_arrays = ({}, {}) if overlay is None else \
         _split_overlay(overlay, len(plot_spec.tx), eyes)
+    colors = _check_colors(colors)
     if show_layers and mode != 'eyedata':
         raise TypeError("show_layers= can only be used when viewing an EyeData object")
     if layers_kw:
@@ -425,6 +450,7 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
             sample_index=False,
             show_layers=show_layers,
             layers_kw=layers_kw,
+            colors=colors,
         )
     else:
         # Array mode
@@ -436,7 +462,8 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
             overlays=None, 
             highlight=highlight, 
             highlight_color=highlight_color,
-            sample_index=(time is None)
+            sample_index=(time is None),
+            colors=colors,
         )
     
     # For array mode, set the view range before showing to avoid
@@ -450,6 +477,11 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
         except Exception:
             pass
     
+    unused = [k for k in colors if k not in canvas.used_color_keys]
+    if unused:
+        from loguru import logger
+        logger.warning(f"colors: no trace named {', '.join(map(repr, unused))}")
+
     # Show canvas
     canvas.show()
     
@@ -718,6 +750,25 @@ def _split_overlay(overlay, n, eyes=None
             raise TypeError(f"overlay must be EyeData, a dict of arrays or a list of them, "
                             f"got {type(item).__name__}")
     return (_overlays_from_eyedata(objs, n, eyes) if objs else {}), arrays
+
+
+def _check_colors(colors) -> dict:
+    """`colors` of `view` as a dict ``{name: color}`` (empty for None);
+    raises a TypeError if it is not a dict with str keys and a ValueError
+    for colors that vispy does not understand."""
+    if colors is None:
+        return {}
+    if not isinstance(colors, dict):
+        raise TypeError(f"colors must be a dict {{name: color}}, got {type(colors).__name__}")
+    from vispy.color import Color
+    for key, color in colors.items():
+        if not isinstance(key, str):
+            raise TypeError(f"colors: the keys must be str, got {key!r}")
+        try:
+            Color(color)
+        except Exception as e:
+            raise ValueError(f"colors[{key!r}]: not a color: {color!r} ({e})") from None
+    return dict(colors)
 
 
 def _overlay_panel(key, panels, eyes) -> str | None:

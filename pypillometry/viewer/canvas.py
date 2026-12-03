@@ -25,6 +25,21 @@ EYE_COLOR_PALETTE = [
     '#6600FF',  # Violet
 ]
 
+# default colors of the arrays in a plot (arrays and extra_plots)
+ARRAY_COLORS = EYE_COLOR_PALETTE
+
+# default colors of the overlays (distinct from the colors of the eyes)
+OVERLAY_COLORS = [
+    '#00AA00',  # Green
+    '#AA00AA',  # Purple
+    '#00AAAA',  # Cyan
+    '#AAAA00',  # Yellow
+    '#FF6600',  # Orange
+    '#6600FF',  # Violet
+    '#FF0066',  # Pink
+    '#006666',  # Teal
+]
+
 
 def _union_mask(masks) -> Optional[np.ndarray]:
     """The union of the masks of the channels in one row (None if nothing
@@ -54,7 +69,7 @@ class ViewerCanvas(SceneCanvas):
     def __init__(self, data, mode='eyedata', time_seconds=None, variables=None,
                  eyes=None, overlays=None, extra_plots=None, extra_labels=None, highlight=None, highlight_color='lightblue',
                  sample_index=False, show_layers=False, layers_kw=None,
-                 overlay_arrays=None) -> None:
+                 overlay_arrays=None, colors=None) -> None:
         """Initialize the viewer canvas.
         
         Parameters
@@ -96,6 +111,9 @@ class ViewerCanvas(SceneCanvas):
         overlay_arrays : dict, optional
             For EyeData mode: arrays to overlay, ``{key: array}``; the key
             says on which plot (see `_overlay_panel`) and is the label.
+        colors : dict, optional
+            Colors of the traces, ``{name: color}`` (see `view`); the
+            keys used are collected in `used_color_keys`.
         """
         self.mode = mode
         
@@ -121,6 +139,8 @@ class ViewerCanvas(SceneCanvas):
         )
         
         self.unfreeze()
+        self.colors = dict(colors or {})
+        self.used_color_keys = set()
         self.overlays = {var: dict(d) for var, d in (overlays or {}).items()}
         self.extra_plots = extra_plots or {}  # {label: [arrays]} for extra subplots
         self.extra_labels = extra_labels or {}  # {label: [names]} for the legend
@@ -273,6 +293,50 @@ class ViewerCanvas(SceneCanvas):
                 pass
         return '#666666'  # Fallback color
     
+    def _color(self, keys, default) -> str:
+        """Color of a trace: that of the first of `keys` in `colors`, else
+        `default`."""
+        for key in keys:
+            if key in self.colors:
+                self.used_color_keys.add(key)
+                return self.colors[key]
+        return default
+
+    def _channel_color(self, modality: str) -> str:
+        """Color of a channel of the eyes (e.g., 'left_pupil'): given for
+        the channel or its eye, else the color of the eye."""
+        return self._color([modality, modality.split('_', 1)[0]],
+                           self._get_modality_color(modality))
+
+    def _array_traces(self, label: str, arrays, names=None) -> List[tuple]:
+        """Legend names and colors of the `arrays` in the plot `label`
+        (arrays or extra_plots): the color given for the name of the array
+        (`names`, e.g. channels in aux, else "<label> #i"), its eye (channels
+        in aux) or the plot, else from `ARRAY_COLORS`."""
+        out = []
+        for i in range(len(arrays)):
+            if names:
+                name = names[i]
+            else:
+                name = label if len(arrays) == 1 else f"{label} #{i+1}"
+            keys = [name]
+            eye = name.split('_', 1)[0]
+            if names and self.eyes_filter and eye in self.eyes_filter:
+                keys.append(eye)
+            keys.append(label)
+            out.append((name, self._color(keys, ARRAY_COLORS[i % len(ARRAY_COLORS)])))
+        return out
+
+    def _overlay_color(self, label: str, idx: int) -> str:
+        """Color of the overlay `label`: given for the label or, for an
+        overlay from an EyeData object ("<name> <eye>"), for the name of the
+        object, else the `idx`-th of `OVERLAY_COLORS`."""
+        keys = [label]
+        base, _, eye = label.rpartition(' ')
+        if base and self.eyes_filter and eye in self.eyes_filter:
+            keys.append(base)
+        return self._color(keys, OVERLAY_COLORS[idx % len(OVERLAY_COLORS)])
+
     def _create_subplots(self) -> None:
         row = 0
         
@@ -389,12 +453,6 @@ class ViewerCanvas(SceneCanvas):
             event_times = self.eyedata.events.onsets.astype(np.float32) * 0.001
             event_labels = list(self.eyedata.events.labels)
         
-        # Colors for extra_plots arrays
-        array_colors = [
-            '#0066CC', '#CC0000', '#00AA00', '#AA00AA',
-            '#00AAAA', '#AAAA00', '#FF6600', '#6600FF',
-        ]
-        
         for idx, (viewbox, var_type) in enumerate(zip(self.viewboxes, self.view_types)):
             # Check if this is an extra_plots subplot
             if var_type.startswith('extra_'):
@@ -416,8 +474,8 @@ class ViewerCanvas(SceneCanvas):
                     self.event_markers.append(event_vis)
                 
                 # Plot the arrays
-                for i, arr in enumerate(arrays):
-                    color = array_colors[i % len(array_colors)]
+                traces = self._array_traces(label, arrays, self.extra_labels.get(label))
+                for arr, (_, color) in zip(arrays, traces):
                     
                     # Handle masked arrays
                     mask = None
@@ -462,7 +520,7 @@ class ViewerCanvas(SceneCanvas):
             # Add LOD lines
             for modality in modalities:
                 data = self.eyedata[modality]
-                color = self._get_modality_color(modality)
+                color = self._channel_color(modality)
                 
                 # Get mask for this modality
                 mask = None
@@ -480,18 +538,6 @@ class ViewerCanvas(SceneCanvas):
     
     def _plot_arrays(self, time: np.ndarray, lod_factors: tuple) -> None:
         """Plot raw numpy arrays."""
-        # Colors for array lines
-        array_colors = [
-            '#0066CC',  # Blue
-            '#CC0000',  # Red
-            '#00AA00',  # Green
-            '#AA00AA',  # Purple  
-            '#00AAAA',  # Cyan
-            '#AAAA00',  # Yellow
-            '#FF6600',  # Orange
-            '#6600FF',  # Violet
-        ]
-        
         for viewbox, var_type in zip(self.viewboxes, self.view_types):
             arrays = self.plot_spec.get(var_type, [])
             
@@ -500,9 +546,7 @@ class ViewerCanvas(SceneCanvas):
             if mask is not None:
                 self.mask_regions.append(DynamicMaskRegions(viewbox, time, mask))
             
-            for i, arr in enumerate(arrays):
-                color = array_colors[i % len(array_colors)]
-                
+            for arr, (_, color) in zip(arrays, self._array_traces(var_type, arrays)):
                 # Handle masked arrays
                 mask = None
                 if isinstance(arr, np.ma.MaskedArray):
@@ -537,18 +581,6 @@ class ViewerCanvas(SceneCanvas):
         else:
             lod_factors = (1,)
         
-        # Colors for overlays (distinct from main signal colors)
-        overlay_colors = [
-            '#00AA00',  # Green
-            '#AA00AA',  # Purple  
-            '#00AAAA',  # Cyan
-            '#AAAA00',  # Yellow
-            '#FF6600',  # Orange
-            '#6600FF',  # Violet
-            '#FF0066',  # Pink
-            '#006666',  # Teal
-        ]
-        
         for viewbox, var_type in zip(self.viewboxes, self.view_types):
             overlay_dict = self.overlays.get(var_type, {})
             if not overlay_dict:
@@ -572,7 +604,7 @@ class ViewerCanvas(SceneCanvas):
                     print(f"Warning: overlay '{label}' has {len(data)} points, expected {n_points}")
                     continue
                 
-                color = overlay_colors[color_idx % len(overlay_colors)]
+                color = self._overlay_color(label, color_idx)
                 color_idx += 1
                 
                 # Create overlay line (no mask, slightly thinner than main signal)
@@ -606,33 +638,28 @@ class ViewerCanvas(SceneCanvas):
         legend_items = []
         
         if self.mode == 'eyedata':
-            # Add eye color entries
-            if any('left' in m for mods in self.available_modalities.values() for m in mods):
-                legend_items.append(('Left eye', '#0066CC', None))
-            if any('right' in m for mods in self.available_modalities.values() for m in mods):
-                legend_items.append(('Right eye', '#CC0000', None))
+            # one entry per eye, or per channel if its channels differ in color
+            shown = [m for mods in self.available_modalities.values() for m in mods]
+            for eye in self.eyes_filter:
+                channel_colors = {m: self._channel_color(m) for m in shown
+                                  if m.split('_', 1)[0] == eye}
+                if len(set(channel_colors.values())) == 1:
+                    legend_items.append((f"{eye.capitalize()} eye",
+                                         next(iter(channel_colors.values())), None))
+                else:
+                    legend_items.extend((m, c, None) for m, c in channel_colors.items())
             
             # Add overlay entries
             for label, color, var_type in self.overlay_info:
                 plot_label = {'pupil': 'P', 'x': 'X', 'y': 'Y'}.get(var_type, var_type)
                 legend_items.append((f"{label} [{plot_label}]", color, var_type))
             
-            # Add extra_plots entries
-            array_colors = [
-                '#0066CC', '#CC0000', '#00AA00', '#AA00AA',
-                '#00AAAA', '#AAAA00', '#FF6600', '#6600FF',
-            ]
+            # Add extra_plots entries (a single array: the label of the plot)
             for plot_label, arrays in self.extra_plots.items():
-                names = self.extra_labels.get(plot_label)
-                if len(arrays) > 1 or (names and names != [plot_label]):
-                    # several arrays (or named ones) in this extra plot
-                    for i, _ in enumerate(arrays):
-                        color = array_colors[i % len(array_colors)]
-                        name = names[i] if names else f"{plot_label} #{i+1}"
-                        legend_items.append((name, color, f'extra_{plot_label}'))
-                else:
-                    # Single array - just show the label
-                    legend_items.append((plot_label, array_colors[0], f'extra_{plot_label}'))
+                traces = self._array_traces(plot_label, arrays,
+                                            self.extra_labels.get(plot_label))
+                legend_items.extend((name, color, f'extra_{plot_label}')
+                                    for name, color in traces)
 
             # lanes of the layer panel (with one color per channel)
             if self.layers_visible and len(self.layer_keys) > 1 and \
@@ -640,18 +667,11 @@ class ViewerCanvas(SceneCanvas):
                 for key in self.layer_keys:
                     legend_items.append((f"{key} [M]", self.layer_colors[key], 'layers'))
         else:
-            # Array mode: show colors for each array in each plot
-            array_colors = [
-                '#0066CC', '#CC0000', '#00AA00', '#AA00AA',  
-                '#00AAAA', '#AAAA00', '#FF6600', '#6600FF',
-            ]
-            
+            # Array mode: show colors for each array in plots with several
             for plot_label, arrays in self.plot_spec.items():
                 if len(arrays) > 1:
-                    # Multiple arrays in this plot - show numbered legend
-                    for i, _ in enumerate(arrays):
-                        color = array_colors[i % len(array_colors)]
-                        legend_items.append((f"{plot_label} #{i+1}", color, plot_label))
+                    legend_items.extend((name, color, plot_label) for name, color
+                                        in self._array_traces(plot_label, arrays))
         
         if not legend_items:
             return

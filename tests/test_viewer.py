@@ -566,3 +566,47 @@ class TestUnionMask(unittest.TestCase):
                 np.ma.MaskedArray(np.arange(5.), mask=right)]
         np.testing.assert_array_equal(_union_mask(arrs), [1, 1, 0, 1, 0])
         self.assertFalse(left[3])                     # inputs unchanged
+
+
+class TestColors(unittest.TestCase):
+    """colors= of view: the color of each trace by its name"""
+
+    def canvas(self, colors):
+        from pypillometry.viewer.canvas import ViewerCanvas
+        c = object.__new__(ViewerCanvas)
+        c.colors, c.used_color_keys, c.eyes_filter = colors, set(), ["left", "right"]
+        return c
+
+    def test_channels(self):
+        c = self.canvas({"left": "gray", "left_x": "black"})
+        self.assertEqual(c._channel_color("left_x"), "black")
+        self.assertEqual(c._channel_color("left_pupil"), "gray")
+        self.assertEqual(c._channel_color("right_pupil"), c._get_modality_color("right_pupil"))
+
+    def test_overlays(self):
+        from pypillometry.viewer.canvas import OVERLAY_COLORS
+        c = self.canvas({"kalman": "red", "smooth": "blue", "mahot right": "green"})
+        self.assertEqual(c._overlay_color("kalman left", 0), "red")      # EyeData name
+        self.assertEqual(c._overlay_color("mahot right", 0), "green")    # its label
+        self.assertEqual(c._overlay_color("smooth", 0), "blue")
+        self.assertEqual(c._overlay_color("other", 1), OVERLAY_COLORS[1])
+
+    def test_arrays(self):
+        from pypillometry.viewer.canvas import ARRAY_COLORS
+        c = self.canvas({"left": "gray", "dist": "yellow", "Signal #2": "black"})
+        self.assertEqual(c._array_traces("dist", [1, 2], ["left_distance", "right_distance"]),
+                         [("left_distance", "gray"), ("right_distance", "yellow")])
+        self.assertEqual(c._array_traces("Signal", [1, 2]),
+                         [("Signal #1", ARRAY_COLORS[0]), ("Signal #2", "black")])
+        self.assertEqual(c.used_color_keys, {"left", "dist", "Signal #2"})
+
+    def test_check(self):
+        from pypillometry.viewer import _check_colors
+        self.assertEqual(_check_colors(None), {})
+        self.assertEqual(_check_colors({"a": (0.5, 0.5, 0.5)}), {"a": (0.5, 0.5, 0.5)})
+        with self.assertRaises(TypeError):
+            _check_colors(["red"])
+        with self.assertRaises(TypeError):
+            _check_colors({1: "red"})
+        with self.assertRaises(ValueError):
+            _check_colors({"a": "notacolor"})
