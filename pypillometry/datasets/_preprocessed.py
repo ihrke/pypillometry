@@ -483,15 +483,41 @@ class PreprocessedDataset:
             return d, None, title
         return d, prep, title
 
+    @staticmethod
+    def _aligned_raw(d: "EyeData", prep: "EyeData") -> "EyeData":
+        """The raw recording `d` on the clock of the preprocessed `prep`
+        (see :meth:`EyeData.reset_time <pypillometry.EyeData.reset_time>`
+        and :meth:`EyeData.remove_intervals
+        <pypillometry.EyeData.remove_intervals>`): shifted, or, if gaps were
+        closed, interpolated at the times of `prep`."""
+        import numpy as np
+        from ..eyedata import EyeData
+        if not prep.params.get("removed_shifts"):
+            zero = prep.params.get("time_zero", 0.0)
+            return d.reset_time(zero, inplace=False) if zero else d
+        t = prep._recording_time(prep.tx)
+        data = {k: np.interp(t, d.tx, d.data[k], left=np.nan, right=np.nan)
+                for k in d.data.keys()}
+        std = ("left_x", "left_y", "left_pupil", "right_x", "right_y", "right_pupil")
+        out = EyeData(time=prep.tx, sampling_rate=prep.fs, name=d.name,
+                      fill_time_discontinuities=False,
+                      **{k: v for k, v in data.items() if k in std})
+        for k, v in data.items():
+            if k not in std:
+                out[k] = v
+        return out
+
     def view(self, subject, task: Optional[str] = None, excluded: bool = False,
              **kwargs) -> Optional[dict[str, "Intervals"]]:
         """Show a preprocessed recording with the raw data in the viewer.
 
         Opens :func:`pypillometry.view` with the preprocessed recording and
-        the raw recording as an overlay (in gray, labelled ``raw``). If the
-        time axes differ (e.g., downsampled or cropped while
-        preprocessing), the raw data are interpolated onto that of the
-        preprocessed recording.
+        the raw recording as an overlay (in gray, labelled ``raw``), on the
+        clock of the preprocessed recording (also after
+        :meth:`~pypillometry.EyeData.reset_time` and
+        :meth:`~pypillometry.EyeData.remove_intervals`). If the time axes
+        differ (e.g., downsampled or cropped while preprocessing), the raw
+        data are interpolated onto that of the preprocessed recording.
 
         Parameters
         ----------
@@ -524,6 +550,7 @@ class PreprocessedDataset:
         d, prep, _ = self._raw_and_preprocessed(subject, task, excluded)
         if prep is None:
             return view(d, **kwargs)
+        d = self._aligned_raw(d, prep)
         d.name = "raw"
         overlay = kwargs.pop("overlay", None)
         others = [] if overlay is None else \
@@ -539,7 +566,8 @@ class PreprocessedDataset:
         :meth:`d.plot.plot_timeseries
         <pypillometry.plot.PlotNamespace.plot_timeseries>`, the raw data in gray
         below it (legend ``raw_<eye>``), in the plots of the variables
-        that the raw recording has too.
+        that the raw recording has too, on the clock of the preprocessed
+        recording (as in :meth:`view`).
 
         Parameters
         ----------
@@ -580,6 +608,7 @@ class PreprocessedDataset:
         if prep is None:
             return d.plot.plot_timeseries(**var_eyes, **kwargs)
         fig = prep.plot.plot_timeseries(**var_eyes, **kwargs)
+        d = self._aligned_raw(d, prep)
         # the plots of the variables, in the order of plot_timeseries()
         pairs = prep.data.select(eyes or [], variables or [])
         shown_eyes = list(dict.fromkeys(e for e, _ in pairs))

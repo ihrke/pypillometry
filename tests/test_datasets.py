@@ -450,6 +450,22 @@ class TestRawAndPreprocessed:
         fig = dsp.plot(10, "a", excluded=True)
         assert "excluded: subject >= 10" in fig._suptitle.get_text()
 
+    def test_aligned_raw(self):
+        from pypillometry.datasets import PreprocessedDataset
+        raw = pp.EyeData(left_pupil=np.arange(100.), time=1000 + np.arange(100) * 10.,
+                         sampling_rate=100, name="r")
+        raw["left_other"] = np.arange(100.)
+        # cropped, time reset: shifted, all samples
+        prep = raw.crop(1200, 1800, inplace=False).reset_time(inplace=False)
+        al = PreprocessedDataset._aligned_raw(raw, prep)
+        assert len(al.tx) == 100 and al.tx[20] == 0
+        # and a closed gap: at the times of prep
+        prep = prep.remove_intervals([(100, 200)], inplace=False)
+        al = PreprocessedDataset._aligned_raw(raw, prep)
+        np.testing.assert_array_equal(al.tx, prep.tx)
+        np.testing.assert_array_equal(al.data["left_pupil"], prep.data["left_pupil"])
+        np.testing.assert_array_equal(al.data["left_other"], prep.data["left_pupil"])
+
     def test_plot(self, prep):
         import matplotlib
         matplotlib.use("Agg")
