@@ -506,7 +506,7 @@ class TestBlinkDetector:
             interp = r.data.get_layer("left_pupil", "interpolated")
             assert interp[part[0][0] + 5:part[0][1] - 5].all() == partial
         # re-running replaces them; a stricter threshold finds none
-        d = d.pupil.blinks_detect_partial(vel=1e6)
+        d = d.pupil.blinks_detect_partial(rate=1e6)
         assert not d.data.get_layer("left_pupil", "partial_blink").any()
 
     def test_partial_direction(self):
@@ -638,12 +638,16 @@ class TestDetectTransients:
 class TestMaskTransients:
     """d.pupil.mask_transients(): layer "transient" of the pupil"""
 
+    #: thresholds relative to the velocity (the slow synthetic reopening,
+    #: about 0.17 %/ms, is below the default rate)
+    SD = dict(rate="5sd", free_rate="10sd", winsize=22)
+
     def data(self):
         x = TestDetectTransients.signal()
         return pp.EyeData(left_pupil=x, sampling_rate=500, inplace=False)
 
     def test_layer(self):
-        d = self.data().pupil.mask_transients(winsize=22)
+        d = self.data().pupil.mask_transients(**self.SD)
         iv = d.get_layer_intervals("transient", "left", "pupil",
                                    units="samples")["left_pupil"].intervals
         assert len(iv) == 4
@@ -655,15 +659,39 @@ class TestMaskTransients:
 
     def test_options_and_rerun(self):
         d = self.data()
-        n_all = len(d.pupil.mask_transients(winsize=22).get_layer_intervals(
+        n_all = len(d.pupil.mask_transients(**self.SD).get_layer_intervals(
             "transient", "left", "pupil")["left_pupil"])
-        e = d.pupil.mask_transients(winsize=22, free_vel=None)
+        e = d.pupil.mask_transients(**{**self.SD, "free_rate": None})
         assert len(e.get_layer_intervals("transient", "left", "pupil")["left_pupil"]) == n_all - 1
         # re-running replaces the layer (the layer itself is not "masked" for it)
-        e = e.pupil.mask_transients(winsize=22)
+        e = e.pupil.mask_transients(**self.SD)
         assert len(e.get_layer_intervals("transient", "left", "pupil")["left_pupil"]) == n_all
-        with pytest.raises(ValueError, match="method"):
-            d.pupil.mask_transients(method="fit2")
+        with pytest.raises(ValueError, match="%/ms"):
+            d.pupil.mask_transients(rate="fast")
+
+    def test_rates(self):
+        """the forms of a rate; %/ms also on scaled data"""
+        x = 1000 + np.random.default_rng(4).normal(0, 0.5, 3000)
+        x[1000:1010] -= np.linspace(0, 150, 10)    # 15 % within 20 ms
+        x[1010:1050] = np.nan
+        x[1500:1750] -= np.linspace(0, 100, 250)   # 10 % within 500 ms: physiology
+        x[1750:] -= 100
+        d = pp.EyeData(left_pupil=x, sampling_rate=500, inplace=False)
+
+        def found(e, **kw):
+            m = e.pupil.mask_transients(inplace=False, **kw).data.get_layer(
+                "left_pupil", "transient")
+            return m[990:1010].any(), m[1490:].any()
+
+        assert found(d) == (True, False)                         # 0.3 %/ms
+        assert found(d.scale(inplace=False)) == (True, False)    # the same on scaled data
+        assert found(d, rate=3.0, free_rate=6.0) == (True, False)    # units per ms
+        assert found(d, rate="20%/ms", free_rate=None) == (False, False)
+        # %/ms needs the pupil size
+        z = pp.EyeData(left_pupil=x - np.nanmedian(x), sampling_rate=500, inplace=False)
+        with pytest.raises(ValueError, match="pupil size"):
+            z.pupil.mask_transients()
+        assert found(z, rate="5sd", free_rate="10sd")[0]
 
     def test_policy_name_before_use(self):
         # a standard layer: a policy may name it before it is set
@@ -703,7 +731,7 @@ class TestMaxGap:
         d = pp.EyeData(left_pupil=self.signal(), sampling_rate=500, inplace=False)
         def blinks(**kw):
             # absolute thresholds: the gap, not the noise, ends the flank
-            return d.pupil.blinks_detect(inplace=False, flank_vel=1.0, flank_vel_min=0.02,
+            return d.pupil.blinks_detect(inplace=False, flank_rate=1.0, flank_rate_min=0.02,
                                          **kw).get_blinks(
                 "left", "pupil", units="samples")["left_pupil"].intervals
         assert blinks(max_gap=0)[0][1] <= 1100        # stops at the gap
@@ -715,8 +743,8 @@ class TestMaxGap:
         d = pp.EyeData(left_pupil=x, sampling_rate=500, inplace=False)
         d.data.set_layer("left_pupil", "user", np.isin(np.arange(3000), [1100, 1101]))
         def last(**kw):
-            m = d.pupil.mask_transients(inplace=False, vel=1.0, vel_min=0.02, free_vel=None,
-                                        **kw).data.get_layer(
+            m = d.pupil.mask_transients(inplace=False, rate=1.0, rate_min=0.02, free_rate=None,
+                                        winsize=45, **kw).data.get_layer(
                 "left_pupil", "transient")
             return np.flatnonzero(m[:2000])[-1]
         assert last(max_gap=0) < 1100

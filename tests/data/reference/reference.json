@@ -33,11 +33,11 @@
     "stored_ms.left_pupil",
     "stored_ms.right_pupil"
    ],
-   "description": "pupil.blinks_detect({'flank_vel': '10sd', 'min_duration': 10}) on rlmw: stored blink intervals (samples, ms) and masks",
+   "description": "pupil.blinks_detect({'flank_rate': '10sd', 'min_duration': 10}) on rlmw: stored blink intervals (samples, ms) and masks",
    "params": {
     "dataset": "rlmw",
     "params": {
-     "flank_vel": "10sd",
+     "flank_rate": "10sd",
      "min_duration": 10
     }
    },
@@ -102,11 +102,11 @@
     "stored_ms.left_pupil",
     "stored_ms.right_pupil"
    ],
-   "description": "pupil.blinks_detect({'flank_vel': '10sd', 'min_duration': 10}) on synth: stored blink intervals (samples, ms) and masks",
+   "description": "pupil.blinks_detect({'flank_rate': '10sd', 'min_duration': 10}) on synth: stored blink intervals (samples, ms) and masks",
    "params": {
     "dataset": "synth",
     "params": {
-     "flank_vel": "10sd",
+     "flank_rate": "10sd",
      "min_duration": 10
     }
    },
@@ -1041,11 +1041,11 @@
    }
   }
  },
- "date": "2026-12-02",
+ "date": "2026-12-03",
  "description": "reference outputs of pypillometry (see tests/test_reference_outputs.py)",
  "numpy_version": "2.5.4",
  "package_modified": true,
- "pypillometry_commit": "5769a416cbc8a36495e338f08b519c1f41284af5",
+ "pypillometry_commit": "6b39d22dbd86615a8d71dd7ed15db00ea9f65f8c",
  "pypillometry_version": "2.3.0",
  "python_version": "3.15.1",
  "scipy_version": "1.18.1"

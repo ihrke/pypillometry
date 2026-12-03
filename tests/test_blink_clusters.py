@@ -85,7 +85,7 @@ class TestPlot:
         y[30300:30320] -= np.r_[np.linspace(0, 300, 10), np.linspace(300, 0, 10)]
         # fixed threshold: the dip is smaller than the default looks for
         d = pp.EyeData(left_pupil=y, sampling_rate=500, inplace=False).pupil.blinks_detect() \
-            .pupil.blinks_detect_partial(winsize=11, vel=5.0)
+            .pupil.blinks_detect_partial(winsize=11, rate=5.0)
         fig = d.plot.plot_blink_clusters(n_clusters=2, window=(200, 500))
         axs, hists = fig.axes[:4], fig.axes[4:]   # the panels, then the histograms below them
         assert len(axs) == 4 and len(hists) == 4

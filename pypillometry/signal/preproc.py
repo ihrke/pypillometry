@@ -476,7 +476,8 @@ def detect_blinks(sy, smooth_winsize, flank_low, flank_high, min_len, max_len=No
 
 
 def detect_transients(sy, smooth_winsize, low, high, min_len=5, free_high=None,
-                      max_len=None, tolerance=0, unusable=None, max_gap=0) -> np.ndarray:
+                      max_len=None, tolerance=0, unusable=None, max_gap=0,
+                      min_change=None) -> np.ndarray:
     """
     Transients in the pupil signal `sy`: fast changes that are artifacts.
 
@@ -524,6 +525,10 @@ def detect_transients(sy, smooth_winsize, low, high, min_len=5, free_high=None,
         a transient goes on across up to this many missing or masked
         samples in a row (e.g., a short dropout during the reopening; see
         :func:`flank_run`)
+    min_change : float, optional
+        a flank or free transient only counts if the signal changes by more
+        than this across it (from its first to its last sample; e.g., a few
+        times the noise, against fast but tiny changes)
 
     Returns
     -------
@@ -540,6 +545,10 @@ def detect_transients(sy, smooth_winsize, low, high, min_len=5, free_high=None,
     if vel_back is None:
         return empty
     kw = dict(tolerance=tolerance, max_len=max_len, bridge=tolerance, max_gap=max_gap)
+
+    def big(first, last):
+        return min_change is None or abs(sy[last] - sy[first]) > min_change
+
     out = []
     # the flanks of dropouts (an artifact can go either way); masked samples
     # count as dropouts too: otherwise a flank next to a masked sample (e.g.,
@@ -550,7 +559,7 @@ def detect_transients(sy, smooth_winsize, low, high, min_len=5, free_high=None,
             for sign in (-1, 1):
                 f = flank_run(vel, invalid, edge, direction, low, high, min_len,
                               sign=sign, **kw)
-                if f is not None and f[2]:
+                if f is not None and f[2] and big(f[0], f[1]):
                     out.append((f[0], f[1]))
     # free transients: fast falls and rises (centered velocity, so that
     # they are in place), extended on both sides
@@ -567,7 +576,9 @@ def detect_transients(sy, smooth_winsize, low, high, min_len=5, free_high=None,
                                  max_len=max_len, bridge=tolerance, max_gap=max_gap)
                 fwd = flank_run(vel, invalid, b, +1, low, free_high, sign=sign,
                                 max_len=max_len, bridge=tolerance, max_gap=max_gap)
-                out.append((back[0] if back else a, fwd[1] if fwd else b))
+                first, last = (back[0] if back else a), (fwd[1] if fwd else b)
+                if big(first, last):
+                    out.append((first, last))
     if not out:
         return empty
     # merge the ones that overlap or are closer than a window (e.g., the

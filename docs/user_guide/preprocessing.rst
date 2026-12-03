@@ -126,17 +126,20 @@ was a blink, only which samples next to it are artifacts.
 layer: the fast change next to every dropout (in either direction; masked
 samples count as dropouts too, e.g. off-screen periods), and
 fast changes elsewhere (partial blinks, jumps, spikes) with a stricter
-threshold (``free_vel``), since fast responses of the pupil also have a high
-velocity. Each transient extends with hysteresis down to ``vel_min``, so its
-length comes from the data, not from a fixed margin:
+threshold (``free_rate``). The thresholds are rates the pupil itself does not
+reach, by default in percent of the pupil size per millisecond (the pupil
+changes by at most about 0.1 %/ms in diameter; in area, percentages are about
+twice those in diameter). The velocity comes from a short window (10 ms), so
+that narrow artifacts stay sharp. Each transient extends with hysteresis down
+to ``rate_min``, so its length comes from the data, not from a fixed margin:
 
 .. code-block:: python
 
-    d = d.pupil.mask_transients()          # vel="5sd", vel_min="2sd", free_vel="10sd"
+    d = d.pupil.mask_transients()          # rate="0.3%/ms", free_rate="0.6%/ms"
     d.layer_stats("transient", variables="pupil")
 
 The slow end of the reopening of the lid can be missed (the velocity is
-small there, but the level is still off); a lower ``vel_min`` (down to
+small there, but the level is still off); a lower ``rate_min`` (down to
 ``"0sd"``, up to where the signal turns) reaches further, at the risk of
 including slow changes of the pupil.
 

@@ -441,80 +441,83 @@ class PupilNamespace(Namespace["EyeData"]):
         d = self._d
         on, off = self._convert_velocity_thresholds(
             np.asarray(d.data[eye, "pupil"], dtype=float), _velocity_window(d, winsize),
-            vel_onset, vel_offset)
+            vel_onset, vel_offset, key=f"{eye}_pupil")
         return on * d.fs / 1000.0, off * d.fs / 1000.0
 
+    def _pupil_size(self, key, pupil_data) -> float:
+        """The median pupil size of `key` in the units of the data (for rates
+        in %/ms): of the unscaled data if they were scaled with
+        :meth:`~pypillometry.EyeData.scale`."""
+        x = pupil_data[np.isfinite(pupil_data) & (pupil_data != 0)]
+        med = float(np.median(x)) if x.size else np.nan
+        sc = (self._d.params.get("scale") or {}) if isinstance(self._d.params, dict) else {}
+        if key in sc.get("scale", {}) and key in sc.get("center", {}):
+            scale, center = float(sc["scale"][key]), float(sc["center"][key])
+            size = (med * scale + center) / scale      # unscaled median, in scaled units
+        else:
+            size = med
+        if not np.isfinite(size) or size <= 0:
+            raise ValueError(f"{key}: a rate in %/ms needs the pupil size, but the median "
+                             f"is {med:.3g} (e.g., baseline-corrected data); give the rate "
+                             "in sd or in units of the data per ms")
+        return size
+
+    def _rate_per_sample(self, key, pupil_data, winsize_ix, value, name) -> float:
+        """A rate (speed of a change of the pupil) per sample (positive):
+
+        - ``"<k>sd"``: k times the robust standard deviation (1.4826 MAD) of
+          the velocity of the recording
+        - ``"<p>%/ms"``: p percent of the median pupil size per millisecond
+          (of the unscaled pupil if the data were scaled)
+        - a number: units of the data per millisecond
+        """
+        per_ms = 1000.0 / self._d.fs
+        if isinstance(value, str):
+            text = value.strip().lower().replace(" ", "")
+            try:
+                if text.endswith("%/ms"):
+                    if key is None:
+                        raise ValueError(f"{name}={value!r}: %/ms is not possible here")
+                    pct = abs(float(text[:-4]))
+                    rate = pct / 100 * self._pupil_size(key, pupil_data) * per_ms
+                    logger.debug(f"{name} {pct:g}%/ms -> {rate:.4g}/sample")
+                    return rate
+                if text.endswith("sd"):
+                    k = abs(float(text[:-2]))
+                    invalid = np.isnan(pupil_data) | (pupil_data == 0)
+                    valid = np.flatnonzero(~invalid)
+                    filled = np.interp(np.arange(len(pupil_data)), valid, pupil_data[valid]) \
+                        if valid.size else np.asarray(pupil_data, dtype=float)
+                    vel = preproc.velocity_savgol(filled, winsize_ix, polyorder=2,
+                                                  direction="center")[~invalid]
+                    rsd = 1.4826 * np.median(np.abs(vel - np.median(vel))) if vel.size else np.nan
+                    logger.debug(f"{name} {k:g} robust SD ({rsd:.4g}/sample) -> "
+                                 f"{k * rsd:.4g}/sample")
+                    return float(k * rsd)
+            except ValueError as e:
+                if "%/ms" in str(e) or "pupil size" in str(e):
+                    raise
+            raise ValueError(f"{name}={value!r}: give a number (units of the data per ms), "
+                             "a percentage of the pupil size per ms (e.g. '0.3%/ms') or a "
+                             "multiple of the robust SD of the velocity (e.g. '8sd')")
+        return abs(float(value)) * per_ms
+
     def _convert_velocity_thresholds(self, pupil_data, winsize_ix, vel_onset, vel_offset,
-                                     names=("vel_onset", "vel_offset")
+                                     names=("vel_onset", "vel_offset"), key=None
                                      ) -> tuple[float, float]:
         """
-        Convert velocity thresholds to per-sample units.
-
-        Parameters
-        ----------
-        pupil_data : np.array
-            pupil data array (used for the thresholds relative to the velocity)
-        winsize_ix : int
-            window size in samples for velocity calculation
-        vel_onset, vel_offset : float or str
-            onset and offset thresholds: a number (pupil units per ms) or a
-            multiple of the robust standard deviation of the velocity
-            (``"8sd"``; negative for the onset, positive for the offset)
-        names : tuple of str
-            names of the two thresholds (for error messages)
-
-        Returns
-        -------
-        tuple (float, float)
-            (vel_onset_samples, vel_offset_samples) thresholds in per-sample units
+        The two rates `vel_onset` (negative: a fall) and `vel_offset`
+        (positive: a rise) per sample; see :meth:`_rate_per_sample` for the
+        forms (``"%/ms"`` needs the channel `key`).
         """
-        def parse(val, name):
-            """("sd" | "abs", number)"""
-            if isinstance(val, str):
-                text = val.strip().lower()
-                try:
-                    if text.endswith("sd"):
-                        return "sd", abs(float(text[:-2]))
-                except ValueError:
-                    pass
-                raise ValueError(f"{name}={val!r}: give a number (pupil units per ms) or a "
-                                 "multiple of the robust SD of the velocity (e.g. '8sd')")
-            return "abs", float(val)
-
-        specs = {names[0]: parse(vel_onset, names[0]),
-                 names[1]: parse(vel_offset, names[1])}
-        vel_valid = None
-        if any(kind != "abs" for kind, _ in specs.values()):
-            # velocity profile of the valid samples (NaN/0 filled linearly)
-            invalid_mask = np.isnan(pupil_data) | (pupil_data == 0)
-            pupil_filled = pupil_data.copy()
-            valid_indices = np.where(~invalid_mask)[0]
-            invalid_indices = np.where(invalid_mask)[0]
-            if len(invalid_indices) > 0 and len(valid_indices) > 0:
-                pupil_filled[invalid_indices] = np.interp(
-                    invalid_indices, valid_indices, pupil_data[valid_indices]
-                )
-            vel = preproc.velocity_savgol(pupil_filled, winsize_ix, polyorder=2, direction="center")
-            vel_valid = vel[~invalid_mask]
-        out = []
-        for name, (kind, value) in specs.items():
-            sign = -1.0 if name == names[0] else 1.0
-            if kind == "sd":
-                med = np.median(vel_valid)
-                rsd = 1.4826 * np.median(np.abs(vel_valid - med))
-                thr = sign * value * rsd
-                logger.debug(f"{name} {value:g} robust SD ({rsd:.4g}/sample) -> {thr:.4f}/sample")
-            else:
-                thr = value * (1000 / self._d.fs)
-                logger.debug(f"{name} {value:g}/ms -> {thr:.4f}/sample")
-            out.append(float(thr))
-        return out[0], out[1]
+        return (-self._rate_per_sample(key, pupil_data, winsize_ix, vel_onset, names[0]),
+                self._rate_per_sample(key, pupil_data, winsize_ix, vel_offset, names[1]))
 
     @step
     @keephistory
     def blinks_detect(self, eyes=[], min_duration:float=20, max_duration: float=2000,
                       require: str="either",
-                      flank_vel="5sd", flank_vel_min="2sd", flank_min_duration: float=10.0,
+                      flank_rate="5sd", flank_rate_min="2sd", flank_min_duration: float=10.0,
                       max_gap: float=5, winsize: float=45, margin=0, policy="strict",
                       inplace=None) -> "EyeData":
         """
@@ -525,8 +528,8 @@ class PupilNamespace(Namespace["EyeData"]):
         signal fall fast before the dropout (the closing), and the
         reopening makes it rise fast after it. These flanks are found from
         the velocity, with hysteresis: a flank is the run of samples next
-        to the dropout where the velocity is beyond `flank_vel_min`, and it
-        counts if it reaches `flank_vel`; so its length comes from the data
+        to the dropout where the signal changes faster than `flank_rate_min`,
+        and it counts if it reaches `flank_rate`; so its length comes from the data
         (it differs between people, between closing and reopening, and
         with tiredness). Runs of missing samples without these marks (e.g.,
         loss of tracking, looking away) are not blinks: they stay missing,
@@ -579,21 +582,23 @@ class PupilNamespace(Namespace["EyeData"]):
             - ``"none"``: none; every dropout between `min_duration` and
               `max_duration` is a blink (e.g., for data where the tracker
               does not show the transients, or for synthetic data)
-        flank_vel : float or str
-            velocity a flank has to reach (for at least
-            `flank_min_duration`): ``"<k>sd"`` (default ``"5sd"``), k times
-            the robust standard deviation (1.4826 MAD) of the velocity of
-            the recording, which adapts to the units and the noise of the
-            data, or a number in pupil units per millisecond (positive;
-            falling before, rising after the dropout)
-        flank_vel_min : float or str
-            velocity down to which a flank extends (hysteresis; default
-            ``"2sd"``); ``"0sd"`` extends it up to where the signal turns
-            (which can include slow trends of the pupil). The first 10 ms
-            next to the dropout may be slower.
+        flank_rate : float or str
+            how fast (the rate of change of the signal) a flank has to be,
+            for at least `flank_min_duration` (falling before, rising after
+            the dropout): ``"<k>sd"`` (default ``"5sd"``), k times the robust
+            standard deviation of the velocity of the recording, which
+            adapts to the units and the noise of the data; ``"<p>%/ms"``, p
+            percent of the median pupil size per millisecond (also on data
+            scaled with :meth:`~pypillometry.EyeData.scale`); or a number in
+            units of the data per millisecond
+        flank_rate_min : float or str
+            rate down to which a flank extends (hysteresis; default
+            ``"2sd"``, same forms); ``"0sd"`` extends it up to where the
+            signal turns (which can include slow trends of the pupil). The
+            first 10 ms next to the dropout may be slower.
         flank_min_duration : float, str or Quantity
             how long (in ms, or with units) a flank has to be beyond
-            `flank_vel` (default 10 ms; against noise)
+            `flank_rate` (default 10 ms; against noise)
         max_gap : float, str or Quantity
             a flank goes on across missing or masked samples up to this long
             (in ms, or with units; default 5 ms), e.g. a short dropout
@@ -675,8 +680,8 @@ class PupilNamespace(Namespace["EyeData"]):
             # thresholds relative to the velocity)
             pupil_data = obj.get_values(eye, "pupil", policy)
             flank_low, flank_high = (abs(v) for v in self._convert_velocity_thresholds(
-                pupil_data, winsize_ix, flank_vel_min, flank_vel,
-                names=("flank_vel_min", "flank_vel")))
+                pupil_data, winsize_ix, flank_rate_min, flank_rate,
+                names=("flank_rate_min", "flank_rate"), key=f"{eye}_pupil"))
 
             # dropouts in the raw data (NaN or 0, a pupil cannot be 0):
             # other masks (e.g., offscreen gaze) must not be turned into
@@ -720,7 +725,7 @@ class PupilNamespace(Namespace["EyeData"]):
     
     @step
     @keephistory
-    def blinks_detect_partial(self, eyes=[], vel="25sd", vel_min="2sd",
+    def blinks_detect_partial(self, eyes=[], rate="25sd", rate_min="2sd",
                               min_duration: float=10.0, max_duration: float=1000,
                               winsize: float=45, policy="strict",
                               inplace=None) -> "EyeData":
@@ -729,9 +734,9 @@ class PupilNamespace(Namespace["EyeData"]):
         without missing samples between them (the lid covers part of the
         pupil, but the tracker does not lose it).
 
-        The fall and the rise have to reach `vel` for at least
+        The fall and the rise have to reach `rate` for at least
         `min_duration`; each partial blink extends from them with hysteresis
-        down to `vel_min`, so its edges come from the data. Without a
+        down to `rate_min`, so its edges come from the data. Without a
         dropout as evidence, the threshold is much stricter than for the
         flanks of blinks (see :meth:`blinks_detect`). Dips with missing
         samples are not partial blinks.
@@ -749,17 +754,19 @@ class PupilNamespace(Namespace["EyeData"]):
         ----------
         eyes : str or list
             eyes to process; if empty, all eyes with pupil data
-        vel : float or str
-            velocity the fall and the rise have to reach: ``"<k>sd"``
-            (default ``"25sd"``), k times the robust standard deviation of
-            the velocity of the recording, or a number in pupil units per
-            millisecond (positive)
-        vel_min : float or str
-            velocity down to which a partial blink extends (hysteresis;
-            default ``"2sd"``; ``"0sd"``: up to where the signal turns)
+        rate : float or str
+            how fast (the rate of change of the signal) the fall and the
+            rise have to be: ``"<k>sd"`` (default ``"25sd"``), k times the
+            robust standard deviation of the velocity of the recording;
+            ``"<p>%/ms"``, p percent of the median pupil size per
+            millisecond; or a number in units of the data per millisecond
+            (see :meth:`blinks_detect`)
+        rate_min : float or str
+            rate down to which a partial blink extends (hysteresis; default
+            ``"2sd"``, same forms; ``"0sd"``: up to where the signal turns)
         min_duration : float, str or Quantity
             how long (in ms, or with units) the fall and the rise have to be
-            beyond `vel` (default 10 ms)
+            beyond `rate` (default 10 ms)
         max_duration : float, str, Quantity or None
             maximum duration of a partial blink (default 1 s); None: no limit
         winsize : float, str or Quantity
@@ -803,7 +810,8 @@ class PupilNamespace(Namespace["EyeData"]):
             obj.data.set_layer(key, "partial_blink", np.zeros(n, dtype=bool), replace=True)
             pupil_data = obj.get_values(eye, "pupil", policy)
             low, high = (abs(v) for v in self._convert_velocity_thresholds(
-                pupil_data, winsize_ix, vel_min, vel, names=("vel_min", "vel")))
+                pupil_data, winsize_ix, rate_min, rate, names=("rate_min", "rate"),
+                key=key))
             raw = np.asarray(obj.data[key], dtype=float)
             raw = np.where(raw == 0, np.nan, raw)
             found = preproc.detect_partial_blinks(
@@ -819,10 +827,9 @@ class PupilNamespace(Namespace["EyeData"]):
 
     @step
     @keephistory
-    def mask_transients(self, eyes=[], method: str="velocity", vel="5sd", vel_min="2sd",
-                        free_vel="10sd", min_duration: float=10.0, max_gap: float=5,
-                        winsize: float=45, max_flank: float=1000, policy="strict",
-                        inplace=None) -> "EyeData":
+    def mask_transients(self, eyes=[], rate="0.3%/ms", free_rate="0.6%/ms", rate_min="2sd",
+                        max_gap: float=5, winsize: float=10, max_flank: float=1000,
+                        policy="strict", inplace=None) -> "EyeData":
         """
         Mask transients: fast changes of the pupil that are artifacts.
 
@@ -830,16 +837,25 @@ class PupilNamespace(Namespace["EyeData"]):
 
         - the flanks of all dropouts (runs of missing samples, blinks or
           not, and of samples masked under `policy`): the change next to a
-          dropout that reaches `vel` (in either direction: an artifact can
-          also make the signal jump up)
-        - free transients: changes faster than `free_vel` anywhere else
+          dropout that is faster than `rate` (in either direction: an
+          artifact can also make the signal jump up)
+        - free transients: changes faster than `free_rate` anywhere else
           (e.g., partial blinks, jumps, spikes); without a dropout as
-          evidence, `free_vel` is stricter, since fast responses of the
-          pupil also have a high velocity
+          evidence, `free_rate` is stricter
 
-        Each transient extends with hysteresis down to `vel_min`, so its
+        The rates are speeds the pupil itself does not reach: by default in
+        percent of the pupil size per millisecond (the pupil changes by at
+        most about 0.1 %/ms in diameter; in area, the percentages are about
+        twice those in diameter). The velocity is taken from a short window
+        (`winsize`, 10 ms), so that steps stay sharp and in place, also in
+        narrow artifacts. A change counts if it is faster than the rate for
+        at least 2 samples and changes the signal clearly more than the
+        noise (5 times its standard deviation, from the differences of
+        successive samples).
+
+        Each transient extends with hysteresis down to `rate_min`, so its
         length comes from the data (it can go on across 10 ms of noise below
-        `vel_min`). It does not need a detection of blinks: it is meant for
+        `rate_min`). It does not need a detection of blinks: it is meant for
         analyses that reconstruct all masked samples (e.g., with a Kalman
         smoother), where it does not matter whether a dropout was a blink,
         only which samples next to it are artifacts.
@@ -854,31 +870,27 @@ class PupilNamespace(Namespace["EyeData"]):
         ----------
         eyes : str or list
             eyes to process; if empty, all eyes with pupil data
-        method : str
-            how far a transient goes: ``"velocity"`` (default), with
-            hysteresis down to `vel_min`
-        vel : float or str
-            velocity the flank of a dropout has to reach (for at least
-            `min_duration`): ``"<k>sd"`` (default ``"5sd"``), k times the
-            robust standard deviation of the velocity of the recording, or
-            a number in pupil units per millisecond (positive)
-        vel_min : float or str
-            velocity down to which a transient extends (default ``"2sd"``;
-            ``"0sd"``: up to where the signal turns, which can include
+        rate : float or str
+            how fast the flank of a dropout has to be: ``"<p>%/ms"``
+            (default ``"0.3%/ms"``), p percent of the median pupil size per
+            millisecond (of the unscaled pupil if the data were scaled with
+            :meth:`~pypillometry.EyeData.scale`); ``"<k>sd"``, k times the
+            robust standard deviation of the velocity of the recording; or a
+            number in units of the data per millisecond
+        free_rate : float, str or None
+            how fast a free transient has to be (default ``"0.6%/ms"``, same
+            forms); None: only the flanks of dropouts
+        rate_min : float or str
+            rate down to which a transient extends (default ``"2sd"``, same
+            forms; ``"0sd"``: up to where the signal turns, which can include
             slow trends of the pupil)
-        free_vel : float, str or None
-            velocity of free transients (default ``"10sd"``); None: only the
-            flanks of dropouts
-        min_duration : float, str or Quantity
-            how long (in ms, or with units) the velocity has to be beyond
-            `vel` or `free_vel` (default 10 ms; against noise)
         max_gap : float, str or Quantity
             a transient goes on across missing or masked samples up to this
             long (in ms, or with units; default 5 ms), e.g. a short dropout
             during the reopening or a sample removed by another criterion
         winsize : float, str or Quantity
             size of the Savitzky-Golay window of the velocity (in ms, or
-            with units; default 45 ms)
+            with units; default 10 ms)
         max_flank : float, str, Quantity or None
             maximum length of one side of a transient (in ms, default 1 s;
             a safety bound)
@@ -907,13 +919,10 @@ class PupilNamespace(Namespace["EyeData"]):
         >>> d = d.pupil.mask_transients()
         >>> iv = d.get_layer_intervals("transient", "left", "pupil")["left_pupil"]
         """
-        if method not in ("velocity",):
-            raise ValueError(f"method must be 'velocity', got {method!r}")
         self._d._require("pupil")
         obj = self._d._get_inplace(inplace)
         eyes = self._d._eyes_with(eyes, "pupil")
         winsize_ix = _velocity_window(self._d, winsize)
-        min_ix = max(1, self._d._samples(min_duration, rounding="nearest"))
         max_ix = None if max_flank is None else self._d._samples(max_flank)
         tolerance_ix = self._d._samples(10, rounding="nearest")
         max_gap_ix = self._d._samples(max_gap, rounding="nearest")
@@ -926,16 +935,22 @@ class PupilNamespace(Namespace["EyeData"]):
                                "skipped (mask them before interpolating)")
                 continue
             pupil_data = obj.get_values(eye, "pupil", policy)
-            low, high = (abs(v) for v in self._convert_velocity_thresholds(
-                pupil_data, winsize_ix, vel_min, vel, names=("vel_min", "vel")))
-            free_high = None if free_vel is None else abs(self._convert_velocity_thresholds(
-                pupil_data, winsize_ix, free_vel, vel, names=("free_vel", "vel"))[0])
+            low = self._rate_per_sample(key, pupil_data, winsize_ix, rate_min, "rate_min")
+            high = self._rate_per_sample(key, pupil_data, winsize_ix, rate, "rate")
+            free_high = None if free_rate is None else \
+                self._rate_per_sample(key, pupil_data, winsize_ix, free_rate, "free_rate")
             raw = np.asarray(obj.data[key], dtype=float)
             raw = np.where(raw == 0, np.nan, raw)
+            # not noise: at least 2 samples beyond the rate, and a change of
+            # the signal of more than 5 times the noise
+            d = np.diff(raw)
+            d = d[np.isfinite(d)]
+            noise = 1.4826 * float(np.median(np.abs(d - np.median(d)))) / np.sqrt(2) \
+                if d.size else 0.0
             found = preproc.detect_transients(
-                raw, winsize_ix, low, high, min_ix, free_high=free_high, max_len=max_ix,
+                raw, winsize_ix, low, high, 2, free_high=free_high, max_len=max_ix,
                 tolerance=tolerance_ix, unusable=np.isnan(pupil_data) & ~np.isnan(raw),
-                max_gap=max_gap_ix)
+                max_gap=max_gap_ix, min_change=5 * noise)
             mask = np.zeros(n, dtype=bool)
             for a, b in found.tolist():
                 mask[a:b + 1] = True
@@ -1493,7 +1508,7 @@ class PupilNamespace(Namespace["EyeData"]):
         
         # Convert velocity thresholds to per-sample units
         vel_onset_samples, vel_offset_samples = self._convert_velocity_thresholds(
-            pupil_data, winsize_ix, vel_onset, vel_offset
+            pupil_data, winsize_ix, vel_onset, vel_offset, key=f"{eye}_pupil"
         )
         # samples that are masked for other reasons than blinks (e.g., by the
         # user or mask_signal, excluded periods) keep their values but must
@@ -1604,11 +1619,13 @@ class PupilNamespace(Namespace["EyeData"]):
             - ``"<k>sd"``: k robust standard deviations of the velocity of
               the recording (negative; see :meth:`blinks_detect`), which
               works in any units
+            - ``"<p>%/ms"``: p percent of the median pupil size per
+              millisecond
             - a number: threshold in pupil units per millisecond (e.g., -5.0)
         vel_offset : float or str
             ``"mahot"``: velocity threshold that finds the end of the
-            reopening; default ``"2sd"`` (positive), or a number (units per
-            ms, e.g. 5.0)
+            reopening; default ``"2sd"`` (positive), ``"<p>%/ms"``, or a
+            number (units per ms, e.g. 5.0)
         margin : Tuple[float,float] or Quantity
             ``"mahot"``: margin that is subtracted/added to onset and offset
             (in ms, or with units, e.g. ``(10, 30) * u.ms``); default
