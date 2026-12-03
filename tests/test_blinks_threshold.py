@@ -52,13 +52,19 @@ def test_velocity_window_rule():
         assert w == expect and w % 2 == 1, (fs, ms, w)
 
 
-def test_relative_thresholds_in_units_per_ms(signal):
+def test_relative_rates_in_units_per_ms(signal):
     y, _ = signal
     d = pp.EyeData(left_pupil=y, sampling_rate=500, inplace=False)
-    on, off = d.pupil._velocity_thresholds_ms("left", 30, "2sd", "2sd")
-    assert on < 0 < off and np.isclose(-on, off)
+    on, off = d.pupil._rates_ms("left", 30, "2sd", "2sd")
+    assert 0 < on and np.isclose(on, off)
     # proportional to k and to the units of the data
-    on4, _ = d.pupil._velocity_thresholds_ms("left", 30, "4sd", "4sd")
+    on4, _ = d.pupil._rates_ms("left", 30, "4sd", "4sd")
     assert np.isclose(on4, 2 * on)
     d10 = pp.EyeData(left_pupil=10 * y, sampling_rate=500, inplace=False)
-    assert np.isclose(d10.pupil._velocity_thresholds_ms("left", 30, "2sd", "2sd")[0], 10 * on)
+    assert np.isclose(d10.pupil._rates_ms("left", 30, "2sd", "2sd")[0], 10 * on)
+    # in percent of the pupil size, also on scaled data
+    on_pct, _ = d.pupil._rates_ms("left", 30, "1%/ms", "1%/ms")
+    assert np.isclose(on_pct, 0.01 * np.nanmedian(y[y > 0]))
+    ds = d.scale(inplace=False)
+    sc = ds.params["scale"]["scale"]["left_pupil"]
+    assert np.isclose(ds.pupil._rates_ms("left", 30, "1%/ms", "1%/ms")[0], on_pct / sc)
