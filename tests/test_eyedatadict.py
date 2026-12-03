@@ -1,6 +1,7 @@
 import unittest
 import sys
 import numpy as np
+import pytest
 sys.path.insert(0,"..")
 import pypillometry as pp
 from pypillometry import EyeDataDict
@@ -397,3 +398,38 @@ class TestEyeDataDict(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+class TestRenameCopyKey:
+    """EyeDataDict.rename(), copy_key(): values and mask layers"""
+
+    def make(self):
+        from pypillometry import EyeDataDict
+        d = EyeDataDict(left_pupil=[1., 2., 3.], left_x=[4., 5., 6.])
+        d.set_layer("left_pupil", "blink", np.array([0, 1, 0], dtype=bool))
+        return d
+
+    def test_rename(self):
+        d = self.make()
+        d.rename(("left", "pupil"), "left_raw")
+        assert list(d) == ["left_raw", "left_x"]            # position kept
+        assert list(d.get_layer("left_raw", "blink")) == [0, 1, 0]
+        assert list(d.mask["left_raw"]) == [0, 1, 0]
+
+    def test_copy(self):
+        d = self.make()
+        d.copy_key("left_pupil", "left_raw")
+        assert list(d) == ["left_pupil", "left_x", "left_raw"]
+        d.data["left_raw"][0] = 9
+        d.clear_layer("left_raw", "blink")
+        assert d["left_pupil"][0] == 1 and d.mask["left_pupil"][1] == 1
+
+    def test_errors_and_overwrite(self):
+        d = self.make()
+        with pytest.raises(KeyError, match="available"):
+            d.rename("left_y", "left_z")
+        with pytest.raises(ValueError, match="exists already"):
+            d.rename("left_pupil", "left_x")
+        with pytest.raises(ValueError, match="the old one"):
+            d.copy_key("left_pupil", "left_pupil")
+        d.rename("left_pupil", "left_x", overwrite=True)
+        assert list(d) == ["left_x"] and d["left_x"][0] == 1

@@ -499,6 +499,85 @@ class EyeDataDict(MutableMapping, Stateful):
         del self.data[key]
         del self.layers[key]
 
+    def _new_key(self, old, new, overwrite: bool) -> tuple[str, str]:
+        """`old` and `new` as keys for :meth:`rename` and :meth:`copy_key`;
+        an error if `old` does not exist, `new` is `old` or exists (unless
+        `overwrite`)."""
+        old = _join_key(old) if isinstance(old, tuple) else old
+        if old not in self.data:
+            raise KeyError(f"No key {old!r}; available: {list(self.data)}")
+        new = self._validate_key(new)
+        if new == old:
+            raise ValueError(f"The new key is the old one ({old!r})")
+        if new in self.data and not overwrite:
+            raise ValueError(f"Key {new!r} exists already (overwrite=True replaces it)")
+        return old, new
+
+    def rename(self, old: str | tuple[str, str], new: str | tuple[str, str],
+               overwrite: bool = False) -> None:
+        """Rename the key `old` to `new`, with its values and mask layers.
+
+        The key keeps its position (the order of the keys).
+
+        Parameters
+        ----------
+        old, new : str or tuple
+            the keys (e.g., ``"left_pupil"`` or ``("left", "pupil")``)
+        overwrite : bool
+            replace `new` if it exists (else an error)
+
+        Raises
+        ------
+        KeyError
+            if `old` does not exist
+        ValueError
+            if `new` exists (and not `overwrite`) or is `old`
+
+        Examples
+        --------
+        >>> d = EyeDataDict(left_pupil=[1., 2.], left_x=[3., 4.])
+        >>> d.rename("left_pupil", "left_pupilraw")
+        >>> list(d)
+        ['left_pupilraw', 'left_x']
+        """
+        old, new = self._new_key(old, new, overwrite)
+        if new in self.data:
+            del self[new]
+        self.data = {new if k == old else k: v for k, v in self.data.items()}
+        self.layers = {new if k == old else k: v for k, v in self.layers.items()}
+
+    def copy_key(self, old: str | tuple[str, str], new: str | tuple[str, str],
+                 overwrite: bool = False) -> None:
+        """Copy the key `old` to `new`, with its values and mask layers.
+
+        A new key comes last; an existing one (with `overwrite`) keeps its
+        position.
+
+        Parameters
+        ----------
+        old, new : str or tuple
+            the keys (e.g., ``"left_pupil"`` or ``("left", "pupil")``)
+        overwrite : bool
+            replace `new` if it exists (else an error)
+
+        Raises
+        ------
+        KeyError
+            if `old` does not exist
+        ValueError
+            if `new` exists (and not `overwrite`) or is `old`
+
+        Examples
+        --------
+        >>> d = EyeDataDict(left_pupil=[1., 2.])
+        >>> d.copy_key("left_pupil", "left_pupilraw")
+        >>> list(d)
+        ['left_pupil', 'left_pupilraw']
+        """
+        old, new = self._new_key(old, new, overwrite)
+        self.data[new] = self.data[old].copy()
+        self.layers[new] = self.layers[old].copy()
+
     def __iter__(self) -> Iterator[str]:
         return iter(self.data)
     
