@@ -842,3 +842,34 @@ class TestLocalLevel:
         lev, sc, info = local_level(x, [100, 400, 10000], details=True)
         assert info["scales"] == [100, 400]       # longer than the signal: left out
         assert len(info["median"]) == 2 and len(info["centers"][0]) == len(info["coverage"][0])
+
+
+class TestLocalLevelEyeData:
+    """d.local_level() and d.plot.plot_local_level()"""
+
+    def data(self):
+        x = TestLocalLevel.signal()
+        x[30000:] *= 0.7
+        return pp.EyeData(left_pupil=x, sampling_rate=100, inplace=False)
+
+    def test_method(self):
+        d = self.data()
+        level, scale = d.local_level("left")
+        assert abs(level[20000] - 1000) < 5 and abs(level[40000] - 700) < 5
+        assert scale[20000] == 2.0                      # seconds
+        # masked samples do not count
+        d.data.set_layer("left_pupil", "user", np.arange(len(d)) >= 30000)
+        level, scale = d.local_level("left")
+        assert abs(level[40000] - 1000) < 5 and np.isinf(scale[40000])
+        lev, sc, info = d.local_level("left", details=True)
+        assert info["scales"][0] == 2.0 and len(info["median"]) == len(info["scales"])
+        with pytest.raises(KeyError):
+            d.local_level("right")
+
+    def test_plot(self):
+        import matplotlib
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+        fig = self.data().plot.plot_local_level(units="sec", plot_range=(250, 350))
+        assert len(fig.axes) >= 2
+        plt.close("all")

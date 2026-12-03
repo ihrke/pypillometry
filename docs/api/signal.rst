@@ -41,6 +41,7 @@ Blinks
    detect_partial_blinks
    detect_transients
    find_islands
+   local_level
    flank_run
    blink_onsets_mahot
    interpolate_blinks_mahot

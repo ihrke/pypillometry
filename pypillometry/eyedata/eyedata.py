@@ -3755,6 +3755,75 @@ class EyeData(state.VersionedState):
         obj._history_note = "; ".join(notes)
         return obj
 
+    #: default scales of :meth:`local_level`
+    LOCAL_LEVEL_SCALES = ("2 s", "4 s", "8 s", "16 s", "32 s", "64 s", "128 s")
+
+    def local_level(self, eye: str, variable: str = "pupil", scales=LOCAL_LEVEL_SCALES,
+                    min_coverage: float = 0.5, max_dev: float = 0.2, policy="strict",
+                    details: bool = False):
+        """
+        The local level of a channel: a robust, multi-scale moving median.
+
+        For each sample, the median of the usable samples in a window around
+        it, from the finest of `scales` that has enough usable samples and
+        agrees with the coarser ones (see
+        :func:`~pypillometry.signal.preproc.local_level`). Used as the
+        reference of rates in percent of the pupil size (``"%/ms"``); see
+        :meth:`plot.plot_local_level <pypillometry.plot.PupilPlots.plot_local_level>`
+        for a plot.
+
+        Parameters
+        ----------
+        eye : str
+            the eye
+        variable : str
+            the variable (default ``"pupil"``)
+        scales : sequence of float, str or Quantity
+            window lengths (plain numbers in ms; default 2 s to 128 s,
+            doubling)
+        min_coverage : float
+            minimum share (0-1) of usable samples in a window (default 0.5)
+        max_dev : float
+            maximum deviation of a scale from the next coarser one, as a
+            fraction of its level (default 0.2)
+        policy : str or MaskPolicy
+            samples masked under this policy (and 0) are not used (default
+            ``"strict"``)
+        details : bool
+            also return the medians and coverage of each scale (for plots)
+
+        Returns
+        -------
+        level : np.ndarray
+            the local level of each sample, in the units of the data
+        scale : np.ndarray
+            the window length (s) chosen for each sample; ``inf``: the median
+            of the whole recording
+        details : dict, only with `details`
+            ``"scales"`` (s) and, per scale, ``"centers"`` (sample indices),
+            ``"median"`` and ``"coverage"``
+
+        Examples
+        --------
+        >>> import pypillometry as pp
+        >>> d = pp.get_example_data("rlmw_002_short")
+        >>> level, scale = d.local_level("left")
+        """
+        from ..signal.preproc import local_level
+        key = self._channel_key(eye, variable)
+        x = np.asarray(self.data[key], dtype=float)
+        usable = ~self.data.get_policy_mask(key, policy).astype(bool) & (x != 0)
+        ix = [int(self._samples(w)) for w in scales]
+        res = local_level(x, ix, usable, min_coverage, max_dev, details=details)
+        used = np.array([w / self.fs for w in (res[2]["scales"] if details else
+                                                sorted(w for w in ix if 1 <= w <= len(x)))])
+        scale_s = np.where(res[1] >= 0, used[np.maximum(res[1], 0)] if used.size else np.inf,
+                           np.inf)
+        if details:
+            info = dict(res[2], scales=list(used))
+            return res[0], scale_s, info
+        return res[0], scale_s
+
     def _margin_samples(self, margin) -> tuple[int, int]:
         """(before, after) in samples from a margin (a time or a tuple of
         two; plain numbers in ms), rounded up."""

@@ -513,6 +513,103 @@ class PupilPlots(GenericPlots):
             ax.set_title(title)
         return ax
 
+    def plot_local_level(self, plot_range=(-np.inf, np.inf), eyes: str|list = [],
+                         variable: str = "pupil", units: str = "min", policy="strict",
+                         axes=None, figsize=None, title: str|None = None):
+        """
+        Plot the local level of the pupil (see
+        :meth:`~pypillometry.EyeData.local_level`) and the scales it comes
+        from.
+
+        For each eye, two panels: the signal (usable samples dark, others
+        light), the medians of all scales (thin, from light for the finest
+        to dark for the coarsest) and the local level (thick); below it, the
+        window length chosen for each sample (dashed: the median of the
+        whole recording) and the share of usable samples in the finest
+        window.
+
+        Parameters
+        ----------
+        plot_range : tuple
+            the part to plot (plain numbers in `units`); default: all
+        eyes : str or list
+            eyes to plot; if empty, all eyes with the variable
+        variable : str
+            variable to use (default ``"pupil"``)
+        units : str
+            units of the time axis (default ``"min"``)
+        policy : str or MaskPolicy
+            samples masked under this policy are not used (default
+            ``"strict"``)
+        axes : sequence of Axes, optional
+            two per eye; default: a new figure
+        figsize : tuple, optional
+            size of a new figure
+        title : str, optional
+            title of the figure
+
+        Returns
+        -------
+        matplotlib.figure.Figure
+
+        Examples
+        --------
+        .. plot::
+
+           >>> import pypillometry as pp
+           >>> d = pp.get_example_data("rlmw_002_short")
+           >>> fig = d.plot.plot_local_level(eyes="left", units="sec")
+        """
+        import matplotlib.pyplot as plt
+        from ..units import _ms_to
+        d = self._d
+        eyes = d._eyes_with(eyes, variable)
+        start, end = self._plot_range_in(plot_range, units)
+        fig, axs = get_axes(axes, 2 * len(eyes), "panel", figsize=figsize or (12, 4 * len(eyes)),
+                            nrows=2 * len(eyes), ncols=1, height_ratios=[3, 1] * len(eyes))
+        t = _ms_to(d.tx, units)
+        sel = (t >= start) & (t <= end)
+        if not sel.any():
+            raise ValueError(f"plot_range {plot_range} does not overlap with the data")
+        cmap = plt.get_cmap("Blues")
+        for k, eye in enumerate(eyes):
+            ax, ax2 = axs[2 * k], axs[2 * k + 1]
+            key = d._channel_key(eye, variable)
+            level, scale, info = d.local_level(eye, variable, policy=policy, details=True)
+            x = np.asarray(d.data[key], dtype=float)
+            unusable = d.data.get_policy_mask(key, policy).astype(bool) | (x == 0)
+            xs = np.where(x == 0, np.nan, x)
+            ax.plot(t[sel], np.where(unusable, xs, np.nan)[sel], color="0.85", lw=0.6)
+            ax.plot(t[sel], np.where(unusable, np.nan, xs)[sel], color="0.5", lw=0.6)
+            nsc = len(info["scales"])
+            for i, (c, med) in enumerate(zip(info["centers"], info["median"])):
+                tc = _ms_to(d.tx[c], units)
+                m = (tc >= start) & (tc <= end)
+                ax.plot(tc[m], med[m], color=cmap(0.3 + 0.6 * i / max(1, nsc - 1)), lw=0.8,
+                        label=f"{info['scales'][i]:g} s")
+            ax.plot(t[sel], level[sel], color="C3", lw=2, label="level")
+            ax.set_ylabel(f"{eye} {variable}")
+            ax.legend(loc="upper left", bbox_to_anchor=(1.01, 1), fontsize="small")
+            # the chosen scales (inf: the whole recording) and the coverage
+            finite = np.where(np.isfinite(scale), scale, np.nan)
+            ax2.step(t[sel], finite[sel], where="mid", color="C3")
+            whole = np.where(np.isfinite(scale), np.nan, max(info["scales"] or [1]) * 2)
+            ax2.step(t[sel], whole[sel], where="mid", color="C3", ls="--")
+            ax2.set_yscale("log", base=2)
+            ax2.set_ylabel("window (s)")
+            if info["coverage"]:
+                cov = np.interp(np.arange(len(x)), info["centers"][0], info["coverage"][0])
+                ax3 = ax2.twinx()
+                ax3.plot(t[sel], cov[sel], color="0.6", lw=0.8)
+                ax3.set_ylim(0, 1.05)
+                ax3.set_ylabel("usable (finest)", color="0.5")
+            for a in (ax, ax2):
+                a.set_xlim(t[sel][0], t[sel][-1])
+            ax2.set_xlabel(f"time ({units})")
+        if title is not None:
+            fig.suptitle(title)
+        return fig
+
     def plot_blink_clusters(self, eyes: str|list = [], window=(200, 500),
                             n_clusters: int = 3, min_size: float = 0.02,
                             figsize: tuple = None, title: str = None, axes=None,
