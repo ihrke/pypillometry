@@ -60,14 +60,14 @@ def test_preparation(rec):
     assert m.segments == [(0, 6000)] and len(m.time) == 6000
     assert m.time[0] == pytest.approx(d.tx[0] + 20.0)      # centre of 5 samples
     assert m.scale["left"] == pytest.approx(1000, rel=0.1)
-    # log-% around 0, missing where the blinks and their margins are
+    # log-% around 0, missing where the blinks are
     y = m.y["left"]
     assert abs(np.nanmedian(y)) < 1 and np.isnan(y[1200:1360]).all()
+    # the masks as they are, no margin
     usable = m._usable(d, "left")
-    raw = d.data["left_pupil"]
-    assert not usable[raw == 0].any()
-    first = np.flatnonzero(raw == 0)[0]
-    assert not usable[first - 10:first].any() and usable[first - 11]     # 100 ms before
+    assert np.array_equal(usable, ~d.mask("left", "pupil"))
+    with pytest.raises(TypeError):
+        pp.TimescaleModel(d, timescales=TS, margin=(100, 200))
     assert m.bank.timescales == (3000., 30000.)
     assert "not fitted" in repr(m)
     with pytest.raises(ValueError, match="not fitted"):
@@ -173,9 +173,9 @@ def test_interpolate(rec, model):
     assert not di.mask("left", "pupil").any()
     assert np.array_equal(di.mask("left", "pupil", "strict"), ~usable)
     assert np.array_equal(di.data["right_pupil"], d.data["right_pupil"])
-    # other variable, exact blinks only, in place on a copy
+    # other variable, in place on a copy: exactly the masked samples
     dc = d.copy()
-    res = model.interpolate(dc, store_as="pupilinterp", margin=(0, 0), inplace=True)
+    res = model.interpolate(dc, store_as="pupilinterp", inplace=True)
     assert res is dc and np.array_equal(dc.data["left_pupil"], old)
     changed = dc.data["left_pupilinterp"] != old
     assert np.array_equal(changed, old == 0)

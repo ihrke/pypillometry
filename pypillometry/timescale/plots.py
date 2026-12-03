@@ -414,8 +414,8 @@ class TimescalePlots:
         The original samples with the reconstruction by the model.
 
         Shows the data at the original sampling rate and in their units:
-        the samples the model used, those it did not use (blinks,
-        artifacts and their margins), the expected signal under the model
+        the samples the model used, those it did not use (blinks and
+        other masked artifacts), the expected signal under the model
         with its posterior interval, and the slow part.
 
         Parameters

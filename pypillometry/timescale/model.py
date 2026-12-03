@@ -28,18 +28,6 @@ if TYPE_CHECKING:
 __all__ = ["TimescaleModel"]
 
 
-def _dilate(mask, before, after) -> np.ndarray:
-    """`mask` with its True runs extended by `before` samples to the left
-    and `after` samples to the right"""
-    if not mask.any():
-        return mask.copy()
-    c = np.concatenate([[0], np.cumsum(mask)])
-    n = len(mask)
-    lo = np.clip(np.arange(n) - after, 0, n)
-    hi = np.clip(np.arange(n) + before + 1, 0, n)
-    return (c[hi] - c[lo]) > 0
-
-
 class TimescaleModel:
     """
     Model of the slow and fast fluctuations of the pupil size of one
@@ -56,11 +44,12 @@ class TimescaleModel:
     The constructor prepares the data and keeps the bookkeeping that is
     needed to get back to the original samples:
 
-    1. the samples that are unusable under the mask policy (blinks have to
-       be detected before, see
-       :meth:`d.pupil.blinks_detect() <pypillometry.eyedata.pupil.PupilNamespace.blinks_detect>`)
-       are extended by `margin`, so that no part of a blink transient stays
-       in the data;
+    1. the samples that are unusable under the mask policy are left out;
+       the masks are used as they are, so blinks and other artifacts,
+       with their transients, have to be masked before (see
+       :meth:`d.pupil.blinks_detect() <pypillometry.eyedata.pupil.PupilNamespace.blinks_detect>`
+       and
+       :meth:`d.pupil.mask_transients() <pypillometry.eyedata.pupil.PupilNamespace.mask_transients>`);
     2. the signal is reduced to about `fs` Hz by means of the valid samples
        in consecutive blocks (:func:`~pypillometry.signal.block_mean`;
        nothing is interpolated or filtered);
@@ -95,9 +84,6 @@ class TimescaleModel:
     fs : float
         sampling rate of the model in Hz (default 20); the rate that is
         used is the sampling rate of the data divided by a whole number
-    margin : tuple of float, str or Quantity
-        time before and after each run of unusable samples that is not used
-        either (plain numbers are ms; default ``(100, 200)``)
     policy : str, MaskPolicy or list of str
         mask policy that decides which samples are usable (see
         :meth:`~pypillometry.EyeData.mask`); default ``"default"``
@@ -145,13 +131,12 @@ class TimescaleModel:
     """
 
     def __init__(self, data, eyes=[], binocular=False, timescales=DEFAULT_TIMESCALES,
-                 segments=None, fs=20.0, margin=(100, 200), policy="default",
+                 segments=None, fs=20.0, policy="default",
                  variable="pupil", nu=1.5, keep_data=True, name=None) -> None:
         data._require(variable)
         self.name = data.name if name is None else name
         self.variable = variable
         self.policy = policy
-        self.margin = tuple(float(v) for v in parse_time(margin, to="ms"))
         self.eyes = list(data._eyes_with(eyes, variable))
         self.binocular = bool(binocular)
         if self.binocular and len(self.eyes) != 2:
@@ -170,15 +155,13 @@ class TimescaleModel:
         self._prepare(data, segments, fs)
 
     # -- preparation ---------------------------------------------------------
-    def _usable(self, data, eye, margin=None) -> np.ndarray:
+    def _usable(self, data, eye) -> np.ndarray:
         """samples of `eye` in `data` that the model can use (bool array)"""
-        margin = self.margin if margin is None else margin
         raw = np.asarray(data.data[eye, self.variable], dtype=float)
         with np.errstate(invalid="ignore"):
             bad = np.asarray(data.mask(eye, self.variable, self.policy), dtype=bool) \
                 | ~np.isfinite(raw) | (raw <= 0)
-        before, after = (int(np.ceil(v * data.fs / 1000.0)) for v in margin)
-        return ~_dilate(bad, before, after)
+        return ~bad
 
     def _prepare(self, data, segments, fs) -> None:
         n = len(data)
@@ -694,15 +677,15 @@ class TimescaleModel:
         obj.add_to_history({"funcstring": f"TimescaleModel.{call}",
                             "funcname": f"TimescaleModel.{call.split('(')[0]}"})
 
-    def interpolate(self, data=None, eyes=[], store_as=None, margin=None,
+    def interpolate(self, data=None, eyes=[], store_as=None,
                     inplace=None) -> "EyeData":
         """
         Replace the unusable samples of the whole recording (blinks,
         artifacts, signal losses of any length) by the expected signal
         under the model.
 
-        The samples that are unusable under the mask policy of the model,
-        extended by `margin`, are replaced by ``predict("signal")``: the
+        The samples that are unusable under the mask policy of the model
+        are replaced by ``predict("signal")``: the
         expected pupil size given all usable data of the segment. Other
         than the interpolation of single blinks
         (:meth:`d.pupil.blinks_interpolate() <pypillometry.eyedata.pupil.PupilNamespace.blinks_interpolate>`),
@@ -721,11 +704,6 @@ class TimescaleModel:
         store_as : str, optional
             variable the result is stored in; default: the variable of the
             model (``"pupil"``), which is replaced
-        margin : tuple, optional
-            time before and after each run of unusable samples that is
-            replaced too (plain numbers are ms); default: the margin of the
-            model, so that exactly the samples that the model did not use
-            are replaced
         inplace : bool or None
             if `True`, change `data` in place and return it; if `False`,
             return a changed copy; if `None`, use the setting of the object
@@ -739,11 +717,10 @@ class TimescaleModel:
         obj = data._get_inplace(inplace)
         eyes = self._eyes(eyes)
         store_as = self.variable if store_as is None else store_as
-        margin = self.margin if margin is None else tuple(parse_time(margin, to="ms"))
         signal = self.predict("signal", eyes)
         for eye in eyes:
             key, target = f"{eye}_{self.variable}", f"{eye}_{store_as}"
-            replace = ~self._usable(obj, eye, margin) & np.isfinite(signal[eye])
+            replace = ~self._usable(obj, eye) & np.isfinite(signal[eye])
             values = np.asarray(obj.data[key], dtype=float).copy()
             values[replace] = signal[eye][replace]
             if target == key:
