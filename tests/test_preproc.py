@@ -635,6 +635,80 @@ class TestDetectTransients:
         assert flank_run(vel, unusable, 1, +1, 1, 2, sign=1, bridge=1)[:2] == (1, 5)
 
 
+class TestExcessFlank:
+    """excess_flank() / detect_transients_excess(): flanks of dropouts that
+    change faster than the pupil can manage, over many scales"""
+
+    P, NOISE = 350.0, 3.0
+    RATE = 0.1 / 100 * 350          # 0.1 %/ms at 1000 Hz, per sample
+
+    def signal(self, seed):
+        x = self.P + np.random.default_rng(seed).normal(0, self.NOISE, 3000)
+        x[1000:1100] = np.nan
+        # a concave reopening: 90 units (26 %) too low, recovers with 60 ms
+        x[1100:] -= 90 * np.exp(-np.arange(1900) / 60)
+        return x
+
+    def detect(self, x, **kw):
+        from pypillometry.signal.preproc import detect_transients_excess
+        return detect_transients_excess(x, self.RATE, self.NOISE, **kw).tolist()
+
+    def test_concave_reopening(self):
+        """found; it ends about where the rise has slowed to `rate`"""
+        # slope 90/60 exp(-t/60) = rate at t = 60 ln(90 / (60 rate)) ~ 87
+        for seed in range(5):
+            tr = self.detect(self.signal(seed))
+            assert len(tr) == 1 and tr[0][0] == 1100
+            assert 1160 <= tr[0][1] <= 1230
+            # too slow for a short window: the mean rate over the first
+            # 100 ms is about 0.2 %/ms, the last 100 ms of it 0.1 %/ms
+
+    def test_closing_side(self):
+        x = self.P + np.random.default_rng(1).normal(0, self.NOISE, 3000)
+        x[940:1000] -= np.linspace(0, 80, 60)
+        x[1000:1100] = np.nan
+        tr = self.detect(x)
+        assert len(tr) == 1 and 930 <= tr[0][0] <= 950 and tr[0][1] == 999
+
+    def test_real_dilation_not_masked(self):
+        """a linear change at 0.07 %/ms right after a dropout"""
+        for seed in range(5):
+            x = self.P + np.random.default_rng(seed).normal(0, self.NOISE, 3000)
+            x[1000:1050] = np.nan
+            x[1050:1550] += 0.07 / 100 * self.P * np.arange(500)
+            x[1550:] += 0.07 / 100 * self.P * 500
+            assert self.detect(x) == []
+
+    def test_short_stretch_between_dropouts(self):
+        """a short stretch is tested over its length"""
+        rng = np.random.default_rng(2)
+        x = self.P + rng.normal(0, self.NOISE, 3000)
+        x[1000:1100] = np.nan
+        x[1100:1140] -= np.linspace(100, 40, 40)       # 60 units in 40 ms
+        x[1140:1200] = np.nan
+        x[2000:2100] = np.nan                          # a clean short stretch
+        x[2140:2200] = np.nan
+        tr = self.detect(x)
+        assert tr == [[1100, 1139]]
+
+    def test_masked_samples(self):
+        """masked samples are dropouts too, and a flank stops at them"""
+        x = self.signal(3)
+        unusable = np.zeros(len(x), dtype=bool)
+        unusable[1100:1110] = True
+        tr = self.detect(x, unusable=unusable)
+        assert len(tr) == 1 and tr[0][0] == 1110
+
+    def test_edges(self):
+        from pypillometry.signal.preproc import excess_flank
+        x = np.full(100, 300.0)
+        unusable = np.zeros(100, dtype=bool)
+        assert excess_flank(x, unusable, 100, +1, 0.3, 1.0) is None
+        unusable[50] = True
+        assert excess_flank(x, unusable, 50, +1, 0.3, 1.0) is None
+        assert excess_flank(x, unusable, 51, +1, 0.3, 1.0) == (51, 51, False)
+
+
 class TestMaskTransients:
     """d.pupil.mask_transients(): layer "transient" of the pupil"""
 
@@ -708,6 +782,23 @@ class TestMaskTransients:
                                     level=fine).data.get_layer("left_pupil", "transient")
         # 0.3 %/ms: 3 units/ms at 1000, 1.5 units/ms at 500
         assert not m[14990:15020].any() and m[44990:45020].any()
+
+    def test_method_excess(self):
+        """the slow reopening (0.17 %/ms) is below the default rate of the
+        velocity, but found as an excess change over many scales"""
+        x = 1000 + np.random.default_rng(6).normal(0, 2, 6000)
+        x[1000:1050] = np.nan
+        x[1050:] -= 250 * np.exp(-np.arange(4950) / 50)
+        d = pp.EyeData(left_pupil=x, sampling_rate=500, inplace=False)
+        kw = dict(inplace=False, free_rate=None)
+        m = d.pupil.mask_transients(**kw).data.get_layer("left_pupil", "transient")
+        e = d.pupil.mask_transients(method="excess", **kw).data.get_layer(
+            "left_pupil", "transient")
+        # slows to the rate (1 unit/ms) after 100 ln(2.5) ~ 92 ms (46 samples)
+        assert e[1050:1085].all() and not e[1120:].any()
+        assert e.sum() > m.sum()
+        with pytest.raises(ValueError, match="method"):
+            d.pupil.mask_transients(method="fast")
 
     def test_policy_name_before_use(self):
         # a standard layer: a policy may name it before it is set

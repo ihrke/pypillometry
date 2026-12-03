@@ -876,9 +876,11 @@ class PupilNamespace(Namespace["EyeData"]):
 
     @step
     @keephistory
-    def mask_transients(self, eyes=[], rate="0.3%/ms", free_rate="0.6%/ms", rate_min="2sd",
+    def mask_transients(self, eyes=[], rate=None, free_rate="0.6%/ms", rate_min="2sd",
                         max_gap: float=5, winsize: float=10, max_flank: float=1000,
-                        level=None, policy="strict", inplace=None) -> "EyeData":
+                        level=None, policy="strict", method="velocity", z: float=4,
+                        scales=(10, 300), smooth: float=5,
+                        inplace=None) -> "EyeData":
         """
         Mask transients: fast changes of the pupil that are artifacts.
 
@@ -915,13 +917,27 @@ class PupilNamespace(Namespace["EyeData"]):
         ones masked before. Eyes whose pupil has interpolated samples are
         skipped with a warning.
 
+        With ``method="excess"`` (experimental), the flanks of dropouts are
+        found by a different test (see
+        :func:`~pypillometry.signal.preproc.excess_flank`): the change from
+        the edge of the dropout over many intervals (`scales`, 10 to 300 ms)
+        is compared with the largest change the pupil can manage in that
+        interval (`rate` times its length). An artifact that is too slow to
+        stand out in a short window (e.g., a slow reopening of the lid)
+        clearly exceeds it at some scale. A flank counts if the excess is
+        larger than `z` times the noise of a difference; it ends where the
+        excess is largest. `rate_min`, `max_gap`, `winsize` and `max_flank`
+        then only apply to free transients, which are found as with
+        ``method="velocity"``.
+
         Parameters
         ----------
         eyes : str or list
             eyes to process; if empty, all eyes with pupil data
-        rate : float or str
+        rate : float, str or None
             how fast the flank of a dropout has to be: ``"<p>%/ms"``
-            (default ``"0.3%/ms"``), p percent of the local pupil size per
+            (default ``"0.3%/ms"``; with ``method="excess"``, the largest
+            plausible rate of the pupil, default ``"0.1%/ms"``), p percent of the local pupil size per
             millisecond (of the unscaled pupil if the data were scaled with
             :meth:`~pypillometry.EyeData.scale`); ``"<k>sd"``, k times the
             robust standard deviation of the velocity of the recording; or a
@@ -956,6 +972,23 @@ class PupilNamespace(Namespace["EyeData"]):
             shorter than `max_gap`); they are dropouts like missing
             samples, so the fast change next to them is a transient; see
             :meth:`blinks_detect`
+        method : str
+            test of the flanks of dropouts: ``"velocity"`` (default; the
+            velocity in a window of `winsize`, with hysteresis down to
+            `rate_min`) or ``"excess"`` (experimental; the change over many
+            scales, see above)
+        z : float
+            ``method="excess"``: threshold of the excess change, in standard
+            deviations of the noise of a difference of two samples (default
+            4)
+        scales : tuple
+            ``method="excess"``: shortest and longest interval of the test
+            (in ms, or with units; default 10 and 300 ms); the longest also
+            bounds the length of a flank
+        smooth : float, str or Quantity
+            ``method="excess"``: width of the running median of the signal
+            and of the start value at the edge (in ms, or with units;
+            default 5 ms)
         inplace : bool or None
             if `True`, make change in-place and return the object;
             if `False`, make and return copy before making changes;
@@ -974,11 +1007,19 @@ class PupilNamespace(Namespace["EyeData"]):
         >>> d = d.pupil.mask_transients()
         >>> iv = d.get_layer_intervals("transient", "left", "pupil")["left_pupil"]
         """
+        if method not in ("velocity", "excess"):
+            raise ValueError(f"method={method!r}: use 'velocity' or 'excess'")
+        if rate is None:
+            rate = "0.3%/ms" if method == "velocity" else "0.1%/ms"
         self._d._require("pupil")
         obj = self._d._get_inplace(inplace)
         eyes = self._d._eyes_with(eyes, "pupil")
         winsize_ix = _velocity_window(self._d, winsize)
         max_ix = None if max_flank is None else self._d._samples(max_flank)
+        if method == "excess":
+            smooth_ix = max(1, self._d._samples(smooth, rounding="nearest"))
+            min_scale_ix, max_scale_ix = (max(1, self._d._samples(v, rounding="nearest"))
+                                          for v in scales)
         tolerance_ix = self._d._samples(10, rounding="nearest")
         max_gap_ix = self._d._samples(max_gap, rounding="nearest")
         policy = _without_layer(policy, "transient")
@@ -1004,13 +1045,21 @@ class PupilNamespace(Namespace["EyeData"]):
             d = d[np.isfinite(d)]
             noise = 1.4826 * float(np.median(np.abs(d - np.median(d)))) / np.sqrt(2) \
                 if d.size else 0.0
+            unusable = np.isnan(pupil_data) & ~np.isnan(raw)
             found = preproc.detect_transients(
                 raw, winsize_ix, low, high, 2, free_high=free_high, max_len=max_ix,
-                tolerance=tolerance_ix, unusable=np.isnan(pupil_data) & ~np.isnan(raw),
-                max_gap=max_gap_ix, min_change=5 * noise)
+                tolerance=tolerance_ix, unusable=unusable, max_gap=max_gap_ix,
+                min_change=5 * noise, flanks=method == "velocity")
+            if method == "excess":
+                flanks = preproc.detect_transients_excess(
+                    raw, high, noise, smooth_ix, min_scale_ix, max_scale_ix, z,
+                    unusable=unusable)
+                found = np.concatenate([found, flanks])
             mask = np.zeros(n, dtype=bool)
             for a, b in found.tolist():
                 mask[a:b + 1] = True
+            if method == "excess":      # overlapping ones count once
+                found = np.column_stack(preproc._threshold_runs(mask, 1))
             obj.data.set_layer(key, "transient", mask & ~obj._excluded_mask(), replace=True)
             logger.info(f"{key}: {len(found)} transients ({100 * mask.mean():.1f}% of the "
                         "samples)")
