@@ -220,6 +220,29 @@ def test_store(rec, model):
         model.store(["3s"])
 
 
+def test_store_interval_and_layer(rec, model):
+    d, _ = rec
+    ds = model.store("signal", interval=0.95)
+    est, lo, hi = model.predict("signal", interval=0.95)["left"]
+    for name, v in (("pupilsmooth", est), ("pupilsmooth_lower", lo),
+                    ("pupilsmooth_upper", hi)):
+        assert np.allclose(ds.data[f"left_{name}"], v, equal_nan=True)
+    ok = np.isfinite(est)
+    assert (lo[ok] < est[ok]).all() and (est[ok] < hi[ok]).all()
+    # the "interpolated" layer where the model had no data
+    no_data = ~model._usable(d, "left")
+    for name in ("pupilsmooth", "pupilsmooth_lower", "pupilsmooth_upper"):
+        assert np.array_equal(ds.data.get_layer(f"left_{name}", "interpolated"),
+                              no_data & ok)
+    assert not ds.mask("left", "pupilsmooth").any()          # usable by default
+    # wider in the long gap than where there are data
+    width = hi - lo
+    assert np.nanmedian(width[6200:6600]) > 3 * np.nanmedian(width[~no_data])
+    assert "interval=0.95" in ds.history[-1]["funcstring"]
+    with pytest.raises(ValueError, match="interval"):
+        model.store("detrended", interval=0.95)
+
+
 def test_checks(model):
     cal = model.forecast_calibration(horizons=("50 ms", "1 s", "20 s"))
     assert list(cal["horizon"]) == [0.05, 1.0, 20.0] and list(cal.columns) == \

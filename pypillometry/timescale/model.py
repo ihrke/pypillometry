@@ -733,10 +733,24 @@ class TimescaleModel:
         return obj
 
     def store(self, what="slow", store_as=None, data=None, eyes=[], cutoff="10 s",
-              inplace=None) -> "EyeData":
+              interval=None, inplace=None) -> "EyeData":
         """
         Store a part of the signal as a variable of the data (in the units
         of the data, one value per sample; see :meth:`predict`).
+
+        ``store("signal")`` low-pass filters and interpolates in one step:
+        it is the expected pupil size without the noise, also where the
+        data are missing. Where the model had no data (samples unusable
+        under its mask policy), the stored values get the
+        ``"interpolated"`` layer, as with :meth:`interpolate`.
+
+        With `interval`, the limits of the pointwise posterior interval are
+        stored too, as ``<store_as>_lower`` and ``<store_as>_upper`` (e.g.,
+        ``d["left", "pupilsmooth_lower"]``). They are wide where the model
+        had no data. The interval is asymmetric, since the model works on
+        a log scale. Later steps treat the limits as any other variable;
+        after averaging (e.g., downsampling or segment means) they are only
+        approximately the limits of the averaged signal.
 
         Parameters
         ----------
@@ -755,6 +769,10 @@ class TimescaleModel:
         cutoff : float, str or Quantity
             time scale from which on the atoms count as slow (plain numbers
             are ms; default 10 s)
+        interval : float, optional
+            if given (e.g. 0.95), also store the limits of the pointwise
+            posterior interval with this probability (see above); only for
+            parts that contain the mean (``"signal"``, ``"slow"``)
         inplace : bool or None
             if `True`, change `data` in place and return it; if `False`,
             return a changed copy; if `None`, use the setting of the object
@@ -773,10 +791,17 @@ class TimescaleModel:
         data = self._check_data(data)
         obj = data._get_inplace(inplace)
         eyes = self._eyes(eyes)
-        for eye, values in self.predict(what, eyes, cutoff=cutoff).items():
-            obj.data[eye, store_as] = values
+        names = [store_as] if interval is None else \
+            [store_as, f"{store_as}_lower", f"{store_as}_upper"]
+        for eye, values in self.predict(what, eyes, cutoff=cutoff,
+                                        interval=interval).items():
+            no_data = ~self._usable(obj, eye)
+            for name, v in zip(names, [values] if interval is None else values):
+                obj.data[eye, name] = v
+                obj.data.set_layer(f"{eye}_{name}", "interpolated",
+                                   no_data & np.isfinite(v), replace=True)
         self._record(obj, f"store({what!r},store_as={store_as!r},eyes={eyes},"
-                          f"cutoff={cutoff!r})")
+                          f"cutoff={cutoff!r},interval={interval!r})")
         return obj
 
     # -- checks --------------------------------------------------------------
