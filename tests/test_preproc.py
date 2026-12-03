@@ -699,6 +699,28 @@ class TestExcessFlank:
         tr = self.detect(x, unusable=unusable)
         assert len(tr) == 1 and tr[0][0] == 1110
 
+    def test_sign(self):
+        """a fixed direction of the change: a jump down after the dropout is
+        not a rise"""
+        from pypillometry.signal.preproc import excess_flank
+        x = self.signal(4)
+        unusable = np.isnan(x)
+        assert excess_flank(x, unusable, 1100, +1, self.RATE, self.NOISE, sign=1)[2]
+        assert not excess_flank(x, unusable, 1100, +1, self.RATE, self.NOISE, sign=-1)[2]
+
+    def test_max_gap(self):
+        """a short gap during the reopening: the flank goes on after it"""
+        from pypillometry.signal.preproc import excess_flank
+        x = self.signal(5)
+        x[1130:1132] = np.nan
+        unusable = np.isnan(x)
+        f = excess_flank(x, unusable, 1100, +1, self.RATE, self.NOISE, sign=1)
+        assert f == (1100, 1129, True)                       # stops at the gap
+        f = excess_flank(x, unusable, 1100, +1, self.RATE, self.NOISE, sign=1, max_gap=2)
+        assert f[2] and f[1] >= 1160                         # goes on
+        f = excess_flank(x, unusable, 1100, +1, self.RATE, self.NOISE, sign=1, max_gap=1)
+        assert f[1] == 1129                                  # gap too long
+
     def test_edges(self):
         from pypillometry.signal.preproc import excess_flank
         x = np.full(100, 300.0)

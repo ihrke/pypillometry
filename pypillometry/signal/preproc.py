@@ -608,7 +608,8 @@ def detect_transients(sy, smooth_winsize, low, high, min_len=5, free_high=None,
 
 
 def excess_flank(sy, unusable, edge, direction, rate, noise, smooth=5, min_scale=10,
-                 max_scale=300, z=4.0, n_scales=16) -> tuple[int, int, bool] | None:
+                 max_scale=300, z=4.0, n_scales=16, sign=None,
+                 max_gap=0) -> tuple[int, int, bool] | None:
     """
     The flank of a dropout as a change faster than the pupil can manage,
     tested over many scales.
@@ -635,7 +636,10 @@ def excess_flank(sy, unusable, edge, direction, rate, noise, smooth=5, min_scale
 
     Δ runs only over usable samples, up to the next unusable one or
     `max_scale`; a usable stretch shorter than that is also tested over its
-    full length (e.g., a short stretch between two dropouts).
+    full length (e.g., a short stretch between two dropouts). Runs of up
+    to `max_gap` unusable samples do not stop it (e.g., a short dropout
+    during the reopening): Δ goes on after them, with the same start value,
+    and the allowed change grows over them too.
 
     Parameters
     ----------
@@ -663,6 +667,13 @@ def excess_flank(sy, unusable, edge, direction, rate, noise, smooth=5, min_scale
         threshold in standard deviations of the noise of a difference
     n_scales : int
         number of scales of the test
+    sign : int, optional
+        the direction of the change away from the gap: +1, the signal
+        grows away from it (for a blink, on both sides: it falls before
+        and rises after the gap); -1, it shrinks; None (default): either
+    max_gap : int
+        Δ goes on across up to this many unusable samples in a row (see
+        above)
 
     Returns
     -------
@@ -674,37 +685,46 @@ def excess_flank(sy, unusable, edge, direction, rate, noise, smooth=5, min_scale
     n = len(sy)
     if not 0 <= edge < n or unusable[edge]:
         return None
-    idx = np.arange(edge, edge + direction * (max_scale + 1), direction)
-    idx = idx[(idx >= 0) & (idx < n)]
-    bad = np.flatnonzero(unusable[idx])
-    if bad.size:
-        idx = idx[:bad[0]]
-    m = len(idx)
+    # the samples from the edge, away from the gap, up to max_scale; cut at
+    # the first run of unusable samples longer than max_gap
+    span = np.arange(edge, edge + direction * (max_scale + 1), direction)
+    span = span[(span >= 0) & (span < n)]
+    bad = np.asarray(unusable, dtype=bool)[span]
+    starts, ends = _threshold_runs(bad, 1)
+    long_runs = np.flatnonzero(ends - starts + 1 > max_gap)
+    if long_runs.size:
+        span, bad = span[:starts[long_runs[0]]], bad[:starts[long_runs[0]]]
+    pos = np.flatnonzero(~bad)                      # usable: offsets in span
+    m = len(pos)
     k = max(1, min(int(smooth), m))
-    c = (k - 1) // 2                                # the anchor's middle
-    if m - 1 <= c:                                  # too short to tell
+    c = int(pos[(k - 1) // 2])                      # the anchor's middle
+    if pos[-1] <= c:                                # too short to tell
         return edge, edge, False
-    seg = np.asarray(sy, dtype=float)[idx]
+    seg = np.asarray(sy, dtype=float)[span[pos]]
     sm = median_filter(seg, size=k, mode="nearest") if k > 1 else seg
     change = sm - np.median(seg[:k])
-    rates = np.broadcast_to(np.asarray(rate, dtype=float), (n,))[idx]
-    allowed = np.cumsum(np.where(np.arange(m) > c, rates, 0.0))
-    # the scales of the test (offsets from the anchor's middle), and the
-    # full length of the stretch
-    longest = m - 1 - c
+    # the allowed change grows over all samples, also unusable ones (the
+    # pupil goes on changing in a gap)
+    rates = np.broadcast_to(np.asarray(rate, dtype=float), (n,))[span]
+    allowed = np.cumsum(np.where(np.arange(len(span)) > c, rates, 0.0))[pos]
+    # the scales of the test (offsets from the anchor's middle; the usable
+    # sample at or after each), and the full length of the stretch
+    longest = int(pos[-1]) - c
     lo = min(max(1, int(min_scale)), longest)
-    grid = np.unique(np.r_[np.geomspace(lo, longest, max(2, int(n_scales))).astype(int),
-                           longest]) + c
+    targets = np.r_[np.geomspace(lo, longest, max(2, int(n_scales))), longest] + c
+    grid = np.unique(np.searchsorted(pos, np.ceil(targets - 1e-9)))
+    after = pos > c
     threshold = z * np.sqrt(2) * noise
     best = None
-    for sign in (-1.0, 1.0):
-        excess = sign * change - allowed
+    for sg in ((-1.0, 1.0) if sign is None else (float(np.sign(sign)),)):
+        excess = sg * change - allowed
         peak = excess[grid].max()
         if peak > threshold and (best is None or peak > best[0]):
             best = (peak, excess)
     if best is None:
         return edge, edge, False
-    end = idx[c + 1 + int(np.argmax(best[1][c + 1:]))]
+    j = int(np.flatnonzero(after)[np.argmax(best[1][after])])
+    end = int(span[pos[j]])
     return min(edge, end), max(edge, end), True
 
 
