@@ -287,7 +287,7 @@ def flank_run(vel, unusable, edge, direction, low, high, min_len=1,
         -1: the flank before the gap (the run grows to earlier samples);
         +1: the flank after it
     low, high : float
-        velocity thresholds (positive): the run consists of the samples
+        rates (positive): the run consists of the samples
         beyond `low`; it is a flank if at least `min_len` of them are
         beyond `high`. The sign of the change comes from `direction`:
         before a gap, the signal falls (velocity below ``-low``); after it,
@@ -382,7 +382,7 @@ def detect_blinks(sy, smooth_winsize, flank_low, flank_high, min_len, max_len=No
     smooth_winsize : int
         size of the Savitzky-Golay window of the velocity in samples (odd)
     flank_low, flank_high : float
-        velocity thresholds of the flanks (per sample, positive), see
+        rates of the flanks (per sample, positive), see
         :func:`flank_run`
     min_len : int
         minimum number of samples of a blink (with its flanks)
@@ -505,11 +505,11 @@ def detect_transients(sy, smooth_winsize, low, high, min_len=5, free_high=None,
     smooth_winsize : int
         size of the Savitzky-Golay window of the velocity in samples (odd)
     low, high : float
-        velocity thresholds (per sample, positive) of the flanks of dropouts
+        rates (per sample, positive) of the flanks of dropouts
     min_len : int
         number of samples beyond the threshold (`high` or `free_high`)
     free_high : float, optional
-        velocity threshold (per sample, positive) of free transients; None:
+        rate (per sample, positive) of free transients; None:
         only the flanks of dropouts
     max_len : int, optional
         maximum length of one flank or side of a transient (safety bound)
@@ -672,7 +672,7 @@ def detect_partial_blinks(sy, smooth_winsize, low, high, min_len=5, max_len=None
     smooth_winsize : int
         size of the Savitzky-Golay window of the velocity in samples (odd)
     low, high : float
-        velocity thresholds (per sample, positive)
+        rates (per sample, positive)
     min_len : int
         number of samples beyond `high` of the fall and of the rise
     max_len : int or None
@@ -779,7 +779,7 @@ def _velocity_runs(cands, max_gap, min_len) -> np.ndarray:
     return np.stack((first[keep], last[keep]), axis=1)
 
 
-def blink_onsets_mahot(sy, blinks, smooth_winsize, vel_onset, vel_offset, margin, blinkwindow,
+def blink_onsets_mahot(sy, blinks, smooth_winsize, rate_onset, rate_offset, margin, blinkwindow,
                        min_onset_len=1, min_offset_len=1, max_gap=None) -> np.ndarray:
     """
     Method for finding the on- and offset for each blink (including the transient).
@@ -788,8 +788,9 @@ def blink_onsets_mahot(sy, blinks, smooth_winsize, vel_onset, vel_offset, margin
     The search starts from the core of each blink: the stretch from its first
     to its last missing (NaN or 0) sample, or its smallest pupil if it has no
     missing samples. The onset is the start of the closest closing transient
-    (velocity below `vel_onset`) that starts before the core, the offset the
-    end of the closest opening transient (velocity above `vel_offset`) that
+    (falling faster than `rate_onset`) that starts before the core, the offset
+    the end of the closest opening transient (rising faster than
+    `rate_offset`) that
     ends after it. The search (and the margins) stop at the neighbouring
     blinks, so that a transient of a neighbour is not taken for one of the
     blink. The result therefore does not depend on how far the
@@ -811,10 +812,11 @@ def blink_onsets_mahot(sy, blinks, smooth_winsize, vel_onset, vel_offset, margin
         that iterates over `(start, end)` pairs works
     smooth_winsize : int
         size of the Savitzky-Golay window in samples (odd)
-    vel_onset : float
-        velocity-threshold to detect the onset of the blink; in units per sample (negative value)
-    vel_offset : float
-        velocity-threshold to detect the offset of the blink; in units per sample (positive value)
+    rate_onset : float
+        rate (in units per sample) of the fall at the onset of the blink (its
+        absolute value is used)
+    rate_offset : float
+        rate (in units per sample) of the rise at the offset of the blink
     margin : tuple of int
         `(before, after)` margin that is subtracted/added to onset and offset (in samples)
     blinkwindow : int
@@ -860,7 +862,8 @@ def blink_onsets_mahot(sy, blinks, smooth_winsize, vel_onset, vel_offset, margin
         winstart, winend = max(lo, cstart - blinkwindow), min(cend + blinkwindow + 1, hi, n)
 
         # onset: closest closing transient that starts before the core
-        runs = _velocity_runs(np.where(vel_backward[winstart:winend] <= vel_onset)[0] + winstart,
+        runs = _velocity_runs(np.where(vel_backward[winstart:winend] <= -abs(rate_onset))[0]
+                              + winstart,
                               max_gap, min_onset_len)
         runs = runs[runs[:, 0] < cstart]
         if runs.shape[0] > 0:
@@ -873,7 +876,8 @@ def blink_onsets_mahot(sy, blinks, smooth_winsize, vel_onset, vel_offset, margin
         onset = max(0, lo, onset - margin[0])
 
         # offset: closest opening transient that ends after the core
-        runs = _velocity_runs(np.where(vel_forward[winstart:winend] >= vel_offset)[0] + winstart,
+        runs = _velocity_runs(np.where(vel_forward[winstart:winend] >= abs(rate_offset))[0]
+                              + winstart,
                               max_gap, min_offset_len)
         runs = runs[runs[:, 1] > cend]
         if runs.shape[0] > 0:
@@ -941,7 +945,7 @@ def _lagrange(xp, yp, x) -> np.ndarray:
     return out
 
 
-def interpolate_blinks_mahot(sy, blinks, smooth_winsize, vel_onset, vel_offset, margin,
+def interpolate_blinks_mahot(sy, blinks, smooth_winsize, rate_onset, rate_offset, margin,
                              blinkwindow, interp_type="cubic", tx=None, missing=None,
                              max_duration=None
                              ) -> tuple[np.ndarray, np.ndarray,
@@ -965,7 +969,7 @@ def interpolate_blinks_mahot(sy, blinks, smooth_winsize, vel_onset, vel_offset, 
     blinks : np.ndarray or Intervals
         blink start/end sample indices (nblinks x 2, end-exclusive); only
         the core of each blink is used (see :func:`blink_onsets_mahot`)
-    smooth_winsize, vel_onset, vel_offset, margin, blinkwindow
+    smooth_winsize, rate_onset, rate_offset, margin, blinkwindow
         see :func:`blink_onsets_mahot` (samples, and units per sample)
     interp_type : str
         type of interpolation accepted by :func:`scipy.interpolate.interp1d`
@@ -1005,7 +1009,7 @@ def interpolate_blinks_mahot(sy, blinks, smooth_winsize, vel_onset, vel_offset, 
     if missing is not None:
         unusable |= np.asarray(missing, dtype=bool)
 
-    onsets = blink_onsets_mahot(sy, blinks, smooth_winsize, vel_onset, vel_offset,
+    onsets = blink_onsets_mahot(sy, blinks, smooth_winsize, rate_onset, rate_offset,
                                 margin, blinkwindow)
     logger.debug(f"Refined {len(onsets)} blink boundaries")
     # the anchor points of a blink must not fall into a neighbouring

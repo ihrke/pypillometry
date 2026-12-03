@@ -91,7 +91,7 @@ the parameters that reconstruct it best.
 
 With ``method="kalman"``, only the margins before and after the core of the
 blinks are tuned, i.e. how far the transients reach (the Kalman
-interpolation needs no velocity thresholds); ``res.params`` includes the
+interpolation needs no rates); ``res.params`` includes the
 method:
 
 .. code-block:: python

@@ -829,7 +829,7 @@ class EyeData(state.VersionedState):
         intervals). Interpolated blinks may differ from the detected blinks
         (:meth:`get_blinks`) because:
 
-        - Blink boundaries are refined using velocity thresholds
+        - Blink boundaries are refined using rates of change
         - Some blinks may be skipped if they're too short to interpolate
 
         If nothing was interpolated for an eye/variable, an empty Intervals

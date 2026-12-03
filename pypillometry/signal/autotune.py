@@ -22,9 +22,9 @@ from ..logging import _show_progress
 __all__ = ["transplant_error_mahot", "tune_blinks_mahot", "transplant_error_kalman",
            "tune_blinks_kalman", "BlinkTuneResult"]
 
-# the tuned values: the parameters of interpolate_blinks_mahot(), with the
-# absolute value of vel_onset and both margins
-_NAMES = ("smooth_winsize", "vel_onset", "vel_offset", "margin_before", "margin_after",
+# the tuned values: the parameters of interpolate_blinks_mahot(), with both
+# margins
+_NAMES = ("smooth_winsize", "rate_onset", "rate_offset", "margin_before", "margin_after",
           "blinkwindow")
 # maximum number of changes of a parameter per round of the search
 _MAX_MOVES = 20
@@ -38,7 +38,7 @@ def _as_list(transplants) -> list[BlinkTransplant]:
 
 def _to_vector(params) -> np.ndarray:
     """Values (see `_NAMES`) from parameters of interpolate_blinks_mahot()."""
-    return np.array([params["smooth_winsize"], abs(params["vel_onset"]), abs(params["vel_offset"]),
+    return np.array([params["smooth_winsize"], abs(params["rate_onset"]), abs(params["rate_offset"]),
                      params["margin"][0], params["margin"][1], params["blinkwindow"]], dtype=float)
 
 
@@ -46,12 +46,12 @@ def _to_params(x) -> dict[str, Any]:
     """Valid parameters of interpolate_blinks_mahot() from values (see `_NAMES`)."""
     winsize = max(3, int(round(x[0])))
     return dict(smooth_winsize=winsize + (winsize % 2 == 0),
-                vel_onset=-float(f"{x[1]:.4g}"), vel_offset=float(f"{x[2]:.4g}"),
+                rate_onset=float(f"{x[1]:.4g}"), rate_offset=float(f"{x[2]:.4g}"),
                 margin=(max(0, int(round(x[3]))), max(0, int(round(x[4])))),
                 blinkwindow=max(1, int(round(x[5]))))
 
 
-def transplant_error_mahot(transplants, smooth_winsize, vel_onset, vel_offset, margin,
+def transplant_error_mahot(transplants, smooth_winsize, rate_onset, rate_offset, margin,
                            blinkwindow, interp_type="cubic", max_duration=None,
                            per_blink=False) -> float | np.ndarray:
     """
@@ -77,7 +77,7 @@ def transplant_error_mahot(transplants, smooth_winsize, vel_onset, vel_offset, m
     transplants : BlinkTransplant or list of BlinkTransplant
         signal(s) with transplanted blinks (e.g., one per eye), see
         :func:`~pypillometry.signal.transplant.transplant_blinks`
-    smooth_winsize, vel_onset, vel_offset, margin, blinkwindow, interp_type, max_duration
+    smooth_winsize, rate_onset, rate_offset, margin, blinkwindow, interp_type, max_duration
         parameters of the interpolation (in samples, and units per sample);
         a transplanted blink that is skipped (e.g., longer than
         `max_duration` after merging) is not replaced and has a large error
@@ -93,7 +93,7 @@ def transplant_error_mahot(transplants, smooth_winsize, vel_onset, vel_offset, m
     for tr in _as_list(transplants):
         filled, _, _ = interpolate_blinks_mahot(tr.signal, _all_blinks(tr, max_duration),
                                                 smooth_winsize,
-                                                vel_onset, vel_offset, margin, blinkwindow,
+                                                rate_onset, rate_offset, margin, blinkwindow,
                                                 interp_type, max_duration=max_duration)
         errors.append(tr.error(filled, per_site=True))
     errors = np.concatenate(errors) if errors else np.zeros(0)
@@ -182,7 +182,7 @@ def _default_bounds(transplants) -> dict[str, tuple[float, float]]:
     vel = (0.1 * noise, max(fastest, noise))
     winmax = max(5, pre // 2)
     return {"smooth_winsize": (3, winmax + (winmax % 2 == 0)),
-            "vel_onset": vel, "vel_offset": vel,
+            "rate_onset": vel, "rate_offset": vel,
             "margin_before": (0, max(1, pre)), "margin_after": (0, max(1, post)),
             "blinkwindow": (max(1, pre // 20), pre + post)}
 
@@ -215,7 +215,7 @@ class BlinkTuneResult:
         the search range `(lower, upper)` of each value
     history : dict
         all evaluated parameters: one array per value (``"smooth_winsize"``,
-        ``"vel_onset"``, ``"vel_offset"``, ``"margin_before"``,
+        ``"rate_onset"``, ``"rate_offset"``, ``"margin_before"``,
         ``"margin_after"``, ``"blinkwindow"``), their ``"loss"`` and the
         ``"stage"`` (1: search on a set of `train`, 2: choice and
         refinement; the losses are on different blinks) and the
@@ -344,16 +344,16 @@ def tune_blinks_mahot(train, test=None, refine=None, start=None, bounds=None, fi
         signal(s) with further transplanted blinks, to choose the best of
         the searches and refine it on (together with its `train` set)
     start : dict, optional
-        starting parameters: `smooth_winsize`, `vel_onset`, `vel_offset`,
+        starting parameters: `smooth_winsize`, `rate_onset`, `rate_offset`,
         `margin` and `blinkwindow` (in samples, and units per sample)
     bounds : dict, optional
         search range `(lower, upper)` for ``"smooth_winsize"``,
-        ``"vel_onset"``, ``"vel_offset"`` (absolute values),
+        ``"rate_onset"``, ``"rate_offset"`` (absolute values),
         ``"margin_before"``, ``"margin_after"`` or ``"blinkwindow"``.
         Default: from the data. The windows of the transplanted blinks
         `(before, after)` limit the margins (up to the window), the
         smoothing window (3 samples to half of `before`) and `blinkwindow`
-        (up to the whole window); the velocity thresholds are between a
+        (up to the whole window); the rates are between a
         tenth of the noise of the clean signal (the robust standard
         deviation of its sample-to-sample changes) and the fastest changes
         in the artifacts.
@@ -425,7 +425,7 @@ def tune_blinks_mahot(train, test=None, refine=None, start=None, bounds=None, fi
     for name, value in fixed.items():
         if name not in ranges:
             raise ValueError(f"unknown parameter {name!r} in fixed; use "
-                             "smooth_winsize, vel_onset, vel_offset, margin, blinkwindow")
+                             "smooth_winsize, rate_onset, rate_offset, margin, blinkwindow")
         ranges[name] = (abs(value), abs(value))
     lo = np.array([ranges[name][0] for name in _NAMES], dtype=float)
     hi = np.array([ranges[name][1] for name in _NAMES], dtype=float)
@@ -466,7 +466,7 @@ def tune_blinks_mahot(train, test=None, refine=None, start=None, bounds=None, fi
 
         def loss(u) -> float:
             params = _to_params(to_x(u))
-            key = (params["smooth_winsize"], params["vel_onset"], params["vel_offset"],
+            key = (params["smooth_winsize"], params["rate_onset"], params["rate_offset"],
                    params["margin"], params["blinkwindow"])
             if key not in cache:
                 cache[key] = transplant_error_mahot(transplants, max_duration=max_duration,
@@ -537,12 +537,10 @@ def tune_blinks_mahot(train, test=None, refine=None, start=None, bounds=None, fi
                        f"the blinks that were not used for tuning (error {test_loss:.4g} vs. "
                        f"{test_loss_start:.4g}): keeping the starting parameters")
     hist = {name: np.array([h[0][i] for h in history]) for i, name in enumerate(_NAMES)}
-    hist["vel_onset"] = -hist["vel_onset"]
     hist["loss"] = np.array([h[1] for h in history])
     hist["stage"] = np.array([h[2] for h in history], dtype=int)
     hist["search"] = np.array([h[3] for h in history], dtype=int)
     out_bounds = {name: (float(lo[i]), float(hi[i])) for i, name in enumerate(_NAMES)}
-    out_bounds["vel_onset"] = (-out_bounds["vel_onset"][1], -out_bounds["vel_onset"][0])
     return BlinkTuneResult(params=dict(tuned if success else start), tuned=tuned, start=start,
                            loss=float(best), loss_start=float(loss_start),
                            test_loss=float(test_loss), test_loss_start=float(test_loss_start),

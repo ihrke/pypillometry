@@ -10,7 +10,7 @@ from tests.test_transplant import make_signal
 # far too short margins and too high thresholds: the artifacts stay in
 # bad, but not so extreme that no single parameter change helps (with thresholds
 # beyond the fastest change of the transients, changing one of them is not enough)
-BAD = dict(smooth_winsize=11, vel_onset=-20, vel_offset=20, margin=(0, 0), blinkwindow=100)
+BAD = dict(smooth_winsize=11, rate_onset=20, rate_offset=20, margin=(0, 0), blinkwindow=100)
 FAST = dict(n_grid=5, sweeps=2)
 
 
@@ -33,12 +33,12 @@ class TestError:
     def test_max_duration(self, transplants):
         # blinks longer than max_duration are not replaced: the whole artifact counts
         train, _ = transplants
-        good = dict(smooth_winsize=11, vel_onset=-5, vel_offset=5, margin=(5, 5), blinkwindow=100)
+        good = dict(smooth_winsize=11, rate_onset=5, rate_offset=5, margin=(5, 5), blinkwindow=100)
         err = transplant_error_mahot(train, **good)
         assert transplant_error_mahot(train, max_duration=10_000, **good) == err
         short = transplant_error_mahot(train, max_duration=5, **good)
         assert short > 5 * err and np.isclose(short, transplant_error_mahot(
-            train, smooth_winsize=11, vel_onset=-1e9, vel_offset=1e9, margin=(0, 0),
+            train, smooth_winsize=11, rate_onset=1e9, rate_offset=1e9, margin=(0, 0),
             blinkwindow=1, max_duration=0))
 
     def test_several_signals(self, transplants):
@@ -61,7 +61,7 @@ class TestError:
         np.testing.assert_array_equal(_all_blinks(tr), [[a, b], [b + 120, b + 160]])
         # runs longer than max_duration are no blinks
         np.testing.assert_array_equal(_all_blinks(tr, 30), [[a, b]])
-        pars = dict(smooth_winsize=11, vel_onset=-5, vel_offset=5, margin=(5, 100), blinkwindow=100)
+        pars = dict(smooth_winsize=11, rate_onset=5, rate_offset=5, margin=(5, 100), blinkwindow=100)
         _, _, skipped = interpolate_blinks_mahot(sig, tr.blinks, **pars)
         assert skipped                          # alone, the blink is skipped
         err = transplant_error_mahot(tr, **pars)
@@ -78,9 +78,9 @@ class TestTune:
         assert (res.n_blinks, res.n_test) == (len(train), len(test))
         assert np.isclose(res.loss, transplant_error_mahot(train, **res.params))
         assert res.loss >= res.history["loss"].min()   # changes below `tol` are not made
-        assert set(res.history) == {"smooth_winsize", "vel_onset", "vel_offset", "margin_before",
+        assert set(res.history) == {"smooth_winsize", "rate_onset", "rate_offset", "margin_before",
                                     "margin_after", "blinkwindow", "loss", "stage", "search"}
-        assert (res.history["vel_onset"] < 0).all() and res.params["vel_onset"] < 0
+        assert (res.history["rate_onset"] > 0).all() and res.params["rate_onset"] > 0
         assert res.params["smooth_winsize"] % 2 == 1
         filled, interp, _ = interpolate_blinks_mahot(train.signal, train.blinks, **res.params)
         assert not np.isnan(filled[train.sites[0, 0]:train.sites[0, 1]]).any()
@@ -108,13 +108,13 @@ class TestTune:
 
     def test_bounds_and_fixed(self, transplants):
         res = tune_blinks_mahot(transplants[0], start=BAD, seed=1,
-                                bounds={"margin_before": (10, 20), "vel_onset": (-50, -1)},
+                                bounds={"margin_before": (10, 20), "rate_onset": (1, 50)},
                                 fixed={"blinkwindow": 77, "smooth_winsize": 9}, **FAST)
         assert res.params["blinkwindow"] == 77 and res.params["smooth_winsize"] == 9
         assert (res.history["blinkwindow"][1:] == 77).all()
         assert 10 <= res.params["margin"][0] <= 20
-        assert -50 <= res.params["vel_onset"] <= -1
-        assert res.bounds["vel_onset"] == (-50, -1) and res.bounds["blinkwindow"] == (77, 77)
+        assert 1 <= res.params["rate_onset"] <= 50
+        assert res.bounds["rate_onset"] == (1, 50) and res.bounds["blinkwindow"] == (77, 77)
         res = tune_blinks_mahot(transplants[0], start=BAD, fixed={"margin": (3, 4)}, seed=1, **FAST)
         assert res.params["margin"] == (3, 4)
 
@@ -190,14 +190,14 @@ def record_transplants(monkeypatch):
 class TestBlinksOptimizeParameters:
     def test_tunes_in_ms(self, data):
         before = data.data["left_pupil"].copy()
-        start = dict(vel_onset=-10, vel_offset=10, margin=(0, 0))
+        start = dict(rate_onset=10, rate_offset=10, margin=(0, 0))
         res = data.pupil.blinks_optimize_parameters(start=start, seed=1, **FAST)
         np.testing.assert_array_equal(data.data["left_pupil"], before)
         assert res.units == "ms" and res.success
-        assert set(res.params) == {"method", "winsize", "vel_onset", "vel_offset", "margin",
+        assert set(res.params) == {"method", "winsize", "rate_onset", "rate_offset", "margin",
                                    "blinkwindow"}
         assert res.params["method"] == "mahot"
-        assert res.start == dict(winsize=30.0, vel_onset=-10.0, vel_offset=10.0,
+        assert res.start == dict(winsize=30.0, rate_onset=10.0, rate_offset=10.0,
                                  margin=(0.0, 0.0), blinkwindow=500.0)
         assert res.test_loss < 0.5 * res.test_loss_start
         assert res.n_test > 0 and res.n_refine > 0
@@ -251,11 +251,15 @@ class TestBlinksOptimizeParameters:
         assert res.params["margin"][1] <= 100
         with pytest.raises(ValueError):
             data.pupil.blinks_optimize_parameters(method="spline")
-        # relative thresholds only as the start (converted to units per ms)
-        with pytest.raises(ValueError, match="only for start"):
-            data.pupil.blinks_optimize_parameters(fixed=dict(vel_onset="8sd"))
+        # relative rates as start and fixed (converted to units per ms), not
+        # as bounds
+        res = data.pupil.blinks_optimize_parameters(fixed=dict(rate_onset="8sd"), seed=1,
+                                                    **FAST)
+        assert isinstance(res.params["rate_onset"], float) and res.params["rate_onset"] > 0
+        with pytest.raises(ValueError, match="only for start and fixed"):
+            data.pupil.blinks_optimize_parameters(bounds=dict(rate_onset=("1sd", "9sd")))
         with pytest.raises(ValueError, match="robust SD"):
-            data.pupil.blinks_optimize_parameters(start=dict(vel_onset="5%"))
+            data.pupil.blinks_optimize_parameters(start=dict(rate_onset="5%"))
         with pytest.raises(ValueError):
             data.pupil.blinks_optimize_parameters(fixed=dict(interp_type="linear"))
         with pytest.raises(ValueError, match="detect the blinks"):
@@ -340,4 +344,4 @@ class TestKalman:
             bounds=dict(margin_after=(0, 100)), start=dict(margin=(20, 40)))
         assert res.bounds["margin_after"] == (0.0, 100.0) and res.start == {"margin": (20.0, 40.0)}
         with pytest.raises(ValueError, match="only tunes the margin"):
-            data.pupil.blinks_optimize_parameters(method="kalman", start=dict(vel_onset=-5))
+            data.pupil.blinks_optimize_parameters(method="kalman", start=dict(rate_onset=5))

@@ -42,7 +42,7 @@ if TYPE_CHECKING:
 
 #: parameters of the methods of ``blinks_interpolate()`` and their defaults
 _INTERP_DEFAULTS = {
-    "mahot": dict(winsize=30, vel_onset="2sd", vel_offset="2sd", margin=(10, 30),
+    "mahot": dict(winsize=30, rate_onset="2sd", rate_offset="2sd", margin=(10, 30),
                   interp_type="cubic", max_duration=2000),
     "kalman": dict(optimize=False, margin=(50, 150)),
 }
@@ -431,18 +431,18 @@ class PupilNamespace(Namespace["EyeData"]):
         
         return obj
 
-    def _velocity_thresholds_ms(self, eye, winsize, vel_onset,
-                                vel_offset) -> tuple[float, float]:
+    def _rates_ms(self, eye, winsize, rate_onset, rate_offset) -> tuple[float, float]:
         """
-        The velocity thresholds of the interpolation of `eye` in pupil units
-        per ms (relative ones, ``"<k>sd"``, converted with the velocity of
-        the recording), e.g. as the start of a search or of tweaking.
+        The rates of the interpolation of `eye` in pupil units per ms
+        (positive; relative ones, ``"<k>sd"`` or ``"<p>%/ms"``, converted for
+        these data), e.g. as the start of a search or of tweaking.
         """
         d = self._d
-        on, off = self._convert_velocity_thresholds(
-            np.asarray(d.data[eye, "pupil"], dtype=float), _velocity_window(d, winsize),
-            vel_onset, vel_offset, key=f"{eye}_pupil")
-        return on * d.fs / 1000.0, off * d.fs / 1000.0
+        x = np.asarray(d.data[eye, "pupil"], dtype=float)
+        w, key = _velocity_window(d, winsize), f"{eye}_pupil"
+        per_sample = [self._rate_per_sample(key, x, w, r, n)
+                      for r, n in ((rate_onset, "rate_onset"), (rate_offset, "rate_offset"))]
+        return per_sample[0] * d.fs / 1000.0, per_sample[1] * d.fs / 1000.0
 
     def _pupil_size(self, key, pupil_data) -> float:
         """The median pupil size of `key` in the units of the data (for rates
@@ -502,16 +502,17 @@ class PupilNamespace(Namespace["EyeData"]):
                              "multiple of the robust SD of the velocity (e.g. '8sd')")
         return abs(float(value)) * per_ms
 
-    def _convert_velocity_thresholds(self, pupil_data, winsize_ix, vel_onset, vel_offset,
-                                     names=("vel_onset", "vel_offset"), key=None
+    def _convert_velocity_thresholds(self, pupil_data, winsize_ix, rate_onset, rate_offset,
+                                     names=("rate_onset", "rate_offset"), key=None
                                      ) -> tuple[float, float]:
         """
-        The two rates `vel_onset` (negative: a fall) and `vel_offset`
-        (positive: a rise) per sample; see :meth:`_rate_per_sample` for the
-        forms (``"%/ms"`` needs the channel `key`).
+        The two rates `rate_onset` (as a negative number: a fall) and
+        `rate_offset` (positive: a rise) per sample; see
+        :meth:`_rate_per_sample` for the forms (``"%/ms"`` needs the channel
+        `key`).
         """
-        return (-self._rate_per_sample(key, pupil_data, winsize_ix, vel_onset, names[0]),
-                self._rate_per_sample(key, pupil_data, winsize_ix, vel_offset, names[1]))
+        return (-self._rate_per_sample(key, pupil_data, winsize_ix, rate_onset, names[0]),
+                self._rate_per_sample(key, pupil_data, winsize_ix, rate_offset, names[1]))
 
     @step
     @keephistory
@@ -1130,8 +1131,8 @@ class PupilNamespace(Namespace["EyeData"]):
         """
         Tune the parameters of :meth:`blinks_interpolate` for this recording.
 
-        The parameters of the ``"mahot"`` method (`winsize`, `vel_onset`,
-        `vel_offset`, `margin` and `blinkwindow`) decide how much of the
+        The parameters of the ``"mahot"`` method (`winsize`, `rate_onset`,
+        `rate_offset`, `margin` and `blinkwindow`) decide how much of the
         signal around the missing samples of a blink is replaced. Instead
         of setting them by eye, they are tuned on transplanted blinks: the
         obvious blinks of the recording are cut out with a `window`
@@ -1215,14 +1216,13 @@ class PupilNamespace(Namespace["EyeData"]):
             tuned parameters (0: no test)
         start : dict, optional
             starting parameters, as the arguments of
-            :meth:`blinks_interpolate` (e.g., ``dict(vel_onset=-10)``);
-            default: its defaults. Velocity thresholds in percent are
-            not supported. `max_duration` is not tuned, but used as in
+            :meth:`blinks_interpolate` (e.g., ``dict(rate_onset=10)``);
+            default: its defaults. `max_duration` is not tuned, but used as in
             :meth:`blinks_interpolate` (stretches that are longer are
             skipped there and count with their whole error here).
         bounds : dict, optional
             search range `(lower, upper)` for ``"winsize"``,
-            ``"vel_onset"``, ``"vel_offset"``, ``"margin_before"``,
+            ``"rate_onset"``, ``"rate_offset"``, ``"margin_before"``,
             ``"margin_after"`` or ``"blinkwindow"`` (units as in
             :meth:`blinks_interpolate`); default: from the data (see
             :func:`~pypillometry.signal.autotune.tune_blinks_mahot`)
@@ -1301,20 +1301,23 @@ class PupilNamespace(Namespace["EyeData"]):
         def in_samples(pars, what):
             """parameters of blinks_interpolate() (ms) in samples"""
             pars = dict(pars)
-            rel = [n for n in ("vel_onset", "vel_offset") if isinstance(pars.get(n, 0), str)]
-            if rel and what != "start":
-                raise ValueError(f"{what}: {', '.join(rel)} must be in pupil units per ms "
-                                 "(relative thresholds like '4sd' only for start)")
+            rel = [n for n in ("rate_onset", "rate_offset") if isinstance(pars.get(n, 0), str)
+                   or (isinstance(pars.get(n), (tuple, list))
+                       and any(isinstance(v, str) for v in pars[n]))]
+            if rel and what == "bounds":
+                raise ValueError(f"bounds: {', '.join(rel)} must be in pupil units per ms "
+                                 "(relative rates like '4sd' or '0.3%/ms' only for start and "
+                                 "fixed)")
             if rel:
-                # relative thresholds: in units per ms of these data (mean of the eyes)
-                conv = [d.pupil._velocity_thresholds_ms(e, pars.get("winsize", 30),
-                                                       pars.get("vel_onset", "2sd"),
-                                                       pars.get("vel_offset", "2sd"))
+                # relative rates: in units per ms of these data (mean of the eyes)
+                conv = [d.pupil._rates_ms(e, pars.get("winsize", 30),
+                                          pars.get("rate_onset", "2sd"),
+                                          pars.get("rate_offset", "2sd"))
                         for e in eyes]
-                for n, i in (("vel_onset", 0), ("vel_offset", 1)):
+                for n, i in (("rate_onset", 0), ("rate_offset", 1)):
                     if n in rel:
                         pars[n] = float(np.mean([c[i] for c in conv]))
-            names = {"winsize", "vel_onset", "vel_offset", "margin", "blinkwindow"}
+            names = {"winsize", "rate_onset", "rate_offset", "margin", "blinkwindow"}
             if what == "bounds":
                 names = (names - {"margin"}) | {"margin_before", "margin_after"}
             if set(pars) - names:
@@ -1322,9 +1325,9 @@ class PupilNamespace(Namespace["EyeData"]):
                                  f"use {', '.join(sorted(names))}")
             out = {}
             for name, value in pars.items():
-                if name.startswith("vel_"):
-                    out[name] = tuple(np.asarray(value, dtype=float) * per_ms) \
-                        if np.ndim(value) else float(value) * per_ms
+                if name.startswith("rate_"):
+                    out[name] = tuple(np.abs(np.asarray(value, dtype=float)) * per_ms) \
+                        if np.ndim(value) else abs(float(value)) * per_ms
                 elif name == "winsize" and what != "bounds":
                     w = d._samples(value, rounding="up")
                     out["smooth_winsize"] = w + (w % 2 == 0)
@@ -1340,7 +1343,7 @@ class PupilNamespace(Namespace["EyeData"]):
                 return None
             out = {}
             for name, value in pars.items():
-                factor = 1 / per_ms if name.startswith("vel_") else per_ms
+                factor = 1 / per_ms if name.startswith("rate_") else per_ms
                 value = tuple(float(v) for v in np.asarray(value) * factor) \
                     if np.ndim(value) else float(value * factor)
                 out["winsize" if name == "smooth_winsize" else name] = value
@@ -1452,7 +1455,7 @@ class PupilNamespace(Namespace["EyeData"]):
 
         # in the units of blinks_interpolate()
         hist = {("winsize" if k == "smooth_winsize" else k):
-                (v if k in ("loss", "stage", "search") else v / per_ms if k.startswith("vel_") else v * per_ms)
+                (v if k in ("loss", "stage", "search") else v / per_ms if k.startswith("rate_") else v * per_ms)
                 for k, v in res.history.items()}
         res = replace(res, params=dict(method=method, **in_ms(res.params)),
                       tuned=in_ms(res.tuned), start=in_ms(res.start), bounds=in_ms(res.bounds),
@@ -1489,7 +1492,7 @@ class PupilNamespace(Namespace["EyeData"]):
                 f"{eye}_pupil: Kalman interpolation model {pars}")
         return syr, interpolated
 
-    def _interpolate_mahot(self, obj, eye, blinkwindow_ix, winsize, vel_onset, vel_offset,
+    def _interpolate_mahot(self, obj, eye, blinkwindow_ix, winsize, rate_onset, rate_offset,
                            margin, interp_type, max_duration,
                            partial=False) -> tuple[np.ndarray, np.ndarray]:
         """blinks of `eye` in `obj` interpolated with
@@ -1506,15 +1509,15 @@ class PupilNamespace(Namespace["EyeData"]):
         # which would smooth out the velocity transitions we need to detect boundaries
         pupil_data = obj.data[eye,"pupil"]
         
-        # Convert velocity thresholds to per-sample units
-        vel_onset_samples, vel_offset_samples = self._convert_velocity_thresholds(
-            pupil_data, winsize_ix, vel_onset, vel_offset, key=f"{eye}_pupil"
-        )
+        # rates per sample
+        key = f"{eye}_pupil"
+        onset_ix = self._rate_per_sample(key, pupil_data, winsize_ix, rate_onset, "rate_onset")
+        offset_ix = self._rate_per_sample(key, pupil_data, winsize_ix, rate_offset, "rate_offset")
         # samples that are masked for other reasons than blinks (e.g., by the
         # user or mask_signal, excluded periods) keep their values but must
         # not be anchor points (as for the Kalman interpolation)
         syr, interpolated, skipped = preproc.interpolate_blinks_mahot(
-            pupil_data, bls, winsize_ix, vel_onset_samples, vel_offset_samples,
+            pupil_data, bls, winsize_ix, onset_ix, offset_ix,
             margin_ix, blinkwindow_ix, interp_type=interp_type, tx=obj.tx,
             missing=self._other_unusable(obj, eye, partial), max_duration=max_ix)
         # the first one as a warning, the others in a summary (details: DEBUG)
@@ -1561,8 +1564,8 @@ class PupilNamespace(Namespace["EyeData"]):
           visually convincing signal), so it can help to inspect the result
           visually (e.g., using
           :meth:`d.plot.plot_blinks() <pypillometry.plot.PlotNamespace.plot_blinks>`)
-          to set good parameter values for `winsize`, `vel_onset`,
-          `vel_offset` and `margin` (see paper linked below).
+          to set good parameter values for `winsize`, `rate_onset`,
+          `rate_offset` and `margin` (see paper linked below).
         - ``"kalman"``: the blink samples are replaced by their expected
           value given the signal around them (Kalman smoother). Around each
           blink, `blinkwindow` before and after it is used, after removing a
@@ -1612,20 +1615,19 @@ class PupilNamespace(Namespace["EyeData"]):
             ``"mahot"``: size of the Savitzky-Golay window (in ms, or with
             units; rounded to the nearest odd number of samples, at least 5);
             default 30
-        vel_onset : float or str
-            ``"mahot"``: velocity threshold that finds the start of the
-            closing around each blink; default ``"2sd"``
+        rate_onset : float or str
+            ``"mahot"``: how fast the pupil has to fall to find the start of
+            the closing around each blink; default ``"2sd"``
 
             - ``"<k>sd"``: k robust standard deviations of the velocity of
-              the recording (negative; see :meth:`blinks_detect`), which
-              works in any units
+              the recording (see :meth:`blinks_detect`), which works in any
+              units
             - ``"<p>%/ms"``: p percent of the median pupil size per
               millisecond
-            - a number: threshold in pupil units per millisecond (e.g., -5.0)
-        vel_offset : float or str
-            ``"mahot"``: velocity threshold that finds the end of the
-            reopening; default ``"2sd"`` (positive), ``"<p>%/ms"``, or a
-            number (units per ms, e.g. 5.0)
+            - a number: rate in pupil units per millisecond (e.g., 5.0)
+        rate_offset : float or str
+            ``"mahot"``: how fast the pupil has to rise to find the end of
+            the reopening; default ``"2sd"`` (same forms)
         margin : Tuple[float,float] or Quantity
             ``"mahot"``: margin that is subtracted/added to onset and offset
             (in ms, or with units, e.g. ``(10, 30) * u.ms``); default

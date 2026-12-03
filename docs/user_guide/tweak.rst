@@ -91,7 +91,7 @@ Another common use case is tuning blink detection parameters. Functions can retu
         )
         return d.get_blinks("left", "pupil")["left_pupil"]  # Returns Intervals
 
-    # Tweak the velocity thresholds of the flanks
+    # Tweak the rates of the flanks
     final_params = pp.tweak(
         eyedata, 
         detect_blinks, 

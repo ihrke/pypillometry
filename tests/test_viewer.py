@@ -375,7 +375,7 @@ class TestTweakBlinkInterpolation(unittest.TestCase):
         res, calls = self.run_tweak(seed=1)
         self.assertFalse(calls["auto_update"])
         self.assertEqual(calls["variable"], "left_pupil")
-        self.assertEqual(set(calls["params"]), {"winsize", "vel_onset", "vel_offset",
+        self.assertEqual(set(calls["params"]), {"winsize", "rate_onset", "rate_offset",
                                                 "margin_before", "margin_after",
                                                 "blinkwindow", "max_duration"})
         # 30 s around a blink
@@ -401,9 +401,9 @@ class TestTweakBlinkInterpolation(unittest.TestCase):
 
     def test_errors(self):
         with self.assertRaisesRegex(ValueError, "unknown parameter"):
-            self.run_tweak(pars=dict(method="kalman", vel_onset=-5))
+            self.run_tweak(pars=dict(method="kalman", rate_onset=5))
         with self.assertRaisesRegex(ValueError, "robust SD"):
-            self.run_tweak(pars=dict(vel_onset="5%"))
+            self.run_tweak(pars=dict(rate_onset="5%"))
         with self.assertRaisesRegex(ValueError, "detect the blinks"):
             self.pp.tweak_blink_interpolation(self.pp.get_example_data("rlmw_002_short"))
 

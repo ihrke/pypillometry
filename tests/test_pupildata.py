@@ -320,7 +320,7 @@ class TestBlinksInterpolateParams(unittest.TestCase):
     def test_method_parameters(self):
         """method parameters are keyword arguments; defaults as documented"""
         default = self.interp()
-        same = self.interp(margin=(10, 30), winsize=30, vel_onset="2sd", vel_offset="2sd")
+        same = self.interp(margin=(10, 30), winsize=30, rate_onset="2sd", rate_offset="2sd")
         np.testing.assert_array_equal(default.data["left", "pupil"], same.data["left", "pupil"])
         wider = self.interp(margin=(50, 100))
         self.assertGreater(wider.data.get_layer("left_pupil", "interpolated").sum(),

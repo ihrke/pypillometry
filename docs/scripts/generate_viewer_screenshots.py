@@ -332,12 +332,12 @@ def screenshot_tweak_intervals():
     original = np.array(eyedata['left_pupil'], dtype=np.float32)
     
     # Initial parameters for blink detection
-    params = {'vel_onset': -5.0, 'vel_offset': 5.0}
+    params = {'rate_onset': -5.0, 'rate_offset': 5.0}
     
     # Detect blinks to get intervals
     blinks = (eyedata | pp.pupil.blinks_detect(
-        vel_onset=params['vel_onset'],
-        vel_offset=params['vel_offset']
+        rate_onset=params['rate_onset'],
+        rate_offset=params['rate_offset']
     )).get_blinks()
     blink_intervals = blinks.get('left_pupil')
     

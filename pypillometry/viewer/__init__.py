@@ -580,8 +580,8 @@ def _tweak_fields(method, pars) -> tuple[dict[str, float], dict[str, Any]]:
             before, after = (value, value) if np.ndim(value) == 0 else value
             fields["margin_before"], fields["margin_after"] = float(before), float(after)
         elif isinstance(value, bool) or not isinstance(value, (int, float, np.number)):
-            if isinstance(value, str) and name.startswith("vel_"):
-                raise TypeError(f"{name}={value!r}: relative velocity thresholds cannot be "
+            if isinstance(value, str) and name.startswith("rate_"):
+                raise TypeError(f"{name}={value!r}: relative rates cannot be "
                                 "tweaked; give them in units per ms")
             fixed[name] = value
         else:
@@ -667,13 +667,13 @@ def tweak_blink_interpolation(data, pars=None, method=None, eye=None, interval=N
     if eye is None:
         eye = data._eyes_with([], "pupil")[0]
     if method == "mahot":
-        # relative velocity thresholds ("4sd", the default) in units per ms
+        # relative rates ("2sd", the default, or "%/ms") in units per ms
         from ..eyedata.pupil import _INTERP_DEFAULTS
         full = dict(_INTERP_DEFAULTS["mahot"], **pars)
-        if any(isinstance(full[n], str) for n in ("vel_onset", "vel_offset")):
-            on, off = data.pupil._velocity_thresholds_ms(eye, full["winsize"], full["vel_onset"],
-                                                         full["vel_offset"])
-            pars.update(vel_onset=round(on, 4), vel_offset=round(off, 4))
+        if any(isinstance(full[n], str) for n in ("rate_onset", "rate_offset")):
+            on, off = data.pupil._rates_ms(eye, full["winsize"], full["rate_onset"],
+                                           full["rate_offset"])
+            pars.update(rate_onset=round(on, 4), rate_offset=round(off, 4))
     fields, fixed = _tweak_fields(method, pars)
     if interval is None:
         dur = float(parse_time(duration, to="ms", default=units))
