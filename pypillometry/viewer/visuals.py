@@ -122,9 +122,11 @@ class LODLine:
         color: str = '#0000FF',
         mask: np.ndarray = None,
         width: float = 2.0,
-        lod_factors: Tuple[int, ...] = (1, 10, 100, 1000)
+        lod_factors: Tuple[int, ...] = (1, 10, 100, 1000),
+        order: int = 1000
     ) -> None:
         self.viewbox = viewbox
+        self.order = order
         self.time_full = time.astype(np.float32)
         self.width = width
         self.lod_factors = lod_factors
@@ -194,7 +196,10 @@ class LODLine:
             antialias=False,
             parent=self.viewbox.scene
         )
-        self.line_normal.order = 1000
+        self.line_normal.order = self.order
+        # all lines lie at z=0: without the depth test, the line drawn last
+        # (highest order) is on top
+        self.line_normal.set_gl_state('translucent', depth_test=False)
         
         # Masked line (lighter color)
         self.line_masked = scene.Line(
@@ -205,7 +210,10 @@ class LODLine:
             antialias=False,
             parent=self.viewbox.scene
         )
-        self.line_masked.order = 1000
+        self.line_masked.order = self.order
+        # all lines lie at z=0: without the depth test, the line drawn last
+        # (highest order) is on top
+        self.line_masked.set_gl_state('translucent', depth_test=False)
     
     def update_for_view(self, x_min: float, x_max: float) -> None:
         """Update LOD based on current view range."""

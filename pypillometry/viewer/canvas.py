@@ -580,7 +580,8 @@ class ViewerCanvas(SceneCanvas):
                     viewbox, time, data, color,
                     mask=None,
                     width=1.5,
-                    lod_factors=lod_factors
+                    lod_factors=lod_factors,
+                    order=2000 + len(self.overlay_lines)  # on top of the data
                 )
                 self.overlay_lines.append(overlay_line)
                 

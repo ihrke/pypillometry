@@ -193,6 +193,21 @@ class TestShareFonts(unittest.TestCase):
         self.assertEqual(len(fonts), 1)
 
 
+class TestLineOrder(unittest.TestCase):
+    def test_order_without_depth_test(self):
+        """lines are drawn by `order` (the last on top): no depth test, which
+        would keep the first line drawn on top (all lie at z=0)"""
+        from types import SimpleNamespace
+        from vispy import scene
+        from pypillometry.viewer.visuals import LODLine
+        line = LODLine(SimpleNamespace(scene=scene.Node()), np.arange(10.0),
+                       np.ones(10), order=2001, lod_factors=(1,))
+        for vis in (line.line_normal, line.line_masked):
+            self.assertEqual(vis.order, 2001)
+            for sub in vis._subvisuals:
+                self.assertFalse(sub._vshare.gl_state["depth_test"])
+
+
 class TestTweakResult(unittest.TestCase):
     """the result of func is checked before the viewer opens"""
 

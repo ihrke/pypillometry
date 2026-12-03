@@ -266,13 +266,9 @@ class TweakCanvas(SceneCanvas):
             color='#0066CC',  # Blue
             mask=mask,
             width=2.0,
-            lod_factors=self.lod_factors
+            lod_factors=self.lod_factors,
+            order=1000  # above the masks, below the overlays
         )
-        # Set order so original is drawn above masks but below overlays
-        if self.original_line.line_normal:
-            self.original_line.line_normal.order = 1000
-        if self.original_line.line_masked:
-            self.original_line.line_masked.order = 1000
     
     def _plot_overlays(self) -> None:
         """Plot all overlay lines."""
@@ -303,13 +299,9 @@ class TweakCanvas(SceneCanvas):
                 color=color,
                 mask=mask,
                 width=2.5,
-                lod_factors=self.lod_factors
+                lod_factors=self.lod_factors,
+                order=2000 + idx  # on top of the original
             )
-            # Set order so overlays are on top
-            if line.line_normal:
-                line.line_normal.order = 2000 + idx
-            if line.line_masked:
-                line.line_masked.order = 2000 + idx
             
             self.overlay_lines[name] = line
         
