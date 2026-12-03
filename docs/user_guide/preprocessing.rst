@@ -56,8 +56,9 @@ A typical sequence is
              | pp.pupil.blinks_interpolate())
 
 :meth:`~EyeData.pupil.blinks_detect` finds runs of missing samples with
-the marks of the lid next to them (a fast fall of the pupil before, a fast
-rise after the dropout); other dropouts (e.g., loss of tracking) stay
+the marks of the lid next to them (a fall of the pupil before and a rise
+after the dropout, faster than the pupil itself can change); other
+dropouts (e.g., loss of tracking) stay
 missing but are not blinks. The detected blinks are stored in the
 object (the ``"blink"`` layer, which masks them) and the object is
 returned (``d.pupil.blinks_detect()`` works in place). Check them with
