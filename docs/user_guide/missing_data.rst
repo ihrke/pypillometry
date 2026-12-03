@@ -319,11 +319,9 @@ Detecting and interpolating
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 - :meth:`~EyeData.pupil.blinks_detect` looks for runs of NaN (or 0) in
-  the stored values with a closing or reopening of the
-  lid next to them (found in the velocity of the usable samples; no
-  flanks are found in masked samples), and for partial blinks in the
-  velocity profile, where no sample is NaN. Blinks are cut at excluded
-  periods (a break without data is not a blink).
+  the stored values with a closing or reopening of the lid next to them.
+  Blinks are cut at excluded periods (a break without data is not a
+  blink).
 - :meth:`~EyeData.pupil.blinks_interpolate` replaces the pupil values in
   each blink (extended by a margin) and sets the ``"interpolated"`` layer
   there; the ``"blink"`` layer stays, so recorded and reconstructed

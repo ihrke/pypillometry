@@ -58,13 +58,7 @@ A typical sequence is
 :meth:`~EyeData.pupil.blinks_detect` finds runs of missing samples with
 the marks of the lid next to them (a fast fall of the pupil before, a fast
 rise after the dropout); other dropouts (e.g., loss of tracking) stay
-missing but are not blinks. Masked samples right next to the missing ones
-(e.g., the margin of another mask) belong to the dropout, and the flanks are
-looked for beyond them. Masks that cover the flanks themselves (e.g.,
-:meth:`~EyeData.pupil.mask_transients`, or off-screen gaze with the pupil)
-hide the blinks: detect blinks before them, or leave their layers out with
-``policy``. The detected blinks, with these flanks, are
-stored in the
+missing but are not blinks. The detected blinks are stored in the
 object (the ``"blink"`` layer, which masks them) and the object is
 returned (``d.pupil.blinks_detect()`` works in place). Check them with
 :meth:`~EyeData.get_blinks` (a dict with one :class:`Intervals`
@@ -119,42 +113,11 @@ to very different places are usually artifacts:
 :meth:`~EyeData.gaze.mask_offscreen` needs the screen size (see
 :meth:`~EyeData.set_experimental_setup` and :doc:`gaze`).
 
-If the masked samples are reconstructed later in one go (e.g., with a
-Kalman smoother over the whole signal), it does not matter whether a dropout
-was a blink, only which samples next to it are artifacts.
-:meth:`~EyeData.pupil.mask_transients` masks them as the ``"transient"``
-layer: the fast change next to every dropout (in either direction; masked
-samples count as dropouts too, e.g. off-screen periods), and
-fast changes elsewhere (partial blinks, jumps, spikes) with a stricter
-threshold (``free_rate``). The thresholds are rates the pupil itself does not
-reach, by default in percent of the pupil size per millisecond (the pupil
-changes by at most about 0.1 %/ms in diameter; in area, percentages are about
-twice those in diameter). The velocity comes from a short window (10 ms), so
-that narrow artifacts stay sharp. Each transient extends with hysteresis down
-to ``rate_min``, so its length comes from the data, not from a fixed margin:
-
-.. code-block:: python
-
-    d = d.pupil.mask_transients()          # rate="0.3%/ms", free_rate="0.6%/ms"
-    d.layer_stats("transient", variables="pupil")
-
-The slow end of the reopening of the lid can be missed (the velocity is
-small there, but the level is still off); a lower ``rate_min`` (down to
-``"0sd"``, up to where the signal turns) reaches further, at the risk of
-including slow changes of the pupil.
-
-After masking, single fragments of data often remain between the masked
-stretches. :meth:`~EyeData.mask_islands` masks stretches of usable data
-shorter than ``min_duration`` (default 50 ms) as the ``"island"`` layer.
-Short gaps (up to ``max_gap``, default 5 ms) do not separate the data, so
-that data with single missing samples every few samples are not taken
-apart; ``min_density`` also masks segments in which too few samples are
-usable. Since islands are found from all other masks, it is the last of
-the masking steps:
-
-.. code-block:: python
-
-    d = d | pp.pupil.mask_transients() | pp.gaze.mask_offscreen() | pp.mask_islands()
+For analyses that reconstruct all masked samples (e.g., with a Kalman
+smoother), :meth:`~EyeData.pupil.mask_transients` masks the fast changes of
+the pupil that are artifacts, next to dropouts and elsewhere, without
+detecting blinks. :meth:`~EyeData.mask_islands` masks the short fragments of
+data that remain between masked stretches; it is the last masking step.
 
 Any stretch of data can be masked or interpolated from an
 :class:`Intervals` object, e.g., periods you marked as bad by hand:
