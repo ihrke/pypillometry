@@ -28,6 +28,7 @@ INTERNAL = {
     "pypillometry.plot._axes": {"get_ax", "get_axes", "write_pdf"},
     "pypillometry.plot._layers": {"LayerRow", "runs_of", "layer_rows", "lanes",
                                   "channel_colors", "draw_rows"},
+    "pypillometry.plot._bands": {"band_keys", "without_band_variables", "fill_band"},
     # namespaces: used as d.pupil / pp.pupil, documented in their modules
     "pypillometry.eyedata.namespace": {"Namespace", "accessor"},
     "pypillometry.eyedata.pupil": {"PupilNamespace"},
@@ -58,7 +59,7 @@ INTERNAL = {
     "pypillometry.viewer.navigation": {"NavigationHandler"},
     "pypillometry.viewer.tweak_canvas": {"TweakCanvas", "TweakViewer"},
     "pypillometry.viewer.visuals": {
-        "LODLine", "DynamicMaskRegions", "DynamicEventMarkers",
+        "LODLine", "LODBand", "DynamicMaskRegions", "DynamicEventMarkers",
         "SelectionRegion", "HighlightRegion", "LayerLanes", "layer_lane_colors",
     },
 }
