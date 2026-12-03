@@ -271,7 +271,11 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
         :meth:`TimescaleModel.store(interval=...) <pypillometry.TimescaleModel.store>`),
         drawn as a light area in the color of its line (it does not change
         the y-range); the limits are then not shown as variables of their
-        own. The ``B`` key shows or hides the bands. Default True.
+        own. Overlays have bands too: the variables ``V_lower`` and
+        ``V_upper`` of an EyeData object, the arrays ``<key>_lower`` and
+        ``<key>_upper`` of a dict, or ``<key>_lower`` and ``<key>_upper``
+        in the data for a key in `overlay_pupil` etc. The ``B`` key shows
+        or hides the bands. Default True.
     
     Returns
     -------

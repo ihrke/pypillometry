@@ -146,6 +146,7 @@ class ViewerCanvas(SceneCanvas):
         self.colors = dict(colors or {})
         self.used_color_keys = set()
         self.overlays = {var: dict(d) for var, d in (overlays or {}).items()}
+        self.overlay_bands = {}     # label -> (lower, upper) of dict overlays
         self.extra_plots = extra_plots or {}  # {label: [arrays]} for extra subplots
         self.extra_labels = extra_labels or {}  # {label: [names]} for the legend
         self.highlight = highlight
@@ -269,8 +270,15 @@ class ViewerCanvas(SceneCanvas):
         """Add the overlay `arrays` (``{key: array}``) to the overlays of
         the plots their keys name (see `_overlay_panel`)."""
         from . import _overlay_panel
+        from ..plot._bands import BAND_SUFFIXES
         panels = list(self.available_modalities)
         for key, arr in arrays.items():
+            # the limits of the band of another array are drawn as its band
+            if any(key.endswith(s) and key[:-len(s)] in arrays for s in BAND_SUFFIXES):
+                continue
+            band = tuple(arrays.get(key + s) for s in BAND_SUFFIXES)
+            if all(b is not None for b in band):
+                self.overlay_bands[key] = band
             panel = _overlay_panel(key, panels, list(self.eyedata.eyes)) if panels else None
             if panel is None:
                 print(f"Warning: overlay {key!r}: no plot to draw it on "
@@ -633,9 +641,35 @@ class ViewerCanvas(SceneCanvas):
                 )
                 self.overlay_lines.append(overlay_line)
                 
+                band = self._overlay_band(var_type, label, data_spec)
+                if band is not None:
+                    vis = LODBand(viewbox, time, band[0], band[1], color,
+                                  lod_factors=lod_factors)
+                    vis.set_visible(self.bands_visible)
+                    self.bands.append(vis)
+
                 # Store info for legend
                 self.overlay_info.append((label, color, var_type))
     
+    def _overlay_band(self, var_type, label, data_spec) -> Optional[tuple]:
+        """The (lower, upper) limits of the band of an overlay, or None:
+
+        - an array of a dict in `overlay`: the arrays ``<key>_lower`` and
+          ``<key>_upper`` of the dict
+        - a variable of an EyeData object in `overlay`: its variables
+          ``<var>_lower`` and ``<var>_upper`` (overlays with the same label)
+        - a key of the data (`overlay_pupil` etc.): ``<key>_lower`` and
+          ``<key>_upper`` in the data
+        """
+        from ..plot._bands import BAND_SUFFIXES, band_keys
+        if label in self.overlay_bands:
+            return self.overlay_bands[label]
+        if isinstance(data_spec, str):
+            keys = band_keys(self.eyedata.data, data_spec)
+            return None if keys is None else tuple(self.eyedata.data[k] for k in keys)
+        band = tuple(self.overlays.get(var_type + s, {}).get(label) for s in BAND_SUFFIXES)
+        return band if all(b is not None for b in band) else None
+
     def _create_legend(self) -> None:
         """Create a fixed legend bar below the plots with eye colors and overlays."""
         # Get the row after x-axis

@@ -655,3 +655,45 @@ class TestBands(unittest.TestCase):
         canvas = SimpleNamespace(STANDARD_VARIABLES=ViewerCanvas.STANDARD_VARIABLES,
                                  variables_filter=variables, eyes_filter=["left"], eyedata=d)
         self.assertEqual(list(ViewerCanvas._detect_modalities(canvas)), ["pupil", "pupilsmooth"])
+
+
+class TestOverlayBands(unittest.TestCase):
+    """the bands of overlays: EyeData, dicts of arrays and keys of the data"""
+
+    def canvas(self, overlays=None):
+        from types import SimpleNamespace
+        import pypillometry as pp
+        from pypillometry.viewer.canvas import ViewerCanvas
+        d = pp.EyeData(left_pupil=np.ones(10), sampling_rate=10)
+        for v in ("pupilsmooth", "pupilsmooth_lower", "pupilsmooth_upper"):
+            d["left_" + v] = np.ones(10)
+        c = SimpleNamespace(eyedata=d, overlays=overlays or {}, overlay_bands={},
+                            available_modalities={"pupil": ["left_pupil"]})
+        c._overlay_band = ViewerCanvas._overlay_band.__get__(c)
+        c._place_overlay_arrays = ViewerCanvas._place_overlay_arrays.__get__(c)
+        return c
+
+    def test_eyedata_overlay(self):
+        import pypillometry as pp
+        from pypillometry.viewer import _overlays_from_eyedata
+        o = pp.EyeData(left_pupil=np.ones(10), sampling_rate=10, name="m")
+        o["left_pupil_lower"] = np.zeros(10)
+        o["left_pupil_upper"] = 2 * np.ones(10)
+        c = self.canvas(_overlays_from_eyedata(o, 10))
+        lo, hi = c._overlay_band("pupil", "m left", c.overlays["pupil"]["m left"])
+        np.testing.assert_array_equal(hi, 2 * np.ones(10))
+        self.assertIsNone(c._overlay_band("x", "m left", np.ones(10)))
+
+    def test_dict_overlay(self):
+        c = self.canvas()
+        c._place_overlay_arrays({"k": np.ones(10), "k_lower": np.zeros(10),
+                                 "k_upper": 2 * np.ones(10), "alone_lower": np.ones(10)})
+        # the limits are not drawn as lines; a limit without its array is
+        self.assertEqual(list(c.overlays["pupil"]), ["k", "alone_lower"])
+        self.assertIsNotNone(c._overlay_band("pupil", "k", c.overlays["pupil"]["k"]))
+        self.assertIsNone(c._overlay_band("pupil", "alone_lower", np.ones(10)))
+
+    def test_key_of_the_data(self):
+        c = self.canvas()
+        self.assertIsNotNone(c._overlay_band("pupil", "sm", "left_pupilsmooth"))
+        self.assertIsNone(c._overlay_band("pupil", "raw", "left_pupil"))
