@@ -512,6 +512,116 @@ class TestLocal:
             Ambiguous(str(tmp_path)).subjects()
 
 
+class Evented(Dummy):
+    """Dummy whose recordings (10 Hz, pupil = subject ID) have two events,
+    at 0.5 s and 1.2 s."""
+
+    def read_recording(self, files, subject, task):
+        d = pp.EyeData.from_file(files["recording"])
+        return pp.EyeData(sampling_rate=10, left_pupil=d.data["left_pupil"],
+                          event_onsets=[500, 1200], event_labels=["S_1", "S_2"],
+                          name="raw", inplace=False)
+
+
+@pytest.fixture
+def evented(remote):
+    def make(cls=Evented):
+        ds = remote[0]()
+        ds.__class__ = cls
+        return ds
+    return make
+
+
+class TestSegments:
+    def test_event_and_window(self, evented):
+        ds = evented().exclude(10)
+        seg = ds.segments("S_", (-200, 300), variables="pupil")
+        assert isinstance(seg, pp.SegmentedEyeData)
+        assert seg.channels == ["left_pupil"] and seg.n_timepoints == 5
+        meta = seg.epochs.meta
+        assert list(meta) == ["subject", "task"]
+        # recordings in the order of recordings(): 1/a, 1/b, 2/a, 2/b
+        assert list(meta["subject"]) == ["1"] * 4 + ["2"] * 4
+        assert list(meta["task"]) == ["a", "a", "b", "b"] * 2
+        assert list(seg.epochs.labels) == ["S_1", "S_2"] * 4
+        assert np.all(seg["left_pupil"][0] == [1] * 4 + [2] * 4)
+        group = seg.filter(task="a").average(by="subject")
+        assert list(group.epochs.meta["n_trials"]) == [2, 2]
+
+    def test_fn_trials_and_participants(self, evented):
+        ds = evented()
+
+        def fn(d):
+            if d.info["subject"] == "10":
+                return None                             # left out
+            ep = d.get_epochs("S_", (0, 200)).parse_labels(r"S_(?P<trial>\d+)")
+            trials = ds.trials("a", subject=d.info["subject"])
+            return ep.merge_table(trials, on="trial")   # has a subject column
+
+        seg = ds.segments(fn=fn, tasks="a", participants="age")
+        meta = seg.epochs.meta
+        assert list(meta)[:3] == ["subject", "task", "age"]
+        assert list(meta["age"]) == [20, 20, 30, 30]
+        assert list(meta["rt"][:3]) == [.3, .4, .5] and np.isnan(meta["rt"][3])
+        assert list(ds.segments(fn=fn, tasks="a", participants=True).epochs.meta)[2] \
+            == "age"
+
+    def test_fn_returns_segments(self, evented):
+        ds = evented().select(subjects=[1, 2], tasks="a")
+        seg = ds.segments(fn=lambda d: d.get_segments(
+            d.get_epochs("S_", (0, 200))).average())
+        assert list(seg.epochs.meta["subject"]) == ["1", "2"]
+        assert list(seg.epochs.meta["n_trials"]) == [2, 2]
+        with pytest.raises(ValueError, match="not used"):
+            ds.segments(fn=lambda d: d.get_segments(d.get_epochs("S_", (0, 200))),
+                        variables="pupil")
+
+    def test_preprocessed(self, evented):
+        class EventedPrep(Evented, Prep):
+            pass
+        dsp = evented(EventedPrep).preprocessed(add=1000)
+        seg = dsp.segments("S_", (0, 200), tasks="b", participants="age")
+        assert np.all(seg["left_pupil"][0] == [1001, 1001, 1002, 1002])
+        assert list(seg.epochs.meta["age"]) == [20, 20, 30, 30]
+
+    def test_errors(self, evented):
+        ds = evented()
+        with pytest.raises(ValueError, match="either event"):
+            ds.segments()
+        with pytest.raises(ValueError, match="either event"):
+            ds.segments("S_", (0, 200), fn=lambda d: None)
+        with pytest.raises(ValueError, match="needs a window"):
+            ds.segments("S_")
+        with pytest.raises(ValueError, match="only used with event"):
+            ds.segments(fn=lambda d: None, window=(0, 200))
+        with pytest.raises(KeyError, match="no column"):
+            ds.segments("S_", (0, 200), participants="height")
+        with pytest.raises(TypeError, match="must return"):
+            ds.segments(fn=lambda d: 1)
+        with pytest.raises(ValueError, match="no segments"):
+            ds.segments(fn=lambda d: None)
+        # a column subject with other values
+        with pytest.raises(ValueError, match="already have a column 'subject'"):
+            ds.segments(fn=lambda d: d.get_epochs("S_", (0, 200)).set_meta("subject", "x"))
+        # an error in one recording: raised or skipped
+        def fn(d):
+            if d.info["subject"] == "2":
+                raise RuntimeError("broken")
+            return d.get_epochs("S_", (0, 200))
+        with pytest.raises(RuntimeError, match="broken"):
+            ds.segments(fn=fn)
+        seg = ds.segments(fn=fn, on_error="skip")
+        assert "2" not in set(seg.epochs.meta["subject"])
+
+    def test_different_sampling_rates(self, evented):
+        class Mixed(Evented):
+            def read_recording(self, files, subject, task):
+                d = super().read_recording(files, subject, task)
+                return d.downsample(5) if subject == "2" else d
+        with pytest.raises(ValueError, match="resample"):
+            evented(Mixed).segments("S_", (0, 400), tasks="a")
+
+
 class TestRemoteManifest:
     """A remote dataset without a shipped manifest: listed and cached."""
 

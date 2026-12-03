@@ -22,6 +22,7 @@ if TYPE_CHECKING:
 
     from ..eyedata import EyeData
     from ..quality import QualityReports
+    from ..segmented import SegmentedEyeData
 
 SETTINGS_FILE = "settings.json"
 EXCLUSIONS_FILE = "exclusions.csv"
@@ -428,6 +429,16 @@ class PreprocessedDataset:
         See :meth:`Dataset.quality_report`.
         """
         return Dataset.quality_report(self, subjects, tasks, on_error, **kwargs)
+
+    def segments(self, event=None, window=None, **kwargs) -> "SegmentedEyeData":
+        """Segments of all preprocessed recordings, stacked into one object.
+
+        See :meth:`Dataset.segments`.
+        """
+        return Dataset.segments(self, event, window, **kwargs)
+
+    def _participant_columns(self, participants) -> dict[str, dict]:
+        return Dataset._participant_columns(self, participants)
 
     def convert(self, out_dir: str, subjects=None, tasks=None, overwrite: bool = False,
                 on_error: str = "raise") -> list[str]:

@@ -26,6 +26,7 @@ if TYPE_CHECKING:
 
     from ..eyedata import EyeData
     from ..quality import QualityReports
+    from ..segmented import SegmentedEyeData
     from ._preprocessed import PreprocessedDataset
 
 DATA_DIR_ENV = "PYPILLOMETRY_DATA_DIR"
@@ -81,6 +82,38 @@ def _subject_ids(col, digits: Optional[int]):
     """Subject IDs as strings (zero-padded to `digits`)."""
     col = col.astype(str)
     return col.str.zfill(digits) if digits else col
+
+
+def _is_missing(x) -> bool:
+    """None, NaN or an empty string (a missing value of a metadata column)."""
+    return x is None or (isinstance(x, (float, np.floating)) and np.isnan(x)) \
+        or (isinstance(x, str) and x in ("", "nan", "None"))
+
+
+def _with_columns(seg, cols: dict, people: dict, rec: str):
+    """`seg` with the metadata columns `cols` (subject, task: replaced if the
+    epochs have them with the same or missing values) and `people`
+    (participant columns, must be new) in front."""
+    from ..epochs import Epochs
+    from ..segmented import _untimed_epochs
+    ep = seg.epochs if isinstance(seg.epochs, Epochs) else \
+        _untimed_epochs(seg.n_segments, seg.tx, seg.sampling_rate)
+    meta = dict(ep.meta)
+    for k, v in cols.items():
+        if k in meta:
+            if any(str(x) != str(v) for x in meta[k] if not _is_missing(x)):
+                raise ValueError(f"the epochs of {rec} already have a column {k!r} with "
+                                 f"other values than {v!r}")
+            del meta[k]
+    for k in people:
+        if k in meta:
+            raise ValueError(f"the epochs of {rec} already have a column {k!r} "
+                             f"(also a column of the participants)")
+    n = len(ep)
+    meta = {**{k: np.full(n, v) for k, v in {**cols, **people}.items()}, **meta}
+    new = seg._copy()
+    new.epochs = Epochs(ep.onsets, ep.window, labels=ep.labels, meta=meta, label=ep.label)
+    return new
 
 
 class Exclude(Exception):
@@ -980,6 +1013,159 @@ class Dataset:
                             disable=not _show_progress()):
             out[(s, t) if self.has_tasks else s] = d.quality_report(**kwargs)
         return out
+
+    def segments(self, event=None, window=None, *, fn=None, subjects=None, tasks=None,
+                 participants=None, exact: bool = False, on_error: str = "raise",
+                 **kwargs) -> "SegmentedEyeData":
+        """Segments of all recordings, stacked into one object.
+
+        Cuts each recording (loaded one at a time; of a
+        :class:`PreprocessedDataset`, preprocessed) into segments around
+        events and stacks them with :func:`~pypillometry.concat_segments`.
+        The epochs of the result have the metadata columns ``"subject"``
+        and ``"task"`` (if the dataset has tasks), so it can be selected and
+        averaged like the segments of one recording, e.g.,
+        ``seg.average(by=["subject", "cond"]).average(by="cond")`` for the
+        group mean per condition.
+
+        Either `event` and `window` (the same events in all recordings) or
+        `fn` (anything else: trial tables, selecting or rejecting trials,
+        segments of your own) say how a recording is cut.
+
+        Parameters
+        ----------
+        event : str or function, optional
+            the events (see :meth:`EyeData.get_epochs
+            <pypillometry.EyeData.get_epochs>`, `event_select`)
+        window : tuple or Quantity, optional
+            the window around each event (required with `event`), e.g.,
+            ``(-500, 2500) * u.ms``
+        fn : callable, optional
+            called as ``fn(d)`` with each recording (``d.info`` holds the
+            subject and the task); returns :class:`~pypillometry.Epochs` or
+            :class:`~pypillometry.Intervals` (cut with
+            :meth:`EyeData.get_segments
+            <pypillometry.EyeData.get_segments>`), a
+            :class:`~pypillometry.SegmentedEyeData` (used as it is), or None
+            (the recording is left out)
+        subjects, tasks : str or list, optional
+            only these subjects and tasks; default all
+        participants : bool, str or list of str, optional
+            columns of :meth:`participants` to add to the metadata (True: all
+            of them), e.g., a group or the age; NaN for subjects that are
+            not in the table
+        exact : bool, optional
+            passed on to :meth:`EyeData.get_epochs
+            <pypillometry.EyeData.get_epochs>` with `event`
+        on_error : str, optional
+            ``"raise"`` (default) or ``"skip"`` (log a warning and go on) if
+            a recording cannot be read or cut
+        **kwargs
+            passed on to :meth:`EyeData.get_segments
+            <pypillometry.EyeData.get_segments>` (e.g., ``variables="pupil"``,
+            ``channels``, ``policy``, ``name``)
+
+        Returns
+        -------
+        SegmentedEyeData
+            the segments of all recordings (single trials, or what `fn`
+            returned)
+
+        Raises
+        ------
+        ValueError
+            if both or none of `event` and `fn` are given, `window` is
+            missing, the time axes of the recordings differ (e.g., other
+            sampling rates), the metadata already have a column with
+            another subject or task, or there are no segments
+
+        Examples
+        --------
+        >>> seg = dsp.segments("S_", (-500, 2500) * u.ms, variables="pupil")  # doctest: +SKIP
+        >>> group = seg.pupil.baseline_correct((-200, 0)).average(by="subject")  # doctest: +SKIP
+
+        With a trial table (one row per event, in the order of the events):
+
+        >>> def cue(d):  # doctest: +SKIP
+        ...     ep = d.get_epochs("cue", (-500, 2500) * u.ms)
+        ...     ep = ep.parse_labels(r"cue_(?P<trial>\\d+)")
+        ...     return ep.merge_table(ds.trials("a", subject=d.info["subject"]),
+        ...                           on="trial")
+        >>> seg = dsp.segments(fn=cue, participants="group")  # doctest: +SKIP
+        """
+        from tqdm import tqdm
+
+        from ..epochs import Epochs
+        from ..intervals import Intervals
+        from ..logging import _show_progress
+        from ..segmented import SegmentedEyeData, concat_segments
+
+        if (event is None) == (fn is None):
+            raise ValueError("give either event (with window) or fn")
+        if event is not None and window is None:
+            raise ValueError("segments(event) needs a window, e.g., (-500, 2500) * u.ms")
+        if fn is not None and (window is not None or exact):
+            raise ValueError("window and exact are only used with event, not with fn")
+        if on_error not in ("raise", "skip"):
+            raise ValueError(f"on_error must be 'raise' or 'skip', not '{on_error}'")
+        if fn is None:
+            def fn(d):
+                return d.get_epochs(event, window, exact=exact)
+        people = self._participant_columns(participants)
+
+        segs = []
+        n = len(self._select(subjects, tasks))
+        for s, t, d in tqdm(self.iterload(subjects, tasks, on_error), total=n,
+                            desc=f"Segments {self.name}", unit="recording",
+                            disable=not _show_progress()):
+            rec = self._recording_name(s, t)
+            try:
+                out = fn(d)
+                cut = isinstance(out, (Epochs, Intervals))
+                if cut:
+                    out = d.get_segments(out, **kwargs)
+            except Exception as e:
+                if on_error == "raise":
+                    raise
+                logger.warning(f"Skipping {rec} of '{self.name}': {e}")
+                continue
+            if out is None:
+                logger.info(f"{rec} of '{self.name}': no segments (left out)")
+                continue
+            if not isinstance(out, SegmentedEyeData):
+                raise TypeError(f"fn must return Epochs, Intervals, SegmentedEyeData "
+                                f"or None, got {type(out).__name__}")
+            if kwargs and not cut:
+                raise ValueError(f"fn returned segments, so the arguments for "
+                                 f"get_segments() ({', '.join(kwargs)}) are not used")
+            cols = {"subject": s, **({"task": t} if self.has_tasks else {})}
+            out = _with_columns(out, cols, {k: v.get(s, np.nan)
+                                            for k, v in people.items()}, rec)
+            if segs and (out.n_timepoints != segs[0][1].n_timepoints
+                         or not np.allclose(out.tx, segs[0][1].tx)):
+                raise ValueError(
+                    f"the time axis of {rec} ({out.n_timepoints} points, "
+                    f"{out.sampling_rate} Hz) differs from that of {segs[0][0]} "
+                    f"({segs[0][1].n_timepoints} points, {segs[0][1].sampling_rate} "
+                    f"Hz); resample the recordings to the same rate (e.g., in "
+                    f"preprocess())")
+            segs.append((rec, out))
+        if not segs:
+            raise ValueError(f"no segments in '{self.name}'")
+        return concat_segments([seg for _, seg in segs], key=None)
+
+    def _participant_columns(self, participants) -> dict[str, dict]:
+        """Columns of the participants table: name -> {subject: value}."""
+        if participants is None or participants is False:
+            return {}
+        table = self.participants()
+        columns = list(table.columns) if participants is True else _as_list(participants)
+        missing = [c for c in columns if c not in table.columns]
+        if missing:
+            raise KeyError(f"no column(s) {', '.join(map(repr, missing))} in the "
+                           f"participants of '{self.name}' (available: "
+                           f"{', '.join(map(str, table.columns))})")
+        return {c: table[c].to_dict() for c in columns}
 
     def convert(self, out_dir: str, subjects=None, tasks=None, overwrite: bool = False,
                 on_error: str = "raise") -> list[str]:
