@@ -8,7 +8,7 @@
 - `ds.preprocessed()`: all recordings preprocessed (with an optional cache folder), recordings can be excluded while preprocessing (`pp.datasets.Exclude`)
 - `dsp.preprocess_info()`: what the preprocessing stored in `d.info["preprocess"]` (e.g. tuned parameters), for all recordings
 - `pp.__version__` and `--version` for the command-line tools
-- rates (thresholds of the speed of the pupil) of the blink and transient functions and of the Mahot interpolation also in percent of the pupil size per ms (`"0.3%/ms"`, also on scaled data), besides `"<k>sd"` and units per ms
+- rates (thresholds of the speed of the pupil) of the blink and transient functions and of the Mahot interpolation also in percent of the pupil size per ms (`"0.3%/ms"`, also on scaled data), besides `"<k>sd"` and units per ms; relative rates also for `fixed` in `blinks_optimize_parameters()`
 - `d.mask_islands()`: masks short stretches of usable data between unusable ones (layer `"island"`); short gaps (`max_gap`) do not separate the data, `min_density` for sparse segments
 - `d.pupil.mask_transients()`: masks fast changes of the pupil that are artifacts (the flanks of all dropouts, and free transients such as partial blinks, jumps or spikes) as layer `"transient"`; the thresholds are rates the pupil does not reach (`rate="0.3%/ms"`, `free_rate="0.6%/ms"`, from a short velocity window of 10 ms), with hysteresis instead of fixed margins (`rate_min`; across up to `max_gap`, 5 ms, of missing or masked samples; masked stretches count as dropouts); for analyses that reconstruct all masked samples
 - `d.pupil.blinks_detect_partial()`: partial blinks (a fast fall and rise without missing samples; `rate`, `rate_min`) as layer `"partial_blink"`; `blinks_interpolate(partial=True)` interpolates them too; `plot_blink_clusters()` and the quality report show them
@@ -19,6 +19,7 @@
 
 ### Changed behaviour
 
+- Mahot interpolation, `blinks_optimize_parameters()`, `tweak_blink_interpolation()` and `pp.signal` (`blink_onsets_mahot`, `interpolate_blinks_mahot`, `tune_blinks_mahot`, `transplant_error_mahot`): `vel_onset`/`vel_offset` are now `rate_onset`/`rate_offset`, both positive (the tuned parameters too)
 - `Dataset.preprocess(d, **kwargs)` replaces `Dataset.preprocessing()`
 - `d.pupil.blinks_detect()`: a dropout is a blink only with a closing before or a reopening after it (`require="either"`, `"both"`, or `"none"` for every dropout); the flanks are found from the velocity with hysteresis (`flank_rate`, `flank_rate_min`, `flank_min_duration`; across up to `max_gap`, 5 ms, of missing or masked samples; looked for beyond masked samples next to the dropout) and belong to the blink; other dropouts stay missing; `strategies=`, `vel_onset`, `vel_offset` and their `_min_duration` are removed (partial blinks: `blinks_detect_partial()`); `policy=` replaces `ignore_existing_mask` (which masked samples the detection leaves out); `blink_val` is removed (NaN and 0 are missing), also from `blinks_optimize_parameters()`
 - `pp.signal.detect_blinks_zero()`, `detect_blinks_velocity()` and `helper_merge_blinks()` are removed (replaced by `detect_blinks()` and `detect_partial_blinks()`)
