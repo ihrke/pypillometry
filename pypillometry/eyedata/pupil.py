@@ -43,7 +43,7 @@ if TYPE_CHECKING:
 #: parameters of the methods of ``blinks_interpolate()`` and their defaults
 _INTERP_DEFAULTS = {
     "mahot": dict(winsize=30, rate_onset="2sd", rate_offset="2sd", margin=(10, 30),
-                  interp_type="cubic", max_duration=2000),
+                  interp_type="cubic", max_duration=2000, level=None),
     "kalman": dict(optimize=False, margin=(50, 150)),
 }
 
@@ -431,7 +431,8 @@ class PupilNamespace(Namespace["EyeData"]):
         
         return obj
 
-    def _rates_ms(self, eye, winsize, rate_onset, rate_offset) -> tuple[float, float]:
+    def _rates_ms(self, eye, winsize, rate_onset, rate_offset,
+                  level=None) -> tuple[float, float]:
         """
         The rates of the interpolation of `eye` in pupil units per ms
         (positive; relative ones, ``"<k>sd"`` or ``"<p>%/ms"``, converted for
@@ -441,18 +442,34 @@ class PupilNamespace(Namespace["EyeData"]):
         d = self._d
         x = np.asarray(d.data[eye, "pupil"], dtype=float)
         w, key = _velocity_window(d, winsize), f"{eye}_pupil"
-        per_sample = [float(np.median(self._rate_per_sample(key, x, w, r, n)))
+        per_sample = [float(np.median(self._rate_per_sample(key, x, w, r, n, level)))
                       for r, n in ((rate_onset, "rate_onset"), (rate_offset, "rate_offset"))]
         return per_sample[0] * d.fs / 1000.0, per_sample[1] * d.fs / 1000.0
 
-    def _pupil_size(self, key, pupil_data) -> np.ndarray:
+    def _level_settings(self, level) -> dict:
+        """The settings of the local level (see
+        :meth:`~pypillometry.EyeData.local_level`): the defaults, updated by
+        `level` (a dict with ``scales``, ``min_coverage``, ``max_dev``)."""
+        out = dict(scales=tuple(self._d.LOCAL_LEVEL_SCALES), min_coverage=0.5, max_dev=0.2)
+        if level is None:
+            return out
+        if not isinstance(level, dict) or set(level) - set(out):
+            raise ValueError(f"level={level!r}: give a dict with some of "
+                             "'scales', 'min_coverage', 'max_dev' (see EyeData.local_level)")
+        out.update(level)
+        out["scales"] = tuple(out["scales"])
+        return out
+
+    def _pupil_size(self, key, pupil_data, level=None) -> np.ndarray:
         """The local pupil size of `key` at each sample, in the units of the
         data (for rates in %/ms): the local level (see
-        :meth:`~pypillometry.EyeData.local_level`) of the unscaled data if
-        they were scaled with :meth:`~pypillometry.EyeData.scale`. It is
-        kept for the same `pupil_data` (the rates of one call)."""
+        :meth:`~pypillometry.EyeData.local_level`; settings `level`) of the
+        unscaled data if they were scaled with
+        :meth:`~pypillometry.EyeData.scale`. It is kept for the same
+        `pupil_data` and settings (the rates of one call)."""
+        settings = self._level_settings(level)
         cached = getattr(self, "_size_cache", None)
-        if cached is not None and cached[0] == key and cached[1] is pupil_data:
+        if cached is not None and cached[0] == (key, settings) and cached[1] is pupil_data:
             return cached[2]
         from ..signal.preproc import local_level
         x = np.asarray(pupil_data, dtype=float)
@@ -461,17 +478,18 @@ class PupilNamespace(Namespace["EyeData"]):
         scale, center = d._unscale_params(key)
         raw = x * scale + center                       # the level is relative: unscaled
         med = float(np.median(raw[usable])) if usable.any() else np.nan
-        level, _ = local_level(raw, [int(d._samples(w)) for w in d.LOCAL_LEVEL_SCALES], usable)
-        size = level / scale                           # in the units of the data
+        lev, _ = local_level(raw, [int(d._samples(w)) for w in settings["scales"]], usable,
+                             settings["min_coverage"], settings["max_dev"])
+        size = lev / scale                             # in the units of the data
         if not np.isfinite(med) or med <= 0 or not (np.isfinite(size) & (size > 0)).all():
             raise ValueError(f"{key}: a rate in %/ms needs the pupil size, but the median "
                              f"is {med:.3g} (e.g., baseline-corrected data); give the rate "
                              "in sd or in units of the data per ms")
-        self._size_cache = (key, pupil_data, size)
+        self._size_cache = ((key, settings), pupil_data, size)
         return size
 
-    def _rate_per_sample(self, key, pupil_data, winsize_ix, value,
-                         name) -> float | np.ndarray:
+    def _rate_per_sample(self, key, pupil_data, winsize_ix, value, name, level=None,
+                         level_data=None) -> float | np.ndarray:
         """A rate (speed of a change of the pupil) per sample (positive):
 
         - ``"<k>sd"``: k times the robust standard deviation (1.4826 MAD) of
@@ -480,6 +498,10 @@ class PupilNamespace(Namespace["EyeData"]):
           (of the unscaled pupil if the data were scaled); one value per
           sample
         - a number: units of the data per millisecond
+
+        `level` are the settings of the local level (see
+        :meth:`_level_settings`), `level_data` the data it is computed from
+        (default `pupil_data`; NaN: not used).
         """
         per_ms = 1000.0 / self._d.fs
         if isinstance(value, str):
@@ -489,7 +511,8 @@ class PupilNamespace(Namespace["EyeData"]):
                     if key is None:
                         raise ValueError(f"{name}={value!r}: %/ms is not possible here")
                     pct = abs(float(text[:-4]))
-                    rate = pct / 100 * self._pupil_size(key, pupil_data) * per_ms
+                    src = pupil_data if level_data is None else level_data
+                    rate = pct / 100 * self._pupil_size(key, src, level) * per_ms
                     logger.debug(f"{name} {pct:g}%/ms -> {np.median(rate):.4g}/sample "
                                  "(median of the local values)")
                     return rate
@@ -506,7 +529,7 @@ class PupilNamespace(Namespace["EyeData"]):
                                  f"{k * rsd:.4g}/sample")
                     return float(k * rsd)
             except ValueError as e:
-                if "%/ms" in str(e) or "pupil size" in str(e):
+                if "%/ms" in str(e) or "pupil size" in str(e) or "level=" in str(e):
                     raise
             raise ValueError(f"{name}={value!r}: give a number (units of the data per ms), "
                              "a percentage of the pupil size per ms (e.g. '0.3%/ms') or a "
@@ -514,24 +537,26 @@ class PupilNamespace(Namespace["EyeData"]):
         return abs(float(value)) * per_ms
 
     def _convert_velocity_thresholds(self, pupil_data, winsize_ix, rate_onset, rate_offset,
-                                     names=("rate_onset", "rate_offset"), key=None
-                                     ) -> tuple[float, float]:
+                                     names=("rate_onset", "rate_offset"), key=None,
+                                     level=None) -> tuple[float, float]:
         """
         The two rates `rate_onset` (as a negative number: a fall) and
         `rate_offset` (positive: a rise) per sample; see
         :meth:`_rate_per_sample` for the forms (``"%/ms"`` needs the channel
         `key`).
         """
-        return (-self._rate_per_sample(key, pupil_data, winsize_ix, rate_onset, names[0]),
-                self._rate_per_sample(key, pupil_data, winsize_ix, rate_offset, names[1]))
+        return (-self._rate_per_sample(key, pupil_data, winsize_ix, rate_onset, names[0],
+                                       level),
+                self._rate_per_sample(key, pupil_data, winsize_ix, rate_offset, names[1],
+                                      level))
 
     @step
     @keephistory
     def blinks_detect(self, eyes=[], min_duration:float=20, max_duration: float=2000,
                       require: str="either",
                       flank_rate="5sd", flank_rate_min="2sd", flank_min_duration: float=10.0,
-                      max_gap: float=5, winsize: float=45, margin=0, policy="strict",
-                      inplace=None) -> "EyeData":
+                      max_gap: float=5, winsize: float=45, margin=0, level=None,
+                      policy="strict", inplace=None) -> "EyeData":
         """
         Detect blinks in the pupillary signal.
 
@@ -626,6 +651,12 @@ class PupilNamespace(Namespace["EyeData"]):
             Blinks that overlap after extending are merged. Default 0 (no
             extension). This is independent of the `margin` of
             :meth:`blinks_interpolate`, which is applied on top of it.
+        level : dict, optional
+            settings of the local pupil size that rates in ``"%/ms"`` refer
+            to (``scales``, ``min_coverage``, ``max_dev``; see
+            :meth:`~pypillometry.EyeData.local_level` and
+            :meth:`~pypillometry.plot.PupilPlots.plot_local_level`); default:
+            its defaults
         policy : str or MaskPolicy
             which masked samples the detection leaves out (default
             ``"strict"``; see :meth:`~pypillometry.EyeData.mask`): they are
@@ -693,7 +724,7 @@ class PupilNamespace(Namespace["EyeData"]):
             pupil_data = obj.get_values(eye, "pupil", policy)
             flank_low, flank_high = (abs(v) for v in self._convert_velocity_thresholds(
                 pupil_data, winsize_ix, flank_rate_min, flank_rate,
-                names=("flank_rate_min", "flank_rate"), key=f"{eye}_pupil"))
+                names=("flank_rate_min", "flank_rate"), key=f"{eye}_pupil", level=level))
 
             # dropouts in the raw data (NaN or 0, a pupil cannot be 0):
             # other masks (e.g., offscreen gaze) must not be turned into
@@ -739,7 +770,7 @@ class PupilNamespace(Namespace["EyeData"]):
     @keephistory
     def blinks_detect_partial(self, eyes=[], rate="25sd", rate_min="2sd",
                               min_duration: float=10.0, max_duration: float=1000,
-                              winsize: float=45, policy="strict",
+                              winsize: float=45, level=None, policy="strict",
                               inplace=None) -> "EyeData":
         """
         Detect partial blinks: a fast fall followed by a fast rise of the pupil
@@ -784,6 +815,12 @@ class PupilNamespace(Namespace["EyeData"]):
         winsize : float, str or Quantity
             size of the Savitzky-Golay window of the velocity (in ms, or
             with units; default 45 ms)
+        level : dict, optional
+            settings of the local pupil size that rates in ``"%/ms"`` refer
+            to (``scales``, ``min_coverage``, ``max_dev``; see
+            :meth:`~pypillometry.EyeData.local_level` and
+            :meth:`~pypillometry.plot.PupilPlots.plot_local_level`); default:
+            its defaults
         policy : str or MaskPolicy
             masked samples under this policy (default ``"strict"``, so also
             the blinks) are not part of a partial blink; see
@@ -823,7 +860,7 @@ class PupilNamespace(Namespace["EyeData"]):
             pupil_data = obj.get_values(eye, "pupil", policy)
             low, high = (abs(v) for v in self._convert_velocity_thresholds(
                 pupil_data, winsize_ix, rate_min, rate, names=("rate_min", "rate"),
-                key=key))
+                key=key, level=level))
             raw = np.asarray(obj.data[key], dtype=float)
             raw = np.where(raw == 0, np.nan, raw)
             found = preproc.detect_partial_blinks(
@@ -841,7 +878,7 @@ class PupilNamespace(Namespace["EyeData"]):
     @keephistory
     def mask_transients(self, eyes=[], rate="0.3%/ms", free_rate="0.6%/ms", rate_min="2sd",
                         max_gap: float=5, winsize: float=10, max_flank: float=1000,
-                        policy="strict", inplace=None) -> "EyeData":
+                        level=None, policy="strict", inplace=None) -> "EyeData":
         """
         Mask transients: fast changes of the pupil that are artifacts.
 
@@ -906,6 +943,12 @@ class PupilNamespace(Namespace["EyeData"]):
         max_flank : float, str, Quantity or None
             maximum length of one side of a transient (in ms, default 1 s;
             a safety bound)
+        level : dict, optional
+            settings of the local pupil size that rates in ``"%/ms"`` refer
+            to (``scales``, ``min_coverage``, ``max_dev``; see
+            :meth:`~pypillometry.EyeData.local_level` and
+            :meth:`~pypillometry.plot.PupilPlots.plot_local_level`); default:
+            its defaults
         policy : str or MaskPolicy
             samples masked under this policy (default ``"strict"``; the
             ``"transient"`` layer itself does not count) are not part of a
@@ -947,10 +990,12 @@ class PupilNamespace(Namespace["EyeData"]):
                                "skipped (mask them before interpolating)")
                 continue
             pupil_data = obj.get_values(eye, "pupil", policy)
-            low = self._rate_per_sample(key, pupil_data, winsize_ix, rate_min, "rate_min")
-            high = self._rate_per_sample(key, pupil_data, winsize_ix, rate, "rate")
+            low = self._rate_per_sample(key, pupil_data, winsize_ix, rate_min, "rate_min",
+                                        level)
+            high = self._rate_per_sample(key, pupil_data, winsize_ix, rate, "rate", level)
             free_high = None if free_rate is None else \
-                self._rate_per_sample(key, pupil_data, winsize_ix, free_rate, "free_rate")
+                self._rate_per_sample(key, pupil_data, winsize_ix, free_rate, "free_rate",
+                                      level)
             raw = np.asarray(obj.data[key], dtype=float)
             raw = np.where(raw == 0, np.nan, raw)
             # not noise: at least 2 samples beyond the rate, and a change of
@@ -1228,9 +1273,11 @@ class PupilNamespace(Namespace["EyeData"]):
         start : dict, optional
             starting parameters, as the arguments of
             :meth:`blinks_interpolate` (e.g., ``dict(rate_onset=10)``);
-            default: its defaults. `max_duration` is not tuned, but used as in
-            :meth:`blinks_interpolate` (stretches that are longer are
-            skipped there and count with their whole error here).
+            default: its defaults. `max_duration` is not tuned, but used as
+            in :meth:`blinks_interpolate` (stretches that are longer are
+            skipped there and count with their whole error here); `level`
+            is not tuned either, but used for rates in ``"%/ms"`` in `start`
+            and `fixed`.
         bounds : dict, optional
             search range `(lower, upper)` for ``"winsize"``,
             ``"rate_onset"``, ``"rate_offset"``, ``"margin_before"``,
@@ -1309,6 +1356,8 @@ class PupilNamespace(Namespace["EyeData"]):
         rng = np.random.default_rng(seed)
         per_ms = 1000 / d.fs    # ms per sample
 
+        level_settings = [None]       # the settings of the local level (from start)
+
         def in_samples(pars, what):
             """parameters of blinks_interpolate() (ms) in samples"""
             pars = dict(pars)
@@ -1323,7 +1372,7 @@ class PupilNamespace(Namespace["EyeData"]):
                 # relative rates: in units per ms of these data (mean of the eyes)
                 conv = [d.pupil._rates_ms(e, pars.get("winsize", 30),
                                           pars.get("rate_onset", "2sd"),
-                                          pars.get("rate_offset", "2sd"))
+                                          pars.get("rate_offset", "2sd"), level_settings[0])
                         for e in eyes]
                 for n, i in (("rate_onset", 0), ("rate_offset", 1)):
                     if n in rel:
@@ -1376,9 +1425,11 @@ class PupilNamespace(Namespace["EyeData"]):
             start_pars = dict(_INTERP_DEFAULTS["mahot"], blinkwindow=500)
             del start_pars["interp_type"]
             start_pars.update(start or {})
-            # not tuned, but used as in the interpolation
+            # not tuned, but used as in the interpolation (level: for the
+            # relative rates of start and fixed)
             max_duration = start_pars.pop("max_duration")
             max_duration = None if max_duration is None else d._samples(max_duration)
+            level_settings[0] = start_pars.pop("level")
 
         # the blinks of all eyes: some for the searches, the others for
         # refining and testing
@@ -1504,7 +1555,7 @@ class PupilNamespace(Namespace["EyeData"]):
         return syr, interpolated
 
     def _interpolate_mahot(self, obj, eye, blinkwindow_ix, winsize, rate_onset, rate_offset,
-                           margin, interp_type, max_duration,
+                           margin, interp_type, max_duration, level=None,
                            partial=False) -> tuple[np.ndarray, np.ndarray]:
         """blinks of `eye` in `obj` interpolated with
         :func:`~pypillometry.signal.preproc.interpolate_blinks_mahot`;
@@ -1522,8 +1573,15 @@ class PupilNamespace(Namespace["EyeData"]):
         
         # rates per sample
         key = f"{eye}_pupil"
-        onset_ix = self._rate_per_sample(key, pupil_data, winsize_ix, rate_onset, "rate_onset")
-        offset_ix = self._rate_per_sample(key, pupil_data, winsize_ix, rate_offset, "rate_offset")
+        # the local level (rates in %/ms) from the samples usable under
+        # "strict", apart from the blinks (as in the other functions)
+        policy = _without_layer(_without_layer("strict", "blink"), "partial_blink")
+        level_data = np.where(obj.data.get_policy_mask(key, policy).astype(bool),
+                              np.nan, np.asarray(pupil_data, dtype=float))
+        onset_ix = self._rate_per_sample(key, pupil_data, winsize_ix, rate_onset, "rate_onset",
+                                         level, level_data)
+        offset_ix = self._rate_per_sample(key, pupil_data, winsize_ix, rate_offset,
+                                          "rate_offset", level, level_data)
         # samples that are masked for other reasons than blinks (e.g., by the
         # user or mask_signal, excluded periods) keep their values but must
         # not be anchor points (as for the Kalman interpolation)
@@ -1639,6 +1697,11 @@ class PupilNamespace(Namespace["EyeData"]):
         rate_offset : float or str
             ``"mahot"``: how fast the pupil has to rise to find the end of
             the reopening; default ``"2sd"`` (same forms)
+        level : dict, optional
+            ``"mahot"``: settings of the local pupil size that rates in
+            ``"%/ms"`` refer to (``scales``, ``min_coverage``, ``max_dev``;
+            see :meth:`~pypillometry.EyeData.local_level`); default: its
+            defaults
         margin : Tuple[float,float] or Quantity
             ``"mahot"``: margin that is subtracted/added to onset and offset
             (in ms, or with units, e.g. ``(10, 30) * u.ms``); default

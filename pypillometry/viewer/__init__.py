@@ -672,7 +672,7 @@ def tweak_blink_interpolation(data, pars=None, method=None, eye=None, interval=N
         full = dict(_INTERP_DEFAULTS["mahot"], **pars)
         if any(isinstance(full[n], str) for n in ("rate_onset", "rate_offset")):
             on, off = data.pupil._rates_ms(eye, full["winsize"], full["rate_onset"],
-                                           full["rate_offset"])
+                                           full["rate_offset"], full.get("level"))
             pars.update(rate_onset=round(on, 4), rate_offset=round(off, 4))
     fields, fixed = _tweak_fields(method, pars)
     if interval is None:

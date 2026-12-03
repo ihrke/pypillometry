@@ -900,3 +900,43 @@ def test_local_level_on_scaled_data():
     s, c = ds.params["scale"]["scale"]["left_pupil"], ds.params["scale"]["center"]["left_pupil"]
     np.testing.assert_allclose(lev_s * s + c, lev, rtol=1e-9)
     np.testing.assert_array_equal(sc_s, sc)
+
+
+class TestLevelSettings:
+    """level= in the rate functions and plot_local_level(scales=...)"""
+
+    def data(self):
+        rng = np.random.default_rng(5)
+        x = 1000 + rng.normal(0, 0.2, 60000)
+        x[30000:] -= 500
+        for at in (15000, 45000):                   # 2 units/ms for 20 ms
+            x[at:at + 10] += np.linspace(0, 40, 10)
+            x[at + 10:] += 40
+        return pp.EyeData(left_pupil=x, sampling_rate=500, inplace=False)
+
+    def test_level(self):
+        d = self.data()
+        kw = dict(rate="0.3%/ms", free_rate="0.3%/ms")
+        local = d.pupil.mask_transients(**kw).data.get_layer("left_pupil", "transient")
+        assert local[44990:45020].any()
+        # scales longer than the recording (120 s): the median of all samples,
+        # 0.3 %/ms of ~770 = 2.3 units/ms: the change is not found
+        glob = d.pupil.mask_transients(level=dict(scales=["200 s"]), **kw).data.get_layer(
+            "left_pupil", "transient")
+        assert not glob[44990:45020].any()
+        with pytest.raises(ValueError, match="level="):
+            d.pupil.mask_transients(level=dict(window=3), **kw)
+        # in the other functions too
+        d.pupil.blinks_detect(level=dict(max_dev=0.1), flank_rate="0.3%/ms")
+        d.pupil.blinks_detect_partial(level=dict(min_coverage=0.8), rate="1%/ms")
+        d.pupil.blinks_interpolate(level=dict(scales=["8 s", "16 s"]), rate_onset="0.3%/ms",
+                                   inplace=False)
+
+    def test_plot_settings(self):
+        import matplotlib
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+        fig = self.data().plot.plot_local_level(scales=["8 s", "16 s"], max_dev=0.1, units="sec")
+        leg = [t.get_text() for t in fig.axes[0].get_legend().get_texts()]
+        assert leg[:2] == ["8 s", "16 s"]
+        plt.close("all")

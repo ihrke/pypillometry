@@ -514,7 +514,8 @@ class PupilPlots(GenericPlots):
         return ax
 
     def plot_local_level(self, plot_range=(-np.inf, np.inf), eyes: str|list = [],
-                         variable: str = "pupil", units: str = "min", policy="strict",
+                         variable: str = "pupil", scales=None, min_coverage: float = 0.5,
+                         max_dev: float = 0.2, units: str = "min", policy="strict",
                          axes=None, figsize=None, title: str|None = None):
         """
         Plot the local level of the pupil (see
@@ -536,6 +537,11 @@ class PupilPlots(GenericPlots):
             eyes to plot; if empty, all eyes with the variable
         variable : str
             variable to use (default ``"pupil"``)
+        scales, min_coverage, max_dev
+            settings of the local level (see
+            :meth:`~pypillometry.EyeData.local_level`; `scales` None: its
+            default); to try others before using them with ``level=`` in
+            the blink and transient functions
         units : str
             units of the time axis (default ``"min"``)
         policy : str or MaskPolicy
@@ -575,7 +581,9 @@ class PupilPlots(GenericPlots):
         for k, eye in enumerate(eyes):
             ax, ax2 = axs[2 * k], axs[2 * k + 1]
             key = d._channel_key(eye, variable)
-            level, scale, info = d.local_level(eye, variable, policy=policy, details=True)
+            level, scale, info = d.local_level(
+                eye, variable, scales=d.LOCAL_LEVEL_SCALES if scales is None else scales,
+                min_coverage=min_coverage, max_dev=max_dev, policy=policy, details=True)
             x = np.asarray(d.data[key], dtype=float)
             unusable = d.data.get_policy_mask(key, policy).astype(bool) | (x == 0)
             xs = np.where(x == 0, np.nan, x)
