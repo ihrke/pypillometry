@@ -118,7 +118,8 @@ If the masked samples are reconstructed later in one go (e.g., with a
 Kalman smoother over the whole signal), it does not matter whether a dropout
 was a blink, only which samples next to it are artifacts.
 :meth:`~EyeData.pupil.mask_transients` masks them as the ``"transient"``
-layer: the fast change next to every dropout (in either direction), and
+layer: the fast change next to every dropout (in either direction; masked
+samples count as dropouts too, e.g. off-screen periods), and
 fast changes elsewhere (partial blinks, jumps, spikes) with a stricter
 threshold (``free_vel``), since fast responses of the pupil also have a high
 velocity. Each transient extends with hysteresis down to ``vel_min``, so its

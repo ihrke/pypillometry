@@ -467,8 +467,10 @@ def detect_transients(sy, smooth_winsize, low, high, min_len=5, free_high=None,
 
     Two kinds, with the same hysteresis (see :func:`flank_run`):
 
-    - the flanks of dropouts (runs of missing samples, blinks or not): the
-      fall before and the rise after a dropout, if they reach `high`
+    - the flanks of dropouts (runs of missing or masked samples, blinks or
+      not): the fall before and the rise after a dropout, if they reach
+      `high`; a masked stretch counts like a missing one, also next to a
+      missing one (e.g., the margin of another mask right at a blink)
     - free transients (with `free_high`): runs where the signal falls or
       rises faster than `free_high` anywhere else (e.g., partial blinks,
       jumps, spikes); without a dropout as evidence, `free_high` should be
@@ -500,8 +502,9 @@ def detect_transients(sy, smooth_winsize, low, high, min_len=5, free_high=None,
         the number of samples below `low` that a transient goes on across
         (noise in its slow parts)
     unusable : np.ndarray of bool, optional
-        samples masked for other reasons: they are not part of a transient
-        and a transient stops at them (unless they are bridged)
+        samples masked for other reasons: they are not part of a transient,
+        a transient stops at them (unless they are bridged), and they are
+        dropouts whose flanks are transients
     max_gap : int
         a transient goes on across up to this many missing or masked
         samples in a row (e.g., a short dropout during the reopening; see
@@ -523,8 +526,10 @@ def detect_transients(sy, smooth_winsize, low, high, min_len=5, free_high=None,
         return empty
     kw = dict(tolerance=tolerance, max_len=max_len, bridge=tolerance, max_gap=max_gap)
     out = []
-    # the flanks of dropouts (an artifact can go either way)
-    starts, ends = _threshold_runs(missing, 1)
+    # the flanks of dropouts (an artifact can go either way); masked samples
+    # count as dropouts too: otherwise a flank next to a masked sample (e.g.,
+    # the margin of another mask right at a blink) is never looked at
+    starts, ends = _threshold_runs(missing | masked, 1)
     for s, e in zip(starts.tolist(), ends.tolist()):
         for vel, edge, direction in ((vel_back, s - 1, -1), (vel_fwd, e + 1, +1)):
             for sign in (-1, 1):

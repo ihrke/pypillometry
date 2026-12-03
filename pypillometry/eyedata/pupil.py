@@ -822,8 +822,9 @@ class PupilNamespace(Namespace["EyeData"]):
         Two kinds (see :func:`~pypillometry.signal.preproc.detect_transients`):
 
         - the flanks of all dropouts (runs of missing samples, blinks or
-          not): the change next to a dropout that reaches `vel` (in either
-          direction: an artifact can also make the signal jump up)
+          not, and of samples masked under `policy`): the change next to a
+          dropout that reaches `vel` (in either direction: an artifact can
+          also make the signal jump up)
         - free transients: changes faster than `free_vel` anywhere else
           (e.g., partial blinks, jumps, spikes); without a dropout as
           evidence, `free_vel` is stricter, since fast responses of the
@@ -878,7 +879,8 @@ class PupilNamespace(Namespace["EyeData"]):
             samples masked under this policy (default ``"strict"``; the
             ``"transient"`` layer itself does not count) are not part of a
             transient, and a transient stops at them (unless they are
-            shorter than `max_gap`); see
+            shorter than `max_gap`); they are dropouts like missing
+            samples, so the fast change next to them is a transient; see
             :meth:`blinks_detect`
         inplace : bool or None
             if `True`, make change in-place and return the object;

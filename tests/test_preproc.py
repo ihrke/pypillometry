@@ -588,6 +588,23 @@ class TestDetectTransients:
         assert not any(a <= i <= b for a, b in tr for i in range(980, 985))
         assert [985, 999] in tr
 
+    def test_flank_next_to_masked_samples(self):
+        """a masked stretch is a dropout too: the flank next to it is found,
+        also if it is the margin of another mask right at a missing run"""
+        x = self.signal()
+        unusable = np.zeros(len(x), dtype=bool)
+        unusable[1050:1060] = True          # a margin right after the blink
+        tr = self.detect(x, unusable=unusable, free_high=None)
+        assert any(a == 1060 and b > 1100 for a, b in tr)     # the reopening
+        # a masked stretch without missing samples: a jump right before it
+        x = 1000 + np.random.default_rng(2).normal(0, 2, 2000)
+        x[990:1000] += np.linspace(0, 100, 10)
+        x[1000:1020] += 100
+        unusable = np.zeros(len(x), dtype=bool)
+        unusable[1000:1020] = True
+        tr = self.detect(x, unusable=unusable, free_high=None)
+        assert any(985 <= a <= 991 and b == 999 for a, b in tr)
+
     def test_bridge(self):
         from pypillometry.signal.preproc import flank_run
         vel = np.array([0, 3, 3, 0.5, 3, 3, 0, 0], dtype=float)
