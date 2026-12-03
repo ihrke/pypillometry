@@ -532,7 +532,12 @@ class PupilNamespace(Namespace["EyeData"]):
         loss of tracking, looking away) are not blinks: they stay missing,
         but are not interpolated by :meth:`blinks_interpolate`. A fast
         fall followed by a fast rise without missing samples (a partial
-        blink) is found by :meth:`blinks_detect_partial`.
+        blink) is found by :meth:`blinks_detect_partial`. Samples masked
+        under `policy` right next to the missing ones (e.g., the margin of
+        another mask) belong to the dropout: the flanks are looked for
+        beyond them, and on a side without a flank the blink ends with the
+        missing samples. A masked stretch without missing samples is not a
+        blink.
         
         Detected blinks are stored in the object, as the ``"blink"``
         layer of the pupil (retrieve them with
@@ -607,14 +612,16 @@ class PupilNamespace(Namespace["EyeData"]):
         policy : str or MaskPolicy
             which masked samples the detection leaves out (default
             ``"strict"``; see :meth:`~pypillometry.EyeData.mask`): they are
-            no dropouts, no flank is found in them, and they do not count for
+            no dropouts by themselves (only next to missing samples, see
+            above), no flank is found in them, and they do not count for
             the thresholds relative to the velocity. ``"raw"`` uses all
             samples. Masks of other criteria often cover the flanks of
             blinks (e.g., the gaze dives at the closing of the lid, so
             :meth:`~pypillometry.eyedata.gaze.GazeNamespace.mask_offscreen`
-            with the pupil masks the closing); detect blinks before them, or
-            leave their layers out, e.g.
-            ``MaskPolicy("*", exclude=["offscreen", "divergence"])``.
+            with the pupil masks the closing; :meth:`mask_transients` masks
+            the flanks themselves); detect blinks before them, or leave
+            their layers out, e.g. ``MaskPolicy("*", exclude=["offscreen",
+            "transient"])``.
         inplace : bool or None
             if `True`, make change in-place and return the object
             if `False`, make and return copy before making changes                                                    

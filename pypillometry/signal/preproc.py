@@ -369,6 +369,12 @@ def detect_blinks(sy, smooth_winsize, flank_low, flank_high, min_len, max_len=No
     Runs of missing samples without this (e.g., loss of tracking, looking
     away) are not blinks; they stay missing.
 
+    Masked samples (`unusable`) right next to the missing samples belong to
+    the dropout (e.g., the margin of another mask): the flanks are looked
+    for beyond them. A stretch of masked samples without missing ones is
+    not a blink. On a side without a flank, the blink ends with the missing
+    samples (the masked ones stay masked by their own layer).
+
     Parameters
     ----------
     sy : np.ndarray
@@ -382,7 +388,8 @@ def detect_blinks(sy, smooth_winsize, flank_low, flank_high, min_len, max_len=No
         minimum number of samples of a blink (with its flanks)
     max_len : int or None
         maximum number of samples of a blink (with its flanks; None: no
-        limit); longer runs of missing samples are not blinks
+        limit); longer runs of missing samples (from the first to the last
+        missing sample of a dropout) are not blinks
     flank_min_len : int
         number of samples beyond `flank_high` for a closing or reopening
     require : str
@@ -394,8 +401,8 @@ def detect_blinks(sy, smooth_winsize, flank_low, flank_high, min_len, max_len=No
     tolerance : int
         samples next to the dropout that may be below the thresholds
     unusable : np.ndarray of bool, optional
-        samples masked for other reasons: they are not part of a dropout
-        and no flank is found in them
+        samples masked for other reasons: no flank is found in them; next to
+        missing samples, they belong to the dropout (see above)
     max_gap : int
         a flank goes on across up to this many missing or masked samples in
         a row (see :func:`flank_run`)
@@ -422,8 +429,16 @@ def detect_blinks(sy, smooth_winsize, flank_low, flank_high, min_len, max_len=No
     no_data = missing | masked
 
     blinks, other = [], []
-    starts, ends = _threshold_runs(missing, 1)
-    for s, e in zip(starts.tolist(), ends.tolist()):
+    # dropouts: runs of missing or masked samples with at least one missing
+    # sample; the flanks are looked for beyond the masked samples next to
+    # the missing ones (e.g., the margin of another mask), the blink itself
+    # is about the missing samples (s to e)
+    run_starts, run_ends = _threshold_runs(no_data, 1)
+    for rs, re_ in zip(run_starts.tolist(), run_ends.tolist()):
+        miss = np.flatnonzero(missing[rs:re_ + 1])
+        if miss.size == 0:
+            continue                               # masked only: no blink
+        s, e = rs + int(miss[0]), rs + int(miss[-1])
         dur = e - s + 1
         if max_len is not None and dur > max_len:
             other.append((s, e))
@@ -432,9 +447,9 @@ def detect_blinks(sy, smooth_winsize, flank_low, flank_high, min_len, max_len=No
             if dur >= min_len:
                 blinks.append((s, e))
             continue
-        before = flank_run(vel_back, no_data, s - 1, -1, flank_low, flank_high,
+        before = flank_run(vel_back, no_data, rs - 1, -1, flank_low, flank_high,
                            flank_min_len, tolerance, max_gap=max_gap)
-        after = flank_run(vel_fwd, no_data, e + 1, +1, flank_low, flank_high,
+        after = flank_run(vel_fwd, no_data, re_ + 1, +1, flank_low, flank_high,
                           flank_min_len, tolerance, max_gap=max_gap)
         # no data on both sides (e.g., between masked periods): no blink
         evidence = [f[2] for f in (before, after) if f is not None]

@@ -58,7 +58,12 @@ A typical sequence is
 :meth:`~EyeData.pupil.blinks_detect` finds runs of missing samples with
 the marks of the lid next to them (a fast fall of the pupil before, a fast
 rise after the dropout); other dropouts (e.g., loss of tracking) stay
-missing but are not blinks. The detected blinks, with these flanks, are
+missing but are not blinks. Masked samples right next to the missing ones
+(e.g., the margin of another mask) belong to the dropout, and the flanks are
+looked for beyond them. Masks that cover the flanks themselves (e.g.,
+:meth:`~EyeData.pupil.mask_transients`, or off-screen gaze with the pupil)
+hide the blinks: detect blinks before them, or leave their layers out with
+``policy``. The detected blinks, with these flanks, are
 stored in the
 object (the ``"blink"`` layer, which masks them) and the object is
 returned (``d.pupil.blinks_detect()`` works in place). Check them with

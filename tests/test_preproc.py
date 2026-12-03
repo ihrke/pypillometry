@@ -471,6 +471,28 @@ class TestBlinkDetector:
         blinks, other = detect_blinks(sy, 11, 2.0, 5.0, 5, unusable=unusable)
         assert blinks.tolist() == [] and other.tolist() == [[0, 19]]
 
+    def test_masked_next_to_dropout(self):
+        """masked samples next to the missing ones belong to the dropout: the
+        flanks are looked for beyond them; a masked stretch alone is no blink"""
+        d = self.signal()
+        lp = d.data["left_pupil"].copy()
+        lp[4490:4500] -= np.linspace(0, 200, 10)
+        d["left_pupil"] = lp                 # (replaces the masks: before the layer)
+        m = np.zeros(len(d), dtype=bool)
+        m[1050:1060] = True                  # a margin right after the first blink
+        m[2990:3000] = True                  # ... and right before the third
+        m[4500:4520] = True                  # masked only, with a jump before it
+        d.data.set_layer("left_pupil", "user", m)
+        assert d.mask("left", "pupil")[1050:1060].all()
+        b = d.pupil.blinks_detect(inplace=False).get_blinks(
+            "left", "pupil", units="samples")["left_pupil"].intervals
+        assert len(b) == 3
+        # found with its reopening beyond the margin
+        assert 965 <= b[0][0] <= 975 and 1105 <= b[0][1] <= 1115
+        # no flank before the third: it starts with its missing samples
+        assert b[1][0] == 3000 and b[1][1] > 3100
+        assert not any(a <= 4510 < e for a, e in b)
+
     def test_partial(self):
         d = self.signal().pupil.blinks_detect().pupil.blinks_detect_partial()
         part = d.get_layer_intervals("partial_blink", "left", "pupil",
