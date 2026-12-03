@@ -693,6 +693,21 @@ class TestMaskTransients:
             z.pupil.mask_transients()
         assert found(z, rate="5sd", free_rate="10sd")[0]
 
+    def test_rate_relative_to_the_local_level(self):
+        """%/ms refers to the local pupil size: the same absolute change is
+        a transient where the pupil is small, not where it is large"""
+        rng = np.random.default_rng(5)
+        x = 1000 + rng.normal(0, 0.2, 60000)
+        x[30000:] -= 500                            # half the size from here
+        for at in (15000, 45000):                   # 2 units/ms for 20 ms
+            x[at:at + 10] += np.linspace(0, 40, 10)
+            x[at + 10:] += 40
+        d = pp.EyeData(left_pupil=x, sampling_rate=500, inplace=False)
+        m = d.pupil.mask_transients(rate="0.3%/ms", free_rate="0.3%/ms").data.get_layer(
+            "left_pupil", "transient")
+        # 0.3 %/ms: 3 units/ms at 1000, 1.5 units/ms at 500
+        assert not m[14990:15020].any() and m[44990:45020].any()
+
     def test_policy_name_before_use(self):
         # a standard layer: a policy may name it before it is set
         d = self.data()
@@ -873,3 +888,15 @@ class TestLocalLevelEyeData:
         fig = self.data().plot.plot_local_level(units="sec", plot_range=(250, 350))
         assert len(fig.axes) >= 2
         plt.close("all")
+
+
+def test_local_level_on_scaled_data():
+    x = TestLocalLevel.signal()
+    x[30000:] *= 0.7
+    d = pp.EyeData(left_pupil=x, sampling_rate=100, inplace=False)
+    lev, sc = d.local_level("left")
+    ds = d.scale(inplace=False)
+    lev_s, sc_s = ds.local_level("left")
+    s, c = ds.params["scale"]["scale"]["left_pupil"], ds.params["scale"]["center"]["left_pupil"]
+    np.testing.assert_allclose(lev_s * s + c, lev, rtol=1e-9)
+    np.testing.assert_array_equal(sc_s, sc)

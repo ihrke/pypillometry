@@ -435,40 +435,50 @@ class PupilNamespace(Namespace["EyeData"]):
         """
         The rates of the interpolation of `eye` in pupil units per ms
         (positive; relative ones, ``"<k>sd"`` or ``"<p>%/ms"``, converted for
-        these data), e.g. as the start of a search or of tweaking.
+        these data; for ``"%/ms"``, the median of the local values), e.g. as
+        the start of a search or of tweaking.
         """
         d = self._d
         x = np.asarray(d.data[eye, "pupil"], dtype=float)
         w, key = _velocity_window(d, winsize), f"{eye}_pupil"
-        per_sample = [self._rate_per_sample(key, x, w, r, n)
+        per_sample = [float(np.median(self._rate_per_sample(key, x, w, r, n)))
                       for r, n in ((rate_onset, "rate_onset"), (rate_offset, "rate_offset"))]
         return per_sample[0] * d.fs / 1000.0, per_sample[1] * d.fs / 1000.0
 
-    def _pupil_size(self, key, pupil_data) -> float:
-        """The median pupil size of `key` in the units of the data (for rates
-        in %/ms): of the unscaled data if they were scaled with
-        :meth:`~pypillometry.EyeData.scale`."""
-        x = pupil_data[np.isfinite(pupil_data) & (pupil_data != 0)]
-        med = float(np.median(x)) if x.size else np.nan
-        sc = (self._d.params.get("scale") or {}) if isinstance(self._d.params, dict) else {}
-        if key in sc.get("scale", {}) and key in sc.get("center", {}):
-            scale, center = float(sc["scale"][key]), float(sc["center"][key])
-            size = (med * scale + center) / scale      # unscaled median, in scaled units
-        else:
-            size = med
-        if not np.isfinite(size) or size <= 0:
+    def _pupil_size(self, key, pupil_data) -> np.ndarray:
+        """The local pupil size of `key` at each sample, in the units of the
+        data (for rates in %/ms): the local level (see
+        :meth:`~pypillometry.EyeData.local_level`) of the unscaled data if
+        they were scaled with :meth:`~pypillometry.EyeData.scale`. It is
+        kept for the same `pupil_data` (the rates of one call)."""
+        cached = getattr(self, "_size_cache", None)
+        if cached is not None and cached[0] == key and cached[1] is pupil_data:
+            return cached[2]
+        from ..signal.preproc import local_level
+        x = np.asarray(pupil_data, dtype=float)
+        usable = np.isfinite(x) & (x != 0)
+        d = self._d
+        scale, center = d._unscale_params(key)
+        raw = x * scale + center                       # the level is relative: unscaled
+        med = float(np.median(raw[usable])) if usable.any() else np.nan
+        level, _ = local_level(raw, [int(d._samples(w)) for w in d.LOCAL_LEVEL_SCALES], usable)
+        size = level / scale                           # in the units of the data
+        if not np.isfinite(med) or med <= 0 or not (np.isfinite(size) & (size > 0)).all():
             raise ValueError(f"{key}: a rate in %/ms needs the pupil size, but the median "
                              f"is {med:.3g} (e.g., baseline-corrected data); give the rate "
                              "in sd or in units of the data per ms")
+        self._size_cache = (key, pupil_data, size)
         return size
 
-    def _rate_per_sample(self, key, pupil_data, winsize_ix, value, name) -> float:
+    def _rate_per_sample(self, key, pupil_data, winsize_ix, value,
+                         name) -> float | np.ndarray:
         """A rate (speed of a change of the pupil) per sample (positive):
 
         - ``"<k>sd"``: k times the robust standard deviation (1.4826 MAD) of
           the velocity of the recording
-        - ``"<p>%/ms"``: p percent of the median pupil size per millisecond
-          (of the unscaled pupil if the data were scaled)
+        - ``"<p>%/ms"``: p percent of the local pupil size per millisecond
+          (of the unscaled pupil if the data were scaled); one value per
+          sample
         - a number: units of the data per millisecond
         """
         per_ms = 1000.0 / self._d.fs
@@ -480,7 +490,8 @@ class PupilNamespace(Namespace["EyeData"]):
                         raise ValueError(f"{name}={value!r}: %/ms is not possible here")
                     pct = abs(float(text[:-4]))
                     rate = pct / 100 * self._pupil_size(key, pupil_data) * per_ms
-                    logger.debug(f"{name} {pct:g}%/ms -> {rate:.4g}/sample")
+                    logger.debug(f"{name} {pct:g}%/ms -> {np.median(rate):.4g}/sample "
+                                 "(median of the local values)")
                     return rate
                 if text.endswith("sd"):
                     k = abs(float(text[:-2]))
@@ -589,7 +600,7 @@ class PupilNamespace(Namespace["EyeData"]):
             the dropout): ``"<k>sd"`` (default ``"5sd"``), k times the robust
             standard deviation of the velocity of the recording, which
             adapts to the units and the noise of the data; ``"<p>%/ms"``, p
-            percent of the median pupil size per millisecond (also on data
+            percent of the local pupil size per millisecond (also on data
             scaled with :meth:`~pypillometry.EyeData.scale`); or a number in
             units of the data per millisecond
         flank_rate_min : float or str
@@ -759,7 +770,7 @@ class PupilNamespace(Namespace["EyeData"]):
             how fast (the rate of change of the signal) the fall and the
             rise have to be: ``"<k>sd"`` (default ``"25sd"``), k times the
             robust standard deviation of the velocity of the recording;
-            ``"<p>%/ms"``, p percent of the median pupil size per
+            ``"<p>%/ms"``, p percent of the local pupil size per
             millisecond; or a number in units of the data per millisecond
             (see :meth:`blinks_detect`)
         rate_min : float or str
@@ -873,7 +884,7 @@ class PupilNamespace(Namespace["EyeData"]):
             eyes to process; if empty, all eyes with pupil data
         rate : float or str
             how fast the flank of a dropout has to be: ``"<p>%/ms"``
-            (default ``"0.3%/ms"``), p percent of the median pupil size per
+            (default ``"0.3%/ms"``), p percent of the local pupil size per
             millisecond (of the unscaled pupil if the data were scaled with
             :meth:`~pypillometry.EyeData.scale`); ``"<k>sd"``, k times the
             robust standard deviation of the velocity of the recording; or a
@@ -1622,7 +1633,7 @@ class PupilNamespace(Namespace["EyeData"]):
             - ``"<k>sd"``: k robust standard deviations of the velocity of
               the recording (see :meth:`blinks_detect`), which works in any
               units
-            - ``"<p>%/ms"``: p percent of the median pupil size per
+            - ``"<p>%/ms"``: p percent of the local pupil size per
               millisecond
             - a number: rate in pupil units per millisecond (e.g., 5.0)
         rate_offset : float or str

@@ -3755,6 +3755,14 @@ class EyeData(state.VersionedState):
         obj._history_note = "; ".join(notes)
         return obj
 
+    def _unscale_params(self, key) -> tuple[float, float]:
+        """(scale, center) of `key` if the data were scaled with
+        :meth:`scale` (unscaled = scaled * scale + center), else (1, 0)."""
+        sc = (self.params.get("scale") or {}) if isinstance(self.params, dict) else {}
+        if key in sc.get("scale", {}) and key in sc.get("center", {}):
+            return float(sc["scale"][key]), float(sc["center"][key])
+        return 1.0, 0.0
+
     #: default scales of :meth:`local_level`
     LOCAL_LEVEL_SCALES = ("2 s", "4 s", "8 s", "16 s", "32 s", "64 s", "128 s")
 
@@ -3795,7 +3803,9 @@ class EyeData(state.VersionedState):
         Returns
         -------
         level : np.ndarray
-            the local level of each sample, in the units of the data
+            the local level of each sample, in the units of the data (on
+            data scaled with :meth:`scale`, computed on the unscaled data,
+            since `max_dev` is relative)
         scale : np.ndarray
             the window length (s) chosen for each sample; ``inf``: the median
             of the whole recording
@@ -3814,7 +3824,13 @@ class EyeData(state.VersionedState):
         x = np.asarray(self.data[key], dtype=float)
         usable = ~self.data.get_policy_mask(key, policy).astype(bool) & (x != 0)
         ix = [int(self._samples(w)) for w in scales]
-        res = local_level(x, ix, usable, min_coverage, max_dev, details=details)
+        # max_dev is relative to the level: on the unscaled data
+        scale, center = self._unscale_params(key)
+        res = local_level(x * scale + center, ix, usable, min_coverage, max_dev,
+                          details=details)
+        res = ((res[0] - center) / scale,) + tuple(res[1:])
+        if details:
+            res[2]["median"] = [(m - center) / scale for m in res[2]["median"]]
         used = np.array([w / self.fs for w in (res[2]["scales"] if details else
                                                 sorted(w for w in ix if 1 <= w <= len(x)))])
         scale_s = np.where(res[1] >= 0, used[np.maximum(res[1], 0)] if used.size else np.inf,

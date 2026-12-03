@@ -64,7 +64,7 @@ def test_relative_rates_in_units_per_ms(signal):
     assert np.isclose(d10.pupil._rates_ms("left", 30, "2sd", "2sd")[0], 10 * on)
     # in percent of the pupil size, also on scaled data
     on_pct, _ = d.pupil._rates_ms("left", 30, "1%/ms", "1%/ms")
-    assert np.isclose(on_pct, 0.01 * np.nanmedian(y[y > 0]))
+    assert np.isclose(on_pct, 0.01 * np.nanmedian(y[y > 0]), rtol=1e-3)   # local levels
     ds = d.scale(inplace=False)
     sc = ds.params["scale"]["scale"]["left_pupil"]
     assert np.isclose(ds.pupil._rates_ms("left", 30, "1%/ms", "1%/ms")[0], on_pct / sc)
