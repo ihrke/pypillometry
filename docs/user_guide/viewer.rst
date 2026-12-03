@@ -117,6 +117,15 @@ with their name and the eye:
     kalman.name = "kalman"
     pp.view(mahot, overlay=kalman, variables=["pupil"])
 
+``colors`` sets the colors of single traces by their name (see
+:func:`view`), e.g. the raw signal in light gray below a smoothed
+one:
+
+.. code-block:: python
+
+    pp.view(eyedata, variables=["pupil"], overlay={"smoothed": smoothed["left_pupil"]},
+            colors={"left_pupil": "lightgray", "smoothed": "black"})
+
 
 Extra Subplots
 --------------

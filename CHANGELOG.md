@@ -11,6 +11,7 @@
 - `d.gaze.mask_offscreen()`, `d.gaze.mask_divergences()`: `variables=` (e.g. also mask the pupil) and `margin=`, as in `d.mask_signal()`
 - HTML display of datasets in notebooks (`Dataset`, `PreprocessedDataset`)
 - `ds.quality_report()`: quality reports of all recordings of a dataset (also preprocessed), as `pp.QualityReports` (summary table, `to_pandas()`, `to_html()`)
+- `pp.view(colors=...)`: colors of single traces (channels, overlays, arrays) by their name
 
 ### Changed behaviour
 
@@ -21,6 +22,7 @@
 
 - `ds.download()` and parallel fits crashed on Python 3.15 after the viewer (PySide6) was loaded
 - `pp.view()`: the orange shading of a row shows the masks of all its channels (was: only the first masked one, e.g. only the left eye)
+- `pp.view()`, `tweak()`: overlays are drawn on top of the data (were often hidden below it); the legend shows the colors of the eyes as drawn
 
 ## 2.3.1 (2026-12-01)
 
