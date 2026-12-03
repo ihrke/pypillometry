@@ -781,7 +781,8 @@ class TestEyeData(unittest.TestCase):
         data_copy.data['left_pupil'][100:150] = 0.0
         data_copy.data['left_pupil'][300:360] = 0.0
 
-        result = data_copy.pupil.blinks_detect(eyes=['left'])
+        # flat signal without flanks: every dropout is a blink
+        result = data_copy.pupil.blinks_detect(eyes=['left'], require="none")
 
         blinks = result.get_blinks('left', 'pupil', units="samples")['left_pupil']
         self.assertGreater(len(blinks), 0)
@@ -1310,7 +1311,8 @@ class TestEyeData(unittest.TestCase):
         data_copy.data['left_pupil'][:] = 1.0
         data_copy.data['left_pupil'][100:150] = 0.0
         
-        result = data_copy.pupil.blinks_detect(eyes=['left'])
+        # flat signal without flanks: every dropout is a blink
+        result = data_copy.pupil.blinks_detect(eyes=['left'], require="none")
         self.assertIs(result, data_copy)
         blinks = result.get_blinks('left', 'pupil', units="samples")['left_pupil']
         self.assertIsInstance(blinks, Intervals)

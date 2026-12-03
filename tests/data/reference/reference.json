@@ -33,11 +33,12 @@
     "stored_ms.left_pupil",
     "stored_ms.right_pupil"
    ],
-   "description": "pupil.blinks_detect({'flank_rate': '10sd', 'min_duration': 10}) on rlmw: stored blink intervals (samples, ms) and masks",
+   "description": "pupil.blinks_detect({'flank_rate': '10sd', 'min_duration': 10, 'method': 'velocity'}) on rlmw: stored blink intervals (samples, ms) and masks",
    "params": {
     "dataset": "rlmw",
     "params": {
      "flank_rate": "10sd",
+     "method": "velocity",
      "min_duration": 10
     }
    },
@@ -102,11 +103,12 @@
     "stored_ms.left_pupil",
     "stored_ms.right_pupil"
    ],
-   "description": "pupil.blinks_detect({'flank_rate': '10sd', 'min_duration': 10}) on synth: stored blink intervals (samples, ms) and masks",
+   "description": "pupil.blinks_detect({'flank_rate': '10sd', 'min_duration': 10, 'method': 'velocity'}) on synth: stored blink intervals (samples, ms) and masks",
    "params": {
     "dataset": "synth",
     "params": {
      "flank_rate": "10sd",
+     "method": "velocity",
      "min_duration": 10
     }
    },
@@ -526,16 +528,16 @@
     "artifacts.right.pupil_masked_pct": 0.0,
     "binocular.left/right.gaze_disparity_deg": 1.6085219969667648,
     "binocular.left/right.pupil_correlation": 0.9138949069076971,
-    "blinks.left.mean_duration": 139.0909090909091,
+    "blinks.left.mean_duration": 161.45454545454547,
     "blinks.left.n": 11,
     "blinks.left.n_long": 0,
     "blinks.left.rate": 16.12509161983875,
-    "blinks.left.time_pct": 3.738089420962619,
-    "blinks.right.mean_duration": 116.4,
+    "blinks.left.time_pct": 4.339115563156609,
+    "blinks.right.mean_duration": 136.8,
     "blinks.right.n": 10,
     "blinks.right.n_long": 0,
     "blinks.right.rate": 14.659174199853407,
-    "blinks.right.time_pct": 2.8438797947715613,
+    "blinks.right.time_pct": 3.342291717566577,
     "gaze.left.missing_pct": 2.741265575372587,
     "gaze.left.offscreen_pct": 0.2110128617363344,
     "gaze.left.precision_deg": 0.020226873513395506,
@@ -614,16 +616,16 @@
     "artifacts.right.pupil_masked_pct": 0.0,
     "binocular.left/right.gaze_disparity_deg": 0.07142655528481803,
     "binocular.left/right.pupil_correlation": 0.9996513461610789,
-    "blinks.left.mean_duration": 182.0,
+    "blinks.left.mean_duration": 188.0,
     "blinks.left.n": 4,
     "blinks.left.n_long": 0,
     "blinks.left.rate": 12.0,
-    "blinks.left.time_pct": 3.64,
-    "blinks.right.mean_duration": 180.66666666666666,
+    "blinks.left.time_pct": 3.76,
+    "blinks.right.mean_duration": 186.66666666666666,
     "blinks.right.n": 3,
     "blinks.right.n_long": 0,
     "blinks.right.rate": 9.0,
-    "blinks.right.time_pct": 2.71,
+    "blinks.right.time_pct": 2.8,
     "gaze.left.missing_pct": 0.0,
     "gaze.left.offscreen_pct": 0.6,
     "gaze.left.precision_deg": 0.06844712683019098,
@@ -1045,7 +1047,7 @@
  "description": "reference outputs of pypillometry (see tests/test_reference_outputs.py)",
  "numpy_version": "2.5.4",
  "package_modified": true,
- "pypillometry_commit": "6b39d22dbd86615a8d71dd7ed15db00ea9f65f8c",
+ "pypillometry_commit": "999b4781942138c0c445c5600c7311bdeccad6a4",
  "pypillometry_version": "2.3.0",
  "python_version": "3.15.1",
  "scipy_version": "1.18.1"

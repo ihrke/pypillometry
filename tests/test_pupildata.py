@@ -207,7 +207,9 @@ class TestPupilData(unittest.TestCase):
         self.assertIn(len(d.get_blinks("left", "pupil")["left_pupil"]), (1, 2))
         d = d.pupil.blinks_interpolate(inplace=False)
         self.assertEqual(np.isnan(d.data["left", "pupil"]).sum(), 0)
-        self.assertEqual(len(d.get_interpolated("left", "pupil")["left_pupil"]), 1)
+        # one stretch, or two if the blinks do not touch (then the anchor
+        # points are moved, not merged)
+        self.assertIn(len(d.get_interpolated("left", "pupil")["left_pupil"]), (1, 2))
 
 if __name__ == '__main__':
     unittest.main()

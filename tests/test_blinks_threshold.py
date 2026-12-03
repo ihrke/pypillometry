@@ -36,8 +36,9 @@ def test_default_covers_the_transients(signal):
 
 def test_threshold_forms(signal):
     y, _ = signal
-    assert blinks(y, flank_rate="5sd", flank_rate_min="2sd") == blinks(y)
-    assert blinks(y, flank_rate="-5sd", flank_rate_min="2SD") == blinks(y)    # sign and case
+    vel = blinks(y, method="velocity")
+    assert blinks(y, flank_rate="5sd", flank_rate_min="2sd", method="velocity") == vel
+    assert blinks(y, flank_rate="-5sd", flank_rate_min="2SD", method="velocity") == vel
     for bad in ("8 std", "eight sd", "sd", "5%"):
         with pytest.raises(ValueError, match="robust SD"):
             blinks(y, flank_rate=bad)

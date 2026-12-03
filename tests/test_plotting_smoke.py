@@ -139,7 +139,7 @@ class TestPlottingSmokeSimpleData(unittest.TestCase):
     
     def test_plot_masked_single_eye_variable(self):
         """Test plot_masked with single eye and variable"""
-        self.data.pupil.blinks_detect()
+        self.data.pupil.blinks_detect(method="velocity")    # data around 0
         fig = plt.figure()
         result = self.data.plot.plot_masked(eyes='left', variables='pupil')
         self.assertIsInstance(result, plt.Axes)
@@ -147,7 +147,7 @@ class TestPlottingSmokeSimpleData(unittest.TestCase):
     
     def test_plot_masked_multiple_eyes(self):
         """Test plot_masked with multiple eyes: one lane per eye, a legend"""
-        self.data.pupil.blinks_detect()
+        self.data.pupil.blinks_detect(method="velocity")    # data around 0
         fig = plt.figure()
         result = self.data.plot.plot_masked(eyes=['left', 'right'], variables='pupil')
         self.assertIsInstance(result, plt.Axes)
@@ -158,7 +158,7 @@ class TestPlottingSmokeSimpleData(unittest.TestCase):
 
     def test_plot_masked_with_units_ms(self):
         """Test plot_masked with milliseconds units"""
-        self.data.pupil.blinks_detect()
+        self.data.pupil.blinks_detect(method="velocity")    # data around 0
         # Check if there are intervals before checking labels
         intervals = self.data.mask_as_intervals('left', 'pupil')['left_pupil']
         fig = plt.figure()
@@ -172,7 +172,7 @@ class TestPlottingSmokeSimpleData(unittest.TestCase):
     
     def test_plot_masked_with_units_sec(self):
         """Test plot_masked with seconds units"""
-        self.data.pupil.blinks_detect()
+        self.data.pupil.blinks_detect(method="velocity")    # data around 0
         # Check if there are intervals before checking labels
         intervals = self.data.mask_as_intervals('left', 'pupil')['left_pupil']
         fig = plt.figure()
@@ -186,7 +186,7 @@ class TestPlottingSmokeSimpleData(unittest.TestCase):
     
     def test_plot_masked_with_units_none(self):
         """Test plot_masked with indices (units="samples")"""
-        self.data.pupil.blinks_detect()
+        self.data.pupil.blinks_detect(method="velocity")    # data around 0
         # Check if there are intervals before checking labels
         intervals = self.data.mask_as_intervals('left', 'pupil')['left_pupil']
         fig = plt.figure()
@@ -209,7 +209,7 @@ class TestPlottingSmokeSimpleData(unittest.TestCase):
     
     def test_plot_masked_all_eyes_all_variables(self):
         """Test plot_masked with default parameters (all eyes and variables)"""
-        self.data.pupil.blinks_detect()
+        self.data.pupil.blinks_detect(method="velocity")    # data around 0
         fig = plt.figure()
         self.data.plot.plot_masked()
         self.assertIsNotNone(plt.gcf())

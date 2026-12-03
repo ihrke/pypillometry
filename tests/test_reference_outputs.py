@@ -189,7 +189,8 @@ def case(case_id, description, **params):
 
 
 BLINK_PARAMS = {"default": {}, "zero": {"require": "none"},
-                "vel10": {"flank_rate": "10sd", "min_duration": 10}}
+                "vel10": {"flank_rate": "10sd", "min_duration": 10,
+                          "method": "velocity"}}
 
 
 def _blinks_detect(dataset, params):

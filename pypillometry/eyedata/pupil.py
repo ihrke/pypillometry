@@ -65,6 +65,23 @@ def _velocity_window(d, winsize) -> int:
     return max(_MIN_VELOCITY_WINDOW, int(2 * np.floor((x - 1) / 2 + 0.5) + 1))
 
 
+def _sample_noise(raw) -> float:
+    """Standard deviation of the noise of a sample of `raw` (NaN: missing):
+    the robust standard deviation (1.4826 MAD) of the differences of
+    successive samples, divided by sqrt(2)."""
+    d = np.diff(raw)
+    d = d[np.isfinite(d)]
+    return 1.4826 * float(np.median(np.abs(d - np.median(d)))) / np.sqrt(2) \
+        if d.size else 0.0
+
+
+def _excess_settings(d, smooth, scales) -> tuple[int, int, int]:
+    """`smooth` and the two `scales` of the excess test in samples (at
+    least 1)."""
+    lo, hi = scales
+    return tuple(max(1, d._samples(v, rounding="nearest")) for v in (smooth, lo, hi))
+
+
 def _interp_params(method, kwargs) -> dict:
     """Parameters of `method` (defaults updated by `kwargs`) for
     ``blinks_interpolate()``. Parameters of other methods are ignored with a
@@ -553,8 +570,9 @@ class PupilNamespace(Namespace["EyeData"]):
     @step
     @keephistory
     def blinks_detect(self, eyes=[], min_duration:float=20, max_duration: float=2000,
-                      require: str="either",
-                      flank_rate="5sd", flank_rate_min="2sd", flank_min_duration: float=10.0,
+                      require: str="either", flank_rate=None, method: str="excess",
+                      z: float=4, scales=(10, 300), smooth: float=5,
+                      flank_rate_min="2sd", flank_min_duration: float=10.0,
                       max_gap: float=5, winsize: float=45, margin=0, level=None,
                       policy="strict", inplace=None) -> "EyeData":
         """
@@ -563,12 +581,26 @@ class PupilNamespace(Namespace["EyeData"]):
         A blink is a run of missing samples (NaN or 0) with the
         marks of the lid next to it: the lid covering the pupil makes the
         signal fall fast before the dropout (the closing), and the
-        reopening makes it rise fast after it. These flanks are found from
-        the velocity, with hysteresis: a flank is the run of samples next
-        to the dropout where the signal changes faster than `flank_rate_min`,
-        and it counts if it reaches `flank_rate`; so its length comes from the data
-        (it differs between people, between closing and reopening, and
-        with tiredness). Runs of missing samples without these marks (e.g.,
+        reopening makes it rise after it. The length of these flanks comes
+        from the data (it differs between people, between closing and
+        reopening, and with tiredness). They are found with one of two
+        tests (`method`, as in :meth:`mask_transients`):
+
+        - ``"excess"`` (default; see
+          :func:`~pypillometry.signal.preproc.excess_flank`): the change
+          from the edge of the dropout over many intervals (`scales`, 10 to
+          300 ms) is compared with the largest change the pupil can manage
+          in that interval (`flank_rate` times its length). It also finds a
+          slow reopening, which is too slow to stand out in a short window.
+          A flank counts if the excess is larger than `z` times the noise
+          of a difference; it ends where the excess is largest, where the
+          change has slowed to a pace the pupil could manage.
+        - ``"velocity"``: the velocity (window `winsize`), with hysteresis:
+          a flank is the run of samples next to the dropout where the
+          signal changes faster than `flank_rate_min`, and it counts if it
+          reaches `flank_rate` for at least `flank_min_duration`.
+
+        Runs of missing samples without these marks (e.g.,
         loss of tracking, looking away) are not blinks: they stay missing,
         but are not interpolated by :meth:`blinks_interpolate`. A fast
         fall followed by a fast rise without missing samples (a partial
@@ -619,30 +651,45 @@ class PupilNamespace(Namespace["EyeData"]):
             - ``"none"``: none; every dropout between `min_duration` and
               `max_duration` is a blink (e.g., for data where the tracker
               does not show the transients, or for synthetic data)
-        flank_rate : float or str
-            how fast (the rate of change of the signal) a flank has to be,
-            for at least `flank_min_duration` (falling before, rising after
-            the dropout): ``"<k>sd"`` (default ``"5sd"``), k times the robust
-            standard deviation of the velocity of the recording, which
-            adapts to the units and the noise of the data; ``"<p>%/ms"``, p
+        flank_rate : float, str or None
+            the rate of the flanks (falling before, rising after the
+            dropout): with ``method="excess"``, the largest plausible rate
+            of the pupil (default ``"0.1%/ms"``); with ``method="velocity"``,
+            how fast a flank has to be (default ``"5sd"``). ``"<p>%/ms"``: p
             percent of the local pupil size per millisecond (also on data
-            scaled with :meth:`~pypillometry.EyeData.scale`); or a number in
-            units of the data per millisecond
+            scaled with :meth:`~pypillometry.EyeData.scale`); ``"<k>sd"``: k
+            times the robust standard deviation of the velocity of the
+            recording, which adapts to the units and the noise of the data;
+            a number: units of the data per millisecond
+        method : str
+            test of the flanks: ``"excess"`` (default) or ``"velocity"``
+            (see above)
+        z : float
+            excess test: threshold of the excess change, in standard
+            deviations of the noise of a difference of two samples (default
+            4)
+        scales : tuple
+            excess test: shortest and longest interval of the test (in ms,
+            or with units; default 10 and 300 ms); the longest also bounds
+            the length of a flank
+        smooth : float, str or Quantity
+            excess test: width of the running median of the signal and of
+            the start value at the edge (in ms, or with units; default 5 ms)
         flank_rate_min : float or str
-            rate down to which a flank extends (hysteresis; default
-            ``"2sd"``, same forms); ``"0sd"`` extends it up to where the
-            signal turns (which can include slow trends of the pupil). The
-            first 10 ms next to the dropout may be slower.
+            velocity: rate down to which a flank extends (hysteresis;
+            default ``"2sd"``, same forms); ``"0sd"`` extends it up to where
+            the signal turns (which can include slow trends of the pupil).
+            The first 10 ms next to the dropout may be slower.
         flank_min_duration : float, str or Quantity
-            how long (in ms, or with units) a flank has to be beyond
-            `flank_rate` (default 10 ms; against noise)
+            velocity: how long (in ms, or with units) a flank has to be
+            beyond `flank_rate` (default 10 ms; against noise)
         max_gap : float, str or Quantity
             a flank goes on across missing or masked samples up to this long
             (in ms, or with units; default 5 ms), e.g. a short dropout
             during the reopening or a sample removed by another criterion
         winsize : float, str or Quantity
-            size of the Savitzky-Golay window of the velocity (in ms, or with
-            units; default 45 ms), rounded to the nearest odd number of
+            velocity: size of the Savitzky-Golay window of the velocity (in
+            ms, or with units; default 45 ms), rounded to the nearest odd number of
             samples, at least 5 samples
         margin : float, str, Quantity or tuple
             time (in ms, or with units) by which each detected blink is
@@ -707,6 +754,11 @@ class PupilNamespace(Namespace["EyeData"]):
 
         if require not in ("either", "both", "none"):
             raise ValueError(f"require must be 'either', 'both' or 'none', got {require!r}")
+        if method not in ("velocity", "excess"):
+            raise ValueError(f"method={method!r}: use 'velocity' or 'excess'")
+        if flank_rate is None:
+            flank_rate = "5sd" if method == "velocity" else "0.1%/ms"
+        smooth_ix, min_scale_ix, max_scale_ix = _excess_settings(self._d, smooth, scales)
         tolerance_ix = self._d._samples(10, rounding="nearest")
 
         for eye in eyes:
@@ -735,7 +787,9 @@ class PupilNamespace(Namespace["EyeData"]):
             blinks, other = preproc.detect_blinks(
                 raw, winsize_ix, flank_low, flank_high, min_duration_ix, max_duration_ix,
                 flank_min_samples, require=require,
-                tolerance=tolerance_ix, unusable=unusable, max_gap=max_gap_ix)
+                tolerance=tolerance_ix, unusable=unusable, max_gap=max_gap_ix,
+                method=method, noise=_sample_noise(raw), smooth=smooth_ix,
+                min_scale=min_scale_ix, max_scale=max_scale_ix, z=z)
             logger.debug(f"{eye}_pupil: {len(blinks)} blinks, {len(other)} dropouts "
                          "that are not blinks")
             if len(other):
@@ -1022,9 +1076,7 @@ class PupilNamespace(Namespace["EyeData"]):
         winsize_ix = _velocity_window(self._d, winsize)
         max_ix = None if max_flank is None else self._d._samples(max_flank)
         if method == "excess":
-            smooth_ix = max(1, self._d._samples(smooth, rounding="nearest"))
-            min_scale_ix, max_scale_ix = (max(1, self._d._samples(v, rounding="nearest"))
-                                          for v in scales)
+            smooth_ix, min_scale_ix, max_scale_ix = _excess_settings(self._d, smooth, scales)
         tolerance_ix = self._d._samples(10, rounding="nearest")
         max_gap_ix = self._d._samples(max_gap, rounding="nearest")
         policy = _without_layer(policy, "transient")
@@ -1046,10 +1098,7 @@ class PupilNamespace(Namespace["EyeData"]):
             raw = np.where(raw == 0, np.nan, raw)
             # not noise: at least 2 samples beyond the rate, and a change of
             # the signal of more than 5 times the noise
-            d = np.diff(raw)
-            d = d[np.isfinite(d)]
-            noise = 1.4826 * float(np.median(np.abs(d - np.median(d)))) / np.sqrt(2) \
-                if d.size else 0.0
+            noise = _sample_noise(raw)
             unusable = np.isnan(pupil_data) & ~np.isnan(raw)
             found = preproc.detect_transients(
                 raw, winsize_ix, low, high, 2, free_high=free_high, max_len=max_ix,

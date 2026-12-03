@@ -360,7 +360,8 @@ def flank_run(vel, unusable, edge, direction, low, high, min_len=1,
 
 def detect_blinks(sy, smooth_winsize, flank_low, flank_high, min_len, max_len=None,
                   flank_min_len=5, require="either", tolerance=0,
-                  unusable=None, max_gap=0) -> tuple[np.ndarray, np.ndarray]:
+                  unusable=None, max_gap=0, method="velocity", noise=None, smooth=5,
+                  min_scale=10, max_scale=300, z=4.0) -> tuple[np.ndarray, np.ndarray]:
     """
     Blinks in the pupil signal `sy`: runs of missing samples (NaN) whose
     flanks look like a blink (for dips without missing samples, see
@@ -368,8 +369,12 @@ def detect_blinks(sy, smooth_winsize, flank_low, flank_high, min_len, max_len=No
 
     A blink leaves its mark next to the dropout: the lid covering the pupil
     makes the signal fall fast before it, and the reopening makes it rise
-    fast after it (see :func:`flank_run`, the flanks have no fixed length).
-    Runs of missing samples without this (e.g., loss of tracking, looking
+    fast after it. The flanks have no fixed length; they are found with one
+    of two tests (`method`): ``"velocity"``, the run where the velocity is
+    beyond the thresholds (see :func:`flank_run`), or ``"excess"``, a change
+    faster than the pupil can manage over many scales (see
+    :func:`excess_flank`; the signal falls before and rises after the
+    dropout). Runs of missing samples without this (e.g., loss of tracking, looking
     away) are not blinks; they stay missing.
 
     Masked samples (`unusable`) right next to the missing samples belong to
@@ -383,10 +388,12 @@ def detect_blinks(sy, smooth_winsize, flank_low, flank_high, min_len, max_len=No
     sy : np.ndarray
         pupil data (NaN for missing values; convert codes like 0 before)
     smooth_winsize : int
-        size of the Savitzky-Golay window of the velocity in samples (odd)
+        size of the Savitzky-Golay window of the velocity in samples (odd;
+        ``method="velocity"``)
     flank_low, flank_high : float or np.ndarray
         rates of the flanks (per sample, positive), see
-        :func:`flank_run`
+        :func:`flank_run`; with ``method="excess"``, `flank_high` is the
+        largest plausible rate of the pupil and `flank_low` is not used
     min_len : int
         minimum number of samples of a blink (with its flanks)
     max_len : int or None
@@ -395,6 +402,7 @@ def detect_blinks(sy, smooth_winsize, flank_low, flank_high, min_len, max_len=No
         missing sample of a dropout) are not blinks
     flank_min_len : int
         number of samples beyond `flank_high` for a closing or reopening
+        (``method="velocity"``)
     require : str
         - ``"either"``: a closing before or a reopening after the dropout
         - ``"both"``: a closing before and a reopening after it
@@ -403,12 +411,23 @@ def detect_blinks(sy, smooth_winsize, flank_low, flank_high, min_len, max_len=No
           data where the tracker does not show the transients)
     tolerance : int
         samples next to the dropout that may be below the thresholds
+        (``method="velocity"``)
     unusable : np.ndarray of bool, optional
         samples masked for other reasons: no flank is found in them; next to
         missing samples, they belong to the dropout (see above)
     max_gap : int
         a flank goes on across up to this many missing or masked samples in
-        a row (see :func:`flank_run`)
+        a row (see :func:`flank_run`, :func:`excess_flank`)
+    method : str
+        test of the flanks: ``"velocity"`` (default) or ``"excess"``
+    noise : float, optional
+        standard deviation of the noise of a sample (``method="excess"``;
+        required)
+    smooth, min_scale, max_scale : int
+        width of the running median and range of the scales (samples;
+        ``method="excess"``, see :func:`excess_flank`)
+    z : float
+        threshold of the excess change (``method="excess"``)
 
     Returns
     -------
@@ -420,6 +439,10 @@ def detect_blinks(sy, smooth_winsize, flank_low, flank_high, min_len, max_len=No
     """
     if require not in ("either", "both", "none"):
         raise ValueError(f"require must be 'either', 'both' or 'none', got {require!r}")
+    if method not in ("velocity", "excess"):
+        raise ValueError(f"method={method!r}: use 'velocity' or 'excess'")
+    if method == "excess" and noise is None:
+        raise ValueError("method='excess' needs the noise of the signal")
     sy = np.asarray(sy, dtype=float)
     n = len(sy)
     empty = np.zeros((0, 2), dtype=int)
@@ -450,10 +473,17 @@ def detect_blinks(sy, smooth_winsize, flank_low, flank_high, min_len, max_len=No
             if dur >= min_len:
                 blinks.append((s, e))
             continue
-        before = flank_run(vel_back, no_data, rs - 1, -1, flank_low, flank_high,
-                           flank_min_len, tolerance, max_gap=max_gap)
-        after = flank_run(vel_fwd, no_data, re_ + 1, +1, flank_low, flank_high,
-                          flank_min_len, tolerance, max_gap=max_gap)
+        if method == "excess":
+            # the signal grows away from the dropout on both sides
+            before, after = (excess_flank(sy, no_data, edge, direction, flank_high, noise,
+                                          smooth, min_scale, max_scale, z, sign=1,
+                                          max_gap=max_gap)
+                             for edge, direction in ((rs - 1, -1), (re_ + 1, +1)))
+        else:
+            before = flank_run(vel_back, no_data, rs - 1, -1, flank_low, flank_high,
+                               flank_min_len, tolerance, max_gap=max_gap)
+            after = flank_run(vel_fwd, no_data, re_ + 1, +1, flank_low, flank_high,
+                              flank_min_len, tolerance, max_gap=max_gap)
         # no data on both sides (e.g., between masked periods): no blink
         evidence = [f[2] for f in (before, after) if f is not None]
         if not evidence:

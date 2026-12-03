@@ -448,7 +448,7 @@ class TestBlinkDetector:
         return d.get_blinks("left", "pupil", units="samples")["left_pupil"].intervals
 
     def test_either(self):
-        b = self.detect()
+        b = self.detect(method="velocity")
         assert len(b) == 3
         # the blinks include their flanks; the flanks have no fixed length
         assert 965 <= b[0][0] <= 975 and 1105 <= b[0][1] <= 1115
@@ -458,8 +458,45 @@ class TestBlinkDetector:
         assert not any(on <= 2000 < off for on, off in b)
         assert b[0][0] > 20
 
+    def test_excess(self):
+        """the default test of the flanks: the change over many scales"""
+        b = self.detect()
+        assert len(b) == 3
+        assert 965 <= b[0][0] <= 975 and 1105 <= b[0][1] <= 1115
+        assert b[1][0] == 3000 and b[1][1] > 3100
+        # the slow blink: its closing (1.9 units/ms) is too fast for the
+        # pupil, its linear reopening (0.75 units/ms, 0.075 %/ms) is not
+        assert 3915 <= b[2][0] <= 3925 and b[2][1] == 4050      # end-exclusive
+        assert not any(on <= 2000 < off for on, off in b)
+        # only a closing upwards or a reopening downwards: no blink
+        from pypillometry.signal.preproc import detect_blinks
+        sy = 1000 + np.random.default_rng(3).normal(0, 1, 2000)
+        sy[970:1000] += np.linspace(0, 300, 30)
+        sy[1000:1050] = np.nan
+        sy[1050:1110] += np.linspace(300, 0, 60)
+        blinks, other = detect_blinks(sy, 11, 0, 0.5, 5, method="excess", noise=1.0)
+        assert blinks.tolist() == [] and other.tolist() == [[1000, 1049]]
+        with pytest.raises(ValueError, match="noise"):
+            detect_blinks(sy, 11, 0, 0.5, 5, method="excess")
+
+    def test_excess_slow_concave_reopening(self):
+        """a reopening that starts 26 % too low and recovers over about
+        100 ms is part of the blink; it ends about where the rise has slowed
+        to the rate"""
+        x = 350 + np.random.default_rng(4).normal(0, 3, 3000)
+        x[940:1000] -= np.linspace(0, 80, 60)
+        x[1000:1100] = np.nan
+        x[1100:] -= 90 * np.exp(-np.arange(1900) / 60)
+        d = pp.EyeData(left_pupil=x, sampling_rate=1000, inplace=False)
+
+        def last(**kw):
+            return d.pupil.blinks_detect(inplace=False, **kw).get_blinks(
+                "left", "pupil", units="samples")["left_pupil"].intervals[0][1]
+
+        assert 1160 <= last() <= 1230
+
     def test_both_none_no_data(self):
-        assert len(self.detect(require="both")) == 2          # not the one at 3000
+        assert len(self.detect(require="both", method="velocity")) == 2   # not at 3000
         none = self.detect(require="none")                    # all dropouts, no flanks
         assert none == [(0, 20), (1000, 1050), (2000, 2050), (3000, 3050), (4000, 4050)]
         # a dropout without data on both sides (masked after it): no blink
@@ -869,7 +906,7 @@ class TestMaxGap:
         def blinks(**kw):
             # absolute thresholds: the gap, not the noise, ends the flank
             return d.pupil.blinks_detect(inplace=False, flank_rate=1.0, flank_rate_min=0.02,
-                                         **kw).get_blinks(
+                                         method="velocity", **kw).get_blinks(
                 "left", "pupil", units="samples")["left_pupil"].intervals
         assert blinks(max_gap=0)[0][1] <= 1100        # stops at the gap
         assert blinks()[0][1] >= 1150                 # default 5 ms: goes on
