@@ -53,7 +53,8 @@ Files from public `figshare <https://figshare.com>`_ items.
 Datasets and studies
 --------------------
 
-Whole studies, ``pp.datasets``; see :doc:`/user_guide/datasets`.
+Whole studies, ``pp.datasets``; see :doc:`/user_guide/studies` and
+:doc:`/user_guide/datasets`.
 
 .. currentmodule:: pypillometry.datasets
 
