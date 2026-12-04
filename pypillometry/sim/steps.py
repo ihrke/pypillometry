@@ -74,6 +74,14 @@ class SimStep:
     """
     stage = None
 
+    def apply(self, run, rng) -> None:
+        """change the arrays of the running simulation `run`"""
+        raise NotImplementedError
+
+    def generate(self, rng) -> tuple[dict[str, np.ndarray], float]:
+        """the events and the duration (ms), for steps of stage ``"events"``"""
+        raise NotImplementedError
+
     def __post_init__(self) -> None:
         # lists (e.g., from a saved state) as tuples, so that steps compare equal
         for f in fields(self):
@@ -176,12 +184,12 @@ class TimescalePupil(SimStep):
        >>> d = pp.sim.Simulation("5 min", fs=20, seed=1, name="TimescalePupil").pupil().run()
        >>> fig = d.plot.plot_components()
     """
-    params: dict = None
+    params: dict | None = None
     timescales: tuple = ("3 s", "10 s", "30 s", "100 s", "300 s")
     nu: float = 1.5
     binocular: bool = False
     cutoff: str = "10 s"
-    eyes: tuple = None
+    eyes: tuple | None = None
     stage = "pupil"
 
     def bank(self, eyes) -> "TimescaleBank":
@@ -260,7 +268,7 @@ class Fixations(SimStep):
     """
     mean: str = "300 ms"
     sd: str = "100 ms"
-    screen: tuple = None
+    screen: tuple | None = None
     stage = "gaze"
 
     def apply(self, run, rng) -> None:
@@ -398,7 +406,7 @@ class WhiteNoise(SimStep):
     """
     sd: float = 0.2
     scale: str = "log%"
-    eyes: tuple = None
+    eyes: tuple | None = None
     stage = "noise"
 
     def __post_init__(self) -> None:
@@ -557,7 +565,7 @@ class Blinks(SimStep):
     partial: str = "uniform(0.1, 0.4)"
     visibility: float = 0.5
     jitter: str = "normal(0 ms, 2 ms)"
-    eyes: tuple = None
+    eyes: tuple | None = None
     stage = "occlusion"
 
     def __post_init__(self) -> None:
@@ -651,7 +659,7 @@ class TrackerLoss(SimStep):
     rate: str = "0.5/min"
     duration: str = "lognormal(150 ms, 200 ms)"
     binocular: bool = False
-    eyes: tuple = None
+    eyes: tuple | None = None
     stage = "missing"
 
     def __post_init__(self) -> None:
@@ -758,7 +766,7 @@ class Comb(SimStep):
     depth: str = "normal(0.045, 0.01)"
     missing: float = 1.0
     binocular: bool = False
-    eyes: tuple = None
+    eyes: tuple | None = None
     stage = "missing"
 
     def __post_init__(self) -> None:
