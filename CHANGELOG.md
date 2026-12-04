@@ -8,6 +8,11 @@
 - `pp.view(marks=...)`: layers, intervals or boolean arrays as lanes above the plots and in the overview band; `K` selects a set, `N`/`P` go to the next/previous mark
 - `pp.view()`: robust y-limits (local level ± 4 robust SDs downwards/upwards, within the data; `Y` key)
 - `d.pupil.blinks_extend_adaptive()`: extends blinks over slow openings of the lid, with margins tuned on transplanted blinks that can change over the recording (`pp.signal.tune_post_margins()`)
+- `pp.Dataset(cache=...)`: local studies load converted recordings from pypillometry files (`ds.convert()` without a folder fills it)
+
+### Changed behaviour
+
+- remote `pp.Dataset`s keep the recordings as pypillometry files (`<path>/pypil`) and delete the raw files after the conversion (`keep_raw=True` to keep them); converted recordings are downloaded again only with `ds.download(overwrite=True)`
 
 ### Fixed
 

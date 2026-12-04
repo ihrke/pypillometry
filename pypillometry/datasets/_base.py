@@ -7,6 +7,9 @@ into an :class:`~pypillometry.EyeData` object. Listing, downloading (with
 :mod:`pooch`: cached, checked against the checksums in the manifest),
 loading and converting are the same for all datasets. A dataset is either
 remote (on OSF or figshare, downloaded when needed) or local (a folder).
+Recordings are kept as pypillometry files (``.pypil``), which load much
+faster than the raw files: always for a remote dataset (the raw files are
+deleted after the conversion), with a `cache` folder for a local one.
 """
 
 import copy
@@ -171,8 +174,8 @@ class Dataset:
     - :meth:`preprocess`: suggested preprocessing of one recording, if the
       dataset has one; :meth:`preprocessed`: the dataset with all recordings
       preprocessed (and cached)
-    - :meth:`download`: the raw files, :meth:`convert`: write pypillometry
-      files
+    - :meth:`download`: download and convert the recordings,
+      :meth:`convert`: write pypillometry files
     - :meth:`cite`, :meth:`info`
 
     The datasets that come with pypillometry are listed by
@@ -198,6 +201,22 @@ class Dataset:
     fetched from the repository once and cached in `path` (see
     :meth:`refresh`).
 
+    **Two readers.** :meth:`read` (or :meth:`read_recording`) reads the raw
+    files of a recording. When a recording is read from its raw files for
+    the first time, it is written as a pypillometry file (``.pypil``) into
+    the folder `cache`, and from then on loaded from there (much faster).
+    For a remote dataset, this is ``<path>/pypil`` and the raw files are
+    deleted after the conversion (unless `keep_raw`); the dataset then
+    needs only the pypillometry files and downloads the raw files again
+    only on ``download(overwrite=True)`` (or ``convert(overwrite=True)``).
+    For a local dataset, there is no cache unless `cache` is given (the
+    raw files are never deleted); :meth:`convert` fills it at once.
+    Recordings that are a single ``.pypil`` file are not converted, nor are
+    those of a dataset with ``cache_recordings = False``. The pypillometry
+    files are used as they are: after a change of :meth:`read` (or of the
+    raw files of a local dataset), convert them again with
+    ``overwrite=True``.
+
     Parameters
     ----------
     path : str, optional
@@ -207,6 +226,13 @@ class Dataset:
         ``$PYPILLOMETRY_DATA_DIR/<name>`` or
         ``~/.cache/pypillometry/datasets/<name>`` (see
         :func:`~pypillometry.datasets.default_cache_dir`)
+    cache : str, optional
+        folder for the recordings as pypillometry files (created when
+        needed); default ``<path>/pypil`` for a remote dataset, none for a
+        local one
+    keep_raw : bool, optional
+        remote dataset: keep the raw files after converting a recording
+        (default: delete them); no effect on a local dataset
 
     Attributes
     ----------
@@ -265,6 +291,9 @@ class Dataset:
         recordings that are left out (e.g., from notes of the experimenter
         or because the data are unusable): subject (all tasks) or
         ``(subject, task)`` -> reason; more with :meth:`exclude`
+    cache_recordings : bool
+        keep the recordings as pypillometry files in `cache` (default
+        True; False for raw files that load about as fast)
     """
 
     name: str = ""
@@ -286,8 +315,10 @@ class Dataset:
     trials_tables: dict = {}
     manifest_file: Optional[str] = None
     exclusions: dict = {}
+    cache_recordings: bool = True
 
-    def __init__(self, path: Optional[str] = None):
+    def __init__(self, path: Optional[str] = None, cache: Optional[str] = None,
+                 keep_raw: bool = False):
         self.name = self.name or type(self).__name__.lower()
         path = type(self).path if path is None else path
         path = os.path.expanduser(path) if path is not None else None
@@ -299,6 +330,11 @@ class Dataset:
             if not os.path.isdir(path):
                 raise ValueError(f"Folder '{path}' does not exist")
         self.path = os.path.abspath(path or default_cache_dir(self.name))
+        if cache is None and not self.is_local:
+            cache = os.path.join(self.path, "pypil")
+        self.cache = os.path.abspath(os.path.expanduser(cache)) \
+            if cache is not None else None
+        self.keep_raw = keep_raw
         self._downloader = None     # pooch downloader (None: by URL)
         self._user_exclusions = {}  # (subject, task or None) -> reason
         self._selection = (None, None)   # subjects, tasks (None: all)
@@ -591,12 +627,16 @@ class Dataset:
         return self._pooch().fetch(path, downloader=downloader)
 
     def download(self, subjects=None, tasks=None, tables: bool = True,
-                 n_jobs: int = 4) -> list[str]:
+                 n_jobs: int = 4, overwrite: bool = False) -> list[str]:
         """Download the recordings (and tables) of a remote dataset.
 
-        Files that are already downloaded are skipped; with the default
-        arguments, everything is downloaded (see :meth:`info` for the size).
-        For a local dataset, nothing is downloaded.
+        Each recording is converted to a pypillometry file in `cache` as
+        soon as it is downloaded, and its raw files are deleted (unless
+        `keep_raw`; see :class:`Dataset`). Recordings that are already
+        converted are not downloaded again unless `overwrite`; tables that
+        are already downloaded are skipped. With the default arguments,
+        everything is downloaded (see :meth:`info` for the size). For a
+        local dataset, nothing is downloaded (see :meth:`convert`).
 
         Parameters
         ----------
@@ -609,20 +649,132 @@ class Dataset:
             (of these subjects)
         n_jobs : int, optional
             number of files downloaded at the same time
+        overwrite : bool, optional
+            download and convert the recordings again, also those that are
+            already converted
 
         Returns
         -------
         list of str
-            local paths of the files
+            local paths of the files: the pypillometry file of each
+            converted recording, else its raw files; the tables
         """
-        paths = [p for files in self._select(subjects, tasks)["files"]
-                 for p in files.values()]
+        sel = self._select(subjects, tasks)
+        recs = list(zip(sel["subject"], sel["task"], sel["files"]))
+        if self.is_local:
+            out = [self.local_path(p) for _, _, f in recs for p in f.values()]
+        else:
+            out = self._fetch_and_convert(recs, n_jobs, overwrite, "raise")
+        paths = []
         if tables:
             paths += [t["path"] for t in self.tables.values()]
             for task in self.trials_tables:
                 paths += [p for _, p in self._trial_files(task, subjects)]
         self._download_files(paths, n_jobs)
-        return [self.local_path(p) for p in dict.fromkeys(paths)]
+        return out + [self.local_path(p) for p in dict.fromkeys(paths)]
+
+    def _cache_file(self, subject: str, task: Optional[str],
+                    files: dict[str, str]) -> Optional[str]:
+        """The pypillometry file of a recording in `cache`; None if it is
+        not converted (no cache, `cache_recordings` False or a single
+        ``.pypil`` file)."""
+        if self.cache is None or not self.cache_recordings:
+            return None
+        if len(files) == 1 and next(iter(files.values())).lower().endswith(".pypil"):
+            return None
+        return os.path.join(self.cache, self._recording_name(subject, task) + ".pypil")
+
+    def _is_available(self, subject: str, task: Optional[str],
+                      files: dict[str, str]) -> bool:
+        """The recording is converted or all its raw files are here."""
+        fname = self._cache_file(subject, task, files)
+        return (fname is not None and os.path.isfile(fname)) \
+            or all(self._is_cached(p) for p in files.values())
+
+    def _store(self, d: "EyeData", fname: str, files: dict[str, str]) -> None:
+        """Write a recording read from its raw `files` to `fname`; delete the
+        raw files of a remote dataset (unless `keep_raw`)."""
+        os.makedirs(os.path.dirname(fname), exist_ok=True)
+        tmp = fname + ".part"           # no half-written file if interrupted
+        d.write_file(tmp)
+        os.replace(tmp, fname)
+        if self.is_local or self.keep_raw:
+            return
+        for p in files.values():
+            try:
+                os.remove(self.local_path(p))
+            except FileNotFoundError:
+                pass
+            folder = os.path.dirname(self.local_path(p))
+            while folder != self.path and folder.startswith(self.path):
+                try:
+                    os.rmdir(folder)            # only if empty
+                except OSError:
+                    break
+                folder = os.path.dirname(folder)
+
+    def _fetch_and_convert(self, recs: list, n_jobs: int, overwrite: bool,
+                           on_error: str) -> list[str]:
+        """Download the raw files of the recordings `recs` (subject, task,
+        files) and convert each into `cache` once its files are here.
+
+        Returns the pypillometry file of each converted recording, else the
+        local paths of its raw files (in the order of `recs`)."""
+        from concurrent.futures import as_completed
+        from concurrent.futures.thread import ThreadPoolExecutor   # see _parallel.process_map
+        from tqdm import tqdm
+        from ..logging import _show_progress
+        results, todo, n_done = {}, [], 0
+        for i, (s, t, files) in enumerate(recs):
+            fname = self._cache_file(s, t, files)
+            if fname is not None and os.path.isfile(fname) and not overwrite:
+                results[i] = [fname]
+                n_done += 1
+            elif fname is None and all(self._is_cached(p) for p in files.values()):
+                results[i] = [self.local_path(p) for p in files.values()]
+            else:
+                todo.append((i, s, t, files, fname))
+        if n_done:
+            logger.info(f"{n_done} recordings of '{self.name}' are already converted "
+                        f"(in {self.cache}): used as they are (overwrite=True to "
+                        "convert them again)")
+        if todo:
+            missing = {p for _, _, _, f, _ in todo for p in f.values()
+                       if not self._is_cached(p)}
+            if missing:
+                size = sum(self.manifest[p]["size"] for p in missing)
+                logger.info(f"Downloading {len(missing)} files ({_size_str(size)}) of "
+                            f"'{self.name}' to {self.path}")
+            for d in {os.path.dirname(self.local_path(p)) for p in missing}:
+                os.makedirs(d, exist_ok=True)    # see _download_files
+            desc = f"{'Downloading' if missing else 'Converting'} {self.name}"
+            with ThreadPoolExecutor(max_workers=max(1, n_jobs)) as pool, \
+                 tqdm(total=len(todo), desc=desc, unit="recording",
+                      disable=not _show_progress()) as pbar:
+                futures = {pool.submit(lambda f: [self.fetch(p, False) for p in f.values()],
+                                       files): (i, s, t, files, fname)
+                           for i, s, t, files, fname in todo}
+                try:
+                    for fut in as_completed(futures):
+                        i, s, t, files, fname = futures[fut]
+                        try:
+                            local = fut.result()
+                            if fname is not None:   # in the main thread
+                                self._load(s, t, from_raw=True)
+                                local = [fname]
+                        except Exception as e:
+                            if on_error == "raise":
+                                raise
+                            logger.warning(f"Skipping {self._recording_name(s, t)} of "
+                                           f"'{self.name}': {e}")
+                            continue
+                        finally:
+                            pbar.update(1)
+                        results[i] = local
+                except BaseException:
+                    pool.shutdown(cancel_futures=True)
+                    raise
+        return [f for i in sorted(results) for f in results[i]]
 
     def _download_files(self, paths: list, n_jobs: int = 4) -> None:
         """Download the files that are not here yet (progress bar)."""
@@ -913,13 +1065,15 @@ class Dataset:
         pandas.DataFrame
             ``subject``, ``task`` (if the dataset has tasks), the path of
             each file (one column per pattern in `pattern`),
-            ``size`` (bytes, all files) and ``cached`` (all downloaded)
+            ``size`` (bytes, all raw files) and ``cached`` (converted or
+            all raw files downloaded)
         """
         df = self._select(subjects, tasks)
         for key in self._patterns:
             df[key] = [f[key] for f in df["files"]]
         df["size"] = [sum(self.manifest[p]["size"] for p in f.values()) for f in df["files"]]
-        df["cached"] = [all(self._is_cached(p) for p in f.values()) for f in df["files"]]
+        df["cached"] = [self._is_available(s, t, f)
+                        for s, t, f in zip(df["subject"], df["task"], df["files"])]
         df = df.drop(columns="files")
         return df if self.has_tasks else df.drop(columns="task")
 
@@ -979,8 +1133,10 @@ class Dataset:
     def load(self, subject, task: Optional[str] = None) -> "EyeData":
         """Load one recording (raw, not preprocessed).
 
-        The files are downloaded if needed. ``d.info`` holds the dataset,
-        subject and task.
+        Loaded from its pypillometry file in `cache` if it is converted;
+        else read from the raw files (downloaded if needed) and converted
+        (see :class:`Dataset`). ``d.info`` holds the dataset, subject and
+        task.
 
         Parameters
         ----------
@@ -1000,12 +1156,19 @@ class Dataset:
         subject, task = self._subject_ids(subject)[0], self._task(task)
         return self._load(subject, task)
 
-    def _load(self, subject: str, task: Optional[str], excluded: bool = False) -> "EyeData":
+    def _load(self, subject: str, task: Optional[str], excluded: bool = False,
+              from_raw: bool = False) -> "EyeData":
         """:meth:`load` with the subject ID and task; `excluded`: also an
-        excluded recording."""
-        files = {k: self.fetch(p) for k, p in
-                 self._recording_files(subject, task, excluded).items()}
-        d = self.read_recording(files, subject, task)
+        excluded recording; `from_raw`: read the raw files (and convert the
+        recording again) even if it is converted already."""
+        paths = self._recording_files(subject, task, excluded)
+        fname = self._cache_file(subject, task, paths)
+        if fname is not None and os.path.isfile(fname) and not from_raw:
+            from ..io import read_file
+            d = read_file(fname)
+        else:
+            files = {k: self.fetch(p) for k, p in paths.items()}
+            d = self.read_recording(files, subject, task)
         d.name = f"{self.name}_{self._recording_name(subject, task)}"
         info = dict(dataset=self.name, subject=subject)
         if task is not None:
@@ -1013,6 +1176,8 @@ class Dataset:
         info.update({k: v for k, v in dict(study=self.citation, url=self.url,
                                            tracker=self.tracker).items() if v})
         d.info.update(info)
+        if fname is not None and (from_raw or not os.path.isfile(fname)):
+            self._store(d, fname, paths)
         return d
 
     def iterload(self, subjects=None, tasks=None, on_error: str = "raise"
@@ -1268,29 +1433,45 @@ class Dataset:
                            f"{', '.join(map(str, table.columns))})")
         return {c: table[c].to_dict() for c in columns}
 
-    def convert(self, out_dir: str, subjects=None, tasks=None, overwrite: bool = False,
-                on_error: str = "raise") -> list[str]:
+    def convert(self, out_dir: Optional[str] = None, subjects=None, tasks=None,
+                overwrite: bool = False, on_error: str = "raise") -> list[str]:
         """Write recordings as pypillometry files (raw, not preprocessed).
 
-        Files are named ``sub-<subject>_task-<task>.pypil`` (or
-        ``sub-<subject>.pypil``); existing files are skipped unless
-        `overwrite` is True. Read them with
+        Without `out_dir`: convert the recordings into `cache` (see
+        :class:`Dataset`), so that they load quickly from then on; a remote
+        dataset downloads them first (as :meth:`download` without the
+        tables). With `out_dir`: write copies there. Files are named
+        ``sub-<subject>_task-<task>.pypil`` (or ``sub-<subject>.pypil``);
+        existing files are kept unless `overwrite` is True. Read them with
         :meth:`EyeData.from_file <pypillometry.EyeData.from_file>`.
 
         Parameters
         ----------
-        out_dir : str
-            output directory (created if needed)
+        out_dir : str, optional
+            output directory (created if needed); default `cache`
         subjects, tasks, on_error
             see :meth:`iterload`
         overwrite : bool, optional
-            replace existing files
+            replace existing files (in `cache`: convert from the raw files
+            again, downloading them if needed)
 
         Returns
         -------
         list of str
-            the files (written now or before)
+            the files (written now or before; without `out_dir`, the raw
+            file of recordings that are a single ``.pypil`` file)
         """
+        if out_dir is None:
+            if self.cache is None or not self.cache_recordings:
+                raise ValueError(f"'{self.name}' has no folder for converted recordings: "
+                                 "give out_dir, or the dataset a cache folder "
+                                 f"({type(self).__name__}(path, cache=...))")
+            if on_error not in ("raise", "skip"):
+                raise ValueError(f"on_error must be 'raise' or 'skip', not '{on_error}'")
+            sel = self._select(subjects, tasks)
+            return self._fetch_and_convert(
+                list(zip(sel["subject"], sel["task"], sel["files"])), 4, overwrite,
+                on_error)
         os.makedirs(out_dir, exist_ok=True)
         out = []
         sel = self._select(subjects, tasks)
@@ -1418,8 +1599,9 @@ class Dataset:
         dict
             name, title, citation, url, license, tracker, sampling rate,
             source, tasks, number of subjects and recordings (without the
-            excluded ones), number of excluded recordings, size and how
-            much of it is downloaded, tables and the local folder
+            excluded ones), number of excluded recordings, size (of the raw
+            files), number of recordings that are here (converted or
+            downloaded), tables, the local folder and `cache`
         """
         recs = self._index
         return {
@@ -1430,9 +1612,8 @@ class Dataset:
             "subjects": len(self.subjects()), "recordings": len(recs),
             "excluded": len(self.excluded()),
             "size": sum(self.manifest[p]["size"] for _, _, f in recs for p in f.values()),
-            "downloaded": sum(all(self._is_cached(p) for p in f.values())
-                              for _, _, f in recs),
-            "tables": list(self.tables), "path": self.path,
+            "downloaded": sum(self._is_available(s, t, f) for s, t, f in recs),
+            "tables": list(self.tables), "path": self.path, "cache": self.cache,
         }
 
     #: excluded recordings listed in the HTML display (all in excluded())
@@ -1453,6 +1634,8 @@ class Dataset:
                                       if self.sampling_rate else ""),
                                      ("license", self.license)) if v]
         storage = [("source", self.source or "local folder"), ("path", self.path)]
+        if self.cache is not None:
+            storage.append(("pypil files", self.cache))
         excluded = self.excluded()
         return dict(
             class_name=type(self).__name__, name=self.name, title=self.title,
@@ -1496,4 +1679,6 @@ class Dataset:
         if i["citation"]:
             lines.append(f"  cite:       {i['citation']}")
         lines.append(f"  path:       {self.path}")
+        if self.cache is not None:
+            lines.append(f"  pypil:      {self.cache}")
         return "\n".join(lines)

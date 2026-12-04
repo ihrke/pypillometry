@@ -246,5 +246,8 @@ already there are skipped.
 
     ds.convert("/data/mystudy_pypil", tasks="rl")
 
-For a study on OSF, :meth:`~Dataset.download` downloads the raw files
-beforehand (see :ref:`datasets-download`).
+With a ``cache`` folder (``MyStudy(cache="/data/mystudy_pypil")``), the
+dataset itself loads each recording from its pypillometry file once it is
+converted (by :meth:`~Dataset.convert` without a folder, or at its first
+:meth:`~Dataset.load`). A study on OSF always keeps its recordings this way
+(see :ref:`datasets-download`).
