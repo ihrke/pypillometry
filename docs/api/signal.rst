@@ -43,6 +43,7 @@ Blinks
    detect_transients_excess
    excess_flank
    find_islands
+   detect_comb
    local_level
    flank_run
    blink_onsets_mahot

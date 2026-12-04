@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from .gaussmarkov import GaussMarkovModel
 
 __all__ = [
-    "smooth_window", "velocity_savgol", "detect_blinks", "detect_partial_blinks", "detect_transients", "detect_transients_excess", "excess_flank", "find_islands", "flank_run", "local_level",
+    "smooth_window", "velocity_savgol", "detect_blinks", "detect_partial_blinks", "detect_transients", "detect_transients_excess", "excess_flank", "find_islands", "detect_comb", "flank_run", "local_level",
     "blink_onsets_mahot", "interpolate_blinks_mahot",
     "interpolate_blinks_kalman", "blink_stretches", "zscale",
 ]
@@ -973,6 +973,38 @@ def find_islands(usable, min_len, max_gap=0, min_density=None) -> np.ndarray:
     for a, b in zip(firsts[bad].tolist(), lasts[bad].tolist()):
         out[a:b + 1] = usable[a:b + 1]
     return out
+
+
+def detect_comb(sy, width, depth) -> np.ndarray:
+    """
+    Comb artifacts: short drops of the signal that come back up within a few
+    samples (the teeth of a comb).
+
+    The upper envelope of the signal is its grey closing (a running maximum
+    followed by a running minimum) over `width` samples, which fills in
+    drops narrower than `width`. A sample is a tooth if it lies more than
+    `depth` below the envelope.
+
+    Parameters
+    ----------
+    sy : np.ndarray
+        the signal; NaN: unusable samples (never teeth)
+    width : int
+        size of the closing (in samples); teeth narrower than this are found
+    depth : float
+        how far below the envelope a sample has to lie (in units of the
+        signal)
+
+    Returns
+    -------
+    np.ndarray of bool
+        the samples in teeth
+    """
+    from scipy.ndimage import grey_closing
+    x = np.asarray(sy, dtype=float)
+    ok = np.isfinite(x)
+    env = grey_closing(np.where(ok, x, 0), size=int(width))
+    return ok & (env - np.where(ok, x, 0) > depth)
 
 
 def detect_partial_blinks(sy, smooth_winsize, low, high, min_len=5, max_len=None,
