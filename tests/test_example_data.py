@@ -141,9 +141,10 @@ class TestExampleData(unittest.TestCase):
                 self.assertEqual((d.info["task"], d.info["subject"]), (task, "1727"))
                 self.assertEqual(d.info["dataset"], "robison2022")
             pp.get_example_data("robison_cd", cache_dir=cache)
+            root = os.path.join(cache, "datasets", "robison2022")
             self.assertTrue(os.path.exists(os.path.join(
-                cache, "datasets", "robison2022", "Data", "Eye data", "cd", "raw",
-                "cd_eye_1727.tsv")))
+                root, "pypil", "sub-1727_task-cd.pypil")))
+            self.assertFalse(os.path.exists(os.path.join(root, "Data")))  # raw deleted
         self.assertEqual(len(downloaded), 3)    # the last call: cached
         self.assertEqual(set(d.data.keys()), {"left_pupil", "right_pupil"})  # no gaze
         self.assertIn("left_distance", d.aux)
