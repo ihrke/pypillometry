@@ -22,7 +22,8 @@ import numpy as np
 from loguru import logger
 
 from ..convenience import _user_cache_dir
-from ._manifest import MANIFEST_DIR, make_manifest, read_manifest
+from ._manifest import (MANIFEST_DIR, auth_headers, make_manifest,
+                        manifest_source, read_manifest, resolve_token)
 
 if TYPE_CHECKING:
     import pandas as pd
@@ -201,6 +202,16 @@ class Dataset:
     fetched from the repository once and cached in `path` (see
     :meth:`refresh`).
 
+    **Private data.** A private OSF project or figshare item (e.g., data
+    that are not published yet) is read with a personal token: give the
+    `source` and the `token` when creating the dataset, e.g.
+    ``MyStudy(source="osf:abcde", token=...)``, or set the environment
+    variable ``PYPILLOMETRY_OSF_TOKEN`` or ``PYPILLOMETRY_FIGSHARE_TOKEN``.
+    The token is used for listing and downloading the files and is not
+    written anywhere (keep it out of your code, e.g. read it from a file).
+    Without a version (``"figshare:<item>"``), a figshare item is listed as
+    it is in your account, including changes that are not published.
+
     **Two readers.** :meth:`read` (or :meth:`read_recording`) reads the raw
     files of a recording. When a recording is read from its raw files for
     the first time, it is written as a pypillometry file (``.pypil``) into
@@ -233,6 +244,14 @@ class Dataset:
     keep_raw : bool, optional
         remote dataset: keep the raw files after converting a recording
         (default: delete them); no effect on a local dataset
+    source : str, optional
+        ``"osf:<project id>"`` or ``"figshare:<item id>[/<version>]"``,
+        instead of the attribute `source` (e.g., for a study that is not
+        published yet, or a local study whose files are also on OSF)
+    token : str, optional
+        personal token of OSF or figshare, for a private `source`; default
+        the environment variable ``PYPILLOMETRY_OSF_TOKEN`` or
+        ``PYPILLOMETRY_FIGSHARE_TOKEN`` (if set)
 
     Attributes
     ----------
@@ -318,8 +337,11 @@ class Dataset:
     cache_recordings: bool = True
 
     def __init__(self, path: Optional[str] = None, cache: Optional[str] = None,
-                 keep_raw: bool = False):
+                 keep_raw: bool = False, source: Optional[str] = None,
+                 token: Optional[str] = None):
         self.name = self.name or type(self).__name__.lower()
+        if source is not None:
+            self.source = source
         path = type(self).path if path is None else path
         path = os.path.expanduser(path) if path is not None else None
         if self.source is None:
@@ -335,6 +357,8 @@ class Dataset:
         self.cache = os.path.abspath(os.path.expanduser(cache)) \
             if cache is not None else None
         self.keep_raw = keep_raw
+        # personal token for a private source (not saved, not shown)
+        self._token = None if self.is_local else resolve_token(self.source, token)
         self._downloader = None     # pooch downloader (None: by URL)
         self._user_exclusions = {}  # (subject, task or None) -> reason
         self._selection = (None, None)   # subjects, tasks (None: all)
@@ -509,7 +533,8 @@ class Dataset:
         if self.manifest_file:
             return self.manifest_file
         shipped = os.path.join(MANIFEST_DIR, f"{self.name}.tsv")
-        if os.path.exists(shipped):
+        # the shipped manifest is that of the class's source
+        if os.path.exists(shipped) and self.source == type(self).source:
             return shipped
         return os.path.join(self.path, CACHED_MANIFEST)
 
@@ -531,10 +556,20 @@ class Dataset:
                     files[rel] = {"size": os.path.getsize(full), "hash": None, "url": ""}
             return files
         fname = self._manifest_path()
+        cached = os.path.join(self.path, CACHED_MANIFEST)
+        if fname == cached and os.path.exists(fname) \
+                and manifest_source(fname) != self.source:
+            os.remove(fname)        # listed from another source
         if not os.path.exists(fname):
             logger.info(f"Listing the files of '{self.name}' ({self.source})")
             os.makedirs(os.path.dirname(fname), exist_ok=True)
-            make_manifest(self.source, fname)
+            try:
+                make_manifest(self.source, fname, token=self._token)
+            except ValueError as exc:
+                if self._token:
+                    raise
+                raise ValueError(f"{exc}; if '{self.source}' is private, give "
+                                 "a personal token (token=, see Dataset)") from exc
         return read_manifest(fname)
 
     def refresh(self) -> None:
@@ -623,7 +658,9 @@ class Dataset:
         downloader = self._downloader
         if downloader is None:
             import pooch
-            downloader = pooch.HTTPDownloader(progressbar=progressbar, timeout=60)
+            downloader = pooch.HTTPDownloader(
+                progressbar=progressbar, timeout=60,
+                headers=auth_headers(self.source, self._token))
         return self._pooch().fetch(path, downloader=downloader)
 
     def download(self, subjects=None, tasks=None, tables: bool = True,

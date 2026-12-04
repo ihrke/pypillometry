@@ -12,17 +12,54 @@ download is checked against its checksum.
 import csv
 import datetime
 import os
-from typing import Any
+from typing import Any, Optional
 
 MANIFEST_DIR = os.path.join(os.path.dirname(__file__), "manifests")
 
 _COLUMNS = ("path", "size", "hash", "url")
 
 
-def _osf_rows(project: str) -> list[tuple[str, int, str, str]]:
-    from ..io import get_osf_project_files
+#: environment variables with the personal tokens (for private sources)
+TOKEN_ENV = {"osf": "PYPILLOMETRY_OSF_TOKEN", "figshare": "PYPILLOMETRY_FIGSHARE_TOKEN"}
+
+
+def _source_kind(source: str) -> str:
+    kind, _, ident = source.partition(":")
+    if kind not in TOKEN_ENV or not ident:
+        raise ValueError(f"source must be 'osf:<project id>' or "
+                         f"'figshare:<item id>[/<version>]', not '{source}'")
+    return kind
+
+
+def resolve_token(source: str, token: Optional[str] = None) -> Optional[str]:
+    """The token for `source`: `token`, else the environment variable.
+
+    ``PYPILLOMETRY_OSF_TOKEN`` for OSF, ``PYPILLOMETRY_FIGSHARE_TOKEN`` for
+    figshare; None if neither is set.
+    """
+    token = token or os.environ.get(TOKEN_ENV[_source_kind(source)]) or None
+    return token.strip() if token else None
+
+
+def auth_headers(source: str, token: Optional[str]) -> dict[str, str]:
+    """HTTP headers that authenticate with `token` at the repository of `source`."""
+    if not token:
+        return {}
+    if _source_kind(source) == "osf":
+        return {"Authorization": f"Bearer {token}"}
+    return {"Authorization": f"token {token}"}
+
+
+def _osf_rows(project: str, token: Optional[str] = None
+              ) -> list[tuple[str, int, str, str]]:
+    from ..io import get_osf_project_files, osf_authenticate
     rows = []
-    for path, f in get_osf_project_files(project).items():
+    if token:
+        with osf_authenticate(token, validate=False) as session:
+            listing = get_osf_project_files(project, session=session)
+    else:
+        listing = get_osf_project_files(project)
+    for path, f in listing.items():
         file_id = f["id"].rsplit("/", 1)[-1]
         if f.get("sha256"):
             h = f"sha256:{f['sha256']}"
@@ -30,20 +67,27 @@ def _osf_rows(project: str) -> list[tuple[str, int, str, str]]:
             h = f"md5:{f['md5']}"
         else:
             h = ""
-        rows.append((path.replace(os.sep, "/"), f["size"], h,
-                     f"https://osf.io/download/{file_id}/"))
+        # with a token: the storage URL, which takes the token directly
+        # (osf.io/download/ redirects to another host, which drops it)
+        url = (f"https://files.osf.io/v1/resources/{project}/providers/"
+               f"osfstorage/{file_id}" if token else
+               f"https://osf.io/download/{file_id}/")
+        rows.append((path.replace(os.sep, "/"), f["size"], h, url))
     return rows
 
 
-def _figshare_rows(item: str) -> list[tuple[str, int, str, str]]:
+def _figshare_rows(item: str, token: Optional[str] = None
+                   ) -> list[tuple[str, int, str, str]]:
     from ..io import get_figshare_files
     article, _, version = item.partition("/")
-    files = get_figshare_files(article, int(version) if version else None)
+    version = int(version) if version else None
+    files = (get_figshare_files(article, version, token=token) if token else
+             get_figshare_files(article, version))
     return [(name, f["size"], f"md5:{f['md5']}" if f["md5"] else "", f["download_url"])
             for name, f in files.items()]
 
 
-def make_manifest(source: str, fname: str) -> str:
+def make_manifest(source: str, fname: str, token: Optional[str] = None) -> str:
     """Write the manifest of a dataset (for adding a new dataset).
 
     Lists all files of an OSF project or a figshare item, with their size,
@@ -58,6 +102,9 @@ def make_manifest(source: str, fname: str) -> str:
         ``"figshare:<item id>[/<version>]"`` (e.g., ``"figshare:28776617/1"``)
     fname : str
         the TSV file to write
+    token : str, optional
+        personal token for a private OSF project or figshare item (not
+        written to the manifest); default: none (public)
 
     Returns
     -------
@@ -69,14 +116,9 @@ def make_manifest(source: str, fname: str) -> str:
     >>> make_manifest("osf:db8qh", "robison2022.tsv")  # doctest: +SKIP
     'robison2022.tsv'
     """
-    kind, _, ident = source.partition(":")
-    if kind == "osf" and ident:
-        rows = _osf_rows(ident)
-    elif kind == "figshare" and ident:
-        rows = _figshare_rows(ident)
-    else:
-        raise ValueError(f"source must be 'osf:<project id>' or "
-                         f"'figshare:<item id>[/<version>]', not '{source}'")
+    kind = _source_kind(source)
+    ident = source.partition(":")[2]
+    rows = (_osf_rows if kind == "osf" else _figshare_rows)(ident, token)
     rows.sort()
     with open(fname, "w", newline="", encoding="utf-8") as f:
         f.write("# pypillometry dataset manifest\n")
@@ -86,6 +128,17 @@ def make_manifest(source: str, fname: str) -> str:
         w.writerow(_COLUMNS)
         w.writerows(rows)
     return fname
+
+
+def manifest_source(fname: str) -> Optional[str]:
+    """The source in the header of a manifest (None if it has none)."""
+    with open(fname, encoding="utf-8") as f:
+        for line in f:
+            if not line.startswith("#"):
+                return None
+            if line.startswith("# source:"):
+                return line.partition(":")[2].strip()
+    return None
 
 
 def read_manifest(fname: str) -> dict[str, dict[str, Any]]:

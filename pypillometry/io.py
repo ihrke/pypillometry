@@ -14,8 +14,9 @@ Reading and writing data.
 - files from URLs (HTTP(S), SSH, OSF) and the download cache:
   :func:`fetch_url`, :func:`local_copy`, :func:`download`,
   :func:`osf_authenticate`, :func:`get_osf_project_files`
-- files from public figshare items: :func:`get_figshare_files`,
-  :func:`fetch_figshare_file`
+- files from figshare items (public, or private with a token):
+  :func:`get_figshare_files`, :func:`fetch_figshare_file`,
+  :func:`figshare_session`
 
 See the user guide (Loading and saving data) for an overview.
 """
@@ -50,7 +51,7 @@ _HDF5_EXTENSIONS = (".h5", ".hdf5")
 __all__ = [
     "osf_authenticate", "download", "fetch_url", "local_copy", "write_file",
     "read_file", "read_eyelink", "read_tobii_prolab", "get_osf_project_files",
-    "get_figshare_files", "fetch_figshare_file",
+    "get_figshare_files", "fetch_figshare_file", "figshare_session",
 ]
 
 
@@ -598,8 +599,33 @@ def _figshare_article(article) -> tuple[str, int | None]:
     raise ValueError(f"Not a figshare item ID, URL or DOI: '{article}'")
 
 
-def get_figshare_files(article, version: Optional[int] = None) -> dict[str, dict[str, Any]]:
-    """List the files of a public figshare item.
+def figshare_session(token: str) -> "requests.Session":
+    """A requests session with a figshare personal token.
+
+    For private figshare items (see :func:`get_figshare_files` and
+    :func:`fetch_figshare_file`, which also take the token directly).
+
+    Parameters
+    ----------
+    token : str
+        personal token (figshare: Account -> Integrations -> Personal tokens)
+
+    Returns
+    -------
+    requests.Session
+    """
+    import requests
+    token = (token or "").strip()
+    if not token:
+        raise ValueError("A non-empty figshare token is required.")
+    session = requests.Session()
+    session.headers["Authorization"] = f"token {token}"
+    return session
+
+
+def get_figshare_files(article, version: Optional[int] = None,
+                       token: Optional[str] = None) -> dict[str, dict[str, Any]]:
+    """List the files of a figshare item (public, or private with a token).
 
     Parameters
     ----------
@@ -610,6 +636,11 @@ def get_figshare_files(article, version: Optional[int] = None) -> dict[str, dict
     version : int, optional
         version of the item; default the latest one (or the version in the
         URL or DOI, if it contains one)
+    token : str, optional
+        figshare personal token, for a private item of your account (or one
+        shared with you). Without `version`, the files of the item as it is
+        now in the account (including changes that are not published yet);
+        an item that is not in the account is listed as a public one.
 
     Returns
     -------
@@ -631,16 +662,33 @@ def get_figshare_files(article, version: Optional[int] = None) -> dict[str, dict
     if version is not None:
         url += f"/versions/{version}"
     url += "/files"
+    session = figshare_session(token) if token else requests.Session()
+    with session:
+        if token and version is None:
+            # the item in the account (private or with unpublished changes)
+            account_url = f"{_FIGSHARE_API}/account/articles/{article_id}/files"
+            try:
+                return _figshare_list(session, account_url)
+            except FileNotFoundError:
+                pass                # not in the account: public item
+        try:
+            return _figshare_list(session, url)
+        except FileNotFoundError:
+            which = f"item {article_id}" + (f", version {version}," if version else "")
+            hint = ("private items need a token" if not token else
+                    "check the token and that the item is in your account")
+            raise ValueError(f"figshare {which} not found ({hint})") from None
 
+
+def _figshare_list(session, url) -> dict[str, dict[str, Any]]:
+    """All files of a figshare listing URL (FileNotFoundError: 404/403)."""
     files = {}
     page, page_size = 1, 1000
     while True:
-        resp = requests.get(url, params={"page": page, "page_size": page_size},
-                            timeout=30)
-        if resp.status_code == 404:
-            which = f"item {article_id}" + (f", version {version}," if version else "")
-            raise ValueError(f"figshare {which} not found (only public items "
-                             "are supported)")
+        resp = session.get(url, params={"page": page, "page_size": page_size},
+                           timeout=30)
+        if resp.status_code in (403, 404):
+            raise FileNotFoundError(url)
         resp.raise_for_status()
         batch = resp.json()
         for f in batch:
@@ -670,8 +718,9 @@ def fetch_figshare_file(
     version: Optional[int] = None,
     cache_dir: Optional[str] = None,
     force_download: bool = False,
-    cache_layout: str = "flat") -> str:
-    """Download a file from a public figshare item, with caching.
+    cache_layout: str = "flat",
+    token: Optional[str] = None) -> str:
+    """Download a file from a figshare item, with caching.
 
     The download is checked against the MD5 checksum that figshare provides.
 
@@ -695,6 +744,9 @@ def fetch_figshare_file(
         ``"mirror"`` as ``cache_dir/figshare.com/<id>/<version>/<name>``
         (``latest`` if no version is given), so that files with the same
         name from different items do not share a local copy
+    token : str, optional
+        figshare personal token, for a private item (see
+        :func:`get_figshare_files`)
 
     Returns
     -------
@@ -727,12 +779,18 @@ def fetch_figshare_file(
         logger.info(f"Using cached copy of '{name}' (figshare {article_id}): {cache_file}")
         return cache_file
 
-    files = get_figshare_files(article_id, version)
+    files = get_figshare_files(article_id, version, token=token)
     if name not in files:
         raise ValueError(f"File '{name}' not found in figshare item {article_id}; "
                          f"available: {', '.join(files)}")
     info = files[name]
-    fetch_url(info["download_url"], cache_file=cache_file, force_download=True)
+    session = figshare_session(token) if token else None
+    try:
+        fetch_url(info["download_url"], cache_file=cache_file, force_download=True,
+                  session=session)
+    finally:
+        if session is not None:
+            session.close()
     if info["md5"] and _md5(cache_file) != info["md5"]:
         os.remove(cache_file)
         raise ValueError(f"Download of '{name}' (figshare {article_id}) is "

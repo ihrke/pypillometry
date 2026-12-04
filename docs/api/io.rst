@@ -40,7 +40,8 @@ Files from `OSF <https://osf.io>`_ projects.
 figshare
 --------
 
-Files from public `figshare <https://figshare.com>`_ items.
+Files from `figshare <https://figshare.com>`_ items (public, or private
+with a personal token).
 
 .. autosummary::
    :toctree: generated
@@ -49,6 +50,7 @@ Files from public `figshare <https://figshare.com>`_ items.
 
    get_figshare_files
    fetch_figshare_file
+   figshare_session
 
 Datasets and studies
 --------------------
