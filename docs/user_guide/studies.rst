@@ -241,6 +241,8 @@ participants' averages:
 
 .. code-block:: python
 
+    from pypillometry import u
+
     seg = dsp.segments("stim", (-500, 2500) * u.ms, variables="pupil")
     seg = seg.pupil.baseline_correct((-200, 0))
     group = seg.average(by=["subject", "cond"]).average(by="cond")
