@@ -386,6 +386,10 @@ class Prep(Dummy):
         return d
 
 
+class PrepRaw(Prep, DummyRaw):
+    """Prep with raw files that are converted (see remote_raw)."""
+
+
 class LocalPrep(Dataset):
     """A local dataset with a preprocessing (picklable: for n_jobs > 1)."""
     recording_pattern = r"rec/(?P<task>a|b)/sub-(?P<subject>\d+)\.pypil"
@@ -484,6 +488,21 @@ class TestPreprocessed:
         n = len(Prep.calls)
         assert dsp.exclude(1).subjects() == []
         assert len(Prep.calls) == n
+
+    def test_converted_not_downloaded(self, remote_raw, tmp_path):
+        # recordings converted already (in the dataset cache): preprocessed
+        # from the converted file, their raw files are not downloaded
+        make, _, downloaded = remote_raw
+        ds = make()
+        ds.convert(tasks="a")
+        assert len(downloaded) == 3
+        ds.__class__ = PrepRaw
+        Prep.calls.clear()
+        dsp = ds.preprocessed(cache=str(tmp_path / "prep"))
+        assert len(Prep.calls) == 5
+        assert sorted(downloaded[3:]) == ["rec/b/sub-1.dat", "rec/b/sub-2.dat"]
+        assert not ds.files("dat").cached.any()
+        assert np.all(dsp.load(2, "a").data["left_pupil"] == 102)
 
     def test_cache(self, prep, tmp_path):
         cache = tmp_path / "prep"

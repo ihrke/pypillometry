@@ -278,9 +278,14 @@ class PreprocessedDataset:
         try:
             shared = (dataset, self.kwargs, skip)
             jobs = [(s, t, self._file(s, t)) for s, t in remaining]
-            # download first (one progress bar), then preprocess
-            dataset._download_files([p for s, t in remaining
-                                     for p in dataset._recording_files(s, t).values()])
+            # download first (one progress bar), then preprocess; recordings
+            # that are converted already (in dataset.cache) need no raw files
+            paths = []
+            for s, t in remaining:
+                files = dataset._recording_files(s, t)
+                if not dataset._is_available(s, t, files):
+                    paths += list(files.values())
+            dataset._download_files(paths)
             with tqdm(total=len(jobs), desc=f"Preprocessing {dataset.name}",
                       unit="recording", disable=not _show_progress() or not jobs) as pbar:
                 for s, t, hit, rec_info in self._map(shared, jobs, n_jobs):
