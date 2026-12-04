@@ -343,7 +343,9 @@ class TimescaleModel:
         n_jobs : int or None
             number of threads for the likelihood evaluations of the
             optimiser and the Hessian (at most one per parameter); None
-            (default): all cores but one
+            (default): all cores but one; negative as in joblib (-1: all
+            cores). Inside a parallel process (e.g. ``ds.preprocessed(n_jobs=4)``),
+            "all cores" is its share.
         progress : bool or None
             show a progress bar; None (default): if the logging level is
             "INFO" or "DEBUG"

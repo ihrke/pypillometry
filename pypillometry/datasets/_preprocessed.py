@@ -303,13 +303,9 @@ class PreprocessedDataset:
 
     def _map(self, shared, jobs, n_jobs
              ) -> Iterator[tuple[str, str | None, tuple[str, str] | None, dict | None]]:
-        """The results of _job, in separate processes if n_jobs > 1 (also
+        """The results of _job, in separate processes if n_jobs != 1 (also
         with a dataset class defined in a notebook: see
         :func:`~pypillometry._parallel.process_map`)."""
-        if n_jobs == 1 or len(jobs) <= 1:
-            for j in jobs:
-                yield _job(shared, j)
-            return
         from .._parallel import process_map
         yield from process_map(_job, shared, jobs, n_jobs,
                                what=f"the dataset '{shared[0].name}'")

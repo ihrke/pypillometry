@@ -442,7 +442,10 @@ class Dataset:
             number of recordings preprocessed at the same time (in separate
             processes; also with a dataset class defined in a notebook, but
             the dataset must not hold objects that cannot be copied, such as
-            open files)
+            open files); negative as in joblib (-1: all cores), None: all
+            cores but one. Each process gets an equal share of the cores;
+            `n_jobs` of what runs in :meth:`preprocess` (e.g. fits with
+            threads) uses that share.
         on_error : str, optional
             ``"raise"`` (default) or ``"skip"``: a recording that cannot be
             read or preprocessed is excluded (reason ``"error: ..."``)

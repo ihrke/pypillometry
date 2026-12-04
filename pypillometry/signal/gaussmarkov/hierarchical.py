@@ -136,13 +136,9 @@ def _fit_job(shared, job) -> BankFit:
 def _map(shared, jobs, n_jobs, what) -> list[BankFit]:
     """the fits of the jobs, in parallel processes if n_jobs != 1 (the
     model is sent once per process; see :func:`pypillometry._parallel.process_map`)"""
-    logger.info(f"fit_group: {what} ({len(jobs)} recordings)")
-    if n_jobs == 1 or len(jobs) == 1:
-        return [_fit_job(shared, j) for j in jobs]
-    import os
     from ..._parallel import process_map
-    n = n_jobs or max((os.cpu_count() or 2) - 1, 1)
-    return list(process_map(_fit_job, shared, jobs, n, what="the model",
+    logger.info(f"fit_group: {what} ({len(jobs)} recordings)")
+    return list(process_map(_fit_job, shared, jobs, n_jobs, what="the model",
                             ordered=True))
 
 
@@ -180,8 +176,9 @@ def fit_group(bank, data, n_iter=5, tol=0.01, cov="diag", prior0=None, individua
         fits without pooling from an earlier run (with Hessians), to skip
         the first step
     n_jobs : int, optional
-        number of processes (default: one per core but one; 1: no
-        parallel processes)
+        number of processes (at most one per recording); None (default):
+        all cores but one; 1: no parallel processes; negative as in joblib
+        (-1: all cores). Inside a parallel process, "all cores" is its share.
 
     Returns
     -------

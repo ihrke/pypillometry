@@ -8,6 +8,12 @@ all jobs are sent with :mod:`cloudpickle`, which sends such classes and
 functions by value; once per worker, not with each job. Errors in a worker
 are raised in the parent with the traceback of the worker, with the source
 lines looked up in the parent (where the notebook cells are known).
+
+The number of workers or threads (`n_jobs`) is resolved by :func:`n_workers`
+everywhere. Each worker process gets a share of the CPUs; `n_jobs` inside
+it (e.g. a fit with threads in a preprocessing that runs in parallel) is
+resolved against that share, so that nested parallel jobs do not start
+more threads than there are CPUs.
 """
 
 import os
@@ -15,6 +21,45 @@ import traceback
 from typing import Any, Callable, Iterator
 
 _SHARED: Any = None     # in a worker: (fct, shared) or the error of unpickling
+_CPUS: int | None = None   # in a worker: its share of the CPUs
+
+
+def available_cpus() -> int:
+    """The number of CPUs: in a worker process of :func:`process_map`, its
+    share of the CPUs of the parent."""
+    return _CPUS or os.cpu_count() or 1
+
+
+def n_workers(n_jobs: int | None, n_tasks: int | None = None) -> int:
+    """The number of workers (processes or threads) for `n_jobs`.
+
+    Parameters
+    ----------
+    n_jobs : int or None
+        a positive number: that many; negative as in joblib (-1: all CPUs,
+        -2: all but one, ...); None: all CPUs but one. "All CPUs" are those
+        of :func:`available_cpus` (in a worker process, its share).
+    n_tasks : int, optional
+        at most this many (one per task)
+
+    Returns
+    -------
+    int
+        at least 1
+    """
+    cpus = available_cpus()
+    if n_jobs is None:
+        n = cpus - 1
+    elif n_jobs == 0:
+        raise ValueError("n_jobs must not be 0 (1: no parallel jobs, -1: all CPUs, "
+                         "None: all CPUs but one)")
+    elif n_jobs < 0:
+        n = cpus + 1 + int(n_jobs)
+    else:
+        n = int(n_jobs)
+    if n_tasks is not None:
+        n = min(n, n_tasks)
+    return max(n, 1)
 
 
 class WorkerTraceback(Exception):
@@ -28,8 +73,9 @@ class WorkerTraceback(Exception):
         return f'\n"""\n{self.text}"""'
 
 
-def _init(blob: bytes) -> None:
-    global _SHARED
+def _init(blob: bytes, cpus: int) -> None:
+    global _SHARED, _CPUS
+    _CPUS = cpus
     try:
         import cloudpickle
         _SHARED = cloudpickle.loads(blob)
@@ -66,9 +112,13 @@ def _with_worker_traceback(e: BaseException) -> BaseException:
 
 
 def process_map(fct: Callable[[Any, Any], Any], shared: Any, jobs: list,
-                n_jobs: int, what: str = "the jobs",
+                n_jobs: int | None, what: str = "the jobs",
                 ordered: bool = False) -> Iterator[Any]:
     """``fct(shared, job)`` for each job, in worker processes.
+
+    With one worker (see :func:`n_workers`), the jobs run here, one after
+    the other. Each worker gets an equal share of the CPUs (see
+    :func:`available_cpus`).
 
     Parameters
     ----------
@@ -78,9 +128,9 @@ def process_map(fct: Callable[[Any, Any], Any], shared: Any, jobs: list,
         what all jobs need (e.g., the dataset); sent once per worker
     jobs : list
         the arguments of each job (sent with the standard pickle)
-    n_jobs : int
-        number of worker processes (at most one per job); 0 or less: one
-        per CPU
+    n_jobs : int or None
+        number of worker processes (see :func:`n_workers`; at most one per
+        job)
     what : str
         what is sent, for the error message if it cannot be
     ordered : bool
@@ -92,6 +142,11 @@ def process_map(fct: Callable[[Any, Any], Any], shared: Any, jobs: list,
     object
         the results
     """
+    workers = n_workers(n_jobs, len(jobs))
+    if workers == 1:
+        for j in jobs:
+            yield fct(shared, j)
+        return
     import cloudpickle
     from concurrent.futures import as_completed
     # not `from concurrent.futures import ProcessPoolExecutor`: a lazy
@@ -104,9 +159,9 @@ def process_map(fct: Callable[[Any, Any], Any], shared: Any, jobs: list,
                         f"(n_jobs > 1): {e}. Use n_jobs=1, or keep objects that "
                         "cannot be copied (open files, connections, ...) out of "
                         "it") from e
-    workers = min(n_jobs if n_jobs > 0 else (os.cpu_count() or 1), len(jobs))
+    cpus = max(available_cpus() // workers, 1)
     with ProcessPoolExecutor(max_workers=workers, initializer=_init,
-                             initargs=(blob,)) as pool:
+                             initargs=(blob, cpus)) as pool:
         futures = [pool.submit(_run, j) for j in jobs]
         try:
             for fut in (futures if ordered else as_completed(futures)):
