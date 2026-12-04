@@ -105,8 +105,10 @@ from .example_data import (
     get_rlmw_002_short, get_rlmw_010_edf, get_nback_001,
     get_robison_pxb, get_robison_pvt, get_robison_cd,
 )
-# Openly available datasets (whole studies): pp.datasets.get("robison2022")
+# Openly available datasets (whole studies): pp.datasets.get("robison2022");
+# your own study: a subclass of pp.Dataset
 from . import datasets
+from .datasets import Dataset, Exclude
 
 # ---------------------------------------------------------------------------
 # Signal processing for numpy arrays: pp.signal.<function>
@@ -159,6 +161,7 @@ __all__ = [
     "get_available_datasets", "get_example_data", "get_rlmw_002",
     "get_rlmw_002_short", "get_rlmw_010_edf", "get_nback_001",
     "get_robison_pxb", "get_robison_pvt", "get_robison_cd",
+    "Dataset", "Exclude",
     # models and simulation
     "TimescaleModel", "TimescaleGroup",
     # viewer

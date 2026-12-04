@@ -1,6 +1,7 @@
 """The datasets (pp.datasets): shared machinery and the datasets."""
 import hashlib
 import os
+import re
 import shutil
 from unittest import mock
 
@@ -408,6 +409,71 @@ class TestPreprocessed:
         assert np.all(dsp.load(2, "b").data["left_pupil"] == 102)
 
 
+# a notebook cell: the class is defined in __main__, which the worker
+# processes cannot import (run with `python -c`); the lines of the cell are
+# in linecache (as IPython does), so the traceback of a worker can show them
+CELL = '''
+OFFSET = 100
+def helper(d):
+    if d.info["subject"] == FAIL:
+        raise ValueError("boom")  # marker-line
+    d.data["left_pupil"] = d.data["left_pupil"] + OFFSET
+    return d
+
+class Cell(pp.Dataset):
+    pattern = "rec/{task}/sub-{subject}.pypil"
+    def read(self, fname):
+        return pp.EyeData.from_file(fname)
+    def preprocess(self, d):
+        return helper(d)
+
+dsp = Cell(PATH).preprocessed(n_jobs=2)
+print("result", dsp.subjects(), dsp.load(2, "b").data["left_pupil"][0])
+'''
+
+NOTEBOOK = '''
+import linecache, sys
+sys.path.insert(0, ROOT)
+import pypillometry as pp
+linecache.cache["<cell-1>"] = (len(CELL), None, CELL.splitlines(True), "<cell-1>")
+exec(compile(CELL, "<cell-1>", "exec"), globals())
+'''
+
+
+class TestParallel:
+    """preprocessed(n_jobs > 1) with a dataset class defined in a notebook."""
+
+    def _run(self, tmp_path, fail):
+        import subprocess
+        import sys
+        _make_repo(tmp_path / "data")
+        root = os.path.dirname(os.path.dirname(os.path.abspath(pp.__file__)))
+        code = (f"ROOT, PATH, FAIL = {root!r}, {str(tmp_path / 'data')!r}, {fail!r}\n"
+                f"CELL = {CELL!r}\n" + NOTEBOOK)
+        return subprocess.run([sys.executable, "-c", code], capture_output=True,
+                              text=True, cwd=tmp_path, timeout=300)
+
+    def test_class_in_notebook(self, tmp_path):
+        out = self._run(tmp_path, None)
+        assert out.returncode == 0, out.stderr
+        assert "result ['1', '2', '10'] 102.0" in out.stdout
+
+    def test_traceback_of_worker(self, tmp_path):
+        out = self._run(tmp_path, "2")
+        assert out.returncode != 0
+        assert "Traceback in the worker process" in out.stderr
+        assert 'raise ValueError("boom")  # marker-line' in out.stderr
+        assert out.stderr.rstrip().endswith("ValueError: boom")
+
+    def test_cannot_be_sent(self, tmp_path):
+        import threading
+        _make_repo(tmp_path / "data")
+        ds = LocalPrep(str(tmp_path / "data"))
+        ds.lock = threading.Lock()
+        with pytest.raises(TypeError, match="cannot be sent to the worker"):
+            ds.preprocessed(n_jobs=2)
+
+
 class TestRawAndPreprocessed:
     """dsp.view(), dsp.plot(): the preprocessed recording with the raw data"""
 
@@ -584,6 +650,85 @@ class TestLocal:
 
         with pytest.raises(ValueError, match="Two files"):
             Ambiguous(str(tmp_path)).subjects()
+
+    def test_template_pattern(self, tmp_path):
+        _make_repo(tmp_path)
+
+        class Templated(Dataset):
+            pattern = "rec/{task}/sub-{subject}.pypil"
+            trials_tables = {"b": {"pattern": "beh/b_{subject}.csv",
+                                   "read": {"comment": "#"}}}
+
+            def read(self, fname):
+                return pp.EyeData.from_file(fname)
+
+        ds = Templated(str(tmp_path))
+        assert ds.has_tasks and list(ds.tasks) == ["a", "b"]
+        assert ds.subjects("a") == ["1", "2", "10"]
+        assert list(ds.trials("b").subject) == ["1", "1", "2"]
+        assert ds.load(10, "a").info["subject"] == "10"
+
+    def test_to_regex(self):
+        def match(pattern, path):
+            m = re.fullmatch(_base._to_regex(pattern), path)
+            return m and m.groupdict()
+
+        assert match("{subject}_{task}.edf", "01_rest_2.edf") == \
+            {"subject": "01", "task": "rest_2"}
+        assert match("sub-{subject}/sub-{subject}_{task}.edf",
+                     "sub-01/sub-01_rl.edf") == {"subject": "01", "task": "rl"}
+        assert not match("sub-{subject}/sub-{subject}_{task}.edf", "sub-01/sub-02_rl.edf")
+        assert not match("{subject}.edf", "a/1.edf")             # within a name
+        assert match("*/{subject}*.edf", "x/12_y.edf") == {"subject": "1"}
+        assert not match("{subject}.edf", "1xedf")               # literal "."
+        assert _base._to_regex(r"(?P<subject>\d{3})") == r"(?P<subject>\d{3})"
+        with pytest.raises(ValueError, match="Unknown field"):
+            _base._to_regex("{session}/{subject}.edf")
+
+    def test_path_attribute(self, tmp_path, monkeypatch):
+        _make_repo(tmp_path / "study")
+        monkeypatch.setenv("HOME", str(tmp_path))
+
+        class AtHome(Dataset):
+            path = "~/study"
+            pattern = "rec/{task}/sub-{subject}.pypil"
+
+        assert AtHome().path == str(tmp_path / "study")
+        assert AtHome().subjects("b") == ["1", "2"]
+        assert AtHome(str(tmp_path / "study" / "rec")).subjects() == []  # argument wins
+        assert AtHome.path == "~/study"
+
+    def test_read_several_files(self, tmp_path):
+        (tmp_path / "1_samples.txt").write_text("")
+        (tmp_path / "1_events.txt").write_text("")
+
+        class TwoFiles(Dataset):
+            pattern = {"samples": "{subject}_samples.txt",
+                       "events": "{subject}_events.txt"}
+
+            def read(self, fname):
+                return pp.EyeData(sampling_rate=10, left_pupil=np.ones(5))
+
+        class NoRead(Dataset):
+            pattern = "{subject}_samples.txt"
+
+        with pytest.raises(NotImplementedError, match="implement read_recording"):
+            TwoFiles(str(tmp_path)).load(1)
+        with pytest.raises(NotImplementedError, match=r"implement read\(self"):
+            NoRead(str(tmp_path)).load(1)
+
+    def test_pattern_errors(self, tmp_path):
+        class NoSubject(Dataset):
+            pattern = "{task}.edf"
+
+        class Both(Dataset):
+            pattern = "{subject}.edf"
+            recording_pattern = r"(?P<subject>\d+)\.edf"
+
+        with pytest.raises(ValueError, match="no subject"):
+            NoSubject(str(tmp_path)).subjects()
+        with pytest.raises(ValueError, match="only `pattern`"):
+            Both(str(tmp_path)).subjects()
 
 
 class Evented(Dummy):

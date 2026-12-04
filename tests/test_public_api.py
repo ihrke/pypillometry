@@ -37,6 +37,8 @@ INTERNAL = {
     "pypillometry.eyedata.pipes": {"step", "generic_step"},
     "pypillometry.intervals": {"stat_event_interval"},
     "pypillometry.io": {"is_ssh_url"},
+    "pypillometry._parallel": {"process_map", "WorkerTraceback", "n_workers",
+                               "available_cpus"},
     "pypillometry.plot": {"PlotNamespace", "HeadMountedPlotNamespace"},
     "pypillometry.segmented": {"SegmentedPupilNamespace", "SegmentedGazeNamespace", "sem"},
     "pypillometry.plot.generic": {"GenericPlots"},
@@ -80,6 +82,10 @@ SUBMODULE_API = {"pypillometry.sim": "pypillometry.sim",
                  "pypillometry.sim.tasks": "pypillometry.sim.tasks",
                  "pypillometry.signal": "pypillometry.signal",
                  "pypillometry.signal.gaussmarkov": "pypillometry.signal.gaussmarkov"}
+
+# Names of a namespace submodule (SUBMODULE_API) that are also at the top
+# level, as the same object (pp.Dataset is pp.datasets.Dataset).
+ALSO_TOP_LEVEL = {"pypillometry.datasets": {"Dataset", "Exclude"}}
 
 # Modules that are not imported by the package (legacy code).
 SKIP_MODULES = set()
@@ -126,7 +132,9 @@ class TestPublicAPI(unittest.TestCase):
                 with self.subTest(module=module.__name__, name=name):
                     if api is not pp:
                         self.assertIn(name, api.__all__)
-                        if name not in shadowed:
+                        if name in ALSO_TOP_LEVEL.get(api.__name__, set()):
+                            self.assertIs(getattr(pp, name), getattr(module, name))
+                        elif name not in shadowed:
                             self.assertNotIn(name, pp.__all__,
                                              f"{name} belongs to {api.__name__} only")
                         continue

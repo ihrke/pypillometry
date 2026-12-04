@@ -163,7 +163,9 @@ class TimescaleGroup:
             covariance of the parameters between recordings: independent
             (default) or with correlations (for large groups)
         n_jobs : int, optional
-            number of parallel processes (default: one per core but one)
+            number of parallel processes (see
+            :func:`~pypillometry.signal.gaussmarkov.fit_group`); None
+            (default): all cores but one; negative as in joblib (-1: all cores)
 
         Returns
         -------

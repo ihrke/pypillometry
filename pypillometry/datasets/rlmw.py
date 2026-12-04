@@ -172,7 +172,7 @@ class RLMW(Dataset):
     license = "not specified"
     tracker = "EyeLink, 500 Hz"
     sampling_rate = 500.
-    recording_pattern = {
+    pattern = {
         "samples": r"data/eyedata/asc/(?P<subject>(?!000)\d{3})_rlmw_samples\.asc",
         "events": r"data/eyedata/asc/(?P<subject>(?!000)\d{3})_rlmw_events\.asc",
     }

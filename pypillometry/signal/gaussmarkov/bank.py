@@ -916,13 +916,9 @@ def numerical_hessian(f, x, eps=0.02, mapper=map, callback=None) -> np.ndarray:
 
 def _n_threads(n_jobs, n_params) -> int:
     """number of threads for a fit: one per parameter at most (the points
-    of a finite-difference gradient); None means all cores but one"""
-    import os
-    if n_jobs is None:
-        n_jobs = max((os.cpu_count() or 2) - 1, 1)
-    elif n_jobs < 0:          # joblib convention: -1 all cores, -2 all but one, ...
-        n_jobs = max((os.cpu_count() or 1) + 1 + int(n_jobs), 1)
-    return max(min(int(n_jobs), n_params), 1)
+    of a finite-difference gradient); see :func:`pypillometry._parallel.n_workers`"""
+    from ..._parallel import n_workers
+    return n_workers(n_jobs, n_params)
 
 
 def _psd(H) -> np.ndarray:
@@ -1065,7 +1061,8 @@ def fit_bank(bank, y, fs, segments=None, prior="medium", theta0=None, hessian=Tr
         number of threads that evaluate the likelihood at the points of the
         finite-difference gradient and of the Hessian (at most one per
         parameter); None: all cores but one; negative as in joblib (-1: all
-        cores). Default 1 (e.g., inside parallel processes).
+        cores). Inside a parallel process, "all cores" is its share. Default
+        1 (e.g., inside parallel processes).
     progress : bool
         show a progress bar (iterations and the negative log posterior,
         then the evaluations of the Hessian); default False
