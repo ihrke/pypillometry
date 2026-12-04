@@ -180,7 +180,7 @@ class Dataset:
     a small subclass: a pattern for the recordings and a method that reads
     one::
 
-        class MyStudy(pp.datasets.Dataset):
+        class MyStudy(pp.Dataset):
             path = "/data/mystudy"
             pattern = "sub-{subject}/{task}.edf"
 
@@ -406,7 +406,7 @@ class Dataset:
                 d = d | pp.pupil.blinks_detect() | pp.pupil.blinks_interpolate()
                 q = d.quality_report()["pupil"]["left"]["missing_pct"].value
                 if q > max_missing:
-                    raise Exclude(f"{q:.0f}% missing (> {max_missing}%)")
+                    raise pp.Exclude(f"{q:.0f}% missing (> {max_missing}%)")
                 return d
         """
         raise NotImplementedError(f"no preprocessing for '{self.name}'")
