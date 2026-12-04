@@ -56,7 +56,7 @@ Steps
 
 The steps run in a fixed order of stages: events of the task, latent
 pupil size (log-%), gaze, foreshortening, units of the tracker, blinks
-(occlusion), noise, losses of the tracker (missing samples).
+(occlusion), noise, losses of the tracker and comb artifacts (missing samples).
 
 .. autosummary::
    :toctree: generated
@@ -70,6 +70,7 @@ pupil size (log-%), gaze, foreshortening, units of the tracker, blinks
    Blinks
    WhiteNoise
    TrackerLoss
+   Comb
 
 .. autosummary::
    :toctree: generated
