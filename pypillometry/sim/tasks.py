@@ -39,6 +39,15 @@ def pvt(duration="10 min", isi="uniform(2 s, 10 s)", rt="lognormal(300 ms, 80 ms
     -------
     Task
         events ``target`` (visual, until the response) and ``press``
+
+    Examples
+    --------
+    The trials of the task:
+
+    .. plot::
+
+       >>> import pypillometry as pp
+       >>> fig = pp.sim.tasks.pvt().plot()
     """
     return (Task("PVT")
             .block(duration=duration, isi=isi)
@@ -73,6 +82,15 @@ def sart(n=225, soa="1150 ms", p_nogo=1 / 9, rt="lognormal(350 ms, 70 ms)",
     Task
         events ``digit`` (with the metadata ``digit``), ``mask`` and
         ``press``; conditions ``go`` and ``nogo``
+
+    Examples
+    --------
+    The trials of the task:
+
+    .. plot::
+
+       >>> import pypillometry as pp
+       >>> fig = pp.sim.tasks.sart().plot()
     """
     return (Task("SART")
             .block(n=n, soa=soa, conditions={"go": 1 - p_nogo, "nogo": p_nogo})
@@ -112,6 +130,15 @@ def ftrsgt(duration="20 min", soa="750 ms", asynchrony="normal(-40 ms, 40 ms)",
         events ``beep`` (auditory), ``tap`` (with the metadata ``side``,
         ``"left"`` or ``"right"``), ``probe`` (visual, until the rating)
         and ``rating`` (with the metadata ``rating``)
+
+    Examples
+    --------
+    The trials of the task:
+
+    .. plot::
+
+       >>> import pypillometry as pp
+       >>> fig = pp.sim.tasks.ftrsgt().plot()
     """
     return (Task("FT-RSGT")
             .block(duration=probe_interval, soa=soa)
@@ -156,6 +183,15 @@ def nback(level=2, n=120, soa="2500 ms", p_target=1 / 3,
         events ``letter`` (with the metadata ``letter``) and ``press``
         (with the metadata ``key``, ``"match"`` or ``"nomatch"``);
         conditions ``target`` and ``nontarget``
+
+    Examples
+    --------
+    The trials of the task:
+
+    .. plot::
+
+       >>> import pypillometry as pp
+       >>> fig = pp.sim.tasks.nback().plot()
     """
     hit, reject = p_correct
     return (Task(f"{level}-back")
