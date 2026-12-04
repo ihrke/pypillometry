@@ -24,8 +24,10 @@ INTERNAL = {
         "test_selector", "is_url", "requires_package", "normalize_unit",
     },
     "pypillometry.example_data": {"DatasetDict"},
-    # helpers of the rclone source of pp.Dataset
-    "pypillometry.datasets._manifest": {"is_rclone", "rclone_fetch"},
+    # helpers of the rclone source and of the tokens of pp.Dataset
+    "pypillometry.datasets._manifest": {"is_rclone", "rclone_fetch", "resolve_token",
+                                        "read_token_file", "auth_headers",
+                                        "manifest_source"},
     # helpers of the plotting functions
     "pypillometry.plot._axes": {"get_ax", "get_axes", "write_pdf", "pop_renamed",
                                 "line_label", "line_kwargs", "mask_policy", "shade_runs"},
