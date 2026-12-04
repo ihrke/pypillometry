@@ -2,60 +2,59 @@
 
 ## Unreleased
 
+Mostly changes to improve preprocessing. Improved `Dataset` to handle full studies.
+
 ### Added
 
-- `d.pupil.mask_comb()`: masks comb artifacts (short drops of the pupil that come back up within a few ms, often many in a row) as layer `"comb"`, from the grey closing of the pupil (`width`, 15 ms) and a `depth` below it (3% of the median pupil size); `pp.signal.detect_comb()`
-- simulation of comb artifacts: `Simulation.comb()`, `pp.sim.Comb` (bursts of short dropouts with lowered samples at their edges, or of short drops without missing samples, `missing=`), with the lowered fractions in `d.truth` (`comb`) and true events `"comb"`
-- `TimescaleModel(d, params=...)`: the model with the parameters of an earlier one (its `params`, e.g. stored in `d.info`), usable without `fit()` (components, plots, simulation, `store()`); `fit()` starts from them
-- binocular `TimescaleModel`: the merged eye `"mean"` in `predict()`, `store()` and `components()` (e.g. `store("signal", eyes="mean")`), the average of the eyes on the log scale without the difference between them, from the data of both eyes and with the uncertainty where one eye is missing
-- uncertainty of reconstructed samples in segments: `TimescaleModel.interpolate(sd=True)` and `store()` (by default, `sd=True`; for parts with the mean) store the posterior standard deviation (`<variable>_sd`); `get_segments()` keeps it as the standard error of the values (`seg.se`); `average()`, `plot()`, `group_segments()` include it in the error of the mean (`weighting="precision"` for precision-weighted means), `baseline_correct()` passes it on; files of segments: format version 5
-- `pp.datasets`: exclusions with reasons (`ds.exclude()`, `ds.excluded()`, a dataset's `exclusions`) and `ds.select()`
-- `ds.preprocessed()`: all recordings preprocessed (with an optional cache folder), recordings can be excluded while preprocessing (`pp.datasets.Exclude`)
-- simpler subclasses of `pp.Dataset` for your own study: `pattern` with `{subject}`, `{task}` and `*` instead of a regular expression (`recording_pattern` still works), `read(self, fname)` instead of `read_recording()` for recordings of one file, `path` as a class attribute; `pp.Dataset` and `pp.Exclude` at the top level
-- `ds.preprocessed(n_jobs=...)` also with a dataset class defined in a notebook; errors in the worker processes show their traceback (new dependency: `cloudpickle`)
-- `dsp.preprocess_info()`: what the preprocessing stored in `d.info["preprocess"]` (e.g. tuned parameters), for all recordings
+- `d.pupil.mask_comb()`: masks comb artifacts 
+- simulation of comb artifacts: `Simulation.comb()`
+- `TimescaleModel(d, params=...)`: create model with given parameters
+- binocular `TimescaleModel`: estimate merged eye `"mean"`
+- uncertainty of reconstructed samples in segments: `TimescaleModel.interpolate(sd=True)` 
+- `pp.datasets`: exclusions with reasons (`ds.exclude()`)
+- `ds.preprocessed()`: all recordings preprocessed 
+- simpler subclasses of `pp.Dataset` for local study analysis
+- `ds.preprocessed(n_jobs=...)` (new dependency: `cloudpickle`)
+- `dsp.preprocess_info()`: what the preprocessing stored
 - `pp.__version__` and `--version` for the command-line tools
-- rates (thresholds of the speed of the pupil) of the blink and transient functions and of the Mahot interpolation also in percent of the local pupil size per ms (`"0.3%/ms"`, also on scaled data), besides `"<k>sd"` and units per ms; relative rates also for `fixed` in `blinks_optimize_parameters()`
-- `d.local_level()`, `pp.signal.local_level()`: a robust multi-scale moving median (the reference of rates in %/ms); `d.plot.plot_local_level()` shows it with the scales it comes from; `level=` (its settings) in the blink and transient functions and the Mahot interpolation
-- `d.mask_islands()`: masks short stretches of usable data between unusable ones (layer `"island"`); short gaps (`max_gap`) do not separate the data, `min_density` for sparse segments
-- `d.pupil.mask_transients()`: masks fast changes of the pupil that are artifacts (the flanks of all dropouts, and free transients such as partial blinks, jumps or spikes) as layer `"transient"`; the thresholds are rates the pupil does not reach (`rate="0.3%/ms"`, `free_rate="0.6%/ms"`, from a short velocity window of 10 ms), with hysteresis instead of fixed margins (`rate_min`; across up to `max_gap`, 5 ms, of missing or masked samples; masked stretches count as dropouts); for analyses that reconstruct all masked samples
-- `d.pupil.mask_transients(method="excess")` (the default): the flanks of dropouts as a change faster than the pupil can manage over many scales (10-300 ms, `scales`, threshold `z`), which also finds slow reopenings of the lid; `rate` is then the largest plausible rate of the pupil (default 0.1 %/ms); `method="velocity"` is the short velocity window with hysteresis; `pp.signal.excess_flank()`, `pp.signal.detect_transients_excess()`
-- uncertainty bands in `plot_timeseries()`, `plot_pupil()` and `pp.view()`: a variable `V` with `V_lower` and `V_upper` is drawn with a light band (`show_bands=True`; `B` key in the viewer, also for overlays)
-- `TimescaleModel.store(interval=0.95)`: also stores the limits of the pointwise posterior interval (`<store_as>_lower`, `<store_as>_upper`); the stored values get the `"interpolated"` layer where the model had no data
-- `d.pupil.blinks_detect(method="excess")` (the default): the closing and the reopening of a blink with the excess test of `mask_transients()`, so that a slow reopening is part of the blink (and not an anchor of the interpolation); `flank_rate` is then the largest plausible rate of the pupil (default 0.1 %/ms); `method="velocity"` is the previous test (`flank_rate="5sd"`, `flank_rate_min`, `flank_min_duration`, `winsize`)
-- `d.pupil.blinks_detect_partial()`: partial blinks (a fast fall and rise without missing samples, with the excess test from the tip of the dip (`method="excess"`, the default) or the velocity; V-shaped, with a short bottom: `max_bottom`) as layer `"partial_blink"`; `blinks_interpolate(partial=True)` interpolates them too; `plot_blink_clusters()` and the quality report show them
-- `d.gaze.mask_offscreen()`, `d.gaze.mask_divergences()`: `variables=` (e.g. also mask the pupil) and `margin=`, as in `d.mask_signal()`
-- HTML display of datasets in notebooks (`Dataset`, `PreprocessedDataset`)
-- `ds.quality_report()`: quality reports of all recordings of a dataset (also preprocessed), as `pp.QualityReports` (summary table, `to_pandas()`, `to_html()`)
-- `pp.view(colors=...)`: colors of single traces (channels, overlays, arrays) by their name
-- `ds.segments()`: the segments of all recordings of a dataset (also preprocessed) around events, stacked into one `SegmentedEyeData` with the columns `subject` and `task` (and participant columns with `participants=`); `fn=` for epochs per recording (trial tables, rejected trials)
-- `dsp.view()`, `dsp.plot()`: a preprocessed recording with the raw data in gray behind it (viewer or matplotlib), on its clock (also after `reset_time()` and `remove_intervals()`); `excluded=True` also for excluded recordings (only the raw data if the preprocessing excludes it)
-- `reset_time()`: `d.params["time_zero"]` holds the time of the recording that is now time zero
-- `d.rename_variable()`, `d.copy_variable()` (also as pipeline steps): a variable under a new name, with its mask layers, band and scaling parameters; `EyeDataDict.rename()`, `copy_key()` for single keys (also of `d.aux`)
-- `pp.view(overlay_behind=...)`: overlays drawn behind the data (by label or EyeData name)
-- `pp.view(overlay=...)`: EyeData overlays with another time axis (e.g. the raw data of a downsampled or cropped recording) are interpolated onto that of the data
+- rates (thresholds of the speed of the pupil) instead of velocity thresholds
+- `d.local_level()` robust multi-scale moving median 
+- `d.mask_islands()`: masks short stretches of usable data
+- `d.pupil.mask_transients()`: masks fast changes of the pupil
+- uncertainty bands in plots where appropriate
+- `TimescaleModel.store(interval=0.95)`: stores the limits
+- `d.pupil.blinks_detect_partial()`: partial blinks detection
+- `d.gaze.mask_offscreen()`, `d.gaze.mask_divergences()`: `variables=`, `margin=`
+- HTML display of datasets in notebooks
+- `ds.quality_report()`: quality reports of all recordings of a dataset - `pp.view(colors=...)`
+- `ds.segments()`: the segments of all recordings of a dataset 
+- `dsp.view()`, `dsp.plot()`: a preprocessed recording with the raw data 
+- `reset_time()`: `d.params["time_zero"]` holds the time for reference
+- `d.rename_variable()`, `d.copy_variable()` 
+- `pp.view(overlay_behind=...)`: overlays drawn behind the data 
+- `pp.view(overlay=...)`: EyeData overlays with another time axis 
 
 ### Changed behaviour
 
-- `TimescaleModel`: `policy="strict"` by default, interpolated samples are left out (only measured data go into the model)
-- `TimescaleModel.params` also holds the structure of the model (`"timescales"`, `"nu"`) besides the parameters of each unit
-- `n_jobs` (`ds.preprocessed()`, `TimescaleModel.fit()`, `TimescaleGroup.fit()`, `fit_bank()`, `fit_group()`): the same everywhere, None: all cores but one, negative as in joblib (-1: all cores), 0 is an error; inside parallel processes (e.g. a fit in `preprocess()` with `ds.preprocessed(n_jobs=4)`), "all cores" is the share of the process, so that nested parallel jobs do not start more threads than there are cores
-- the HTML quality report shows its sections side by side (wrapping with the width)
-- the text and HTML display of `EyeData` show the masks and layers of each channel (x and y as "gaze" when they are the same) instead of the blink statistics; `d.summary()["layers"]`; `d.blink_stats()` has the partial blinks under `"partial"`
+- `TimescaleModel`: `policy="strict"` by default
+- `TimescaleModel.params` also holds the structure of the model 
+- `n_jobs`: the same everywhere
+- wider HTML quality report
+- wider display `EyeData` 
 
 ### Breaking changes
 
-- Mahot interpolation, `blinks_optimize_parameters()`, `tweak_blink_interpolation()` and `pp.signal` (`blink_onsets_mahot`, `interpolate_blinks_mahot`, `tune_blinks_mahot`, `transplant_error_mahot`): `vel_onset`/`vel_offset` are now `rate_onset`/`rate_offset`, both positive (the tuned parameters too)
+- `vel_onset`/`vel_offset` renamed to `rate_onset`/`rate_offset`
 - `Dataset.preprocess(d, **kwargs)` replaces `Dataset.preprocessing()`
-- `d.pupil.blinks_detect()`: a dropout is a blink only with a closing before or a reopening after it (`require="either"`, `"both"`, or `"none"` for every dropout); the flanks are found from the velocity with hysteresis (`flank_rate`, `flank_rate_min`, `flank_min_duration`; across up to `max_gap`, 5 ms, of missing or masked samples; looked for beyond masked samples next to the dropout) and belong to the blink; other dropouts stay missing; `strategies=`, `vel_onset`, `vel_offset` and their `_min_duration` are removed (partial blinks: `blinks_detect_partial()`); `policy=` replaces `ignore_existing_mask` (which masked samples the detection leaves out); `blink_val` is removed (NaN and 0 are missing), also from `blinks_optimize_parameters()`
-- `TimescaleModel`: `margin=` is removed (also from `interpolate()`); the model uses the masks as they are, so blinks and transients have to be masked before (`blinks_detect()`, `mask_transients()`)
-- `pp.signal.detect_blinks_zero()`, `detect_blinks_velocity()` and `helper_merge_blinks()` are removed (replaced by `detect_blinks()` and `detect_partial_blinks()`)
+- `d.pupil.blinks_detect()` reworked
+- `TimescaleModel`: `margin=` is removed
+- `pp.signal.detect_blinks_zero()`, `detect_blinks_velocity()` and `helper_merge_blinks()` are removed
 
 ### Fixed
 
-- `ds.download()` and parallel fits crashed on Python 3.15 after the viewer (PySide6) was loaded
-- `pp.view()`: the orange shading of a row shows the masks of all its channels (was: only the first masked one, e.g. only the left eye)
-- `pp.view()`, `tweak()`: overlays are drawn on top of the data (were often hidden below it); the legend shows the colors of the eyes as drawn
+- `ds.download()` and parallel fits crashed sometimes
+- `pp.view()`: the orange shading of a row shows the masks of all
+- `pp.view()`, `tweak()`: overlays are drawn on top of the data
 
 ## 2.3.1 (2026-12-01)
 
