@@ -1001,6 +1001,65 @@ class TestRemoteManifest:
             assert ds.subjects() == ["1", "2", "3"] and get.call_count == 2
 
 
+class TestPrivateSource:
+    """source= and token= when creating a dataset."""
+
+    class Study(Dataset):
+        recording_pattern = r"(?P<subject>\d+)\.txt"
+
+    LISTING = {"1.txt": {"id": 1, "download_url": "https://f/1", "size": 1, "md5": ""}}
+
+    def test_source_and_token(self, tmp_path, monkeypatch):
+        monkeypatch.delenv("PYPILLOMETRY_FIGSHARE_TOKEN", raising=False)
+        with mock.patch("pypillometry.io.get_figshare_files",
+                        return_value=dict(self.LISTING)) as get:
+            ds = self.Study(str(tmp_path), source="figshare:123", token="secret")
+            assert not ds.is_local and ds.subjects() == ["1"]
+        get.assert_called_once_with("123", None, token="secret")
+        # the token is not saved or shown
+        assert "secret" not in open(tmp_path / _base.CACHED_MANIFEST).read()
+        assert "secret" not in repr(ds) + ds._repr_html_() + str(ds.info())
+        # downloads send it
+        with mock.patch("pooch.HTTPDownloader") as dl, \
+                mock.patch.object(Dataset, "_pooch"):
+            ds.fetch("1.txt")
+        assert dl.call_args.kwargs["headers"] == {"Authorization": "token secret"}
+
+    def test_token_from_environment(self, tmp_path, monkeypatch):
+        monkeypatch.setenv("PYPILLOMETRY_OSF_TOKEN", "envtoken")
+        ds = self.Study(str(tmp_path), source="osf:abcde")
+        assert ds._token == "envtoken"
+        assert self.Study(str(tmp_path), source="osf:abcde", token="t")._token == "t"
+        local = tmp_path / "local"
+        local.mkdir()
+        assert self.Study(str(local))._token is None
+
+    def test_other_source_lists_again(self, tmp_path, monkeypatch):
+        """A cached listing of another source is not used."""
+        monkeypatch.delenv("PYPILLOMETRY_FIGSHARE_TOKEN", raising=False)
+        with mock.patch("pypillometry.io.get_figshare_files",
+                        return_value=dict(self.LISTING)) as get:
+            self.Study(str(tmp_path), source="figshare:123").subjects()
+            self.Study(str(tmp_path), source="figshare:123").subjects()
+            assert get.call_count == 1
+            self.Study(str(tmp_path), source="figshare:123/2").subjects()
+            assert get.call_count == 2
+
+    def test_shipped_manifest_only_for_class_source(self, tmp_path, monkeypatch):
+        monkeypatch.delenv("PYPILLOMETRY_FIGSHARE_TOKEN", raising=False)
+        ds = pp.datasets.RobisonBrewer2022(str(tmp_path))
+        assert ds._manifest_path().startswith(_manifest.MANIFEST_DIR)
+        ds = pp.datasets.RobisonBrewer2022(str(tmp_path), source="figshare:1")
+        assert ds._manifest_path() == os.path.join(str(tmp_path), _base.CACHED_MANIFEST)
+
+    def test_private_hint(self, tmp_path, monkeypatch):
+        monkeypatch.delenv("PYPILLOMETRY_OSF_TOKEN", raising=False)
+        with mock.patch("pypillometry.io.get_osf_project_files",
+                        side_effect=ValueError("Could not access project files: 401")):
+            with pytest.raises(ValueError, match="token="):
+                self.Study(str(tmp_path), source="osf:abcde").subjects()
+
+
 class TestDescription:
     def test_info_and_repr(self, remote):
         ds = remote[0]()
