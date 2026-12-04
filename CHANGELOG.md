@@ -4,6 +4,7 @@
 
 ### Added
 
+- `TimescaleModel(d, params=...)`: the model with the parameters of an earlier one (its `params`, e.g. stored in `d.info`), usable without `fit()` (components, plots, simulation, `store()`); `fit()` starts from them
 - binocular `TimescaleModel`: the merged eye `"mean"` in `predict()`, `store()` and `components()` (e.g. `store("signal", eyes="mean")`), the average of the eyes on the log scale without the difference between them, from the data of both eyes and with the uncertainty where one eye is missing
 - uncertainty of reconstructed samples in segments: `TimescaleModel.interpolate(sd=True)` and `store()` (by default, `sd=True`; for parts with the mean) store the posterior standard deviation (`<variable>_sd`); `get_segments()` keeps it as the standard error of the values (`seg.se`); `average()`, `plot()`, `group_segments()` include it in the error of the mean (`weighting="precision"` for precision-weighted means), `baseline_correct()` passes it on; files of segments: format version 5
 - `pp.datasets`: exclusions with reasons (`ds.exclude()`, `ds.excluded()`, a dataset's `exclusions`) and `ds.select()`
@@ -32,6 +33,7 @@
 
 ### Changed behaviour
 
+- `TimescaleModel.params` also holds the structure of the model (`"timescales"`, `"nu"`) besides the parameters of each unit
 - Mahot interpolation, `blinks_optimize_parameters()`, `tweak_blink_interpolation()` and `pp.signal` (`blink_onsets_mahot`, `interpolate_blinks_mahot`, `tune_blinks_mahot`, `transplant_error_mahot`): `vel_onset`/`vel_offset` are now `rate_onset`/`rate_offset`, both positive (the tuned parameters too)
 - `Dataset.preprocess(d, **kwargs)` replaces `Dataset.preprocessing()`
 - `d.pupil.blinks_detect()`: a dropout is a blink only with a closing before or a reopening after it (`require="either"`, `"both"`, or `"none"` for every dropout); the flanks are found from the velocity with hysteresis (`flank_rate`, `flank_rate_min`, `flank_min_duration`; across up to `max_gap`, 5 ms, of missing or masked samples; looked for beyond masked samples next to the dropout) and belong to the blink; other dropouts stay missing; `strategies=`, `vel_onset`, `vel_offset` and their `_min_duration` are removed (partial blinks: `blinks_detect_partial()`); `policy=` replaces `ignore_existing_mask` (which masked samples the detection leaves out); `blink_val` is removed (NaN and 0 are missing), also from `blinks_optimize_parameters()`
