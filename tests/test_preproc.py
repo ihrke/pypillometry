@@ -1015,6 +1015,60 @@ class TestIslands:
             d.mask_islands(min_density=2)
 
 
+class TestComb:
+    """detect_comb() and d.pupil.mask_comb(): short drops of the pupil that
+    come back up within a few samples"""
+
+    @staticmethod
+    def signal(n=4000, seed=1):
+        rng = np.random.default_rng(seed)
+        x = 1000 + np.cumsum(rng.normal(0, 0.3, n)) + rng.normal(0, 1, n)
+        teeth = [(s, s + 3) for s in range(1000, 2000, 50)]
+        for a, b in teeth:
+            x[a:b] -= 50
+        return x, teeth
+
+    def test_detect_comb(self):
+        from pypillometry.signal.preproc import detect_comb
+        x, teeth = self.signal()
+        found = detect_comb(x, 15, 30)
+        expected = np.zeros(len(x), dtype=bool)
+        for a, b in teeth:
+            expected[a:b] = True
+        np.testing.assert_array_equal(found, expected)
+        # wider than the closing: not a tooth; NaN: never a tooth
+        y = x.copy()
+        y[3000:3030] -= 50
+        y[3500:3510] = np.nan
+        found = detect_comb(y, 15, 30)
+        assert not found[3000:3030].any() and not found[3500:3510].any()
+
+    def test_mask_comb(self):
+        x, teeth = self.signal()
+        d = pp.EyeData(left_pupil=x, sampling_rate=1000, inplace=False)
+        e = d.pupil.mask_comb()
+        comb = e.data.get_layer("left_pupil", "comb")
+        expected = np.zeros(len(x), dtype=bool)
+        for a, b in teeth:
+            expected[a - 2:b + 2] = True          # margin 2 ms
+        np.testing.assert_array_equal(comb, expected)
+        assert e.mask("left", "pupil")[comb].all()
+        assert len(e.get_layer_intervals("comb", "left", "pupil")["left_pupil"]) == len(teeth)
+        # in the quality report; running again gives the same; as a step
+        assert e.quality_report()["artifacts"]["left"]["comb_pct"].value > 0
+        np.testing.assert_array_equal(e.pupil.mask_comb().data.get_layer("left_pupil", "comb"),
+                                      comb)
+        np.testing.assert_array_equal(
+            (d | pp.pupil.mask_comb()).data.get_layer("left_pupil", "comb"), comb)
+        # deeper threshold (in % or units) finds nothing; scaled data: same teeth
+        assert not d.pupil.mask_comb(depth="10%").data.get_layer("left_pupil", "comb").any()
+        assert not d.pupil.mask_comb(depth=100).data.get_layer("left_pupil", "comb").any()
+        np.testing.assert_array_equal(
+            d.scale().pupil.mask_comb().data.get_layer("left_pupil", "comb"), comb)
+        with pytest.raises(ValueError, match="depth"):
+            d.pupil.mask_comb(depth="3sd")
+
+
 class TestLocalLevel:
     """local_level(): a robust multi-scale moving median"""
 

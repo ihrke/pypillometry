@@ -74,6 +74,10 @@ exists on the channels the method checks.
      - a fast change of the pupil that is an artifact (e.g., next to a
        dropout)
      - :meth:`~EyeData.pupil.mask_transients`
+   * - ``"comb"``
+     - short drops of the pupil that come back up within a few ms, often
+       many in a row (a comb)
+     - :meth:`~EyeData.pupil.mask_comb`
    * - ``"island"``
      - a short stretch of data between unusable ones
      - :meth:`~EyeData.mask_islands`
