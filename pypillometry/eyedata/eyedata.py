@@ -2362,19 +2362,37 @@ class EyeData(state.VersionedState):
                 pairs += [(k, f"{eye}_{new}{k[len(key):]}") for k in band]
         return pairs
 
-    def _move_variable(self, old, new, eyes, overwrite, copy, inplace) -> Self:
-        """:meth:`rename_variable` (`copy` False) or :meth:`copy_variable`."""
+    def _eye_keys(self, old: str, new: str, variables) -> list[tuple[str, str]]:
+        """(old key, new key) of eye `old` -> `new` for `variables` (all if
+        empty), with the limits of their bands."""
+        from ..plot._bands import band_keys
+        if not isinstance(new, str) or not new or "_" in new:
+            raise ValueError(f"Not an eye name (no '_'): {new!r}")
+        pairs, seen = [], set()
+        for _, var in self.data.select(old, variables):
+            key = f"{old}_{var}"
+            for k in (key,) + (band_keys(self.data, key) or ()):
+                if k not in seen:
+                    seen.add(k)
+                    pairs.append((k, f"{new}{k[len(old):]}"))
+        return pairs
+
+    def _move_keys(self, pairs, overwrite, copy, inplace) -> Self:
+        """copy (`copy`) or rename the keys (old, new) in `pairs`, with the
+        parameters of :meth:`scale`; all are checked first. With
+        `overwrite`, the band of a replaced key goes if its replacement has
+        none."""
+        from ..plot._bands import band_keys
         obj = self._get_inplace(inplace)
-        pairs = obj._variable_keys(old, new, eyes)
-        for _, k in pairs:
-            obj.data._new_key(pairs[0][0], k, overwrite)  # all checked first
-        if overwrite:       # the band of the replaced variable, if `old` has none
-            from ..plot._bands import band_keys
-            for eye, _ in obj.data.select(eyes, old):
-                stale = band_keys(obj.data, f"{eye}_{new}")
-                if stale is not None and band_keys(obj.data, f"{eye}_{old}") is None:
+        for a, b in pairs:
+            obj.data._new_key(a, b, overwrite)
+        if overwrite:
+            for a, b in pairs:
+                stale = band_keys(obj.data, b)
+                if stale is not None and band_keys(obj.data, a) is None:
                     for k in stale:
-                        del obj.data[k]
+                        if k in obj.data:
+                            del obj.data[k]
         scale = obj.params.get("scale") or {}
         for a, b in pairs:
             if copy:
@@ -2387,6 +2405,14 @@ class EyeData(state.VersionedState):
                 elif b in entries:
                     del entries[b]
         return obj
+
+    def _move_variable(self, old, new, eyes, overwrite, copy, inplace) -> Self:
+        """:meth:`rename_variable` (`copy` False) or :meth:`copy_variable`."""
+        return self._move_keys(self._variable_keys(old, new, eyes), overwrite, copy, inplace)
+
+    def _move_eye(self, old, new, variables, overwrite, copy, inplace) -> Self:
+        """:meth:`rename_eye` (`copy` False) or :meth:`copy_eye`."""
+        return self._move_keys(self._eye_keys(old, new, variables), overwrite, copy, inplace)
 
     @step
     @keephistory
@@ -2500,6 +2526,123 @@ class EyeData(state.VersionedState):
         ['x', 'y', 'pupil', 'pupilraw']
         """
         return self._move_variable(old, new, eyes, overwrite, True, inplace)
+
+    @step
+    @keephistory
+    def rename_eye(self, old: str, new: str, variables: str|list = [],
+                   overwrite: bool = False, inplace=None) -> Self:
+        """
+        Rename an eye (all its variables or only `variables`).
+
+        Values, mask layers and the parameters of :meth:`scale` move to the
+        new eye; so do the limits of an uncertainty band
+        (``<old>_<var>_lower`` and ``_upper``). Typical use: a recording
+        in which the eye tracker labelled the eye wrongly.
+
+        Parameters
+        ----------
+        old : str
+            the eye (e.g., ``"left"``)
+        new : str
+            its new name (e.g., ``"right"``; without ``_``)
+        variables : str or list of str, optional
+            only these variables; default all variables of the eye
+            (including gaze)
+        overwrite : bool, optional
+            replace the variables of eye `new` if they exist (else an error)
+        inplace : bool or None, optional
+            if `True`, make change in-place and return the object;
+            if `False`, make and return copy before making changes;
+            if `None`, use the object-level setting (specified in the constructor)
+
+        Returns
+        -------
+        :class:`~pypillometry.EyeData`
+            the object with the renamed eye (`self` or a copy, depending on
+            `inplace`)
+
+        Raises
+        ------
+        KeyError
+            if the eye (or one of `variables` of it) does not exist
+        ValueError
+            if a variable of eye `new` exists (and not `overwrite`), or
+            `new` is not a valid eye name
+
+        See Also
+        --------
+        copy_eye : keep the eye and add a copy
+        rename_variable : rename a variable within the eyes
+
+        Examples
+        --------
+        >>> import pypillometry as pp
+        >>> d = pp.get_example_data("rlmw_002_short")
+        >>> d = d.drop_data(eyes="right", inplace=False).rename_eye("left", "right")
+        >>> d.eyes
+        ['right']
+        """
+        return self._move_eye(old, new, variables, overwrite, False, inplace)
+
+    @step
+    @keephistory
+    def copy_eye(self, old: str, new: str, variables: str|list = [],
+                 overwrite: bool = False, inplace=None) -> Self:
+        """
+        Copy an eye (all its variables or only `variables`) to a new eye.
+
+        Values, mask layers and the parameters of :meth:`scale` are copied;
+        so are the limits of an uncertainty band (``<old>_<var>_lower``
+        and ``_upper``). Typical use: a merged eye ``"mean"`` in a
+        recording with only one usable eye, so that all recordings of a
+        study have the same variables (for two eyes, see
+        :meth:`merge_eyes`).
+
+        Parameters
+        ----------
+        old : str
+            the eye (e.g., ``"left"``)
+        new : str
+            the name of the copy (e.g., ``"mean"``; without ``_``)
+        variables : str or list of str, optional
+            only these variables; default all variables of the eye
+            (including gaze)
+        overwrite : bool, optional
+            replace the variables of eye `new` if they exist (else an error)
+        inplace : bool or None, optional
+            if `True`, make change in-place and return the object;
+            if `False`, make and return copy before making changes;
+            if `None`, use the object-level setting (specified in the constructor)
+
+        Returns
+        -------
+        :class:`~pypillometry.EyeData`
+            the object with the copy (`self` or a copy, depending on
+            `inplace`)
+
+        Raises
+        ------
+        KeyError
+            if the eye (or one of `variables` of it) does not exist
+        ValueError
+            if a variable of eye `new` exists (and not `overwrite`), or
+            `new` is not a valid eye name
+
+        See Also
+        --------
+        rename_eye : rename the eye instead
+        merge_eyes : merge two eyes
+        copy_variable : copy a variable within the eyes
+
+        Examples
+        --------
+        >>> import pypillometry as pp
+        >>> d = pp.get_example_data("rlmw_002_short")
+        >>> d = d.copy_eye("left", "mean", variables="pupil", inplace=False)
+        >>> d.eyes
+        ['left', 'right', 'mean']
+        """
+        return self._move_eye(old, new, variables, overwrite, True, inplace)
 
     @step
     @keephistory

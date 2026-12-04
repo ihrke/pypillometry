@@ -2706,3 +2706,60 @@ class TestRenameCopyVariable:
         d = self.make().copy_variable("pupil", "smooth")
         d = d.rename_variable("x", "smooth", overwrite=True)
         assert "left_smooth_lower" not in d.data and "left_smooth" in d.data
+
+
+class TestRenameCopyEye:
+    """d.rename_eye(), d.copy_eye()"""
+
+    make = TestRenameCopyVariable.make
+
+    def test_copy(self):
+        import pypillometry as pp
+        d0 = self.make()
+        d = d0 | pp.copy_eye("left", "mean")
+        for v in ["pupil", "pupil_lower", "pupil_upper", "x", "y"]:
+            np.testing.assert_array_equal(d.data[f"mean_{v}"], d.data[f"left_{v}"])
+        assert d.data.get_layer("mean_pupil", "blink")[3]
+        sc = d.params["scale"]
+        assert sc["scale"]["mean_pupil"] == sc["scale"]["left_pupil"]
+        assert sc["center"]["mean_pupil"] == sc["center"]["left_pupil"]
+        d.data["mean_pupil"][0] = 99
+        d.data.set_layer("mean_pupil", "blink", np.zeros(10, dtype=bool))
+        assert d.data["left_pupil"][0] != 99
+        assert d.data.get_layer("left_pupil", "blink")[3]
+        assert "mean_pupil" not in d0.data
+        assert "copy_eye" in str(d.history)
+
+    def test_copy_variables(self):
+        d = self.make().copy_eye("left", "mean", variables="pupil")
+        assert set(d.data.select("mean")) == {("mean", "pupil"), ("mean", "pupil_lower"),
+                                              ("mean", "pupil_upper")}
+        d = self.make().copy_eye("right", "mean", variables=["pupil"])
+        assert d.data.select("mean") == [("mean", "pupil")]
+
+    def test_rename(self):
+        d = self.make().rename_eye("left", "right2")
+        assert set(d.eyes) == {"right", "right2"}
+        assert not any(k.startswith("left_") for k in d.data)
+        assert "right2_pupil_upper" in d.data
+        assert set(d.params["scale"]["center"]) == {"right2_pupil", "right_pupil"}
+        # only some variables
+        d = self.make().rename_eye("left", "mean", variables="x")
+        assert "mean_x" in d.data and "left_x" not in d.data and "left_pupil" in d.data
+
+    def test_errors_and_overwrite(self):
+        d = self.make()
+        with pytest.raises(KeyError):
+            d.copy_eye("mean", "other")
+        with pytest.raises(KeyError):
+            d.copy_eye("right", "other", variables="x")
+        with pytest.raises(ValueError, match="eye name"):
+            d.copy_eye("left", "my_eye")
+        with pytest.raises(ValueError, match="exists already"):
+            d.copy_eye("left", "right")
+        assert "left_x" in d.data and "right_x" not in d.data    # nothing changed
+        d = d.copy_eye("left", "right", variables="pupil", overwrite=True)
+        np.testing.assert_array_equal(d.data["right_pupil_upper"], np.ones(10))
+        # overwrite: the band of the replaced variable goes, if the new one has none
+        d = self.make().copy_eye("left", "mean").rename_eye("right", "mean", overwrite=True)
+        assert "mean_pupil_lower" not in d.data and "mean_x" in d.data

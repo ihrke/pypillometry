@@ -133,6 +133,8 @@ class TimescaleModel:
         the merged eye is the signal of the other eye on the scale of the
         merged eye (about its pupil size times the square root of the
         ratio of the median pupil sizes of the other eye to its own).
+        A model of a single eye also accepts ``"mean"`` there: it is that
+        eye (so that every recording of a study can have a merged eye).
     timescales : sequence of float, str or Quantity
         time scales of the atoms (plain numbers are ms); default 3, 10, 30,
         100 and 300 s (with `params`: as in `params`)
@@ -320,6 +322,7 @@ class TimescaleModel:
 
     def _where(self, eye) -> tuple[str, int]:
         """unit and index of the channel of an eye"""
+        eye = self._real(eye)
         for unit, eyes in self._unit_eyes.items():
             if eye in eyes:
                 return unit, eyes.index(eye)
@@ -329,17 +332,31 @@ class TimescaleModel:
         """is `eye` the merged eye of a binocular model?"""
         return self.binocular and eye == MERGED and eye not in self.eyes
 
+    def _is_alias(self, eye) -> bool:
+        """is `eye` the merged eye of a model of a single eye (that eye)?"""
+        return len(self.eyes) == 1 and eye == MERGED and eye not in self.eyes
+
+    def _real(self, eye) -> str:
+        """the eye of the model behind `eye` (the single eye for its alias
+        ``"mean"``)"""
+        return self.eyes[0] if self._is_alias(eye) else eye
+
     def _eyes(self, eyes, merged=False) -> list[str]:
         """the eyes (default: all eyes of the model); with `merged`, the
-        merged eye of a binocular model is allowed too"""
+        merged eye of a binocular model (or of a model of a single eye) is
+        allowed too"""
         if isinstance(eyes, str):
             eyes = [eyes]
         eyes = list(eyes) if len(eyes) else list(self.eyes)
         for e in eyes:
-            if self._is_merged(e):
+            if self._is_merged(e) or self._is_alias(e):
                 if not merged:
                     raise ValueError(f"the merged eye {e!r} is only available in "
                                      "predict(), store() and components()")
+                if self._is_alias(e) and not getattr(self, "_alias_logged", False):
+                    logger.info(f"{self.name}: the model has one eye; the merged eye "
+                                f"{e!r} is a copy of {self.eyes[0]!r}")
+                    self._alias_logged = True
                 continue
             self._where(e)
         return eyes
@@ -397,11 +414,11 @@ class TimescaleModel:
         merged eye the geometric mean of those of the two eyes"""
         if self._is_merged(eye):
             return float(np.sqrt(np.prod([self.scale[e] for e in self.eyes])))
-        return self.scale[eye]
+        return self.scale[self._real(eye)]
 
     def _source_eyes(self, eye) -> tuple[str, ...]:
         """the eyes whose data go into `eye`"""
-        return tuple(self.eyes) if self._is_merged(eye) else (eye,)
+        return tuple(self.eyes) if self._is_merged(eye) else (self._real(eye),)
 
     def _eye(self, eye) -> str:
         """one eye for the plots of a single eye (default: the first)"""
@@ -627,7 +644,8 @@ class TimescaleModel:
         ----------
         eyes : str or list
             eyes; if empty, all eyes of the model. A binocular model also
-            has the merged eye ``"mean"`` (see the class description).
+            has the merged eye ``"mean"`` (see the class description); for
+            a model of a single eye, ``"mean"`` is that eye.
         cutoff : float, str or Quantity
             time scale from which on the atoms count as slow (plain numbers
             are ms; default 10 s)
@@ -855,7 +873,8 @@ class TimescaleModel:
               component alone, ``"3s"``, ..., ``"diff"``) or a list of them
         eyes : str or list
             eyes; if empty, all eyes of the model. A binocular model also
-            has the merged eye ``"mean"`` (see the class description).
+            has the merged eye ``"mean"`` (see the class description); for
+            a model of a single eye, ``"mean"`` is that eye.
         cutoff : float, str or Quantity
             time scale from which on the atoms count as slow (plain numbers
             are ms; default 10 s)
@@ -1036,7 +1055,8 @@ class TimescaleModel:
             built from. It must have the same samples.
         eyes : str or list
             eyes; if empty, all eyes of the model. A binocular model also
-            has the merged eye ``"mean"`` (see the class description).
+            has the merged eye ``"mean"`` (see the class description); for
+            a model of a single eye, ``"mean"`` is that eye.
         cutoff : float, str or Quantity
             time scale from which on the atoms count as slow (plain numbers
             are ms; default 10 s)

@@ -289,6 +289,8 @@ Selecting and cleaning up data
    EyeData.drop_data
    EyeData.rename_variable
    EyeData.copy_variable
+   EyeData.rename_eye
+   EyeData.copy_eye
    EyeData.drop_original
    EyeData.fill_time_discontinuities
    EyeData.copy
@@ -307,7 +309,8 @@ all transforming methods, it works in place unless ``inplace=False`` is
 given (or set as the default, see :doc:`settings`).
 :meth:`~EyeData.copy_variable` keeps a variable under a new name before a
 step replaces it (e.g., ``d.copy_variable("pupil", "pupilraw")``);
-:meth:`~EyeData.rename_variable` moves it.
+:meth:`~EyeData.rename_variable` moves it. :meth:`~EyeData.copy_eye` and
+:meth:`~EyeData.rename_eye` do the same for a whole eye.
 
 
 References
