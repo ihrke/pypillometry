@@ -446,3 +446,43 @@ def test_group_from_files(tmp_path):
     assert list(g.models) == ["f0", "f1"]
     m = g.models["f0"]
     assert m._data is None and m.eyes == ["right"] and m._spans == [(100, 6000)]
+
+
+def test_params_rebuild_the_model(rec, model, tmp_path):
+    d, _ = rec
+    p = model.params
+    assert p["timescales"] == [3000.0, 30000.0] and p["nu"] == 1.5
+    assert set(p) == {"timescales", "nu", "left"}
+    # through d.info and a file
+    d2 = d.copy()
+    d2.info["preprocess"] = {"timescale": p}
+    d2.write_file(str(tmp_path / "rec.pypil"))
+    stored = pp.read_file(str(tmp_path / "rec.pypil")).info["preprocess"]["timescale"]
+    m = pp.TimescaleModel(d, params=stored)
+    assert m.eyes == ["left"] and m.bank == model.bank
+    assert "parameters set (not fitted)" in repr(m)
+    assert m.params["left"] == pytest.approx(p["left"])
+    assert np.allclose(m.predict("signal")["left"], model.predict("signal")["left"])
+    assert m.loglik["left"] == pytest.approx(model.loglik["left"])
+    assert np.isfinite(m.summary().loc["left", "aic"])
+    m.plot.decomposition()
+    assert len(m.simulate("10 s", seed=1)) == 200
+    # fit() starts from the parameters
+    m.fit(hessian=False, maxiter=50)
+    assert "parameters set" not in repr(m) and "fitted" in repr(m)
+    assert m.params["left"]["fast_sd"] == pytest.approx(p["left"]["fast_sd"], rel=0.05)
+
+
+def test_params_binocular_and_checks(rec, model):
+    d, _ = rec
+    with pytest.raises(ValueError, match="timescales"):
+        pp.TimescaleModel(d, params=model.params, timescales=("3 s",))
+    with pytest.raises(ValueError, match="binocular"):
+        pp.TimescaleModel(d, params=model.params, binocular=True)
+    with pytest.raises(ValueError, match="eyes"):
+        pp.TimescaleModel(d, params=model.params, eyes="right")
+    mb = pp.TimescaleModel(d, binocular=True, timescales=TS).fit(hessian=False, maxiter=5)
+    m = pp.TimescaleModel(d, params=mb.params)
+    assert m.binocular and m.eyes == ["left", "right"] and m.units == ["both"]
+    assert np.allclose(m.predict("signal", eyes="mean")["mean"],
+                       mb.predict("signal", eyes="mean")["mean"])

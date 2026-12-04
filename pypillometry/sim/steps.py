@@ -132,7 +132,7 @@ class TimescalePupil(SimStep):
     Parameters
     ----------
     params : dict, optional
-        parameters on their natural scale, as in
+        parameters on their natural scale, as for one unit in
         :attr:`TimescaleModel.params <pypillometry.TimescaleModel.params>`:
         ``fast_sd`` (log-%), ``fast_ell`` (ms) and the standard deviation of
         each atom (``sd_3s``, ``sd_10s``, ...; log-%); for two eyes with

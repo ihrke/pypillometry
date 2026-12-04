@@ -6,7 +6,7 @@ model.py
 recording with a fast component and slow components at fixed time scales
 (see :mod:`pypillometry.signal.gaussmarkov.bank` for the mathematics).
 """
-from typing import TYPE_CHECKING, Self
+from typing import TYPE_CHECKING, Any, Self
 
 import numpy as np
 from loguru import logger
@@ -30,6 +30,48 @@ __all__ = ["TimescaleModel"]
 #: name of the merged eye of a binocular model (as in
 #: :meth:`~pypillometry.EyeData.merge_eyes`)
 MERGED = "mean"
+
+#: keys of :attr:`TimescaleModel.params` that describe the structure of the
+#: model; the other keys are the units
+_STRUCTURE = ("timescales", "nu")
+
+
+def _from_params(params, units, eyes, binocular, timescales, nu) -> tuple:
+    """eyes, binocular, timescales and nu of a model with `params` (see
+    :attr:`TimescaleModel.params`); arguments that are given must agree"""
+    if not units:
+        raise ValueError("params has no parameters of an eye (or 'both')")
+    binocular_p = "both" in units
+    if binocular_p and len(units) > 1:
+        raise ValueError(f"params of a binocular model has only the unit 'both', "
+                         f"got {list(units)}")
+    if binocular is not None and bool(binocular) != binocular_p:
+        raise ValueError(f"binocular={binocular} does not agree with params "
+                         f"(units {list(units)})")
+    if binocular_p:
+        # the order of the eyes matters (gain of the second eye)
+        eyes_p = [k[len("noise_sd_"):] for k in units["both"] if k.startswith("noise_sd_")]
+    else:
+        eyes_p = list(units)
+    if isinstance(eyes, str):
+        eyes = [eyes]
+    if len(eyes) and set(eyes) != set(eyes_p):
+        raise ValueError(f"eyes={list(eyes)} do not agree with params (eyes {eyes_p})")
+    for key, value in (("timescales", timescales), ("nu", nu)):
+        if key not in params:
+            continue
+        given = params[key]
+        if value is not None:
+            if key == "timescales":
+                ms = [float(parse_time(t, to="ms")) for t in value]
+                same = len(ms) == len(given) and np.allclose(ms, given)
+            else:
+                same = np.isclose(float(value), float(given))
+            if not same:
+                raise ValueError(f"{key}={value} does not agree with params ({given})")
+    timescales = params.get("timescales", timescales)
+    nu = params.get("nu", nu)
+    return eyes_p, binocular_p, timescales, nu
 
 
 class TimescaleModel:
@@ -71,7 +113,8 @@ class TimescaleModel:
     eyes : str or list
         eyes to model; if empty, all eyes with pupil data
     binocular : bool
-        if False (default), each eye gets its own model; if True, one model
+        if False (default; with `params`: as in `params`), each eye gets
+        its own model; if True, one model
         for both eyes: the fast component and the atoms are common to the
         eyes (with a gain between the eyes, which can differ in
         amplitude), each eye has its own mean and noise, and one more
@@ -85,7 +128,7 @@ class TimescaleModel:
         uncertainty of the missing eye.
     timescales : sequence of float, str or Quantity
         time scales of the atoms (plain numbers are ms); default 3, 10, 30,
-        100 and 300 s
+        100 and 300 s (with `params`: as in `params`)
     segments : Intervals or list of tuple, optional
         independent stretches of the recording with a mean each (e.g.,
         blocks with different luminance), as for
@@ -101,13 +144,22 @@ class TimescaleModel:
     variable : str
         variable to model (default ``"pupil"``)
     nu : float
-        smoothness of the atoms (default 1.5)
+        smoothness of the atoms (default 1.5; with `params`: as in
+        `params`)
     keep_data : bool
         keep a reference to `data` (default), so that
         :meth:`interpolate` and :meth:`store` work without an argument;
         the model itself only needs the reduced data
     name : str, optional
         name of the model (default: the name of `data`)
+    params : dict, optional
+        parameters of an earlier model (its :attr:`params`, e.g. stored in
+        ``d.info``). The structure of the model (eyes, `binocular`,
+        `timescales`, `nu`) is taken from them; arguments that are given
+        must agree. The model can then be used without :meth:`fit`
+        (components, plots, simulation, :meth:`store`, ...), as if it had
+        been fitted with these parameters, but without standard errors
+        and prior; :meth:`fit` starts from them.
 
     Attributes
     ----------
@@ -119,7 +171,7 @@ class TimescaleModel:
         structure of the model
     fits : dict
         unit -> :class:`~pypillometry.signal.gaussmarkov.BankFit` (after
-        :meth:`fit`)
+        :meth:`fit`, or with `params`)
     fs : float
         sampling rate of the model (Hz)
     time : np.ndarray
@@ -141,13 +193,21 @@ class TimescaleModel:
     >>> d = m.interpolate()  # doctest: +SKIP
     """
 
-    def __init__(self, data, eyes=[], binocular=False, timescales=DEFAULT_TIMESCALES,
+    def __init__(self, data, eyes=[], binocular=None, timescales=None,
                  segments=None, fs=20.0, policy="default",
-                 variable="pupil", nu=1.5, keep_data=True, name=None) -> None:
+                 variable="pupil", nu=None, keep_data=True, name=None,
+                 params=None) -> None:
         data._require(variable)
         self.name = data.name if name is None else name
         self.variable = variable
         self.policy = policy
+        units = None
+        if params is not None:
+            units = {k: v for k, v in params.items() if k not in _STRUCTURE}
+            eyes, binocular, timescales, nu = _from_params(params, units, eyes, binocular,
+                                                           timescales, nu)
+        timescales = DEFAULT_TIMESCALES if timescales is None else timescales
+        nu = 1.5 if nu is None else nu
         self.eyes = list(data._eyes_with(eyes, variable))
         self.binocular = bool(binocular)
         if self.binocular and len(self.eyes) != 2:
@@ -162,8 +222,11 @@ class TimescaleModel:
         self.fits = {}
         self.individual = {}
         self._smoothed = {}
+        self._given = set()     # units whose parameters were set, not fitted
         self._data = data if keep_data else None
         self._prepare(data, segments, fs)
+        if units is not None:
+            self._set_params(units)
 
     # -- preparation ---------------------------------------------------------
     def _usable(self, data, eye) -> np.ndarray:
@@ -308,7 +371,8 @@ class TimescaleModel:
         dur = sum(b - a for a, b in self.segments) / self.fs / 60.0
         valid = {e: float(np.isfinite(self.y[e]).mean()) for e in self.eyes}
         valid = ", ".join(f"{e} {v:.0%}" for e, v in valid.items())
-        state = "fitted" if self.fits else "not fitted"
+        state = ("not fitted" if not self.fits
+                 else "parameters set (not fitted)" if self._given else "fitted")
         return (f"TimescaleModel({self.name!r}, {'binocular, ' if self.binocular else ''}"
                 f"eyes={self.eyes}, timescales=({ts}), {len(self.segments)} segment(s), "
                 f"{dur:.1f} min at {self.fs:g} Hz, valid: {valid}; {state})")
@@ -352,6 +416,12 @@ class TimescaleModel:
         -------
         TimescaleModel
             the model itself (fitted)
+
+        Notes
+        -----
+        The optimiser starts from the parameters given with `params` (see
+        :class:`TimescaleModel`), otherwise from values derived from the
+        semivariogram of the signal.
         """
         if progress is None:
             progress = _show_progress()
@@ -359,8 +429,9 @@ class TimescaleModel:
             logger.info(f"{self.name}: fitting the timescale model of {unit} "
                         f"({np.isfinite(self._Y(unit)).sum()} valid samples at "
                         f"{self.fs:g} Hz)")
+            theta0 = self.fits[unit].theta if unit in self._given else None
             fit = gm.fit_bank(self.bank, self._Y(unit), self.fs, segments=self.segments,
-                              prior=prior, hessian=hessian, maxiter=maxiter,
+                              prior=prior, theta0=theta0, hessian=hessian, maxiter=maxiter,
                               n_jobs=n_jobs, progress=progress,
                               desc=f"{self.name}, {unit}")
             if not fit.success:
@@ -371,7 +442,38 @@ class TimescaleModel:
 
     def _set_fit(self, unit, fit) -> None:
         self.fits[unit] = fit
+        self._given.discard(unit)
         self._smoothed.pop(unit, None)
+
+    def _set_params(self, units) -> None:
+        """set the parameters of the units (unit -> parameters on their
+        natural scale) without fitting"""
+        if set(units) != set(self.units):
+            raise ValueError(f"params has the units {list(units)}, the model "
+                             f"{self.units}")
+        if self.binocular:
+            order = [k[len("noise_sd_"):] for k in units["both"] if k.startswith("noise_sd_")]
+            if order != self.eyes:
+                raise ValueError(f"the eyes of the data ({self.eyes}) are in another "
+                                 f"order than in params ({order})")
+        for unit in self.units:
+            theta = self.bank.theta(**units[unit])
+            Y = self.bank._y(self._Y(unit))
+            n_obs = int(sum(np.isfinite(Y[a:b]).sum() for a, b in self.segments))
+            # the log-likelihood is computed when it is needed (_evaluated)
+            fit = gm.BankFit(self.bank, theta, loglik=np.nan, n_obs=n_obs,
+                             n_segments=len(self.segments), message="parameters set")
+            self._set_fit(unit, fit)
+            self._given.add(unit)
+
+    def _evaluated(self, unit) -> gm.BankFit:
+        """the fit of a unit, with the log-likelihood (also for parameters
+        that were set)"""
+        fit = self._fit(unit)
+        if np.isnan(fit.loglik):
+            fit.loglik = float(self.bank.loglik(fit.theta, self._Y(unit), self.fs,
+                                                self.segments))
+        return fit
 
     def _fit(self, unit) -> gm.BankFit:
         if unit not in self.fits:
@@ -379,32 +481,48 @@ class TimescaleModel:
         return self.fits[unit]
 
     @property
-    def params(self) -> dict[str, dict[str, float]]:
+    def params(self) -> dict[str, Any]:
         """
-        Estimated parameters: unit -> dict with the standard deviation
-        (log-%) and length scale (ms) of the fast component (``fast_sd``,
-        ``fast_ell``), the standard deviation of the noise (``noise_sd``)
-        and of each atom (``sd_3s``, ...); see
-        :meth:`~pypillometry.signal.gaussmarkov.TimescaleBank.params`.
+        Parameters of the model (estimated, or set with `params`), as a
+        dict of plain numbers that can be stored (e.g., in ``d.info``) and
+        passed to the `params` argument of :class:`TimescaleModel` to
+        build the model with them again:
+
+        - ``"timescales"``: time scales of the atoms (ms)
+        - ``"nu"``: smoothness of the atoms
+        - one entry per unit (each eye, or ``"both"`` for a binocular
+          model): dict with the standard deviation (log-%) and length
+          scale (ms) of the fast component (``fast_sd``, ``fast_ell``),
+          the standard deviation of the noise (``noise_sd``) and of each
+          atom (``sd_3s``, ...); see
+          :meth:`~pypillometry.signal.gaussmarkov.TimescaleBank.params`.
+
+        Examples
+        --------
+        >>> m = pp.TimescaleModel(d).fit()  # doctest: +SKIP
+        >>> m.params["left"]["fast_sd"]  # doctest: +SKIP
+        >>> m2 = pp.TimescaleModel(d, params=m.params)  # doctest: +SKIP
         """
-        return {u: self._fit(u).params for u in self.units}
+        return {"timescales": [float(t) for t in self.bank.timescales],
+                "nu": float(self.bank.nu),
+                **{u: self._fit(u).params for u in self.units}}
 
     @property
     def loglik(self) -> dict[str, float]:
         """unit -> restricted log-likelihood at the estimate (without the prior)"""
-        return {u: self._fit(u).loglik for u in self.units}
+        return {u: self._evaluated(u).loglik for u in self.units}
 
     @property
     def aic(self) -> dict[str, float]:
         """unit -> Akaike information criterion (see :attr:`BankFit.aic
         <pypillometry.signal.gaussmarkov.BankFit.aic>`); lower is better"""
-        return {u: self._fit(u).aic for u in self.units}
+        return {u: self._evaluated(u).aic for u in self.units}
 
     @property
     def bic(self) -> dict[str, float]:
         """unit -> Bayesian information criterion (see :attr:`BankFit.bic
         <pypillometry.signal.gaussmarkov.BankFit.bic>`); lower is better"""
-        return {u: self._fit(u).bic for u in self.units}
+        return {u: self._evaluated(u).bic for u in self.units}
 
     def slow_sd(self, cutoff="10 s") -> dict[str, float]:
         """
@@ -441,7 +559,7 @@ class TimescaleModel:
         import pandas as pd
         rows = {}
         for u in self.units:
-            fit = self._fit(u)
+            fit = self._evaluated(u)
             rows[u] = {**fit.params, "slow_sd": self.bank.slow_sd(fit.theta, self._cutoff(cutoff)),
                        "n_obs": fit.n_obs, "loglik": fit.loglik, "aic": fit.aic,
                        "bic": fit.bic}

@@ -81,7 +81,7 @@ added. The signal is in log-% (:math:`100 \log(\text{size} /
      - short losses of the pupil without transient; then all samples
        without pupil are set missing (also in the gaze)
 
-The parameters of :class:`TimescalePupil` are those of
+The parameters of :class:`TimescalePupil` are those of one eye in
 :attr:`TimescaleModel.params <pypillometry.TimescaleModel.params>`;
 parameters that are not given are the centre of the general prior,
 i.e. typical values from real recordings.
