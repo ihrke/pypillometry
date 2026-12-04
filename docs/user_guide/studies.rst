@@ -72,7 +72,8 @@ If the data are on OSF (or figshare), set ``source = "osf:<project id>"``
 (or ``"figshare:<item id>"``) and a ``name``: the files are then downloaded
 when needed into ``path`` (default ``~/.cache/pypillometry/datasets/<name>``).
 Private projects and items (e.g., data not yet published) are read with a
-personal token: ``MyStudy(source="osf:abcde", token=...)`` (see
+personal token: ``MyStudy(source="osf:abcde", token=...)``, or a file with
+the token in the attribute ``token_file`` (see
 :class:`~pypillometry.datasets.Dataset`).
 
 What is in a study
