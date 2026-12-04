@@ -11,6 +11,7 @@
 - `pp.Dataset(cache=...)`: local studies load converted recordings from pypillometry files (`ds.convert()` without a folder fills it)
 - `pp.Dataset(source=..., token=...)`: private OSF projects and figshare items (token also from a file, class attribute `token_file`, or from `PYPILLOMETRY_OSF_TOKEN` / `PYPILLOMETRY_FIGSHARE_TOKEN`); `token=` also in `get_figshare_files()`, `fetch_figshare_file()` and `make_manifest()`
 - `d.copy_eye()`, `d.rename_eye()`: copy or rename an eye (values, layers, `scale()` parameters, band limits), also as pipeline steps
+- `TimescaleModel` of a single eye: `predict()`, `store()` and `components()` accept the merged eye `"mean"` (a copy of that eye)
 
 ### Changed behaviour
 

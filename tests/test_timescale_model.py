@@ -361,6 +361,23 @@ def test_binocular_merged_eye(rec):
         single.predict(eyes="mean")
 
 
+def test_merged_eye_of_single_eye(rec, model):
+    """a model of one eye: "mean" is a copy of that eye"""
+    d, _ = rec
+    ds = model.store("signal", eyes=["left", "mean"], interval=0.95, sd=True)
+    for v in ["pupilsmooth", "pupilsmooth_sd", "pupilsmooth_lower", "pupilsmooth_upper"]:
+        np.testing.assert_array_equal(ds.data[f"mean_{v}"], ds.data[f"left_{v}"])
+        np.testing.assert_array_equal(ds.data.get_layer(f"mean_{v}", "interpolated"),
+                                      ds.data.get_layer(f"left_{v}", "interpolated"))
+    assert "eyes=['left', 'mean']" in ds.history[-1]["funcstring"]
+    np.testing.assert_array_equal(model.predict("slow", eyes="mean")["mean"],
+                                  model.predict("slow")["left"])
+    c = model.components(eyes="mean")["mean"]
+    np.testing.assert_array_equal(c["signal"][1], model.components()["left"]["signal"][1])
+    with pytest.raises(ValueError, match="merged eye"):
+        model.interpolate(eyes="mean")
+
+
 def test_binocular_merged_eye_missing_in_segment(rec):
     """one eye without data in a whole segment: the merged eye is the other
     eye (with the average gain) on the scale of the merged eye, with a finite
