@@ -8,6 +8,9 @@ all jobs are sent with :mod:`cloudpickle`, which sends such classes and
 functions by value; once per worker, not with each job. Errors in a worker
 are raised in the parent with the traceback of the worker, with the source
 lines looked up in the parent (where the notebook cells are known).
+cloudpickle (from 3.1.3) sends code without its file name
+(``<dynamic-code>``), so the file names are recorded while pickling and
+put back in the traceback.
 
 The number of workers or threads (`n_jobs`) is resolved by :func:`n_workers`
 everywhere. Each worker process gets a share of the CPUs; `n_jobs` inside
@@ -16,8 +19,10 @@ resolved against that share, so that nested parallel jobs do not start
 more threads than there are CPUs.
 """
 
+import io
 import os
 import traceback
+import types
 from typing import Any, Callable, Iterator
 
 _SHARED: Any = None     # in a worker: (fct, shared) or the error of unpickling
@@ -83,6 +88,23 @@ def _init(blob: bytes, cpus: int) -> None:
         _SHARED = e
 
 
+def _dumps(obj) -> tuple[bytes, dict[tuple[str, int], str]]:
+    """`obj` pickled with cloudpickle, and the file names of the code in it
+    by (name, first line)"""
+    import cloudpickle
+
+    class Pickler(cloudpickle.Pickler):
+        def reducer_override(self, obj):
+            if isinstance(obj, types.CodeType):
+                files[(obj.co_name, obj.co_firstlineno)] = obj.co_filename
+            return super().reducer_override(obj)
+
+    files: dict[tuple[str, int], str] = {}
+    buf = io.BytesIO()
+    Pickler(buf).dump(obj)
+    return buf.getvalue(), files
+
+
 def _run(job):
     if isinstance(_SHARED, Exception):
         raise RuntimeError(f"the worker process could not load the job: "
@@ -91,19 +113,23 @@ def _run(job):
     try:
         return fct(shared, job)
     except BaseException as e:
-        # file, line, function of each frame; the lines are looked up in
-        # the parent (see _with_worker_traceback)
-        e._worker_frames = [(f.f_code.co_filename, lineno, f.f_code.co_name)
+        # file, line, function and its first line of each frame; the lines
+        # are looked up in the parent (see _with_worker_traceback)
+        e._worker_frames = [(f.f_code.co_filename, lineno, f.f_code.co_name,
+                             f.f_code.co_firstlineno)
                             for f, lineno in traceback.walk_tb(e.__traceback__)][1:]
         raise
 
 
-def _with_worker_traceback(e: BaseException) -> BaseException:
-    """`e` with the traceback of the worker as its cause."""
+def _with_worker_traceback(e: BaseException,
+                           files: dict[tuple[str, int], str]) -> BaseException:
+    """`e` with the traceback of the worker as its cause; `files`: the file
+    names of code that was sent without them (see :func:`_dumps`)"""
     frames = getattr(e, "_worker_frames", None)
     if frames:
         summary = traceback.StackSummary.from_list(
-            [traceback.FrameSummary(f, lineno, name) for f, lineno, name in frames])
+            [traceback.FrameSummary(files.get((name, first), f), lineno, name)
+             for f, lineno, name, first in frames])
         text = ("Traceback in the worker process (most recent call last):\n"
                 + "".join(summary.format())
                 + "".join(traceback.format_exception_only(e)))
@@ -154,7 +180,7 @@ def process_map(fct: Callable[[Any, Any], Any], shared: Any, jobs: list,
     # (Python 3.15)
     from concurrent.futures.process import ProcessPoolExecutor
     try:
-        blob = cloudpickle.dumps((fct, shared))
+        blob, files = _dumps((fct, shared))
     except Exception as e:
         raise TypeError(f"{what} cannot be sent to the worker processes "
                         f"(n_jobs > 1): {e}. Use n_jobs=1, or keep objects that "
@@ -169,7 +195,7 @@ def process_map(fct: Callable[[Any, Any], Any], shared: Any, jobs: list,
                 try:
                     result = fut.result()
                 except BaseException as e:
-                    raise _with_worker_traceback(e)
+                    raise _with_worker_traceback(e, files)
                 yield result
         finally:
             for fut in futures:
