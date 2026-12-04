@@ -771,7 +771,7 @@ class PostMarginResult:
 
 
 def tune_post_margins(sy, blinks, fs, grid, window, kernel=None, centres=None, sites=50,
-                      pad=0, clearance=0, kalman_window=None, mode="additive",
+                      pad=0, clearance=0, kalman_window=None, mode="multiplicative",
                       missing=None, max_core=None, min_eff=10, se=1.0, blink_val=0,
                       seed=None) -> PostMarginResult:
     """
@@ -794,8 +794,9 @@ def tune_post_margins(sy, blinks, fs, grid, window, kernel=None, centres=None, s
     a Gaussian `kernel` over time as weights) keeps what is the same after
     all of them (the lid) and removes the fluctuations, which differ from
     blink to blink. Only the part where the pooled artifact is below the
-    baseline counts (the lid lowers the pupil; a rise of the pupil after
-    blinks is a response of the pupil and not masked).
+    baseline (a ratio below 1, or a negative difference) counts (the lid
+    lowers the pupil; a rise of the pupil after blinks is a response of
+    the pupil and not masked).
 
     The pooled artifact (with a core of the typical length of the blinks)
     is put into `sites` places of clean signal, which are interpolated
@@ -844,8 +845,10 @@ def tune_post_margins(sy, blinks, fs, grid, window, kernel=None, centres=None, s
         samples before and after each interpolated stretch that the Kalman
         smoother uses; default: half a second
     mode : str
-        ``"additive"`` (default) or ``"multiplicative"`` (see
-        :func:`~pypillometry.signal.transplant.extract_blink_artifacts`)
+        ``"multiplicative"`` (default; the lid covers a share of the pupil,
+        for a positive signal) or ``"additive"`` (e.g., log-transformed
+        data); see
+        :func:`~pypillometry.signal.transplant.extract_blink_artifacts`
     missing : np.ndarray of bool, optional
         further samples without usable signal (e.g., other masks); blinks
         with such samples in their window are not used, and no blinks are

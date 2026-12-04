@@ -1788,7 +1788,8 @@ class PupilNamespace(Namespace["EyeData"]):
     def blinks_extend_adaptive(self, eyes=[], max_margin: float=500, grid_step: float=25,
                                kernel="3min", window=None, sites: int=50, pad: float=100,
                                clearance: float=1000, kalman_window: float=500,
-                               mode: str="additive", max_core: float=500, se: float=1.0,
+                               mode: str="multiplicative", max_core: float=500,
+                               se: float=1.0,
                                min_eff: float=10, seed=None, inplace=None) -> "EyeData":
         """
         Extend the blinks to cover slow openings of the lid, with a margin
@@ -1860,8 +1861,10 @@ class PupilNamespace(Namespace["EyeData"]):
             signal before and after each interpolated stretch that the
             Kalman smoother uses (in ms, or with units)
         mode : str
-            ``"additive"`` (default; e.g., for log-transformed data) or
-            ``"multiplicative"`` (the lid covers a share of the pupil)
+            ``"multiplicative"`` (default): the artifacts are ratios to the
+            baseline (the lid covers a share of the pupil), for raw data
+            (area or diameter), which must be positive; ``"additive"``:
+            differences, e.g. for log-transformed data
         max_core : float, str, Quantity or None
             blinks longer than this (in ms, or with units) are not used for
             the artifacts (they still get a margin)

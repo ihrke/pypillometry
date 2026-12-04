@@ -35,7 +35,7 @@ def session(minutes=8, amp=(0, 0), tau=100, seed=0):
 
 
 ARGS = dict(grid=np.arange(0, ms(500) + 1, ms(50)), window=(ms(200), ms(800)), sites=30,
-            pad=ms(100), clearance=ms(500), seed=1)
+            pad=ms(100), clearance=ms(500), mode="additive", seed=1)
 
 
 class TestTunePostMargins:
@@ -71,7 +71,8 @@ class TestTunePostMargins:
     def test_errors(self):
         y, bl = session(minutes=2)
         with pytest.raises(ValueError, match="longer than the largest margin"):
-            tune_post_margins(y, bl, FS, grid=[0, ms(900)], window=(ms(200), ms(800)))
+            tune_post_margins(y, bl, FS, grid=[0, ms(900)], window=(ms(200), ms(800)),
+                              mode="additive")
         with pytest.raises(ValueError, match="no blinks"):
             tune_post_margins(y, np.zeros((0, 2)), FS, **ARGS)
         with pytest.raises(ValueError, match="no blink can be used"):
@@ -117,6 +118,10 @@ class TestBlinksExtendAdaptive:
                                        inplace=True, **FAST)
         with pytest.raises(ValueError, match="longer than the largest margin"):
             simulated(w=0.15).pupil.blinks_extend_adaptive(max_margin=300, window=(200, 250))
+
+    def test_additive_mode(self):
+        d = simulated(w=0.3)
+        d.pupil.blinks_extend_adaptive(kernel=None, mode="additive", inplace=True, **FAST)
 
     def test_skips_interpolated_eye(self):
         d = simulated(w=0.15).pupil.blinks_interpolate(method="kalman")
