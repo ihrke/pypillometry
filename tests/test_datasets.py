@@ -170,6 +170,142 @@ class TestRecordings:
         assert os.path.getmtime(files[0]) == mtime
 
 
+class DummyRaw(Dummy):
+    """Raw files that are not pypillometry files (converted)."""
+    recording_pattern = r"rec/(?P<task>a|b)/sub-(?P<subject>\d+)\.dat"
+
+
+@pytest.fixture
+def remote_raw(remote):
+    """`remote` with the recordings as ``.dat`` files."""
+    make, repo, downloaded = remote
+    for p in list(repo.rglob("*.pypil")):
+        p.rename(p.with_suffix(".dat"))
+    manifest = make().manifest_file
+    with open(manifest) as f:
+        text = f.read().replace(".pypil", ".dat")
+    with open(manifest, "w") as f:
+        f.write(text)
+
+    def make_raw(path=None, **kwargs):
+        ds = make(path)
+        new = DummyRaw(path=ds.path, **kwargs)
+        new.manifest_file, new._downloader = ds.manifest_file, ds._downloader
+        return new
+
+    return make_raw, repo, downloaded
+
+
+class TestConverted:
+    """Recordings kept as pypillometry files (the second reader)."""
+
+    def test_load_converts(self, remote_raw):
+        make, _, downloaded = remote_raw
+        ds = make()
+        d = ds.load(2, "a")
+        fname = os.path.join(ds.path, "pypil", "sub-2_task-a.pypil")
+        assert os.path.isfile(fname)
+        assert not os.path.exists(ds.local_path("rec/a/sub-2.dat"))   # raw deleted
+        assert not ds.files("sub-2.dat").cached.any()
+        assert ds.recordings(2, "a").cached.all() and ds.info()["downloaded"] == 1
+        with mock.patch.object(ds, "read_recording", side_effect=AssertionError):
+            d2 = ds.load(2, "a")                       # from the pypil file
+        assert downloaded == ["rec/a/sub-2.dat"]
+        assert d2.name == d.name and d2.info["task_name"] == "task A"
+        assert np.all(d2.data["left_pupil"] == 2)
+        # a new dataset object with the same folder needs no raw files
+        assert np.all(make().load(2, "a").data["left_pupil"] == 2)
+        assert downloaded == ["rec/a/sub-2.dat"]
+        assert "pypil:" in repr(ds) and ds.info()["cache"] == os.path.dirname(fname)
+
+    def test_keep_raw(self, remote_raw):
+        ds = remote_raw[0](keep_raw=True)
+        ds.load(2, "a")
+        assert os.path.isfile(ds.local_path("rec/a/sub-2.dat"))
+        assert os.path.isfile(os.path.join(ds.cache, "sub-2_task-a.pypil"))
+
+    def test_read_error_keeps_raw(self, remote_raw):
+        ds = remote_raw[0]()
+        with mock.patch.object(ds, "read_recording", side_effect=OSError("bad")):
+            with pytest.raises(OSError, match="bad"):
+                ds.load(2, "a")
+        assert os.path.isfile(ds.local_path("rec/a/sub-2.dat"))
+        assert not os.path.exists(os.path.join(ds.cache, "sub-2_task-a.pypil"))
+
+    def test_download(self, remote_raw):
+        make, _, downloaded = remote_raw
+        ds = make()
+        paths = ds.download(subjects="1", tables=False, n_jobs=2)
+        assert [os.path.basename(p) for p in paths] == ["sub-1_task-a.pypil",
+                                                       "sub-1_task-b.pypil"]
+        assert sorted(downloaded) == ["rec/a/sub-1.dat", "rec/b/sub-1.dat"]
+        assert not ds.files("dat").cached.any()
+        with mock.patch.object(_base.logger, "info") as info:
+            assert ds.download(subjects="1", tables=False) == paths
+        assert len(downloaded) == 2                    # not downloaded again
+        assert any("already converted" in c.args[0] for c in info.call_args_list)
+        mtime = os.path.getmtime(paths[0])
+        os.utime(paths[0], (mtime - 100, mtime - 100))
+        ds.download(subjects="1", tables=False, overwrite=True)
+        assert len(downloaded) == 4
+        assert os.path.getmtime(paths[0]) > mtime - 100
+
+    def test_convert(self, remote_raw, tmp_path):
+        make, _, downloaded = remote_raw
+        ds = make()
+        files = ds.convert(tasks="b")                  # into the cache
+        assert files == [os.path.join(ds.cache, f"sub-{s}_task-b.pypil") for s in "12"]
+        assert sorted(downloaded) == ["rec/b/sub-1.dat", "rec/b/sub-2.dat"]
+        out = ds.convert(str(tmp_path / "out"), tasks="b")   # copies
+        assert len(downloaded) == 2
+        assert pp.EyeData.from_file(out[0]).name == "dummy_sub-1_task-b"
+
+    def test_not_converted(self, remote_raw):
+        class NotConverted(DummyRaw):
+            cache_recordings = False
+        make, _, _ = remote_raw
+        ds = make()
+        ds2 = NotConverted(path=ds.path)
+        ds2.manifest_file, ds2._downloader = ds.manifest_file, ds._downloader
+        ds2.load(2, "a")
+        assert os.path.isfile(ds2.local_path("rec/a/sub-2.dat"))
+        assert not os.path.exists(ds2.cache)
+        with pytest.raises(ValueError, match="no folder for converted"):
+            ds2.convert()
+
+    def test_pypil_recordings_not_converted(self, remote):
+        ds = remote[0]()
+        ds.load(2, "a")
+        assert os.path.isfile(ds.local_path("rec/a/sub-2.pypil"))
+        assert not os.path.exists(ds.cache)
+
+    def test_local(self, tmp_path):
+        for s in ("1", "2"):
+            _write_recording(tmp_path / "data" / f"sub-{s}.dat", s)
+
+        class Local(Dataset):
+            pattern = "sub-{subject}.dat"
+
+            def read(self, fname):
+                return pp.EyeData.from_file(fname)
+
+        ds = Local(str(tmp_path / "data"))                 # no cache
+        assert ds.cache is None and "pypil:" not in repr(ds)
+        ds.load(1)
+        assert sorted(os.listdir(tmp_path / "data")) == ["sub-1.dat", "sub-2.dat"]
+        with pytest.raises(ValueError, match="cache=..."):
+            ds.convert()
+        ds = Local(str(tmp_path / "data"), cache=str(tmp_path / "pypil"))
+        ds.load(1)
+        assert sorted(os.listdir(tmp_path / "pypil")) == ["sub-1.pypil"]
+        assert os.path.isfile(tmp_path / "data" / "sub-1.dat")   # never deleted
+        files = ds.convert()
+        assert [os.path.basename(f) for f in files] == ["sub-1.pypil", "sub-2.pypil"]
+        with mock.patch.object(ds, "read", side_effect=AssertionError):
+            assert np.all(ds.load(2).data["left_pupil"] == 2)
+        assert ds.download() == [str(tmp_path / "data" / f"sub-{s}.dat") for s in "12"]
+
+
 class TestExclusions:
     def test_exclude(self, remote):
         make, _, downloaded = remote

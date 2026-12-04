@@ -12,14 +12,15 @@ functions works for all studies::
     ds                                        # summary: tasks, subjects, size
     ds.participants()                         # demographics
     d = ds.load("1727", "pvt")                # one recording (raw)
-    ds.download(tasks="pxb")                  # all files of a task
-    ds.convert("pypil_files", tasks="pxb")    # as pypillometry files
+    ds.download(tasks="pxb")                  # all recordings of a task
+    ds.convert("pypil_files", tasks="pxb")    # copies as pypillometry files
     ds2 = ds.exclude(["1727"], reason="...")  # leave out subjects/recordings
     dsp = ds.preprocessed(cache="prep")       # all recordings preprocessed
 
 The data are not part of pypillometry: they are downloaded from the
 repository of each study (OSF, figshare, ...) when they are needed and
-kept in a cache (see :func:`default_cache_dir`). Please cite the study
+kept in a cache as pypillometry files (see :func:`default_cache_dir` and
+:class:`Dataset`). Please cite the study
 (``ds.cite()``) when you use its data.
 
 Adding a dataset
@@ -80,7 +81,7 @@ def list_datasets() -> "RecordDict":
     return RecordDict(rows, index_names=("dataset",))
 
 
-def get(name: str, path=None) -> Dataset:
+def get(name: str, path=None, keep_raw: bool = False) -> Dataset:
     """A dataset by name (see :func:`list_datasets`).
 
     Parameters
@@ -90,6 +91,9 @@ def get(name: str, path=None) -> Dataset:
     path : str, optional
         folder for the downloaded files; default
         :func:`default_cache_dir`
+    keep_raw : bool, optional
+        keep the raw files after converting the recordings (see
+        :class:`Dataset`)
 
     Returns
     -------
@@ -104,4 +108,4 @@ def get(name: str, path=None) -> Dataset:
     """
     if name not in _REGISTRY:
         raise ValueError(f"Unknown dataset '{name}'; available: {list(_REGISTRY)}")
-    return _REGISTRY[name](path=path)
+    return _REGISTRY[name](path=path, keep_raw=keep_raw)

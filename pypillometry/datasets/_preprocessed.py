@@ -687,9 +687,9 @@ class PreprocessedDataset:
         return self.raw.fetch(path, progressbar)
 
     def download(self, subjects=None, tasks=None, tables: bool = True,
-                 n_jobs: int = 4) -> list[str]:
-        """Download raw files; see :meth:`Dataset.download`."""
-        return self.raw.download(subjects, tasks, tables, n_jobs)
+                 n_jobs: int = 4, overwrite: bool = False) -> list[str]:
+        """Download (and convert) the recordings; see :meth:`Dataset.download`."""
+        return self.raw.download(subjects, tasks, tables, n_jobs, overwrite)
 
     def cite(self) -> str:
         return self.raw.cite()
