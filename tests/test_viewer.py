@@ -996,7 +996,8 @@ class TestRobustYLim(unittest.TestCase):
                             time_seconds=np.arange(n) / 100. if time is None else time,
                             sample_index=False, _robust_cache={},
                             ROBUST_K=4., ROBUST_SCALES=ViewerCanvas.ROBUST_SCALES,
-                            ROBUST_MIN_SAMPLES=50, _robust_sd=ViewerCanvas._robust_sd)
+                            ROBUST_MIN_SAMPLES=50, ROBUST_PADDING=0.05,
+                            _robust_sds=ViewerCanvas._robust_sds)
         for name in ("_panel_arrays", "_robust_stats", "_robust_y_range"):
             setattr(c, name, getattr(ViewerCanvas, name).__get__(c))
         return c
@@ -1007,9 +1008,31 @@ class TestRobustYLim(unittest.TestCase):
         x[::500] = -1000.         # spikes
         c = self.canvas([x])
         lo, hi = c._robust_y_range("a", 0, 20000)
-        self.assertAlmostEqual(lo, 96., delta=0.5)
-        self.assertAlmostEqual(hi, 104., delta=0.5)
+        # 4 SDs down; up: the maximum (less than 4 SDs); 5% padding
+        top = x.max()
+        self.assertAlmostEqual(lo, 96. - 0.05 * (top - 96.), delta=0.3)
+        self.assertAlmostEqual(hi, top + 0.05 * (top - 96.), delta=0.3)
         self.assertEqual(len(c._robust_cache), 1)   # cached
+
+    def test_asymmetric(self):
+        """one-sided artifacts widen only their side"""
+        rng = np.random.default_rng(2)
+        x = 100. + rng.normal(0, 1, 20000)
+        x[::4] -= np.abs(rng.normal(0, 10, 5000))   # downward noise
+        x[0], x[1] = -1000., 1000.                  # far outside
+        sd_down, sd_up = self.canvas([x])._robust_sds(x - np.median(x))
+        self.assertGreater(sd_down, 1.3 * sd_up)
+        lo, hi = self.canvas([x])._robust_y_range("a", 0, 20000)
+        self.assertLess(100. - lo, 1000.)
+        self.assertGreater(100. - lo, 1.5 * (hi - 100.))
+
+    def test_clipped_to_data(self):
+        """not beyond the minimum and maximum in the view"""
+        x = np.random.default_rng(3).normal(0, 1, 20000)
+        lo, hi = self.canvas([x])._robust_y_range("a", 0, 100)   # +- 4 SD beyond the data
+        mn, mx = x[:100].min(), x[:100].max()
+        self.assertAlmostEqual(lo, mn - 0.05 * (mx - mn))
+        self.assertAlmostEqual(hi, mx + 0.05 * (mx - mn))
 
     def test_masked_and_union(self):
         """masked samples are not used; the range covers all arrays"""
@@ -1019,7 +1042,7 @@ class TestRobustYLim(unittest.TestCase):
         y = np.full(1000, 10.)
         c = self.canvas([x, y])
         lo, hi = c._robust_y_range("a", 0, 1000)
-        self.assertEqual((lo, hi), (5., 10.))
+        self.assertEqual((lo, hi), (4.75, 10.25))
 
     def test_no_data(self):
         c = self.canvas([np.full(100, np.nan)])

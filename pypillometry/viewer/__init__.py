@@ -350,8 +350,10 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
     - Y: Y-limits from the minimum and maximum of the data in the view
       (start) or robust ones: per array (data and overlays), the local
       level (:func:`~pypillometry.signal.preproc.local_level`, scales
-      30-240 s, from the usable samples) in the view +- 4 robust SDs of
-      the residuals in the view
+      30-240 s, from the usable samples) in the view minus 4 robust SDs of
+      the residuals below their median, plus 4 of those above (both in the
+      view), but not beyond the minimum and maximum of the data in the
+      view; 5% padding
     - M: Toggle mask regions (EyeData only)
     - L: Show/hide the panel with the mask layers (EyeData only)
     - B: Show/hide the uncertainty bands (EyeData only)

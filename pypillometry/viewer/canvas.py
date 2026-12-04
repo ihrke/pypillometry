@@ -1112,10 +1112,10 @@ class ViewerCanvas(SceneCanvas):
         return out
 
     def _robust_stats(self, key, x, usable) -> tuple:
-        """(level, residuals, sd) of an array (cached by `key`): its local
-        level (:func:`~pypillometry.signal.preproc.local_level` with
-        `ROBUST_SCALES`), the residuals of the usable samples (else NaN) and
-        their robust SD (1.4826 MAD)."""
+        """(level, residuals, (sd_down, sd_up)) of an array (cached by
+        `key`): its local level (:func:`~pypillometry.signal.preproc.local_level`
+        with `ROBUST_SCALES`), the residuals of the usable samples (else
+        NaN) and their robust SDs downwards and upwards (`_robust_sds`)."""
         if key not in self._robust_cache:
             from ..signal.preproc import local_level
             time = self.time_seconds
@@ -1127,46 +1127,59 @@ class ViewerCanvas(SceneCanvas):
                 scales = [max(3, int(round(w * fs))) for w in self.ROBUST_SCALES]
             level, _ = local_level(x, scales, usable)
             resid = np.where(usable, x - level, np.nan)
-            self._robust_cache[key] = (level, resid, self._robust_sd(resid))
+            self._robust_cache[key] = (level, resid, self._robust_sds(resid))
         return self._robust_cache[key]
 
     @staticmethod
-    def _robust_sd(resid) -> float:
-        """1.4826 times the median absolute deviation of the finite values
-        (NaN if there are none)."""
+    def _robust_sds(resid) -> tuple[float, float]:
+        """Robust SDs of the finite values below and above their median:
+        1.4826 times the median distance to the median of the values on
+        that side (artifacts are often one-sided); NaN if there are none."""
         v = resid[np.isfinite(resid)]
         if not len(v):
-            return np.nan
-        return float(1.4826 * np.median(np.abs(v - np.median(v))))
+            return (np.nan, np.nan)
+        m = np.median(v)
+        below, above = m - v[v <= m], v[v >= m] - m
+        return (float(1.4826 * np.median(below)), float(1.4826 * np.median(above)))
+
+    #: robust y-limits: padding (share of the range) on either side
+    ROBUST_PADDING = 0.05
 
     def _robust_y_range(self, var_type: str, start_idx: int,
                         end_idx: int) -> Optional[tuple[float, float]]:
         """Robust y-limits of the plot `var_type` for the samples
         `start_idx` to `end_idx`: over its arrays (data and overlays), the
-        lowest local level minus `ROBUST_K` robust SDs to the highest plus
-        `ROBUST_K` SDs. The SD is that of the residuals in the view (that of
-        the whole array if fewer than `ROBUST_MIN_SAMPLES` are usable there).
+        lowest local level minus `ROBUST_K` downward robust SDs to the
+        highest plus `ROBUST_K` upward SDs, but not beyond the minimum and
+        maximum of the array in the view; then `ROBUST_PADDING` on either
+        side. The SDs are those of the residuals in the view (those of the
+        whole array if fewer than `ROBUST_MIN_SAMPLES` are usable there).
         None if no array has a level in the view."""
         y_min, y_max = np.inf, -np.inf
         for key, x, usable in self._panel_arrays(var_type):
-            level, resid, sd_all = self._robust_stats(key, x, usable)
+            level, resid, sds_all = self._robust_stats(key, x, usable)
             lev = level[start_idx:end_idx]
             lev = lev[np.isfinite(lev)]
             if not len(lev):
                 continue
             r = resid[start_idx:end_idx]
-            sd = self._robust_sd(r) if np.isfinite(r).sum() >= self.ROBUST_MIN_SAMPLES \
-                else sd_all
-            if not np.isfinite(sd):
-                sd = 0.
-            y_min = min(y_min, float(lev.min()) - self.ROBUST_K * sd)
-            y_max = max(y_max, float(lev.max()) + self.ROBUST_K * sd)
+            sds = self._robust_sds(r) if np.isfinite(r).sum() >= self.ROBUST_MIN_SAMPLES \
+                else sds_all
+            down, up = (sd if np.isfinite(sd) else 0. for sd in sds)
+            lo = float(lev.min()) - self.ROBUST_K * down
+            hi = float(lev.max()) + self.ROBUST_K * up
+            data = x[start_idx:end_idx]
+            data = data[np.isfinite(data)]
+            if len(data):
+                lo, hi = max(lo, float(data.min())), min(hi, float(data.max()))
+            y_min, y_max = min(y_min, lo), max(y_max, hi)
         if not np.isfinite(y_min):
             return None
         if y_max - y_min < 1e-10:
             center = (y_min + y_max) / 2
             return (center - 0.5, center + 0.5)
-        return (y_min, y_max)
+        pad = self.ROBUST_PADDING * (y_max - y_min)
+        return (y_min - pad, y_max + pad)
 
     def _toggle_ylim(self) -> None:
         """Switch between y-limits from the minimum and maximum of the
@@ -2029,7 +2042,7 @@ class ViewerCanvas(SceneCanvas):
 <tr><td><b>Shift + ↑/↓</b></td><td>Zoom Y-axis in/out</td></tr>
 <tr><td><b>Shift + Wheel</b></td><td>Zoom Y-axis (centered on mouse)</td></tr>
 <tr><td><b>Shift + Space</b></td><td>Reset Y-axis to auto-fit</td></tr>
-<tr><td><b>Y</b></td><td>Y-limits: min/max of the data or robust (local level ± 4 robust SDs)</td></tr>
+<tr><td><b>Y</b></td><td>Y-limits: min/max of the data or robust (local level ± 4 robust SDs down/up, within min/max)</td></tr>
 </table>
 
 <h3>Display</h3>
