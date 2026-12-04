@@ -55,6 +55,37 @@ def _as_list(x) -> Optional[list[str]]:
     return [str(v) for v in x]
 
 
+_FIELDS = ("subject", "task")
+
+
+def _to_regex(pattern: str) -> str:
+    """A path pattern as a regular expression.
+
+    A pattern with a named group (``(?P<``) is a regular expression already.
+    Otherwise it is a template: ``{subject}`` and ``{task}`` stand for a
+    part of a file or folder name (as short as possible, i.e. the first
+    match from the left; a field that appears again must have the same
+    value), ``*`` for any characters within a file or folder name; the rest
+    is literal.
+    """
+    if "(?P<" in pattern:
+        return pattern
+    out, seen = [], set()
+    for part in re.split(r"(\{[^{}]*\}|\*)", pattern):
+        if part == "*":
+            out.append(r"[^/]*")
+        elif part.startswith("{") and part.endswith("}"):
+            field = part[1:-1]
+            if field not in _FIELDS:
+                raise ValueError(f"Unknown field {part} in the pattern '{pattern}'; "
+                                 "use {subject} and {task}")
+            out.append(f"(?P={field})" if field in seen else f"(?P<{field}>[^/]+?)")
+            seen.add(field)
+        else:
+            out.append(re.escape(part))
+    return "".join(out)
+
+
 def _sort_key(s) -> tuple[int, int, str]:
     """Numbers sort numerically ("2" before "10"); None first."""
     if s is None:
@@ -187,14 +218,23 @@ class Dataset:
         about the study (`url`: its repository)
     sampling_rate : float
         of the recordings (Hz)
+    pattern : str or dict
+        the paths of the recordings (relative to the folder or the
+        repository, with ``/``), with ``{subject}`` and, optionally,
+        ``{task}`` (without it, the dataset has one task, None), e.g.
+        ``"sub-{subject}/{task}.edf"``. ``*`` stands for any characters
+        within a file or folder name; a field that appears twice
+        (``"sub-{subject}/sub-{subject}_{task}.edf"``) must have the same
+        value. A field is as short as possible: in ``"{subject}_{task}"``,
+        ``"01_rest_2"`` is subject ``"01"``, task ``"rest_2"``. Or a
+        regular expression (recognised by its named groups) with the groups
+        ``subject`` and ``task``: ``r"sub-(?P<subject>\\d+)/(?P<task>\\w+)\\.edf"``.
+        For recordings made of several files, a dict ``name -> pattern``
+        with the same fields in each; a recording is complete if each
+        pattern has a match. :meth:`read_recording` gets the local files as
+        a dict (``{"recording": fname}`` for a single pattern).
     recording_pattern : str or dict
-        regular expression for the paths of the recordings (relative to the
-        folder or the repository, with ``/``), with the groups ``subject``
-        and, optionally, ``task`` (without it, the dataset has one task,
-        None). For recordings made of several files, a dict ``name ->
-        pattern`` with the same groups in each; a recording is complete if
-        each pattern has a match. :meth:`read_recording` gets the local
-        files as a dict (``{"recording": fname}`` for a single pattern).
+        the older name of `pattern`
     tasks : dict
         task -> description; default: the tasks found in the files
     tables : dict
@@ -209,8 +249,8 @@ class Dataset:
         the column with the subject ID in the tables (default ``"subject"``)
     trials_tables : dict
         task -> the behaviour of each trial: the name of a table, or a dict
-        with ``pattern`` (regular expression for one file per subject, with
-        the group ``subject``) and optionally ``read`` (as in `tables`)
+        with ``pattern`` (one file per subject, with ``{subject}``; as in
+        `pattern`) and optionally ``read`` (as in `tables`)
     manifest_file : str
         the manifest of a remote dataset; default
         ``pypillometry/datasets/manifests/<name>.tsv`` if it exists, else
@@ -231,7 +271,8 @@ class Dataset:
     license: str = ""
     tracker: str = ""
     sampling_rate: Optional[float] = None
-    recording_pattern = ""
+    pattern: str | dict = ""
+    recording_pattern: str | dict = ""
     tables: dict = {}
     participants_table: Optional[str] = None
     subject_column: str = "subject"
@@ -271,7 +312,7 @@ class Dataset:
         ----------
         files : dict
             name -> local file (already downloaded); ``{"recording": fname}``
-            if `recording_pattern` is a single pattern, else one entry per
+            if `pattern` is a single pattern, else one entry per
             pattern
         subject : str
             the subject ID
@@ -571,10 +612,20 @@ class Dataset:
 
     @property
     def _patterns(self) -> dict[str, str]:
-        pat = self.recording_pattern
+        """name -> regular expression of the recordings."""
+        if self.pattern and self.recording_pattern:
+            raise ValueError(f"{type(self).__name__} has both `pattern` and "
+                             "`recording_pattern`; give only `pattern`")
+        pat = self.pattern or self.recording_pattern
         if not pat:
             return {}
-        return {"recording": pat} if isinstance(pat, str) else dict(pat)
+        pats = {"recording": pat} if isinstance(pat, str) else dict(pat)
+        out = {k: _to_regex(p) for k, p in pats.items()}
+        for k, p in out.items():
+            if "(?P<subject>" not in p:
+                raise ValueError(f"The pattern '{pats[k]}' of {type(self).__name__} "
+                                 "has no subject ({subject})")
+        return out
 
     @property
     def has_tasks(self) -> bool:
@@ -820,7 +871,7 @@ class Dataset:
         -------
         pandas.DataFrame
             ``subject``, ``task`` (if the dataset has tasks), the path of
-            each file (one column per pattern in `recording_pattern`),
+            each file (one column per pattern in `pattern`),
             ``size`` (bytes, all files) and ``cached`` (all downloaded)
         """
         df = self._select(subjects, tasks)
@@ -1263,7 +1314,7 @@ class Dataset:
         spec = self.trials_tables[task]
         if isinstance(spec, str):
             return []
-        rx, subjects = re.compile(spec["pattern"]), self._subject_ids(subjects)
+        rx, subjects = re.compile(_to_regex(spec["pattern"])), self._subject_ids(subjects)
         out = []
         for path in self.manifest:
             m = rx.fullmatch(path)

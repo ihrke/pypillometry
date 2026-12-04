@@ -89,7 +89,7 @@ class RobisonBrewer2022(Dataset):
         "pvt": "psychomotor vigilance task",
         "cd": "colour change detection",
     }
-    recording_pattern = (r"Data/Eye data/(?P<task>pxb|pvt|cd)/raw/"
+    pattern = (r"Data/Eye data/(?P<task>pxb|pvt|cd)/raw/"
                          r"(?P=task)(?:_eye)?_(?P<subject>\d+)\.tsv")
     tables = {
         "demographics": {"path": "Data/demographics.txt",

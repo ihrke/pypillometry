@@ -1,6 +1,7 @@
 """The datasets (pp.datasets): shared machinery and the datasets."""
 import hashlib
 import os
+import re
 import shutil
 from unittest import mock
 
@@ -584,6 +585,53 @@ class TestLocal:
 
         with pytest.raises(ValueError, match="Two files"):
             Ambiguous(str(tmp_path)).subjects()
+
+    def test_template_pattern(self, tmp_path):
+        _make_repo(tmp_path)
+
+        class Templated(Dataset):
+            pattern = "rec/{task}/sub-{subject}.pypil"
+            trials_tables = {"b": {"pattern": "beh/b_{subject}.csv",
+                                   "read": {"comment": "#"}}}
+
+            def read_recording(self, files, subject, task):
+                return pp.EyeData.from_file(files["recording"])
+
+        ds = Templated(str(tmp_path))
+        assert ds.has_tasks and list(ds.tasks) == ["a", "b"]
+        assert ds.subjects("a") == ["1", "2", "10"]
+        assert list(ds.trials("b").subject) == ["1", "1", "2"]
+        assert ds.load(10, "a").info["subject"] == "10"
+
+    def test_to_regex(self):
+        def match(pattern, path):
+            m = re.fullmatch(_base._to_regex(pattern), path)
+            return m and m.groupdict()
+
+        assert match("{subject}_{task}.edf", "01_rest_2.edf") == \
+            {"subject": "01", "task": "rest_2"}
+        assert match("sub-{subject}/sub-{subject}_{task}.edf",
+                     "sub-01/sub-01_rl.edf") == {"subject": "01", "task": "rl"}
+        assert not match("sub-{subject}/sub-{subject}_{task}.edf", "sub-01/sub-02_rl.edf")
+        assert not match("{subject}.edf", "a/1.edf")             # within a name
+        assert match("*/{subject}*.edf", "x/12_y.edf") == {"subject": "1"}
+        assert not match("{subject}.edf", "1xedf")               # literal "."
+        assert _base._to_regex(r"(?P<subject>\d{3})") == r"(?P<subject>\d{3})"
+        with pytest.raises(ValueError, match="Unknown field"):
+            _base._to_regex("{session}/{subject}.edf")
+
+    def test_pattern_errors(self, tmp_path):
+        class NoSubject(Dataset):
+            pattern = "{task}.edf"
+
+        class Both(Dataset):
+            pattern = "{subject}.edf"
+            recording_pattern = r"(?P<subject>\d+)\.edf"
+
+        with pytest.raises(ValueError, match="no subject"):
+            NoSubject(str(tmp_path)).subjects()
+        with pytest.raises(ValueError, match="only `pattern`"):
+            Both(str(tmp_path)).subjects()
 
 
 class Evented(Dummy):
