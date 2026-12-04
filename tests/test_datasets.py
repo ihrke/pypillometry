@@ -1091,6 +1091,57 @@ class TestPrivateSource:
                 self.Study(str(tmp_path), source="osf:abcde").subjects()
 
 
+@pytest.mark.skipif(shutil.which("rclone") is None, reason="needs rclone")
+class TestRclone:
+    """source="rclone:<remote>:<folder>", with rclone's local backend."""
+
+    def _source(self, repo):
+        return f"rclone::local:{repo}"
+
+    def test_manifest(self, tmp_path):
+        repo = tmp_path / "repo"
+        _make_repo(repo)
+        source = self._source(repo)
+        fname = str(tmp_path / "m.tsv")
+        make_manifest(source, fname)
+        m = read_manifest(fname)
+        p = "rec/a/sub-1.pypil"
+        assert m[p]["size"] == os.path.getsize(repo / p)
+        assert m[p]["hash"] == f"sha256:{_sha256(repo / p)}"
+        assert m[p]["url"] == f":local:{repo}/{p}"
+        assert _manifest.manifest_source(fname) == source
+        with pytest.raises(ValueError, match="not a token"):
+            make_manifest(source, fname, token="t")
+
+    def test_dataset(self, tmp_path):
+        repo = tmp_path / "repo"
+        _make_repo(repo)
+        for p in list(repo.rglob("*.pypil")):
+            p.rename(p.with_suffix(".dat"))
+        ds = DummyRaw(str(tmp_path / "cache"), source=self._source(repo))
+        assert ds._token is None and not ds.is_local
+        assert ds.subjects("a") == ["1", "2", "10"]
+        assert ds.files().url[0].startswith(":local:")
+        local = ds.fetch("other.txt")
+        assert open(local).read() == "not a recording"
+        assert np.all(ds.load("2", "a").data["left_pupil"] == 2)
+        assert os.path.isfile(ds._cache_file("2", "a", {"recording": "x"}))
+        assert not os.path.exists(ds.local_path("rec/a/sub-2.dat"))   # deleted
+        assert len(ds.trials("b")) == 3
+        with pytest.raises(ValueError, match="not a token"):
+            DummyRaw(str(tmp_path / "cache"), source=self._source(repo), token="t")
+
+    def test_errors(self, tmp_path, monkeypatch):
+        with pytest.raises(ValueError, match="rclone:<remote>:<folder>"):
+            Dummy(str(tmp_path), source="rclone:nocolon")
+        ds = Dummy(str(tmp_path), source="rclone:pypil-no-such-remote:x")
+        with pytest.raises(RuntimeError, match="reconnect pypil-no-such-remote:"):
+            ds.subjects()
+        monkeypatch.setattr(_manifest.shutil, "which", lambda _: None)
+        with pytest.raises(RuntimeError, match="not installed"):
+            make_manifest("rclone:teams:x", str(tmp_path / "m.tsv"))
+
+
 class TestDescription:
     def test_info_and_repr(self, remote):
         ds = remote[0]()
@@ -1215,6 +1266,7 @@ class TestManifest:
         assert _manifest.auth_headers("osf:x", "t") == {"Authorization": "Bearer t"}
         assert _manifest.auth_headers("figshare:1", "t") == {"Authorization": "token t"}
         assert _manifest.auth_headers("figshare:1", None) == {}
+        assert _manifest.resolve_token("rclone:teams:x", token_file="f") is None
 
 
 class TestShippedDatasets:

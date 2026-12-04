@@ -12,6 +12,7 @@
 - `pp.Dataset(source=..., token=...)`: private OSF projects and figshare items (token also from a file, class attribute `token_file`, or from `PYPILLOMETRY_OSF_TOKEN` / `PYPILLOMETRY_FIGSHARE_TOKEN`); `token=` also in `get_figshare_files()`, `fetch_figshare_file()` and `make_manifest()`
 - `d.copy_eye()`, `d.rename_eye()`: copy or rename an eye (values, layers, `scale()` parameters, band limits), also as pipeline steps
 - `TimescaleModel` of a single eye: `predict()`, `store()` and `components()` accept the merged eye `"mean"` (a copy of that eye)
+- `pp.Dataset(source="rclone:<remote>:<folder>")`: data on MS Teams/SharePoint, OneDrive and other storage via rclone (login of the rclone remote, no token)
 
 ### Changed behaviour
 
