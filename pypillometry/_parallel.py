@@ -149,8 +149,9 @@ def process_map(fct: Callable[[Any, Any], Any], shared: Any, jobs: list,
         return
     import cloudpickle
     from concurrent.futures import as_completed
-    # not `from concurrent.futures import ProcessPoolExecutor`: a lazy
-    # import there, which PySide6's import hook leaves unresolved (Python 3.15)
+    # from .process, not from concurrent.futures itself: the executor is a
+    # lazy import there, which PySide6's import hook leaves unresolved
+    # (Python 3.15)
     from concurrent.futures.process import ProcessPoolExecutor
     try:
         blob = cloudpickle.dumps((fct, shared))
