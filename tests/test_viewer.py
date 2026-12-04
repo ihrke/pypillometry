@@ -996,6 +996,7 @@ class TestRobustYLim(unittest.TestCase):
                             time_seconds=np.arange(n) / 100. if time is None else time,
                             sample_index=False, _robust_cache={},
                             ROBUST_K=4., ROBUST_SCALES=ViewerCanvas.ROBUST_SCALES,
+                            robust_k={},
                             ROBUST_MAX_SAMPLES=ViewerCanvas.ROBUST_MAX_SAMPLES,
                             ROBUST_MIN_SAMPLES=50, ROBUST_PADDING=0.05,
                             _robust_sds=ViewerCanvas._robust_sds)
@@ -1094,6 +1095,51 @@ class TestRobustYLim(unittest.TestCase):
         ViewerCanvas.on_key_press(canvas, SimpleNamespace(key=keys.Key("Y"), text="y",
                                                           modifiers=[]))
         canvas._toggle_ylim.assert_called_once_with()
+
+    def test_k_per_plot(self):
+        """Shift+Up/Down: k of the plot under the mouse, within 1-20; a
+        range set by hand is dropped"""
+        from types import SimpleNamespace
+        from pypillometry.viewer.canvas import ViewerCanvas
+        x = np.random.default_rng(5).normal(0, 1, 2000)
+        c = self.canvas([x])
+        c.view_types, c.viewboxes = ["a", "layers"], [SimpleNamespace(camera=None)] * 2
+        c.manual_y_ranges = {0: (0, 1)}
+        c._last_x_range = (0., 19.99)
+        c.ROBUST_K_RANGE = ViewerCanvas.ROBUST_K_RANGE
+        ranges = []
+        c._safe_set_camera_range = lambda cam, a, b, lo, hi: ranges.append((lo, hi))
+        c._get_y_range = lambda v, a, b: c._robust_y_range(v, 0, 2000)
+        c.update = lambda: None
+        ViewerCanvas._scale_robust_k(c, 0, 0.8)
+        self.assertEqual(c.robust_k, {"a": 3.2})
+        self.assertEqual(c.manual_y_ranges, {})
+        for _ in range(20):
+            ViewerCanvas._scale_robust_k(c, 0, 0.8)
+        self.assertEqual(c.robust_k["a"], 1.)
+        for _ in range(30):
+            ViewerCanvas._scale_robust_k(c, 0, 1.25)
+        self.assertEqual(c.robust_k["a"], 20.)
+        ViewerCanvas._scale_robust_k(c, 1, 0.8)     # not the layer panel
+        ViewerCanvas._scale_robust_k(c, None, 0.8)
+        self.assertEqual(list(c.robust_k), ["a"])
+        self.assertEqual(len(ranges), 1 + 20 + 30)
+        self.assertGreater(ranges[-1][1] - ranges[-1][0], ranges[1][1] - ranges[1][0])
+
+    def test_shift_keys(self):
+        """robust: Shift+Up/Down change k; else they zoom"""
+        from unittest import mock
+        from types import SimpleNamespace
+        from vispy.util import keys
+        from pypillometry.viewer.canvas import ViewerCanvas
+        for robust in (True, False):
+            for key, factor in ((keys.UP, 0.8), (keys.DOWN, 1.25)):
+                canvas = mock.Mock(ylim_robust=robust)
+                canvas._get_viewbox_idx_at_mouse.return_value = 1
+                ViewerCanvas.on_key_press(canvas, SimpleNamespace(key=key, text="",
+                                                                  modifiers=["Shift"]))
+                called = canvas._scale_robust_k if robust else canvas._zoom_y_axis
+                called.assert_called_once_with(1, factor)
 
 
 class TestCurrentMark(unittest.TestCase):

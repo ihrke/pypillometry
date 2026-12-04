@@ -345,7 +345,8 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
     - +/-: Zoom in/out
     - Mouse wheel: Zoom X-axis around the mouse position
     - Shift + Up/Down, Shift + mouse wheel: Zoom Y-axis of the plot under
-      the mouse
+      the mouse (with robust y-limits, Shift + Up/Down divides/multiplies
+      the number of SDs of that plot by 1.25, within 1-20)
     - Shift + Space: Reset Y-axis of the plot under the mouse
     - Y: Y-limits from the minimum and maximum of the data in the view
       (start) or robust ones: per array (data and overlays), the local

@@ -242,6 +242,7 @@ class ViewerCanvas(SceneCanvas):
         # robust y-limits (Y key): local level +- ROBUST_K robust SDs
         self.ylim_robust = False
         self._robust_cache: Dict[tuple, tuple] = {}
+        self.robust_k: Dict[str, float] = {}   # plot -> k (Shift+Up/Down), else ROBUST_K
         self._mouse_pos = None  # Track last mouse position for Y-axis zoom
         
         # Storage for visuals
@@ -1167,8 +1168,9 @@ class ViewerCanvas(SceneCanvas):
             if not len(lev):
                 continue
             down, up = (sd if np.isfinite(sd) else 0. for sd in self._robust_sds(r))
-            lo = float(lev.min()) - self.ROBUST_K * down
-            hi = float(lev.max()) + self.ROBUST_K * up
+            k = self.robust_k.get(var_type, self.ROBUST_K)
+            lo = float(lev.min()) - k * down
+            hi = float(lev.max()) + k * up
             data = x[start_idx:end_idx]
             data = data[np.isfinite(data)]
             if len(data):
@@ -1181,6 +1183,27 @@ class ViewerCanvas(SceneCanvas):
             return (center - 0.5, center + 0.5)
         pad = self.ROBUST_PADDING * (y_max - y_min)
         return (y_min - pad, y_max + pad)
+
+    #: robust y-limits: limits of k (Shift+Up/Down)
+    ROBUST_K_RANGE = (1., 20.)
+
+    def _scale_robust_k(self, vb_idx: Optional[int], factor: float) -> None:
+        """Multiply k of the robust y-limits of the plot `vb_idx` by
+        `factor` (within `ROBUST_K_RANGE`) and show it with the new limits
+        (a y-range set by hand is dropped)."""
+        if vb_idx is None or vb_idx >= len(self.viewboxes):
+            return
+        var_type = self.view_types[vb_idx]
+        if var_type == 'layers':
+            return
+        lo, hi = self.ROBUST_K_RANGE
+        k = self.robust_k.get(var_type, self.ROBUST_K) * factor
+        self.robust_k[var_type] = min(max(k, lo), hi)
+        self.manual_y_ranges.pop(vb_idx, None)
+        x_min, x_max = self._last_x_range
+        y_min, y_max = self._get_y_range(var_type, x_min, x_max)
+        self._safe_set_camera_range(self.viewboxes[vb_idx].camera, x_min, x_max, y_min, y_max)
+        self.update()
 
     def _toggle_ylim(self) -> None:
         """Switch between y-limits from the minimum and maximum of the
@@ -2040,7 +2063,7 @@ class ViewerCanvas(SceneCanvas):
 
 <h3>Y-Axis Zoom (plot under cursor)</h3>
 <table>
-<tr><td><b>Shift + ↑/↓</b></td><td>Zoom Y-axis in/out</td></tr>
+<tr><td><b>Shift + ↑/↓</b></td><td>Zoom Y-axis in/out (robust y-limits: fewer/more SDs)</td></tr>
 <tr><td><b>Shift + Wheel</b></td><td>Zoom Y-axis (centered on mouse)</td></tr>
 <tr><td><b>Shift + Space</b></td><td>Reset Y-axis to auto-fit</td></tr>
 <tr><td><b>Y</b></td><td>Y-limits: min/max of the data or robust (local level ± 4 robust SDs down/up, within min/max)</td></tr>
@@ -2158,15 +2181,19 @@ class ViewerCanvas(SceneCanvas):
         if shift_held:
             vb_idx = self._get_viewbox_idx_at_mouse()
             
-            # Shift + Up: Zoom Y in
+            # Shift + Up: Zoom Y in (robust y-limits: smaller k)
             if key == keys.UP:
-                if vb_idx is not None:
+                if self.ylim_robust:
+                    self._scale_robust_k(vb_idx, 0.8)
+                elif vb_idx is not None:
                     self._zoom_y_axis(vb_idx, 0.8)  # Zoom in 20%
                 return
             
-            # Shift + Down: Zoom Y out
+            # Shift + Down: Zoom Y out (robust y-limits: larger k)
             if key == keys.DOWN:
-                if vb_idx is not None:
+                if self.ylim_robust:
+                    self._scale_robust_k(vb_idx, 1.25)
+                elif vb_idx is not None:
                     self._zoom_y_axis(vb_idx, 1.25)  # Zoom out 25%
                 return
             
