@@ -921,7 +921,9 @@ class TestMarkKeys(unittest.TestCase):
                                    ("b", [], "blue")],
                             active_mark=0, _mark_jump=None, _last_x_range=(0., 10.),
                             data_min=0., data_max=100., _strip_parent=None,
-                            _overview_frame=None, update=lambda: None)
+                            _overview_frame=None, update=lambda: None,
+                            _current_mark_visuals=[], current=[])
+        c._show_current_mark = lambda span, color=None: c.current.append(span)
 
         def apply(a, b):
             c._last_x_range = (a, b)
@@ -937,6 +939,7 @@ class TestMarkKeys(unittest.TestCase):
             c._step_mark(d)
             centers.append(sum(c._last_x_range) / 2)
         self.assertEqual(centers, [11., 31., 51., 51., 31., 11., 11.])
+        self.assertEqual(c.current, [(10., 12.), (30., 32.), (50., 52.), (30., 32.), (10., 12.)])
 
     def test_step_from_the_view(self):
         """after moving the view, from its center"""
@@ -1051,3 +1054,24 @@ class TestRobustYLim(unittest.TestCase):
         ViewerCanvas.on_key_press(canvas, SimpleNamespace(key=keys.Key("Y"), text="y",
                                                           modifiers=[]))
         canvas._toggle_ylim.assert_called_once_with()
+
+
+class TestCurrentMark(unittest.TestCase):
+    def test_visuals(self):
+        """area and lines in each plot, a frame in the strip; removed again"""
+        from types import SimpleNamespace
+        from vispy import scene
+        from pypillometry.viewer.canvas import ViewerCanvas
+        vbs = [scene.ViewBox(), scene.ViewBox()]
+        strip = scene.ViewBox()
+        c = SimpleNamespace(viewboxes=vbs, _current_mark_visuals=[], active_mark=0,
+                            _marks_view=(strip, 20.), _mark_strip_lanes=[(3., 7.)],
+                            update=lambda: None)
+        before = [len(v.scene.children) for v in vbs + [strip]]
+        ViewerCanvas._show_current_mark(c, (1., 2.), "red")
+        self.assertEqual(len(c._current_mark_visuals), 5)
+        self.assertEqual([len(v.scene.children) for v in vbs + [strip]],
+                         [b + 2 for b in before[:2]] + [before[2] + 1])
+        ViewerCanvas._show_current_mark(c, None)
+        self.assertEqual(c._current_mark_visuals, [])
+        self.assertEqual([len(v.scene.children) for v in vbs + [strip]], before)

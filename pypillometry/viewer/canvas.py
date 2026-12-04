@@ -213,6 +213,8 @@ class ViewerCanvas(SceneCanvas):
         self._strip_parent = None
         self.active_mark: Optional[int] = None   # set of marks of N and P (K)
         self._mark_jump = None   # (set, index, x-range) of the last jump
+        self._current_mark_visuals: List = []   # the current mark (last jump)
+        self._mark_strip_lanes: List[tuple] = []   # y-ranges of the lanes above the plots
         if mode == 'eyedata':
             self.layer_keys = [m for mods in self.available_modalities.values()
                                for m in mods]
@@ -488,6 +490,7 @@ class ViewerCanvas(SceneCanvas):
         0); its x-range follows the plots (`_update_lod_visuals`)."""
         n = len(self.marks)
         lanes = mark_lanes(n, 3., self.MARK_LANE, self.MARK_GAP)
+        self._mark_strip_lanes = lanes
         height = lanes[0][1] + 7.   # room for the frame of the active set
         # the view in a widget that does not clip its children: the names
         # are left of it, in the column of the y-axes (a widget in that
@@ -522,6 +525,8 @@ class ViewerCanvas(SceneCanvas):
         names are framed above the plots and in the overview band."""
         self.active_mark = idx
         self._mark_jump = None
+        if self._current_mark_visuals:
+            self._show_current_mark(None)
         if self._strip_parent is not None and idx is not None:
             name, x, y, color = self._strip_labels[idx]
             self._strip_box = label_box(self._strip_parent, name, x, y, color,
@@ -547,7 +552,8 @@ class ViewerCanvas(SceneCanvas):
         spans = self.marks[self.active_mark][1]
         if not spans:
             return
-        centers = np.sort([(s + e) / 2 for s, e in spans])
+        spans = sorted((min(s, e), max(s, e)) for s, e in spans)
+        centers = np.array([(s + e) / 2 for s, e in spans])
         jump = self._mark_jump
         if jump is not None and jump[0] == self.active_mark and \
                 jump[2] == self._last_x_range:
@@ -564,6 +570,41 @@ class ViewerCanvas(SceneCanvas):
             return
         self._center_view_on(float(centers[idx]))
         self._mark_jump = (self.active_mark, idx, self._last_x_range)
+        self._show_current_mark(spans[idx], self.marks[self.active_mark][2])
+
+    def _show_current_mark(self, span: Optional[tuple], color=None) -> None:
+        """Show the mark `span` (start, end) as the current one: a light
+        area with a thin line at either end in the plots and a frame around
+        its bar above the plots (None: no current mark)."""
+        from vispy.color import Color
+        from .visuals import _rect_mesh
+        for vis in self._current_mark_visuals:
+            vis.parent = None
+        self._current_mark_visuals = []
+        if span is None:
+            self.update()
+            return
+        x0, x1 = span
+        fill = list(Color(color).rgba)
+        fill[3] = 0.12
+        for viewbox in self.viewboxes:
+            mesh = _rect_mesh([x0], [x1], -1e9, 1e9, fill, viewbox.scene, 450)
+            pos = np.array([[x0, -1e9], [x0, 1e9], [x1, -1e9], [x1, 1e9]], dtype=np.float32)
+            line = scene.Line(pos=pos, color=color, width=1.5, connect='segments',
+                              parent=viewbox.scene)
+            line.order = 460
+            line.set_gl_state('translucent', depth_test=False)
+            self._current_mark_visuals += [mesh, line]
+        if self._marks_view is not None and self.active_mark is not None:
+            view, _ = self._marks_view
+            y0, y1 = self._mark_strip_lanes[self.active_mark]
+            y0, y1 = y0 - 2., y1 + 2.
+            pos = np.array([[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]],
+                           dtype=np.float32)
+            frame = scene.Line(pos=pos, color='#222222', width=1.5, parent=view.scene)
+            frame.order = 200
+            self._current_mark_visuals.append(frame)
+        self.update()
 
     def _add_subplot(self, row: int, label: str,
                      var_type: str) -> tuple[scene.AxisWidget, scene.ViewBox]:
