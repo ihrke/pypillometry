@@ -74,7 +74,9 @@ when needed into ``path`` (default ``~/.cache/pypillometry/datasets/<name>``).
 Private projects and items (e.g., data not yet published) are read with a
 personal token: ``MyStudy(source="osf:abcde", token=...)``, or a file with
 the token in the attribute ``token_file`` (see
-:class:`~pypillometry.datasets.Dataset`).
+:class:`~pypillometry.datasets.Dataset`). Data on MS Teams, OneDrive and
+other storage are read with `rclone <https://rclone.org>`_:
+``source = "rclone:<remote>:<folder>"``.
 
 What is in a study
 ------------------
