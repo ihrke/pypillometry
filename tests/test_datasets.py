@@ -620,6 +620,19 @@ class TestLocal:
         with pytest.raises(ValueError, match="Unknown field"):
             _base._to_regex("{session}/{subject}.edf")
 
+    def test_path_attribute(self, tmp_path, monkeypatch):
+        _make_repo(tmp_path / "study")
+        monkeypatch.setenv("HOME", str(tmp_path))
+
+        class AtHome(Dataset):
+            path = "~/study"
+            pattern = "rec/{task}/sub-{subject}.pypil"
+
+        assert AtHome().path == str(tmp_path / "study")
+        assert AtHome().subjects("b") == ["1", "2"]
+        assert AtHome(str(tmp_path / "study" / "rec")).subjects() == []  # argument wins
+        assert AtHome.path == "~/study"
+
     def test_read_several_files(self, tmp_path):
         (tmp_path / "1_samples.txt").write_text("")
         (tmp_path / "1_events.txt").write_text("")

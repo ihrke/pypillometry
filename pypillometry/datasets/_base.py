@@ -181,12 +181,13 @@ class Dataset:
     one::
 
         class MyStudy(pp.datasets.Dataset):
+            path = "/data/mystudy"
             pattern = "sub-{subject}/{task}.edf"
 
             def read(self, fname):
                 return pp.EyeData.from_eyelink(fname)
 
-        ds = MyStudy("/data/mystudy")
+        ds = MyStudy()
 
     A dataset is **local** (`source` is None: the files are in the folder
     `path`) or **remote** (`source` is ``"osf:<project>"`` or
@@ -200,9 +201,10 @@ class Dataset:
     Parameters
     ----------
     path : str, optional
-        local dataset: the folder with the files (required); remote
-        dataset: the folder for the downloaded files (they keep their paths
-        in the repository), default ``$PYPILLOMETRY_DATA_DIR/<name>`` or
+        local dataset: the folder with the files (required, here or as the
+        attribute `path`); remote dataset: the folder for the downloaded
+        files (they keep their paths in the repository), default
+        ``$PYPILLOMETRY_DATA_DIR/<name>`` or
         ``~/.cache/pypillometry/datasets/<name>`` (see
         :func:`~pypillometry.datasets.default_cache_dir`)
 
@@ -211,6 +213,9 @@ class Dataset:
     name : str
         short name (e.g., ``"robison2022"``); default the class name in
         lower case
+    path : str
+        the default of the parameter `path` (e.g. the folder of a local
+        study, so that ``MyStudy()`` needs no argument)
     source : str or None
         None (local), ``"osf:<project id>"`` or
         ``"figshare:<item id>[/<version>]"``
@@ -263,6 +268,7 @@ class Dataset:
     """
 
     name: str = ""
+    path: Optional[str] = None
     source: Optional[str] = None
     title: str = ""
     description: str = ""
@@ -283,10 +289,13 @@ class Dataset:
 
     def __init__(self, path: Optional[str] = None):
         self.name = self.name or type(self).__name__.lower()
+        path = type(self).path if path is None else path
+        path = os.path.expanduser(path) if path is not None else None
         if self.source is None:
             if path is None:
                 raise ValueError(f"{type(self).__name__} is a local dataset: give "
-                                 "the folder with its files as `path`")
+                                 "the folder with its files as `path` (argument "
+                                 "or class attribute)")
             if not os.path.isdir(path):
                 raise ValueError(f"Folder '{path}' does not exist")
         self.path = os.path.abspath(path or default_cache_dir(self.name))
