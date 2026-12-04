@@ -125,21 +125,25 @@ class GroupFit:
         return np.array([f.theta for f in self.fits])
 
 
-def _fit_job(args) -> BankFit:
-    bank, (y, fs, segments), prior, theta0 = args
+def _fit_job(shared, job) -> BankFit:
+    """the fit of one recording: `shared` is (bank, prior), `job` is
+    ((y, fs, segments), theta0)"""
+    bank, prior = shared
+    (y, fs, segments), theta0 = job
     return fit_bank(bank, y, fs, segments=segments, prior=prior, theta0=theta0)
 
 
-def _map(fct, jobs, n_jobs, what):
-    """results of fct for the jobs, in parallel processes if n_jobs != 1"""
+def _map(shared, jobs, n_jobs, what) -> list[BankFit]:
+    """the fits of the jobs, in parallel processes if n_jobs != 1 (the
+    model is sent once per process; see :func:`pypillometry._parallel.process_map`)"""
     logger.info(f"fit_group: {what} ({len(jobs)} recordings)")
     if n_jobs == 1 or len(jobs) == 1:
-        return [fct(j) for j in jobs]
-    from concurrent.futures.process import ProcessPoolExecutor
+        return [_fit_job(shared, j) for j in jobs]
     import os
-    workers = min(n_jobs or max((os.cpu_count() or 2) - 1, 1), len(jobs))
-    with ProcessPoolExecutor(max_workers=workers) as ex:
-        return list(ex.map(fct, jobs))
+    from ..._parallel import process_map
+    n = n_jobs or max((os.cpu_count() or 2) - 1, 1)
+    return list(process_map(_fit_job, shared, jobs, n, what="the model",
+                            ordered=True))
 
 
 def _post_cov(fit, precision) -> np.ndarray:
@@ -191,7 +195,7 @@ def fit_group(bank, data, n_iter=5, tol=0.01, cov="diag", prior0=None, individua
         raise ValueError("a group needs at least two recordings")
     prior0 = reference_prior(bank) if prior0 is None else _as_prior(prior0, bank)
     if individual is None:
-        individual = _map(_fit_job, [(bank, d, prior0, None) for d in data], n_jobs,
+        individual = _map((bank, prior0), [(d, None) for d in data], n_jobs,
                           "individual fits")
     elif len(individual) != N or any(f.hessian is None for f in individual):
         raise ValueError("individual must hold one fit with a Hessian per recording")
@@ -211,7 +215,7 @@ def fit_group(bank, data, n_iter=5, tol=0.01, cov="diag", prior0=None, individua
     fits, converged = individual, False
     for it in range(n_iter):
         prior = GaussianPrior(mu.copy(), Sigma.copy(), list(bank.names), "group")
-        fits = _map(_fit_job, [(bank, d, prior, f.theta) for d, f in zip(data, fits)],
+        fits = _map((bank, prior), [(d, f.theta) for d, f in zip(data, fits)],
                     n_jobs, f"EM iteration {it + 1}")
         TH = np.array([f.theta for f in fits])
         prec = prior.precision

@@ -348,6 +348,9 @@ def test_group_fit_shrinks_towards_the_group():
     # reuse of the individual fits, full covariance
     g2 = gm.fit_group(bank, data, n_iter=1, n_jobs=1, cov="full", individual=g.individual)
     assert not np.allclose(g2.Sigma, np.diag(np.diag(g2.Sigma)))
+    # in parallel processes: the same fits, in the same order
+    g3 = gm.fit_group(bank, data, n_iter=2, n_jobs=2, individual=g.individual)
+    assert np.allclose(g3.thetas, g.thetas)
     with pytest.raises(ValueError):
         gm.fit_group(bank, data[:1])
     with pytest.raises(ValueError):

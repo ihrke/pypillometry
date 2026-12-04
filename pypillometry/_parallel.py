@@ -66,7 +66,8 @@ def _with_worker_traceback(e: BaseException) -> BaseException:
 
 
 def process_map(fct: Callable[[Any, Any], Any], shared: Any, jobs: list,
-                n_jobs: int, what: str = "the jobs") -> Iterator[Any]:
+                n_jobs: int, what: str = "the jobs",
+                ordered: bool = False) -> Iterator[Any]:
     """``fct(shared, job)`` for each job, in worker processes.
 
     Parameters
@@ -82,11 +83,14 @@ def process_map(fct: Callable[[Any, Any], Any], shared: Any, jobs: list,
         per CPU
     what : str
         what is sent, for the error message if it cannot be
+    ordered : bool
+        yield the results in the order of the jobs (default: in the order
+        in which they are done)
 
     Yields
     ------
     object
-        the results, in the order in which they are done
+        the results
     """
     import cloudpickle
     from concurrent.futures import as_completed
@@ -105,7 +109,7 @@ def process_map(fct: Callable[[Any, Any], Any], shared: Any, jobs: list,
                              initargs=(blob,)) as pool:
         futures = [pool.submit(_run, j) for j in jobs]
         try:
-            for fut in as_completed(futures):
+            for fut in (futures if ordered else as_completed(futures)):
                 try:
                     result = fut.result()
                 except BaseException as e:
