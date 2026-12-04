@@ -33,6 +33,7 @@
 
 ### Changed behaviour
 
+- `TimescaleModel`: `policy="strict"` by default, interpolated samples are left out (only measured data go into the model)
 - `TimescaleModel.params` also holds the structure of the model (`"timescales"`, `"nu"`) besides the parameters of each unit
 - Mahot interpolation, `blinks_optimize_parameters()`, `tweak_blink_interpolation()` and `pp.signal` (`blink_onsets_mahot`, `interpolate_blinks_mahot`, `tune_blinks_mahot`, `transplant_error_mahot`): `vel_onset`/`vel_offset` are now `rate_onset`/`rate_offset`, both positive (the tuned parameters too)
 - `Dataset.preprocess(d, **kwargs)` replaces `Dataset.preprocessing()`
