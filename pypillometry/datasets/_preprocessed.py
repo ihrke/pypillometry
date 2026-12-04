@@ -148,6 +148,10 @@ class PreprocessedDataset:
     :meth:`preprocess_info`.
     """
 
+    raw: Dataset
+    cache: Optional[str]
+    kwargs: dict[str, Any]
+
     def __init__(self, dataset: Dataset, cache: Optional[str] = None,
                  overwrite: bool = False, n_jobs: int = 1, on_error: str = "raise",
                  **kwargs):
