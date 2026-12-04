@@ -2,7 +2,8 @@
 Manifests of the open datasets.
 
 A manifest lists the remote files of a dataset: their path in the
-repository, size, checksum and download URL. It is a tab-separated file in
+repository, size, checksum and download URL (for an rclone source: the
+rclone path of the file). It is a tab-separated file in
 ``pypillometry/datasets/manifests/<name>.tsv``, made once with
 :func:`make_manifest` and shipped with the package, so that the subjects and
 files of a dataset are known without contacting the repository and each
@@ -11,7 +12,10 @@ download is checked against its checksum.
 
 import csv
 import datetime
+import json
 import os
+import shutil
+import subprocess
 from typing import Any, Optional
 
 MANIFEST_DIR = os.path.join(os.path.dirname(__file__), "manifests")
@@ -23,12 +27,23 @@ _COLUMNS = ("path", "size", "hash", "url")
 TOKEN_ENV = {"osf": "PYPILLOMETRY_OSF_TOKEN", "figshare": "PYPILLOMETRY_FIGSHARE_TOKEN"}
 
 
+#: hash types of rclone listings, in order of preference
+_RCLONE_HASHES = ("sha256", "sha1", "md5", "quickxor")
+
+
 def _source_kind(source: str) -> str:
     kind, _, ident = source.partition(":")
-    if kind not in TOKEN_ENV or not ident:
-        raise ValueError(f"source must be 'osf:<project id>' or "
-                         f"'figshare:<item id>[/<version>]', not '{source}'")
+    if kind not in (*TOKEN_ENV, "rclone") or not ident \
+            or (kind == "rclone" and ":" not in ident):
+        raise ValueError(f"source must be 'osf:<project id>', "
+                         f"'figshare:<item id>[/<version>]' or "
+                         f"'rclone:<remote>:<folder>', not '{source}'")
     return kind
+
+
+def is_rclone(source: Optional[str]) -> bool:
+    """`source` is an rclone remote (``"rclone:<remote>:<folder>"``)."""
+    return bool(source) and _source_kind(source) == "rclone"
 
 
 def read_token_file(fname: str) -> str:
@@ -57,7 +72,14 @@ def resolve_token(source: str, token: Optional[str] = None,
     In this order: `token`, the first line of `token_file`, the environment
     variable (``PYPILLOMETRY_OSF_TOKEN`` for OSF,
     ``PYPILLOMETRY_FIGSHARE_TOKEN`` for figshare); None if there is none.
+    An rclone source has no token (rclone logs in with the remote's
+    configuration); a `token` is an error and `token_file` is ignored.
     """
+    if _source_kind(source) == "rclone":
+        if token:
+            raise ValueError(f"'{source}' uses the login of the rclone remote "
+                             "(rclone config), not a token")
+        return None
     if not token and token_file:
         return read_token_file(token_file)
     token = token or os.environ.get(TOKEN_ENV[_source_kind(source)]) or None
@@ -66,7 +88,7 @@ def resolve_token(source: str, token: Optional[str] = None,
 
 def auth_headers(source: str, token: Optional[str]) -> dict[str, str]:
     """HTTP headers that authenticate with `token` at the repository of `source`."""
-    if not token:
+    if not token or _source_kind(source) == "rclone":
         return {}
     if _source_kind(source) == "osf":
         return {"Authorization": f"Bearer {token}"}
@@ -110,11 +132,56 @@ def _figshare_rows(item: str, token: Optional[str] = None
             for name, f in files.items()]
 
 
+def _rclone(args: list[str], source: str) -> str:
+    """Run rclone with `args`; its output (error with rclone's message)."""
+    exe = shutil.which("rclone")
+    if exe is None:
+        raise RuntimeError(f"Source '{source}' needs rclone, which is not "
+                           "installed (https://rclone.org/install/)")
+    res = subprocess.run([exe, *args], capture_output=True, text=True)
+    if res.returncode != 0:
+        remote = source.partition(":")[2].partition(":")[0]
+        raise RuntimeError(
+            f"rclone failed for '{source}': {res.stderr.strip()}\n"
+            f"Is the remote '{remote}' configured (rclone config)? After an "
+            f"expired login: rclone config reconnect {remote}:")
+    return res.stdout
+
+
+def _rclone_join(folder: str, path: str) -> str:
+    return folder + path if folder.endswith((":", "/")) else f"{folder}/{path}"
+
+
+def _rclone_rows(folder: str) -> list[tuple[str, int, str, str]]:
+    listing = json.loads(_rclone(["lsjson", "-R", "--files-only", "--hash",
+                                  folder], f"rclone:{folder}"))
+    rows = []
+    for f in listing:
+        hashes = f.get("Hashes") or {}
+        kind = next((k for k in _RCLONE_HASHES if hashes.get(k)), None)
+        h = f"{kind}:{hashes[kind]}" if kind else ""
+        rows.append((f["Path"], f["Size"], h, _rclone_join(folder, f["Path"])))
+    return rows
+
+
+def rclone_fetch(source: str, url: str, fname: str) -> str:
+    """Copy the file `url` (an rclone path, see :func:`make_manifest`) of an
+    rclone `source` to `fname`.
+
+    rclone writes it under another name until it is complete and checks it
+    against the checksum of the remote (if both sides have one in common).
+    """
+    os.makedirs(os.path.dirname(fname) or ".", exist_ok=True)
+    _rclone(["copyto", "--retries", "3", url, fname], source)
+    return fname
+
+
 def make_manifest(source: str, fname: str, token: Optional[str] = None) -> str:
     """Write the manifest of a dataset (for adding a new dataset).
 
-    Lists all files of an OSF project or a figshare item, with their size,
-    checksum and download URL, and writes them to `fname` (a TSV file).
+    Lists all files of an OSF project, a figshare item or a folder of an
+    rclone remote, with their size, checksum and download URL (rclone: the
+    rclone path), and writes them to `fname` (a TSV file).
     Datasets in pypillometry keep their manifest in
     ``pypillometry/datasets/manifests/<name>.tsv``.
 
@@ -123,11 +190,14 @@ def make_manifest(source: str, fname: str, token: Optional[str] = None) -> str:
     source : str
         ``"osf:<project id>"`` (e.g., ``"osf:db8qh"``) or
         ``"figshare:<item id>[/<version>]"`` (e.g., ``"figshare:28776617/1"``)
+        or ``"rclone:<remote>:<folder>"`` (e.g., ``"rclone:teams:General/data"``;
+        any storage that rclone can read, such as MS Teams/SharePoint, with
+        the login of the remote; needs `rclone <https://rclone.org>`_)
     fname : str
         the TSV file to write
     token : str, optional
         personal token for a private OSF project or figshare item (not
-        written to the manifest); default: none (public)
+        written to the manifest); default: none (public); not for rclone
 
     Returns
     -------
@@ -141,7 +211,11 @@ def make_manifest(source: str, fname: str, token: Optional[str] = None) -> str:
     """
     kind = _source_kind(source)
     ident = source.partition(":")[2]
-    rows = (_osf_rows if kind == "osf" else _figshare_rows)(ident, token)
+    if kind == "rclone":
+        resolve_token(source, token)        # no token
+        rows = _rclone_rows(ident)
+    else:
+        rows = (_osf_rows if kind == "osf" else _figshare_rows)(ident, token)
     rows.sort()
     with open(fname, "w", newline="", encoding="utf-8") as f:
         f.write("# pypillometry dataset manifest\n")
@@ -175,8 +249,9 @@ def read_manifest(fname: str) -> dict[str, dict[str, Any]]:
     Returns
     -------
     dict
-        path -> dict with ``size`` (bytes), ``hash`` (``"sha256:..."`` or
-        ``"md5:..."``; None if unknown) and ``url``
+        path -> dict with ``size`` (bytes), ``hash`` (``"sha256:..."``,
+        ``"md5:..."``, rclone also ``"sha1:..."`` or ``"quickxor:..."``; None
+        if unknown) and ``url``
     """
     files = {}
     with open(fname, newline="", encoding="utf-8") as f:

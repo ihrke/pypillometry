@@ -22,8 +22,9 @@ import numpy as np
 from loguru import logger
 
 from ..convenience import _user_cache_dir
-from ._manifest import (MANIFEST_DIR, auth_headers, make_manifest,
-                        manifest_source, read_manifest, resolve_token)
+from ._manifest import (MANIFEST_DIR, auth_headers, is_rclone, make_manifest,
+                        manifest_source, rclone_fetch, read_manifest,
+                        resolve_token)
 
 if TYPE_CHECKING:
     import pandas as pd
@@ -194,9 +195,10 @@ class Dataset:
         ds = MyStudy()
 
     A dataset is **local** (`source` is None: the files are in the folder
-    `path`) or **remote** (`source` is ``"osf:<project>"`` or
-    ``"figshare:<item>"``: the files are downloaded into `path` when they
-    are first needed, and checked against their checksums). The list of the
+    `path`) or **remote** (`source` is ``"osf:<project>"``,
+    ``"figshare:<item>"`` or ``"rclone:<remote>:<folder>"``: the files are
+    downloaded into `path` when they are first needed, and checked against
+    their checksums). The list of the
     remote files (manifest) comes with pypillometry for its datasets
     (``pypillometry/datasets/manifests/<name>.tsv``); otherwise it is
     fetched from the repository once and cached in `path` (see
@@ -213,6 +215,16 @@ class Dataset:
     anywhere (keep it out of your code).
     Without a version (``"figshare:<item>"``), a figshare item is listed as
     it is in your account, including changes that are not published.
+
+    **rclone.** Data on other storage, e.g. MS Teams (SharePoint) or
+    OneDrive, are read with `rclone <https://rclone.org>`_: configure a
+    remote once (``rclone config``, which also does the login) and give a
+    folder on it as source, e.g. ``"rclone:teams:General/data"`` (remote
+    ``teams``). There is no token: rclone keeps the login (after it
+    expires: ``rclone config reconnect teams:``), so everyone needs access
+    to the data and a remote of the same name. Files are listed with
+    ``rclone lsjson`` and downloaded with ``rclone copyto``, which checks
+    them against the checksum of the storage.
 
     **Two readers.** :meth:`read` (or :meth:`read_recording`) reads the raw
     files of a recording. When a recording is read from its raw files for
@@ -247,14 +259,15 @@ class Dataset:
         remote dataset: keep the raw files after converting a recording
         (default: delete them); no effect on a local dataset
     source : str, optional
-        ``"osf:<project id>"`` or ``"figshare:<item id>[/<version>]"``,
-        instead of the attribute `source` (e.g., for a study that is not
-        published yet, or a local study whose files are also on OSF)
+        ``"osf:<project id>"``, ``"figshare:<item id>[/<version>]"`` or
+        ``"rclone:<remote>:<folder>"``, instead of the attribute `source`
+        (e.g., for a study that is not published yet, or a local study whose
+        files are also on OSF)
     token : str, optional
         personal token of OSF or figshare, for a private `source`; default
         the token in `token_file` (attribute), else the environment
         variable ``PYPILLOMETRY_OSF_TOKEN`` or ``PYPILLOMETRY_FIGSHARE_TOKEN``
-        (if set)
+        (if set); not for an rclone source
 
     Attributes
     ----------
@@ -265,8 +278,8 @@ class Dataset:
         the default of the parameter `path` (e.g. the folder of a local
         study, so that ``MyStudy()`` needs no argument)
     source : str or None
-        None (local), ``"osf:<project id>"`` or
-        ``"figshare:<item id>[/<version>]"``
+        None (local), ``"osf:<project id>"``,
+        ``"figshare:<item id>[/<version>]"`` or ``"rclone:<remote>:<folder>"``
     title, description, citation, doi, url, license, tracker : str
         about the study (`url`: its repository)
     sampling_rate : float
@@ -586,7 +599,7 @@ class Dataset:
 
         Local dataset: scan the folder again (e.g., after adding files).
         Remote dataset without a shipped manifest: fetch the list of files
-        from the repository again (e.g., after files were added there).
+        from the repository (or rclone remote) again (e.g., after files were added there).
         """
         if not self.is_local and self._manifest_path() == os.path.join(
                 self.path, CACHED_MANIFEST):
@@ -639,7 +652,8 @@ class Dataset:
         """The local file of `path` (downloaded if needed).
 
         A downloaded file is checked against its checksum and downloaded
-        again if it does not match.
+        again if it does not match (rclone source: checked when it is
+        downloaded, and downloaded again if its size does not match).
 
         Parameters
         ----------
@@ -664,6 +678,11 @@ class Dataset:
             progressbar = _show_progress()
         if not self._is_cached(path):
             logger.info(f"Downloading '{path}' of '{self.name}' to {self.path}")
+        if is_rclone(self.source):
+            if not self._is_cached(path):
+                rclone_fetch(self.source, self.manifest[path]["url"],
+                             self.local_path(path))
+            return self.local_path(path)
         downloader = self._downloader
         if downloader is None:
             import pooch
