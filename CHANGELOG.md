@@ -8,6 +8,10 @@
 - `pp.view(marks=...)`: layers, intervals or boolean arrays as lanes above the plots and in the overview band; `K` selects a set, `N`/`P` go to the next/previous mark
 - `pp.view()`: robust y-limits (local level ± 4 robust SDs; `Y` key)
 
+### Fixed
+
+- `pp.view()`: time axis did not match the plots (ticks off by several seconds after the layout)
+
 ## 2.4.0 (2026-12-04)
 
 Mostly changes to improve preprocessing. Improved `Dataset` to handle full studies.

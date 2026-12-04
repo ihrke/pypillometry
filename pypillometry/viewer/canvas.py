@@ -8,6 +8,7 @@ from typing import List, Dict, Optional
 from .visuals import (LODLine, LODBand, DynamicMaskRegions, DynamicEventMarkers, SelectionRegion,
                       HighlightRegion, LayerLanes, OverviewBand, OverviewFrame,
                       _RowTicker, _bars, mark_lanes, label_box, MARK_FONT_SIZE,
+                      _AxisWidget,
                       _share_fonts, layer_lane_colors)
 from .navigation import NavigationHandler
 from . import _qt
@@ -427,7 +428,7 @@ class ViewerCanvas(SceneCanvas):
             )
             x_label = 'Sample' if is_sample_index else 'Time (s)'
             
-            x_axis = scene.AxisWidget(
+            x_axis = _AxisWidget(
                 orientation='bottom',
                 axis_label=x_label,
                 axis_font_size=8,
@@ -609,7 +610,7 @@ class ViewerCanvas(SceneCanvas):
     def _add_subplot(self, row: int, label: str,
                      var_type: str) -> tuple[scene.AxisWidget, scene.ViewBox]:
         """Add a single subplot with y-axis and viewbox."""
-        y_axis = scene.AxisWidget(
+        y_axis = _AxisWidget(
             orientation='left',
             axis_font_size=7,
             axis_label=label,
