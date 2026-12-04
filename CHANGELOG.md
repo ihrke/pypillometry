@@ -7,6 +7,7 @@
 - `pp.view()`: overview band at the bottom (whole recording, current view; click to go there; `V` key, `show_overview=`)
 - `pp.view(marks=...)`: layers, intervals or boolean arrays as lanes above the plots and in the overview band; `K` selects a set, `N`/`P` go to the next/previous mark
 - `pp.view()`: robust y-limits (local level ± 4 robust SDs downwards/upwards, within the data; `Y` key)
+- `d.pupil.blinks_extend_adaptive()`: extends blinks over slow openings of the lid, with margins tuned on transplanted blinks that can change over the recording (`pp.signal.tune_post_margins()`)
 
 ### Fixed
 

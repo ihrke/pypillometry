@@ -41,6 +41,7 @@ distorted as the eyelid covers the pupil.
    EyeData.pupil.blinks_merge_close
    EyeData.pupil.blinks_interpolate
    EyeData.pupil.blinks_optimize_parameters
+   EyeData.pupil.blinks_extend_adaptive
    EyeData.get_blinks
    EyeData.get_interpolated
    EyeData.blink_stats
@@ -93,6 +94,11 @@ method:
 
     res = d.pupil.blinks_optimize_parameters(method="kalman")
     d = d.pupil.blinks_interpolate(**res.params)
+
+When the lid opens slowly after blinks (the signal climbs back over a few
+hundred ms after the dropout),
+:meth:`~EyeData.pupil.blinks_extend_adaptive` extends the blinks by a margin
+that is tuned on transplanted blinks and can change over the recording.
 
 Blinks differ a lot between participants, and checking the result for
 each participant is worth the effort. The tutorial :doc:`/notebooks/blinks`
