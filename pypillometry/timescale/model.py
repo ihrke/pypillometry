@@ -140,7 +140,9 @@ class TimescaleModel:
         used is the sampling rate of the data divided by a whole number
     policy : str, MaskPolicy or list of str
         mask policy that decides which samples are usable (see
-        :meth:`~pypillometry.EyeData.mask`); default ``"default"``
+        :meth:`~pypillometry.EyeData.mask`); default ``"strict"``: also
+        interpolated samples are left out, so that only measured data go
+        into the model
     variable : str
         variable to model (default ``"pupil"``)
     nu : float
@@ -194,7 +196,7 @@ class TimescaleModel:
     """
 
     def __init__(self, data, eyes=[], binocular=None, timescales=None,
-                 segments=None, fs=20.0, policy="default",
+                 segments=None, fs=20.0, policy="strict",
                  variable="pupil", nu=None, keep_data=True, name=None,
                  params=None) -> None:
         data._require(variable)
@@ -264,8 +266,8 @@ class TimescaleModel:
             if (usable[e] & strict).any():
                 logger.warning(
                     f"{self.name}: '{e}_{self.variable}' has interpolated samples that "
-                    "the model treats as data; build the model before interpolating, "
-                    "or use policy='strict' to leave them out")
+                    f"the model treats as data under policy={self.policy!r}; use "
+                    "policy='strict' (the default) to leave them out")
             if not usable[e].any():
                 raise ValueError(f"'{e}_{self.variable}' has no usable samples")
         self.scale = {e: float(np.median(raw[e][usable[e]])) for e in self.eyes}

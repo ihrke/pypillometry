@@ -486,3 +486,13 @@ def test_params_binocular_and_checks(rec, model):
     assert m.binocular and m.eyes == ["left", "right"] and m.units == ["both"]
     assert np.allclose(m.predict("signal", eyes="mean")["mean"],
                        mb.predict("signal", eyes="mean")["mean"])
+
+
+def test_interpolated_samples_are_left_out_by_default(rec, model):
+    d, _ = rec
+    di = model.interpolate()
+    m = pp.TimescaleModel(di, eyes="left", timescales=TS)
+    assert m.policy == "strict"
+    assert np.allclose(m.y["left"], model.y["left"], equal_nan=True)
+    m = pp.TimescaleModel(di, eyes="left", timescales=TS, policy="default")
+    assert np.isfinite(m.y["left"]).all()
