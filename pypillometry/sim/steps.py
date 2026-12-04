@@ -165,6 +165,16 @@ class TimescalePupil(SimStep):
     ``log_fast``, one entry per atom (``log_3s``, ...), ``log_slow`` (the
     atoms from `cutoff`) and, if `binocular`, ``log_diff``; ``log_size``
     is the sum of the components.
+
+    Examples
+    --------
+    The components of five minutes of the latent pupil size:
+
+    .. plot::
+
+       >>> import pypillometry as pp
+       >>> d = pp.sim.Simulation("5 min", fs=20, seed=1, name="TimescalePupil").pupil().run()
+       >>> fig = d.plot.plot_components()
     """
     params: dict = None
     timescales: tuple = ("3 s", "10 s", "30 s", "100 s", "300 s")
@@ -232,6 +242,21 @@ class Fixations(SimStep):
     screen : tuple of int, optional
         width and height of the screen in pixels; default: the screen of
         the experimental setup of the simulation, or (1920, 1080)
+
+    Examples
+    --------
+    The gaze position during three seconds:
+
+    .. plot::
+
+       >>> import pypillometry as pp
+       >>> import matplotlib.pyplot as plt
+       >>> d = pp.sim.Simulation("3 s", fs=200, seed=1).pupil().gaze().run()
+       >>> fig, ax = plt.subplots(figsize=(8, 3), layout="constrained")
+       >>> _ = ax.plot(d.tx / 1000, d["left_x"], label="x")
+       >>> _ = ax.plot(d.tx / 1000, d["left_y"], label="y")
+       >>> _ = ax.set(xlabel="time (sec)", ylabel="gaze (px)")
+       >>> _ = ax.legend()
     """
     mean: str = "300 ms"
     sd: str = "100 ms"
@@ -276,6 +301,23 @@ class Foreshortening(SimStep):
     Notes
     -----
     Ground truth per eye: ``cosalpha``.
+
+    Examples
+    --------
+    The measured pupil is smaller than the true size, and jumps with the gaze:
+
+    .. plot::
+
+       >>> import pypillometry as pp
+       >>> import matplotlib.pyplot as plt
+       >>> setup = pp.ExperimentalSetup(screen_resolution=(1920, 1080),
+       ...                              physical_screen_size=("52 cm", "29 cm"),
+       ...                              eye_to_screen_center="60 cm",
+       ...                              camera_spherical=("20 deg", "-90 deg", "70 cm"))
+       >>> d = (pp.sim.Simulation("10 s", fs=100, seed=1, setup=setup, name="Foreshortening")
+       ...      .pupil().gaze().foreshortening().units(800).run())
+       >>> fig, ax = plt.subplots(figsize=(8, 3), layout="constrained")
+       >>> ax = d.plot.plot_truth(ax=ax)
     """
     eye_offset: float = 0.0
     stage = "foreshortening"
@@ -341,6 +383,18 @@ class WhiteNoise(SimStep):
         the data (additive)
     eyes : str or list, optional
         eyes the step applies to (default: all eyes of the simulation)
+
+    Examples
+    --------
+    Two seconds with noise of 0.5 log-%:
+
+    .. plot::
+
+       >>> import pypillometry as pp
+       >>> import matplotlib.pyplot as plt
+       >>> d = pp.sim.Simulation("2 s", fs=500, seed=1, name="WhiteNoise").pupil().units(800).noise(0.5).run()
+       >>> fig, ax = plt.subplots(figsize=(8, 3), layout="constrained")
+       >>> ax = d.plot.plot_truth(ax=ax)
     """
     sd: float = 0.2
     scale: str = "log%"
@@ -402,6 +456,24 @@ def blink_occlusion(t, tc, tau_c, to, tau_o, a=1.0, w=0.0, tau_s=1.0) -> np.ndar
     Returns
     -------
     np.ndarray
+
+    Examples
+    --------
+    A full blink, one with a slow tail of the reopening and a partial blink:
+
+    .. plot::
+
+       >>> import numpy as np
+       >>> import pypillometry as pp
+       >>> import matplotlib.pyplot as plt
+       >>> t = np.linspace(-50, 600, 1000)
+       >>> fig, ax = plt.subplots(figsize=(8, 3), layout="constrained")
+       >>> _ = ax.plot(t, pp.sim.blink_occlusion(t, 0, 3, 220, 22), label="full blink")
+       >>> _ = ax.plot(t, pp.sim.blink_occlusion(t, 0, 3, 220, 22, w=0.15, tau_s=130),
+       ...             label="slow tail (w=0.15)")
+       >>> _ = ax.plot(t, pp.sim.blink_occlusion(t, 0, 3, 150, 22, a=0.3), label="partial (a=0.3)")
+       >>> _ = ax.set(xlabel="time (ms)", ylabel="covered fraction")
+       >>> _ = ax.legend()
     """
     from scipy.special import expit
     t = np.asarray(t, dtype=float)
@@ -460,6 +532,19 @@ class Blinks(SimStep):
     (onset :math:`t_c`, with the metadata ``eye``, ``closed``, ``tau_c``,
     ``tau_o``, ``a``, ``w``, ``tau_s`` and ``gap``, the duration of the
     missing samples).
+
+    Examples
+    --------
+    Twenty seconds with blinks (shaded):
+
+    .. plot::
+
+       >>> import pypillometry as pp
+       >>> import matplotlib.pyplot as plt
+       >>> d = (pp.sim.Simulation("20 s", fs=500, seed=2, name="Blinks")
+       ...      .pupil().units(800).blinks(rate="12/min").noise(0.1).run())
+       >>> fig, ax = plt.subplots(figsize=(8, 3), layout="constrained")
+       >>> ax = d.plot.plot_truth(ax=ax)
     """
     rate: str = "15/min"
     min_interval: str = "500 ms"
@@ -543,6 +628,25 @@ class TrackerLoss(SimStep):
     -----
     Ground truth: one true event ``"loss"`` per loss and eye in
     ``d.truth_events`` (with the metadata ``eye`` and ``duration``).
+
+    Examples
+    --------
+    Ten seconds with losses (shaded):
+
+    .. plot::
+
+       >>> import pypillometry as pp
+       >>> import matplotlib.pyplot as plt
+       >>> d = (pp.sim.Simulation("10 s", fs=500, seed=1)
+       ...      .pupil().units(800).loss(rate="20/min", duration="300 ms").noise(0.1).run())
+       >>> t = d.tx / 1000
+       >>> fig, ax = plt.subplots(figsize=(8, 3), layout="constrained")
+       >>> _ = ax.plot(t, d.truth["left", "pupil"], color="0.7", label="true")
+       >>> _ = ax.plot(t, d["left_pupil"], label="data")
+       >>> for onset, dur in zip(d.truth_events.onsets, d.truth_events.meta["duration"]):
+       ...     _ = ax.axvspan(onset / 1000, (onset + dur) / 1000, alpha=0.2)
+       >>> _ = ax.set(xlabel="time (sec)", ylabel="pupil")
+       >>> _ = ax.legend()
     """
     rate: str = "0.5/min"
     duration: str = "lognormal(150 ms, 200 ms)"
@@ -625,6 +729,27 @@ class Comb(SimStep):
     lowered, 0 elsewhere), and one true event ``"comb"`` per burst and eye
     in ``d.truth_events`` (with the metadata ``eye``, ``duration`` and
     ``teeth``, the number of teeth).
+
+    Examples
+    --------
+    A burst of teeth with dropouts (default) and one without (``missing=0``):
+
+    .. plot::
+
+       >>> import numpy as np
+       >>> import pypillometry as pp
+       >>> import matplotlib.pyplot as plt
+       >>> fig, axes = plt.subplots(2, 1, figsize=(8, 4.5), layout="constrained")
+       >>> for ax, missing in zip(axes, (1, 0)):
+       ...     d = (pp.sim.Simulation("1 min", fs=1000, seed=3).pupil().units(800).noise(0.1)
+       ...          .comb(missing=missing).run())
+       ...     te = d.truth_events
+       ...     t0 = te.onsets[np.argmax(te.meta["teeth"])]       # the longest burst
+       ...     win = (d.tx > t0 - 30) & (d.tx < t0 + 200)
+       ...     _ = ax.plot(d.tx[win], d.truth["left", "pupil"][win], color="0.7", label="true")
+       ...     _ = ax.plot(d.tx[win], d["left_pupil"][win], ".-", ms=3, label="data")
+       ...     _ = ax.set(title=f"missing={missing}", xlabel="time (ms)", ylabel="pupil")
+       >>> _ = axes[0].legend()
     """
     rate: str = "15/min"
     duration: str = "lognormal(70 ms, 80 ms)"
