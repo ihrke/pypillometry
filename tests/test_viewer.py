@@ -750,7 +750,7 @@ class TestOverviewBand(unittest.TestCase):
         line = [c for c in band.viewbox.scene.children
                 if isinstance(c, scene.Line) and c.order == 500][0]
         y = line.pos[:, 1]
-        lo, hi = band.SIGNAL
+        lo, hi = band.signal
         self.assertTrue(np.all((y[np.isfinite(y)] >= lo) & (y[np.isfinite(y)] <= hi)))
         # masked samples are not drawn
         self.assertTrue(np.isnan(y[line.pos[:, 0] > 90.05]).all())
@@ -815,3 +815,79 @@ class TestOverviewBand(unittest.TestCase):
         frame.rect = Rect(0, 0, 500, 62)
         self.assertEqual((frame.box.width, frame.box.height), (488, 50))
         self.assertEqual(tuple(view.size), (476, 38))
+
+    def test_mark_lanes(self):
+        """one lane per set of marks; the band grows with them"""
+        from vispy import scene
+        from pypillometry.viewer.visuals import mark_lanes
+        self.assertEqual(mark_lanes(2, 10.), [(17., 22.), (10., 15.)])
+        h0 = self.band().height
+        band = self.band(marks=[("a", [(1., 2.)], "red"), ("b", [], "blue")])
+        self.assertEqual(band.height, h0 + 2 * 7)
+        meshes = [c for c in band.viewbox.scene.children
+                  if isinstance(c, scene.Mesh) and c.order == 250]
+        self.assertEqual(len(meshes), 1)
+
+
+class TestMarks(unittest.TestCase):
+    """marks= of view(): checked before the window, then spans on the axis"""
+
+    def setUp(self):
+        import pypillometry as pp
+        self.d = pp.EyeData(left_pupil=np.ones(100), right_pupil=np.ones(100),
+                            sampling_rate=10)
+        self.d.mask_intervals(pp.Intervals([(10, 20)], "samples"), eyes="left")
+        self.d.mask_intervals(pp.Intervals([(50, 60)], "samples"), eyes="right")
+        self.time = self.d.tx / 1000.
+
+    def check(self, marks, mode="eyedata"):
+        from pypillometry.viewer import _check_marks
+        return _check_marks(marks, mode, self.d, self.time)
+
+    def test_names(self):
+        import pypillometry as pp
+        self.assertEqual(self.check(None), [])
+        self.assertEqual(self.check("user"), [("user", "user")])
+        iv = pp.Intervals([(1, 2)], "sec", label="art")
+        self.assertEqual(self.check(iv)[0][0], "art")
+        self.assertEqual(self.check(np.zeros(100, bool))[0][0], "marks")
+        self.assertEqual([n for n, _ in self.check({"a": "user", "b": iv})], ["a", "b"])
+
+    def test_errors(self):
+        import pypillometry as pp
+        with self.assertRaises(ValueError):
+            self.check("nolayer")
+        with self.assertRaises(TypeError):
+            self.check("user", mode="arrays")
+        with self.assertRaises(ValueError):
+            self.check(np.zeros(5, bool))
+        with self.assertRaises(TypeError):
+            self.check(np.zeros(100))
+        with self.assertRaises(TypeError):
+            self.check(3)
+        from pypillometry.viewer import _check_marks
+        with self.assertRaises(ValueError):   # time units on a sample axis
+            _check_marks(pp.Intervals([(1, 2)], "sec"), "arrays", None,
+                         np.arange(100.), sample_index=True)
+
+    def test_spans(self):
+        """layer: union of the shown channels; Intervals; boolean array"""
+        from types import SimpleNamespace
+        import pypillometry as pp
+        from pypillometry.viewer.canvas import ViewerCanvas, OVERLAY_COLORS
+        bad = np.zeros(100, bool)
+        bad[95:] = True
+        marks = self.check({"user": "user", "iv": pp.Intervals([(1., 2.)], "sec"),
+                            "arr": bad})
+        canvas = SimpleNamespace(_marks_spec=marks, time_seconds=self.time,
+                                 sample_index=False, eyedata=self.d,
+                                 layer_keys=["left_pupil", "right_pupil"],
+                                 _color=lambda keys, default: default)
+        out = ViewerCanvas._mark_spans(canvas)
+        self.assertEqual([n for n, _, _ in out], ["user", "iv", "arr"])
+        np.testing.assert_allclose(out[0][1], [(1., 2.), (5., 6.)])
+        np.testing.assert_allclose(out[1][1], [(1., 2.)])
+        np.testing.assert_allclose(out[2][1], [(9.5, 10.)])
+        self.assertEqual([c for _, _, c in out][1:], OVERLAY_COLORS[:2])
+        canvas.layer_keys = ["left_pupil"]
+        np.testing.assert_allclose(ViewerCanvas._mark_spans(canvas)[0][1], [(1., 2.)])

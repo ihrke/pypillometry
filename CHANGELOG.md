@@ -5,6 +5,7 @@
 ### Added
 
 - `pp.view()`: overview band at the bottom (whole recording, current view; click to go there; `V` key, `show_overview=`)
+- `pp.view(marks=...)`: layers, intervals or boolean arrays as lanes above the plots and in the overview band
 
 ## 2.4.0 (2026-12-04)
 

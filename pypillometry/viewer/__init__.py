@@ -132,7 +132,7 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
          highlight=None, highlight_color='lightblue',
          show_layers=False, layers_kw=None,
          show_bands=True, overlay_behind=None,
-         show_overview=True) -> Optional[Dict[str, 'Intervals']]:
+         show_overview=True, marks=None) -> Optional[Dict[str, 'Intervals']]:
     """View eye-tracking data or numpy arrays with GPU-accelerated rendering.
     
     Opens an interactive viewer window using VisPy for fast GPU-based
@@ -294,6 +294,25 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
         of the first plot and the current view as a framed rectangle. A
         click into the band centers the view there (same width). The ``V``
         key shows or hides the band. Default True.
+    marks : str, Intervals, array or dict, optional
+        things to find in the recording, e.g. the output of an artifact
+        detection: each set of marks is a thin lane in a strip above the
+        plots and in the overview band, and an entry in the legend. A set
+        is
+
+        - the name of a mask layer (EyeData only, e.g. ``"blink"``): where
+          it is set in any of the shown channels (pupil, x, y and the
+          variables in `variables`; recording-wide layers such as
+          ``"excluded"`` everywhere)
+        - an :class:`~pypillometry.Intervals` object (placed as in
+          `highlight`)
+        - a boolean array with one value per sample
+
+        A dict ``{name: set}`` gives several sets (e.g. the dict of
+        :meth:`~pypillometry.EyeData.get_blinks`); a single set is named
+        after the layer, the label of the Intervals or ``"marks"``. The
+        colors are those of the layers or in turn from a palette; `colors`
+        can give them by name.
 
     Returns
     -------
@@ -395,6 +414,8 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
     behind = [overlay_behind] if isinstance(overlay_behind, str) else list(overlay_behind or [])
     if show_layers and mode != 'eyedata':
         raise TypeError("show_layers= can only be used when viewing an EyeData object")
+    marks = _check_marks(marks, mode, plot_spec, time_seconds,
+                         sample_index=(mode == 'arrays' and time is None))
     if layers_kw:
         from ..plot.generic import GenericPlots
         unknown = [k for k in layers_kw if k not in GenericPlots._LAYERS_KW]
@@ -487,6 +508,7 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
             show_bands=show_bands,
             overlay_behind=behind,
             show_overview=show_overview,
+            marks=marks,
         )
     else:
         # Array mode
@@ -501,6 +523,7 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
             sample_index=(time is None),
             colors=colors,
             show_overview=show_overview,
+            marks=marks,
         )
     
     # For array mode, set the view range before showing to avoid
@@ -575,6 +598,56 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
         return None
     
     return _selections_to_intervals(selections, sample_index=(mode == 'arrays' and time is None))
+
+
+def _check_marks(marks, mode, data, time_seconds,
+                 sample_index=False) -> list[tuple[str, Any]]:
+    """`marks` of `view` as a list of (name, set), checked before the
+    window opens; a set is a layer name, Intervals or a boolean array.
+
+    Raises
+    ------
+    TypeError
+        for a set of another type, or a layer name when viewing arrays
+    ValueError
+        for an unknown layer, a boolean array of the wrong length or
+        Intervals that cannot be placed on the x-axis
+    """
+    from ..intervals import Intervals
+    from ..eyedata.eyedatadict import STANDARD_LAYERS
+    if marks is None:
+        return []
+    if isinstance(marks, dict):
+        items = [(str(k), v) for k, v in marks.items()]
+    elif isinstance(marks, str):
+        items = [(marks, marks)]
+    elif isinstance(marks, Intervals):
+        items = [(marks.label or "marks", marks)]
+    else:
+        items = [("marks", marks)]
+    out = []
+    for name, spec in items:
+        if isinstance(spec, str):
+            if mode != 'eyedata':
+                raise TypeError(f"marks {name!r}: layer names can only be used when "
+                                f"viewing an EyeData object")
+            if spec not in STANDARD_LAYERS and spec not in data.data.layer_names:
+                raise ValueError(f"marks {name!r}: unknown layer {spec!r}; registered "
+                                 f"layers: {', '.join(data.data.layer_names) or 'none'}")
+        elif isinstance(spec, Intervals):
+            _intervals_to_axis(spec, time_seconds, sample_index)  # raises if not possible
+        else:
+            arr = np.asarray(spec)
+            if arr.dtype != bool:
+                raise TypeError(f"marks {name!r}: expected a layer name, Intervals or a "
+                                f"boolean array, got {type(spec).__name__}"
+                                + (f" of {arr.dtype}" if arr.ndim else ""))
+            if arr.shape != (len(time_seconds),):
+                raise ValueError(f"marks {name!r}: boolean array of shape {arr.shape}, "
+                                 f"expected ({len(time_seconds)},)")
+            spec = arr
+        out.append((name, spec))
+    return out
 
 
 def _intervals_to_axis(intervals, time_seconds,

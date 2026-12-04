@@ -7,7 +7,7 @@ from typing import List, Dict, Optional
 
 from .visuals import (LODLine, LODBand, DynamicMaskRegions, DynamicEventMarkers, SelectionRegion,
                       HighlightRegion, LayerLanes, OverviewBand, OverviewFrame,
-                      _RowTicker,
+                      _RowTicker, _bars, mark_lanes,
                       _share_fonts, layer_lane_colors)
 from .navigation import NavigationHandler
 from . import _qt
@@ -71,7 +71,7 @@ class ViewerCanvas(SceneCanvas):
                  eyes=None, overlays=None, extra_plots=None, extra_labels=None, highlight=None, highlight_color='lightblue',
                  sample_index=False, show_layers=False, layers_kw=None,
                  overlay_arrays=None, colors=None, show_bands=True,
-                 overlay_behind=None, show_overview=True) -> None:
+                 overlay_behind=None, show_overview=True, marks=None) -> None:
         """Initialize the viewer canvas.
         
         Parameters
@@ -126,6 +126,10 @@ class ViewerCanvas(SceneCanvas):
         show_overview : bool
             Start with the overview band at the bottom (see
             `_build_overview`); the V key shows or hides it.
+        marks : list of (name, spec), optional
+            Sets of marks (see `view`, checked by `_check_marks`): `spec`
+            is a layer name, Intervals or a boolean array; shown as lanes
+            in a strip above the plots and in the overview band.
         """
         self.mode = mode
         
@@ -201,6 +205,9 @@ class ViewerCanvas(SceneCanvas):
         self._overview_view = None
         self._overview_frame = None
         self.overview_visible = bool(show_overview)
+        self._marks_spec = list(marks or [])
+        self.marks: List[tuple] = []   # [(name, spans, color)]
+        self._marks_view = None
         if mode == 'eyedata':
             self.layer_keys = [m for mods in self.available_modalities.values()
                                for m in mods]
@@ -235,6 +242,7 @@ class ViewerCanvas(SceneCanvas):
         self.highlight_regions: Dict[str, HighlightRegion] = {}  # var_type -> HighlightRegion
         
         self.grid = self.central_widget.add_grid(spacing=0)
+        self.marks = self._mark_spans()
         
         self.viewboxes: List[scene.ViewBox] = []
         self.view_types: List[str] = []
@@ -372,6 +380,9 @@ class ViewerCanvas(SceneCanvas):
 
     def _create_subplots(self) -> None:
         row = 0
+        if self.marks:
+            self._create_marks_strip()
+            row = 1
         
         if self.mode == 'eyedata':
             # EyeData mode: one subplot per variable (standard labels for
@@ -424,6 +435,64 @@ class ViewerCanvas(SceneCanvas):
             self._x_axis = x_axis
             self._x_axis_row = row
     
+    def _mark_spans(self) -> List[tuple]:
+        """The marks as ``[(name, spans, color)]``, `spans` a list of
+        (start, end) in x-axis units: a layer where it is set in any of
+        the shown channels, Intervals, or the runs of a boolean array. The
+        color is given in `colors` for the name, else that of the layer or
+        one of `OVERLAY_COLORS` in turn."""
+        from ..plot._layers import LAYER_COLORS, runs_of
+        from ..eyedata.eyedatadict import REC_LAYERS
+        from . import _intervals_to_axis
+        time = np.asarray(self.time_seconds, dtype=np.float64)
+        step = time[-1] - time[-2] if len(time) > 1 else 1.
+        edges = np.append(time, time[-1] + step)
+        out, i = [], 0
+        for name, spec in self._marks_spec:
+            if isinstance(spec, str):
+                dd = self.eyedata.data
+                if spec in REC_LAYERS:
+                    mask = np.asarray(dd.get_rec_layer(spec), dtype=bool)
+                else:
+                    mask = np.zeros(len(time), dtype=bool)
+                    for k in self.layer_keys:
+                        mask |= np.asarray(dd.get_layer(k, spec), dtype=bool)
+                default = LAYER_COLORS.get(spec)
+            elif hasattr(spec, 'intervals'):
+                spans = _intervals_to_axis(spec, self.time_seconds, self.sample_index)
+                mask, default = None, None
+            else:
+                mask, default = np.asarray(spec, dtype=bool), None
+            if mask is not None:
+                starts, ends = runs_of(mask)
+                spans = list(zip(edges[starts].tolist(), edges[ends].tolist()))
+            if default is None:
+                default = OVERLAY_COLORS[i % len(OVERLAY_COLORS)]
+                i += 1
+            out.append((name, spans, self._color([name], default)))
+        return out
+
+    #: height of a lane of the marks strip, and the gap between lanes (pixels)
+    MARK_LANE, MARK_GAP = 4., 2.
+
+    def _create_marks_strip(self) -> None:
+        """The strip with the lanes of the marks above the plots (grid row
+        0); its x-range follows the plots (`_update_lod_visuals`)."""
+        n = len(self.marks)
+        lanes = mark_lanes(n, 1., self.MARK_LANE, self.MARK_GAP)
+        height = lanes[0][1] + 1.
+        view = self.grid.add_view(row=0, col=1)
+        view.camera = scene.PanZoomCamera(aspect=None)
+        view.camera.interactive = False
+        view.height_min = view.height_max = height
+        view.stretch = (1, 0.0001)
+        for (_, spans, color), (y0, y1) in zip(self.marks, lanes):
+            if spans:
+                x0, x1 = np.array(spans, dtype=np.float64).T
+                _bars(np.minimum(x0, x1), np.maximum(x0, x1), y0, y1, color,
+                      view.scene, 100)
+        self._marks_view = (view, height)
+
     def _add_subplot(self, row: int, label: str,
                      var_type: str) -> tuple[scene.AxisWidget, scene.ViewBox]:
         """Add a single subplot with y-axis and viewbox."""
@@ -751,6 +820,9 @@ class ViewerCanvas(SceneCanvas):
                     legend_items.extend((name, color, plot_label) for name, color
                                         in self._array_traces(plot_label, arrays))
         
+        legend_items.extend((name, color, None) for name, color in
+                            ((m[0], m[2]) for m in self.marks))
+
         if not legend_items:
             return
         
@@ -978,6 +1050,12 @@ class ViewerCanvas(SceneCanvas):
 
         if self.overview is not None:
             self.overview.set_view(x_min, x_max)
+
+        if self._marks_view is not None:
+            # as the plots: set_range adds 5% on either side
+            view, height = self._marks_view
+            span = max(x_max - x_min, 1e-6)
+            view.camera.rect = (x_min - 0.05 * span, 0., 1.1 * span, height)
     
     def _toggle_events(self) -> None:
         """Toggle event markers visibility."""
@@ -1145,7 +1223,6 @@ class ViewerCanvas(SceneCanvas):
         view.camera = scene.PanZoomCamera(aspect=None)
         view.camera.interactive = False
         frame = OverviewFrame(view, margin=6)
-        frame.height_min = frame.height_max = 62
         frame.stretch = (1, 0.0001)
         traces, bad = self._overview_traces()
         events = None
@@ -1155,7 +1232,9 @@ class ViewerCanvas(SceneCanvas):
         self.overview = OverviewBand(
             view, self.time_seconds, traces, bad=bad, event_times=events,
             highlight=hl.intervals if hl is not None else None,
-            highlight_color=self.highlight_color)
+            highlight_color=self.highlight_color, marks=self.marks)
+        # band, padding and margin
+        frame.height_min = frame.height_max = self.overview.height + 24
         self._overview_view = view
         self._overview_frame = frame
         self.overview.set_view(*self._last_x_range)
@@ -1181,7 +1260,7 @@ class ViewerCanvas(SceneCanvas):
         if x1 <= x0:
             x1 = x0 + 1.
         # set_range has a margin of at least 0.1
-        view.camera.rect = (x0, 0., x1 - x0, 1.)
+        view.camera.rect = (x0, 0., x1 - x0, self.overview.height)
 
     def _toggle_overview(self) -> None:
         """Show or hide the overview band."""
