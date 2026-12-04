@@ -62,6 +62,16 @@ class TestTunePostMargins:
         # the blinks get the margins of the centres around them
         assert res.margins[0] >= res.margins[-1]
 
+    def test_coarse_to_fine_as_full_grid(self):
+        y, bl = session(amp=(6, 6))
+        grid = np.arange(0, ms(500) + 1, ms(25))
+        full = tune_post_margins(y, bl, FS, coarse=1, **dict(ARGS, grid=grid))
+        fast = tune_post_margins(y, bl, FS, coarse=4, **dict(ARGS, grid=grid))
+        assert fast.centre_margins.tolist() == full.centre_margins.tolist()
+        assert np.isnan(fast.errors).any() and not np.isnan(full.errors).any()
+        done = ~np.isnan(fast.errors)
+        np.testing.assert_allclose(fast.errors[done], full.errors[done])
+
     def test_rise_after_blinks_is_not_masked(self):
         # a response of the pupil (a rise after the blinks) is no slow opening
         y, bl = session(amp=(-6, -6))
@@ -73,6 +83,8 @@ class TestTunePostMargins:
         with pytest.raises(ValueError, match="longer than the largest margin"):
             tune_post_margins(y, bl, FS, grid=[0, ms(900)], window=(ms(200), ms(800)),
                               mode="additive")
+        with pytest.raises(ValueError, match="coarse"):
+            tune_post_margins(y, bl, FS, coarse=0, **ARGS)
         with pytest.raises(ValueError, match="no blinks"):
             tune_post_margins(y, np.zeros((0, 2)), FS, **ARGS)
         with pytest.raises(ValueError, match="no blink can be used"):

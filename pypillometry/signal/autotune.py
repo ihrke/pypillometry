@@ -737,10 +737,10 @@ class PostMarginResult:
         the margins that were tried (samples)
     errors : np.ndarray
         mean error of the transplanted blinks for each centre and margin
-        (centres x grid)
+        (centres x grid); NaN for the margins that were not tried
     se : np.ndarray
         standard error of the difference of the errors to those of the
-        best margin (centres x grid)
+        best margin (centres x grid; NaN for those not tried)
     profiles : np.ndarray
         the pooled artifact after the reopening at each centre (centres x
         samples after the blink)
@@ -772,8 +772,8 @@ class PostMarginResult:
 
 def tune_post_margins(sy, blinks, fs, grid, window, kernel=None, centres=None, sites=50,
                       pad=0, clearance=0, kalman_window=None, mode="multiplicative",
-                      missing=None, max_core=None, min_eff=10, se=1.0, blink_val=0,
-                      seed=None) -> PostMarginResult:
+                      missing=None, max_core=None, min_eff=10, se=1.0, coarse=4,
+                      blink_val=0, seed=None) -> PostMarginResult:
     """
     Tune the margin after each blink (e.g., against slow openings of the lid)
     on transplanted blinks.
@@ -807,8 +807,11 @@ def tune_post_margins(sy, blinks, fs, grid, window, kernel=None, centres=None, s
     (the same places at all centres). The margin is the shortest one whose
     error is at most `se` standard errors (of the difference to the best
     margin, paired over the places) above that of the best one, so that
-    margins that hardly help are not used. Between the centres, the margins
-    of the blinks are interpolated linearly.
+    margins that hardly help are not used. Not all margins of the grid are
+    tried: first every `coarse`-th one, then the steps around the best and
+    the chosen margin are halved until their neighbours on the grid are
+    tried. Between
+    the centres, the margins of the blinks are interpolated linearly.
 
     Parameters
     ----------
@@ -861,6 +864,9 @@ def tune_post_margins(sy, blinks, fs, grid, window, kernel=None, centres=None, s
     se : float
         number of standard errors (see above); 0: the margin with the
         smallest error
+    coarse : int
+        step (in margins of the grid) of the first, coarse search; 1: all
+        margins of the grid are tried
     blink_val : float
         "missing value" code in addition to NaN (default 0)
     seed : int or np.random.Generator, optional
@@ -879,6 +885,8 @@ def tune_post_margins(sy, blinks, fs, grid, window, kernel=None, centres=None, s
     grid = np.unique(np.asarray(grid, dtype=int))
     if len(blinks) == 0:
         raise ValueError("no blinks")
+    if coarse < 1:
+        raise ValueError(f"coarse must be at least 1, got {coarse}")
     if len(grid) == 0 or grid[0] < 0:
         raise ValueError(f"grid must have non-negative margins, got {grid}")
     pre, post = _pair(window, "window")
@@ -970,16 +978,38 @@ def tune_post_margins(sy, blinks, fs, grid, window, kernel=None, centres=None, s
         signal = insert_blink_artifacts(sy, [art], np.c_[start, np.zeros_like(start)], mode)
         sites_k = np.c_[start - pad, start + len(art) + pad]
         core0, core1 = start + pre, start + pre + core_len[k]
-        e = np.zeros((len(places), len(grid)))
-        for j, m in enumerate(grid):
-            filled, _, _ = interpolate_blinks_kalman(signal, np.c_[core0, core1 + m], fs,
-                                                     kalman_window, missing=other)
-            e[:, j] = transplant_error(filled, sy, sites_k, per_site=True)
-        errors[k] = e.mean(axis=0)
-        jbest = int(errors[k].argmin())
-        d = e - e[:, [jbest]]
-        ses[k] = d.std(axis=0, ddof=1) / np.sqrt(len(places)) if len(places) > 1 else 0
-        best[k] = int(np.flatnonzero(errors[k] <= errors[k, jbest] + se * ses[k])[0])
+        e = np.full((len(places), len(grid)), np.nan)
+
+        def evaluate(js) -> None:
+            for j in js:
+                filled, _, _ = interpolate_blinks_kalman(
+                    signal, np.c_[core0, core1 + grid[j]], fs, kalman_window, missing=other)
+                e[:, j] = transplant_error(filled, sy, sites_k, per_site=True)
+
+        # coarse to fine: every `coarse`-th margin, then halve the steps
+        # around the best and the chosen one until their neighbours on the
+        # grid are known
+        evaluate(np.unique(np.r_[np.arange(0, len(grid), coarse), len(grid) - 1]))
+        while True:
+            done = np.flatnonzero(~np.isnan(e[0]))
+            errors[k] = np.nan
+            errors[k, done] = e[:, done].mean(axis=0)
+            jbest = done[np.argmin(errors[k, done])]
+            d = e[:, done] - e[:, [jbest]]
+            ses[k] = np.nan
+            ses[k, done] = d.std(axis=0, ddof=1) / np.sqrt(len(places)) if len(places) > 1 else 0
+            ok = done[errors[k, done] <= errors[k, jbest] + se * ses[k, done]]
+            best[k] = ok[0]
+            new = set()
+            for j in (jbest, ok[0]):
+                left, right = done[done < j], done[done > j]
+                if len(left) and j - left[-1] > 1:
+                    new.add((left[-1] + j) // 2)
+                if len(right) and right[0] - j > 1:
+                    new.add((j + right[0]) // 2)
+            if not new:
+                break
+            evaluate(sorted(new))
     centre_margins = grid[best]
     tb = blinks[:, 1]
     margins = (np.full(len(blinks), centre_margins[0]) if len(centres) == 1 else
