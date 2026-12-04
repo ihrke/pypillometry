@@ -1069,10 +1069,13 @@ class ViewerCanvas(SceneCanvas):
     
     #: robust y-limits: number of robust SDs around the local level
     ROBUST_K = 4.
-    #: robust y-limits: scales of the local level (s; the x-axis is time)
-    ROBUST_SCALES = (30., 60., 120., 240.)
-    #: robust y-limits: minimum number of usable samples in the view for
-    #: its own SD (else that of the whole array)
+    #: robust y-limits: window lengths of the local level, as fractions of
+    #: the view
+    ROBUST_SCALES = (1 / 64, 1 / 32, 1 / 16, 1 / 8)
+    #: robust y-limits: at most this many samples of the view are used
+    #: (every k-th)
+    ROBUST_MAX_SAMPLES = 5000
+    #: robust y-limits: minimum number of usable samples in the view
     ROBUST_MIN_SAMPLES = 50
 
     def _panel_arrays(self, var_type: str) -> List[tuple]:
@@ -1111,24 +1114,24 @@ class ViewerCanvas(SceneCanvas):
                 out.append(entry((var_type, 'overlay', label), arr))
         return out
 
-    def _robust_stats(self, key, x, usable) -> tuple:
-        """(level, residuals, (sd_down, sd_up)) of an array (cached by
-        `key`): its local level (:func:`~pypillometry.signal.preproc.local_level`
-        with `ROBUST_SCALES`), the residuals of the usable samples (else
-        NaN) and their robust SDs downwards and upwards (`_robust_sds`)."""
-        if key not in self._robust_cache:
-            from ..signal.preproc import local_level
-            time = self.time_seconds
-            if self.sample_index or len(time) < 2:
-                n = len(x)        # no time: windows of 1/8 to 1/64 of the data
-                scales = [max(3, n // d) for d in (64, 32, 16, 8)]
-            else:
-                fs = 1. / np.median(np.diff(time))
-                scales = [max(3, int(round(w * fs))) for w in self.ROBUST_SCALES]
-            level, _ = local_level(x, scales, usable)
-            resid = np.where(usable, x - level, np.nan)
-            self._robust_cache[key] = (level, resid, self._robust_sds(resid))
-        return self._robust_cache[key]
+    def _robust_stats(self, key, x, usable, start_idx: int, end_idx: int) -> tuple:
+        """(level, residuals) of an array in the view (samples `start_idx`
+        to `end_idx`, at most `ROBUST_MAX_SAMPLES` of them: every k-th):
+        the local level (:func:`~pypillometry.signal.preproc.local_level`,
+        windows of `ROBUST_SCALES` of the view) and the residuals of the
+        usable samples (else NaN); cached for the last view of each array."""
+        cached = self._robust_cache.get(key)
+        if cached is not None and cached[0] == (start_idx, end_idx):
+            return cached[1]
+        from ..signal.preproc import local_level
+        k = max(1, (end_idx - start_idx) // self.ROBUST_MAX_SAMPLES)
+        xs = x[start_idx:end_idx:k]
+        ok = usable[start_idx:end_idx:k]
+        n = len(xs)
+        level, _ = local_level(xs, [max(3, int(n * f)) for f in self.ROBUST_SCALES], ok)
+        out = (level, np.where(ok, xs - level, np.nan))
+        self._robust_cache[key] = ((start_idx, end_idx), out)
+        return out
 
     @staticmethod
     def _robust_sds(resid) -> tuple[float, float]:
@@ -1152,20 +1155,18 @@ class ViewerCanvas(SceneCanvas):
         lowest local level minus `ROBUST_K` downward robust SDs to the
         highest plus `ROBUST_K` upward SDs, but not beyond the minimum and
         maximum of the array in the view; then `ROBUST_PADDING` on either
-        side. The SDs are those of the residuals in the view (those of the
-        whole array if fewer than `ROBUST_MIN_SAMPLES` are usable there).
-        None if no array has a level in the view."""
+        side. Level and SDs are those of the view (`_robust_stats`); arrays
+        with fewer than `ROBUST_MIN_SAMPLES` usable samples there are left
+        out. None if no array is left."""
         y_min, y_max = np.inf, -np.inf
         for key, x, usable in self._panel_arrays(var_type):
-            level, resid, sds_all = self._robust_stats(key, x, usable)
-            lev = level[start_idx:end_idx]
+            if usable[start_idx:end_idx].sum() < self.ROBUST_MIN_SAMPLES:
+                continue
+            lev, r = self._robust_stats(key, x, usable, start_idx, end_idx)
             lev = lev[np.isfinite(lev)]
             if not len(lev):
                 continue
-            r = resid[start_idx:end_idx]
-            sds = self._robust_sds(r) if np.isfinite(r).sum() >= self.ROBUST_MIN_SAMPLES \
-                else sds_all
-            down, up = (sd if np.isfinite(sd) else 0. for sd in sds)
+            down, up = (sd if np.isfinite(sd) else 0. for sd in self._robust_sds(r))
             lo = float(lev.min()) - self.ROBUST_K * down
             hi = float(lev.max()) + self.ROBUST_K * up
             data = x[start_idx:end_idx]

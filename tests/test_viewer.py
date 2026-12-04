@@ -996,6 +996,7 @@ class TestRobustYLim(unittest.TestCase):
                             time_seconds=np.arange(n) / 100. if time is None else time,
                             sample_index=False, _robust_cache={},
                             ROBUST_K=4., ROBUST_SCALES=ViewerCanvas.ROBUST_SCALES,
+                            ROBUST_MAX_SAMPLES=ViewerCanvas.ROBUST_MAX_SAMPLES,
                             ROBUST_MIN_SAMPLES=50, ROBUST_PADDING=0.05,
                             _robust_sds=ViewerCanvas._robust_sds)
         for name in ("_panel_arrays", "_robust_stats", "_robust_y_range"):
@@ -1010,9 +1011,25 @@ class TestRobustYLim(unittest.TestCase):
         lo, hi = c._robust_y_range("a", 0, 20000)
         # 4 SDs down; up: the maximum (less than 4 SDs); 5% padding
         top = x.max()
-        self.assertAlmostEqual(lo, 96. - 0.05 * (top - 96.), delta=0.3)
-        self.assertAlmostEqual(hi, top + 0.05 * (top - 96.), delta=0.3)
+        self.assertAlmostEqual(lo, 96. - 0.05 * (top - 96.), delta=0.6)
+        self.assertAlmostEqual(hi, top + 0.05 * (top - 96.), delta=0.6)
         self.assertEqual(len(c._robust_cache), 1)   # cached
+
+    def test_follows_view(self):
+        """level and SDs of the view: a slow trend is not noise; the
+        result is cached for the last view"""
+        rng = np.random.default_rng(4)
+        x = np.linspace(0., 1000., 100000) + rng.normal(0, 1, 100000)
+        x[::200] -= 500.            # blinks
+        c = self.canvas([x])
+        lo, hi = c._robust_y_range("a", 50000, 51000)    # trend 500-510 there
+        self.assertGreater(lo, 490.)
+        self.assertLess(hi, 520.)
+        key = ("a", 0)
+        self.assertEqual(c._robust_cache[key][0], (50000, 51000))
+        self.assertEqual(len(c._robust_cache[key][1][0]), 1000)
+        c._robust_y_range("a", 0, 100000)    # every 20th sample
+        self.assertEqual(len(c._robust_cache[key][1][0]), 5000)
 
     def test_asymmetric(self):
         """one-sided artifacts widen only their side"""

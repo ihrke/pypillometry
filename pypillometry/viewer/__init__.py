@@ -349,8 +349,9 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
     - Shift + Space: Reset Y-axis of the plot under the mouse
     - Y: Y-limits from the minimum and maximum of the data in the view
       (start) or robust ones: per array (data and overlays), the local
-      level (:func:`~pypillometry.signal.preproc.local_level`, scales
-      30-240 s, from the usable samples) in the view minus 4 robust SDs of
+      level of the view (:func:`~pypillometry.signal.preproc.local_level`
+      with windows of 1/64 to 1/8 of the view, from the usable samples,
+      at most 5000 of them) minus 4 robust SDs of
       the residuals below their median, plus 4 of those above (both in the
       view), but not beyond the minimum and maximum of the data in the
       view; 5% padding
