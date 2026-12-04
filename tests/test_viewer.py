@@ -909,3 +909,74 @@ class TestMarks(unittest.TestCase):
         frame.set_labels([])
         self.assertEqual(tuple(view.pos), (12, 12))
         self.assertIsNone(text.parent)
+
+
+class TestMarkKeys(unittest.TestCase):
+    """K: active set of marks; N, P: center the next and previous mark"""
+
+    def canvas(self):
+        from types import SimpleNamespace
+        from pypillometry.viewer.canvas import ViewerCanvas
+        c = SimpleNamespace(marks=[("a", [(50., 52.), (10., 12.), (30., 32.)], "red"),
+                                   ("b", [], "blue")],
+                            active_mark=0, _mark_jump=None, _last_x_range=(0., 10.),
+                            data_min=0., data_max=100., _strip_parent=None,
+                            _overview_frame=None, update=lambda: None)
+
+        def apply(a, b):
+            c._last_x_range = (a, b)
+        c._apply_x_range = apply
+        for name in ("_center_view_on", "_step_mark", "_set_active_mark", "_cycle_marks"):
+            setattr(c, name, getattr(ViewerCanvas, name).__get__(c))
+        return c
+
+    def test_step(self):
+        c = self.canvas()
+        centers = []
+        for d in (1, 1, 1, 1, -1, -1, -1):
+            c._step_mark(d)
+            centers.append(sum(c._last_x_range) / 2)
+        self.assertEqual(centers, [11., 31., 51., 51., 31., 11., 11.])
+
+    def test_step_from_the_view(self):
+        """after moving the view, from its center"""
+        c = self.canvas()
+        c._step_mark(1)
+        c._last_x_range = (35., 45.)
+        c._step_mark(-1)
+        self.assertEqual(c._last_x_range, (26., 36.))
+
+    def test_step_at_the_edge(self):
+        """a mark near the start can't be centered; the next one follows"""
+        c = self.canvas()
+        c.marks[0] = ("a", [(1., 2.), (3., 4.), (30., 31.)], "red")
+        c._last_x_range = (50., 60.)
+        for _ in range(3):
+            c._step_mark(-1)
+        self.assertEqual((c._last_x_range, c._mark_jump[1]), ((0., 10.), 0))
+        c._step_mark(1)   # to the second mark, though the view stays
+        self.assertEqual((c._last_x_range, c._mark_jump[1]), ((0., 10.), 1))
+        c._step_mark(1)
+        self.assertEqual(c._last_x_range, (25.5, 35.5))
+
+    def test_cycle(self):
+        c = self.canvas()
+        c._step_mark(1)
+        c._cycle_marks()
+        self.assertEqual((c.active_mark, c._mark_jump), (1, None))
+        c._step_mark(1)   # no marks in the set
+        self.assertEqual(c._last_x_range, (6., 16.))
+        c._cycle_marks()
+        self.assertEqual(c.active_mark, 0)
+
+    def test_keys(self):
+        from unittest import mock
+        from types import SimpleNamespace
+        from vispy.util import keys
+        from pypillometry.viewer.canvas import ViewerCanvas
+        for key, method, args in (("K", "_cycle_marks", ()), ("N", "_step_mark", (1,)),
+                                  ("P", "_step_mark", (-1,))):
+            canvas = mock.Mock()
+            ViewerCanvas.on_key_press(canvas, SimpleNamespace(key=keys.Key(key),
+                                                              text=key.lower(), modifiers=[]))
+            getattr(canvas, method).assert_called_once_with(*args)

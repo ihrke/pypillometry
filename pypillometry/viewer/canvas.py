@@ -7,7 +7,7 @@ from typing import List, Dict, Optional
 
 from .visuals import (LODLine, LODBand, DynamicMaskRegions, DynamicEventMarkers, SelectionRegion,
                       HighlightRegion, LayerLanes, OverviewBand, OverviewFrame,
-                      _RowTicker, _bars, mark_lanes, MARK_FONT_SIZE,
+                      _RowTicker, _bars, mark_lanes, label_box, MARK_FONT_SIZE,
                       _share_fonts, layer_lane_colors)
 from .navigation import NavigationHandler
 from . import _qt
@@ -208,6 +208,11 @@ class ViewerCanvas(SceneCanvas):
         self._marks_spec = list(marks or [])
         self.marks: List[tuple] = []   # [(name, spans, color)]
         self._marks_view = None
+        self._strip_labels: List[tuple] = []   # [(name, x, y, color)] above the plots
+        self._strip_box = None
+        self._strip_parent = None
+        self.active_mark: Optional[int] = None   # set of marks of N and P (K)
+        self._mark_jump = None   # (set, index, x-range) of the last jump
         if mode == 'eyedata':
             self.layer_keys = [m for mods in self.available_modalities.values()
                                for m in mods]
@@ -479,8 +484,8 @@ class ViewerCanvas(SceneCanvas):
         """The strip with the lanes of the marks above the plots (grid row
         0); its x-range follows the plots (`_update_lod_visuals`)."""
         n = len(self.marks)
-        lanes = mark_lanes(n, 2., self.MARK_LANE, self.MARK_GAP)
-        height = lanes[0][1] + 5.
+        lanes = mark_lanes(n, 3., self.MARK_LANE, self.MARK_GAP)
+        height = lanes[0][1] + 7.   # room for the frame of the active set
         # the view in a widget that does not clip its children: the names
         # are left of it, in the column of the y-axes (a widget in that
         # column of the grid upsets the layout of the plots)
@@ -500,10 +505,62 @@ class ViewerCanvas(SceneCanvas):
         self._marks_view = (view, height)
         for (name, _, color), (y0, y1) in zip(self.marks, lanes):
             # widget coordinates: y downwards from the top
-            scene.Text(name, pos=(-6., height - (y0 + y1) / 2), color=color,
-                       font_size=MARK_FONT_SIZE, bold=True, anchor_x="right",
-                       anchor_y="center",
-                       parent=box)
+            pos = (-6., height - (y0 + y1) / 2)
+            text = scene.Text(name, pos=pos, color=color,
+                              font_size=MARK_FONT_SIZE, bold=True, anchor_x="right",
+                              anchor_y="center", parent=box)
+            text.order = 10   # above the frame of the active set
+            self._strip_labels.append((name, *pos, color))
+        self._strip_parent = box
+        self._set_active_mark(0)
+
+    def _set_active_mark(self, idx: Optional[int]) -> None:
+        """Make the set of marks `idx` the one of the N and P keys; its
+        names are framed above the plots and in the overview band."""
+        self.active_mark = idx
+        self._mark_jump = None
+        if self._strip_parent is not None and idx is not None:
+            name, x, y, color = self._strip_labels[idx]
+            self._strip_box = label_box(self._strip_parent, name, x, y, color,
+                                        self._strip_box)
+        if self._overview_frame is not None:
+            self._overview_frame.set_active(idx)
+
+    def _cycle_marks(self) -> None:
+        """The next set of marks becomes the active one (K key)."""
+        if not self.marks:
+            return
+        idx = 0 if self.active_mark is None else (self.active_mark + 1) % len(self.marks)
+        self._set_active_mark(idx)
+        self.update()
+
+    def _step_mark(self, direction: int) -> None:
+        """Center the view (same width) on the next (`direction` 1) or
+        previous (-1) mark of the active set (N and P keys): the one after
+        the last jump if the view has not moved since, else the first
+        whose center is right (left) of the center of the view."""
+        if self.active_mark is None or not self.marks:
+            return
+        spans = self.marks[self.active_mark][1]
+        if not spans:
+            return
+        centers = np.sort([(s + e) / 2 for s, e in spans])
+        jump = self._mark_jump
+        if jump is not None and jump[0] == self.active_mark and \
+                jump[2] == self._last_x_range:
+            idx = jump[1] + direction
+        else:
+            x_min, x_max = self._last_x_range
+            center = (x_min + x_max) / 2
+            eps = 1e-9 * max(1., abs(center))
+            if direction > 0:
+                idx = int(np.searchsorted(centers, center + eps, side='left'))
+            else:
+                idx = int(np.searchsorted(centers, center - eps, side='right')) - 1
+        if not 0 <= idx < len(centers):
+            return
+        self._center_view_on(float(centers[idx]))
+        self._mark_jump = (self.active_mark, idx, self._last_x_range)
 
     def _add_subplot(self, row: int, label: str,
                      var_type: str) -> tuple[scene.AxisWidget, scene.ViewBox]:
@@ -1247,6 +1304,7 @@ class ViewerCanvas(SceneCanvas):
             highlight_color=self.highlight_color, marks=self.marks)
         frame.set_labels([(name, color, (y0 + y1) / 2) for (name, _, color), (y0, y1)
                           in zip(self.marks, self.overview.lanes)])
+        frame.set_active(self.active_mark)
         # band, padding and margin
         frame.height_min = frame.height_max = self.overview.height + 24
         self._overview_view = view
@@ -1789,7 +1847,7 @@ class ViewerCanvas(SceneCanvas):
             Qt = _qt.qt("QtCore").Qt
         except ImportError:
             print("Help: arrows=navigate, +/-=zoom, m=masks, l=layers, o=events, "
-                  "v=overview, q=quit")
+                  "v=overview, k/n/p=marks, q=quit")
             return
         
         help_text = """
@@ -1823,6 +1881,12 @@ class ViewerCanvas(SceneCanvas):
 <tr><td><b>B</b></td><td>Show/hide the uncertainty bands</td></tr>
 <tr><td><b>O</b></td><td>Toggle event markers</td></tr>
 <tr><td><b>V</b></td><td>Show/hide the overview band (click into it to go there)</td></tr>
+</table>
+
+<h3>Marks</h3>
+<table>
+<tr><td><b>K</b></td><td>Next set of marks (framed name)</td></tr>
+<tr><td><b>N  P</b></td><td>Center the next / previous mark of the set</td></tr>
 </table>
 
 <h3>Selection</h3>
@@ -1877,6 +1941,17 @@ class ViewerCanvas(SceneCanvas):
         # Toggle the overview band with 'v'
         if key in ['v', 'V']:
             self._toggle_overview()
+            return
+
+        # marks: the active set (k), next and previous mark (n, p)
+        if key in ['k', 'K']:
+            self._cycle_marks()
+            return
+        if key in ['n', 'N']:
+            self._step_mark(1)
+            return
+        if key in ['p', 'P']:
+            self._step_mark(-1)
             return
         
         # Selection mode with 's'

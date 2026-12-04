@@ -856,6 +856,23 @@ def _label_width(names) -> float:
     return min(180., 10. + 7.5 * max((len(n) for n in names), default=0)) if names else 0.
 
 
+def label_box(parent, name: str, x_right: float, y: float, color,
+              box=None) -> scene.Rectangle:
+    """A frame around the name of a set of marks (its text drawn with
+    `MARK_FONT_SIZE`, anchored right at `x_right` and centered at `y`, in
+    the coordinates of `parent`); moves `box` if given."""
+    w = 6.5 * len(name) + 10.
+    if box is None:
+        box = scene.Rectangle(center=(x_right - w / 2 + 3., y), width=w, height=15.,
+                              radius=3., color=(1., 1., 1., 0.85), border_color=color,
+                              border_width=1.5, parent=parent)
+        box.order = 5
+    else:
+        box.border_color = color
+        box.center, box.width = (x_right - w / 2 + 3., y), w
+    return box
+
+
 class OverviewFrame(scene.Widget):
     """A rounded box around the view of the overview band (which fills
     the box inside its padding, right of a column with the names of the
@@ -875,6 +892,8 @@ class OverviewFrame(scene.Widget):
         self.view = view
         self.labels: List[Tuple[scene.Text, float]] = []
         self.label_width = 0.
+        self.active = None          # index of the active label (framed)
+        self.active_box = None
         self.add_widget(view)
         self.freeze()
         self._update_child_widgets()
@@ -892,7 +911,23 @@ class OverviewFrame(scene.Widget):
                               anchor_y='center', parent=self)
             text.order = 10
             self.labels.append((text, y))
+        self.set_active(None)
         self._update_child_widgets()
+
+    def set_active(self, idx) -> None:
+        """Frame the label `idx` (None: no label)."""
+        self.active = idx
+        if self.active_box is not None:
+            self.active_box.visible = idx is not None
+        self._place_active_box()
+
+    def _place_active_box(self) -> None:
+        if self.active is None or self.active >= len(self.labels):
+            return
+        text, _ = self.labels[self.active]
+        x, y = text.pos[0, :2]
+        self.active_box = label_box(self, text.text, x, y, text.color, self.active_box)
+        self.active_box.visible = True
 
     def _update_child_widgets(self) -> None:
         super()._update_child_widgets()
@@ -907,6 +942,8 @@ class OverviewFrame(scene.Widget):
         for text, y in self.labels:
             # widget coordinates: y downwards from the top
             text.pos = (vx - 4., vy + vh - y)
+        if getattr(self, 'active', None) is not None:
+            self._place_active_box()
         w, h = self.size
         m = self.margin
         if w - 2 * m < 2 or h - 2 * m < 2:

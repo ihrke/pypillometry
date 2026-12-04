@@ -63,7 +63,7 @@ INTERNAL = {
     "pypillometry.viewer.visuals": {
         "LODLine", "LODBand", "DynamicMaskRegions", "DynamicEventMarkers",
         "SelectionRegion", "HighlightRegion", "LayerLanes", "layer_lane_colors",
-        "OverviewBand", "OverviewFrame", "mark_lanes",
+        "OverviewBand", "OverviewFrame", "mark_lanes", "label_box",
     },
 }
 

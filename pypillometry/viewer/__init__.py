@@ -312,7 +312,9 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
         :meth:`~pypillometry.EyeData.get_blinks`); a single set is named
         after the layer, the label of the Intervals or ``"marks"``. The
         colors are those of the layers or in turn from a palette; `colors`
-        can give them by name.
+        can give them by name. The ``K`` key makes the next set the active
+        one (its name is framed), ``N`` and ``P`` center the next and
+        previous mark of the active set (same width of the view).
 
     Returns
     -------
@@ -349,6 +351,8 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
     - L: Show/hide the panel with the mask layers (EyeData only)
     - B: Show/hide the uncertainty bands (EyeData only)
     - O: Toggle event markers (EyeData only)
+    - V: Show/hide the overview band (click into it to go there)
+    - K: Next set of marks; N/P: center the next/previous mark of the set
     - S: Enter/exit selection mode (drag to mark a region)
     - D/Backspace: Remove last selection
     - H/?: Show help
