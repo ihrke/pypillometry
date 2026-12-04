@@ -726,3 +726,438 @@ class TestOverlayBands(unittest.TestCase):
         c = self.canvas()
         self.assertIsNotNone(c._overlay_band("pupil", "sm", "left_pupilsmooth"))
         self.assertIsNone(c._overlay_band("pupil", "raw", "left_pupil"))
+
+
+class TestOverviewBand(unittest.TestCase):
+    """the overview band at the bottom of the viewer"""
+
+    def band(self, **kw):
+        from vispy import scene
+        from pypillometry.viewer.visuals import OverviewBand
+        time = np.arange(1000) / 10.
+        data = np.ma.masked_array(np.sin(time), mask=time > 90)
+        return OverviewBand(scene.ViewBox(), time, [(data, "red")], **kw)
+
+    def test_visuals(self):
+        from vispy import scene
+        bad = np.zeros(1000, dtype=bool)
+        bad[100:200] = bad[500:510] = True
+        band = self.band(bad=bad, event_times=[1., 2.], highlight=[(5., 3.)])
+        meshes = [c for c in band.viewbox.scene.children if isinstance(c, scene.Mesh)]
+        # highlight, bad samples (2 runs) and the view
+        self.assertEqual([len(m.mesh_data.get_faces()) for m in meshes], [2, 4, 2])
+        self.assertEqual(band.x_range, (0., 99.9))
+        line = [c for c in band.viewbox.scene.children
+                if isinstance(c, scene.Line) and c.order == 500][0]
+        y = line.pos[:, 1]
+        lo, hi = band.signal
+        self.assertTrue(np.all((y[np.isfinite(y)] >= lo) & (y[np.isfinite(y)] <= hi)))
+        # masked samples are not drawn
+        self.assertTrue(np.isnan(y[line.pos[:, 0] > 90.05]).all())
+
+    def test_set_view(self):
+        band = self.band()
+        band.set_view(10., 20.)
+        np.testing.assert_allclose(band.view_frame.pos[:, 0], [10, 20, 20, 10, 10])
+
+    def test_constant_and_empty(self):
+        from vispy import scene
+        from pypillometry.viewer.visuals import OverviewBand
+        time = np.arange(10.)
+        OverviewBand(scene.ViewBox(), time, [(np.ones(10), "red")])
+        OverviewBand(scene.ViewBox(), time, [(np.full(10, np.nan), "red")])
+        OverviewBand(scene.ViewBox(), time, [])
+
+    def test_center_view(self):
+        """a click centers the view, which stays within the data"""
+        from types import SimpleNamespace
+        from pypillometry.viewer.canvas import ViewerCanvas
+        canvas = SimpleNamespace(_last_x_range=(0., 10.), data_min=0., data_max=100.,
+                                 calls=[])
+        canvas._apply_x_range = lambda a, b: canvas.calls.append((a, b))
+        for x in (50., 2., 99.):
+            ViewerCanvas._center_view_on(canvas, x)
+        self.assertEqual(canvas.calls, [(45., 55.), (0., 10.), (90., 100.)])
+
+    def test_traces_eyedata(self):
+        """first plot: its channels, unusable samples masked"""
+        from types import SimpleNamespace
+        import pypillometry as pp
+        from pypillometry.viewer.canvas import ViewerCanvas
+        d = pp.EyeData(left_pupil=np.ones(100), right_pupil=np.ones(100), sampling_rate=10)
+        d.mask_intervals(pp.Intervals([(10, 20)], "samples"), eyes="left")
+        canvas = SimpleNamespace(mode="eyedata", view_types=["pupil", "x"],
+                                 available_modalities={"pupil": ["left_pupil", "right_pupil"]},
+                                 eyedata=d, _channel_color=lambda k: k)
+        traces, bad = ViewerCanvas._overview_traces(canvas)
+        self.assertEqual([c for _, c in traces], ["left_pupil", "right_pupil"])
+        self.assertEqual(traces[0][0].mask.sum(), 10)
+        self.assertFalse(traces[1][0].mask.any())
+        np.testing.assert_array_equal(np.flatnonzero(bad), np.arange(10, 20))
+
+    def test_toggle_key(self):
+        from unittest import mock
+        from types import SimpleNamespace
+        from vispy.util import keys
+        from pypillometry.viewer.canvas import ViewerCanvas
+        canvas = mock.Mock()
+        event = SimpleNamespace(key=keys.Key('V'), text='v', modifiers=[])
+        ViewerCanvas.on_key_press(canvas, event)
+        self.assertTrue(canvas._toggle_overview.called)
+
+    def test_frame(self):
+        """the box follows the size of the frame; the view fills it"""
+        from vispy import scene
+        from vispy.geometry import Rect
+        from pypillometry.viewer.visuals import OverviewFrame
+        view = scene.ViewBox()
+        frame = OverviewFrame(view, margin=6, padding=6)
+        frame.rect = Rect(0, 0, 500, 62)
+        self.assertEqual((frame.box.width, frame.box.height), (488, 50))
+        self.assertEqual(tuple(view.size), (476, 38))
+
+    def test_mark_lanes(self):
+        """one lane per set of marks; the band grows with them"""
+        from vispy import scene
+        from pypillometry.viewer.visuals import mark_lanes
+        self.assertEqual(mark_lanes(2, 10.), [(17., 22.), (10., 15.)])
+        h0 = self.band().height
+        band = self.band(marks=[("a", [(1., 2.)], "red"), ("b", [], "blue")])
+        self.assertEqual(band.height, h0 + 2 * (band.MARK_LANE + band.MARK_GAP))
+        self.assertEqual(len(band.lanes), 2)
+        meshes = [c for c in band.viewbox.scene.children
+                  if isinstance(c, scene.Mesh) and c.order == 250]
+        self.assertEqual(len(meshes), 1)
+
+
+class TestMarks(unittest.TestCase):
+    """marks= of view(): checked before the window, then spans on the axis"""
+
+    def setUp(self):
+        import pypillometry as pp
+        self.d = pp.EyeData(left_pupil=np.ones(100), right_pupil=np.ones(100),
+                            sampling_rate=10)
+        self.d.mask_intervals(pp.Intervals([(10, 20)], "samples"), eyes="left")
+        self.d.mask_intervals(pp.Intervals([(50, 60)], "samples"), eyes="right")
+        self.time = self.d.tx / 1000.
+
+    def check(self, marks, mode="eyedata"):
+        from pypillometry.viewer import _check_marks
+        return _check_marks(marks, mode, self.d, self.time)
+
+    def test_names(self):
+        import pypillometry as pp
+        self.assertEqual(self.check(None), [])
+        self.assertEqual(self.check("user"), [("user", "user")])
+        iv = pp.Intervals([(1, 2)], "sec", label="art")
+        self.assertEqual(self.check(iv)[0][0], "art")
+        self.assertEqual(self.check(np.zeros(100, bool))[0][0], "marks")
+        self.assertEqual([n for n, _ in self.check({"a": "user", "b": iv})], ["a", "b"])
+
+    def test_errors(self):
+        import pypillometry as pp
+        with self.assertRaises(ValueError):
+            self.check("nolayer")
+        with self.assertRaises(TypeError):
+            self.check("user", mode="arrays")
+        with self.assertRaises(ValueError):
+            self.check(np.zeros(5, bool))
+        with self.assertRaises(TypeError):
+            self.check(np.zeros(100))
+        with self.assertRaises(TypeError):
+            self.check(3)
+        from pypillometry.viewer import _check_marks
+        with self.assertRaises(ValueError):   # time units on a sample axis
+            _check_marks(pp.Intervals([(1, 2)], "sec"), "arrays", None,
+                         np.arange(100.), sample_index=True)
+
+    def test_spans(self):
+        """layer: union of the shown channels; Intervals; boolean array"""
+        from types import SimpleNamespace
+        import pypillometry as pp
+        from pypillometry.viewer.canvas import ViewerCanvas, OVERLAY_COLORS
+        bad = np.zeros(100, bool)
+        bad[95:] = True
+        marks = self.check({"user": "user", "iv": pp.Intervals([(1., 2.)], "sec"),
+                            "arr": bad})
+        canvas = SimpleNamespace(_marks_spec=marks, time_seconds=self.time,
+                                 sample_index=False, eyedata=self.d,
+                                 layer_keys=["left_pupil", "right_pupil"],
+                                 _color=lambda keys, default: default)
+        out = ViewerCanvas._mark_spans(canvas)
+        self.assertEqual([n for n, _, _ in out], ["user", "iv", "arr"])
+        np.testing.assert_allclose(out[0][1], [(1., 2.), (5., 6.)])
+        np.testing.assert_allclose(out[1][1], [(1., 2.)])
+        np.testing.assert_allclose(out[2][1], [(9.5, 10.)])
+        self.assertEqual([c for _, _, c in out][1:], OVERLAY_COLORS[:2])
+        canvas.layer_keys = ["left_pupil"]
+        np.testing.assert_allclose(ViewerCanvas._mark_spans(canvas)[0][1], [(1., 2.)])
+
+    def test_mark_labels(self):
+        """names left of the band, next to their lanes"""
+        from vispy import scene
+        from vispy.geometry import Rect
+        from pypillometry.viewer.visuals import OverviewFrame
+        view = scene.ViewBox()
+        frame = OverviewFrame(view, margin=6, padding=6)
+        frame.rect = Rect(0, 0, 500, 92)
+        frame.set_labels([("abc", "red", 10.)])
+        self.assertEqual(tuple(view.pos), (12 + frame.label_width, 12))
+        self.assertEqual(view.size[0], 476 - frame.label_width)
+        text, _ = frame.labels[0]
+        np.testing.assert_allclose(text.pos[0, :2], (12 + frame.label_width - 4, 12 + 68 - 10))
+        frame.set_labels([])
+        self.assertEqual(tuple(view.pos), (12, 12))
+        self.assertIsNone(text.parent)
+
+
+class TestMarkKeys(unittest.TestCase):
+    """K: active set of marks; N, P: center the next and previous mark"""
+
+    def canvas(self):
+        from types import SimpleNamespace
+        from pypillometry.viewer.canvas import ViewerCanvas
+        c = SimpleNamespace(marks=[("a", [(50., 52.), (10., 12.), (30., 32.)], "red"),
+                                   ("b", [], "blue")],
+                            active_mark=0, _mark_jump=None, _last_x_range=(0., 10.),
+                            data_min=0., data_max=100., _strip_parent=None,
+                            _overview_frame=None, update=lambda: None,
+                            _current_mark_visuals=[], current=[])
+        c._show_current_mark = lambda span, color=None: c.current.append(span)
+
+        def apply(a, b):
+            c._last_x_range = (a, b)
+        c._apply_x_range = apply
+        for name in ("_center_view_on", "_step_mark", "_set_active_mark", "_cycle_marks"):
+            setattr(c, name, getattr(ViewerCanvas, name).__get__(c))
+        return c
+
+    def test_step(self):
+        c = self.canvas()
+        centers = []
+        for d in (1, 1, 1, 1, -1, -1, -1):
+            c._step_mark(d)
+            centers.append(sum(c._last_x_range) / 2)
+        self.assertEqual(centers, [11., 31., 51., 51., 31., 11., 11.])
+        self.assertEqual(c.current, [(10., 12.), (30., 32.), (50., 52.), (30., 32.), (10., 12.)])
+
+    def test_step_from_the_view(self):
+        """after moving the view, from its center"""
+        c = self.canvas()
+        c._step_mark(1)
+        c._last_x_range = (35., 45.)
+        c._step_mark(-1)
+        self.assertEqual(c._last_x_range, (26., 36.))
+
+    def test_step_at_the_edge(self):
+        """a mark near the start can't be centered; the next one follows"""
+        c = self.canvas()
+        c.marks[0] = ("a", [(1., 2.), (3., 4.), (30., 31.)], "red")
+        c._last_x_range = (50., 60.)
+        for _ in range(3):
+            c._step_mark(-1)
+        self.assertEqual((c._last_x_range, c._mark_jump[1]), ((0., 10.), 0))
+        c._step_mark(1)   # to the second mark, though the view stays
+        self.assertEqual((c._last_x_range, c._mark_jump[1]), ((0., 10.), 1))
+        c._step_mark(1)
+        self.assertEqual(c._last_x_range, (25.5, 35.5))
+
+    def test_cycle(self):
+        c = self.canvas()
+        c._step_mark(1)
+        c._cycle_marks()
+        self.assertEqual((c.active_mark, c._mark_jump), (1, None))
+        c._step_mark(1)   # no marks in the set
+        self.assertEqual(c._last_x_range, (6., 16.))
+        c._cycle_marks()
+        self.assertEqual(c.active_mark, 0)
+
+    def test_keys(self):
+        from unittest import mock
+        from types import SimpleNamespace
+        from vispy.util import keys
+        from pypillometry.viewer.canvas import ViewerCanvas
+        for key, method, args in (("K", "_cycle_marks", ()), ("N", "_step_mark", (1,)),
+                                  ("P", "_step_mark", (-1,))):
+            canvas = mock.Mock()
+            ViewerCanvas.on_key_press(canvas, SimpleNamespace(key=keys.Key(key),
+                                                              text=key.lower(), modifiers=[]))
+            getattr(canvas, method).assert_called_once_with(*args)
+
+
+class TestRobustYLim(unittest.TestCase):
+    """Y key: y-limits from the local level +- 4 robust SDs"""
+
+    def canvas(self, arrays, time=None):
+        from types import SimpleNamespace
+        from pypillometry.viewer.canvas import ViewerCanvas
+        n = len(arrays[0])
+        c = SimpleNamespace(mode="arrays", plot_spec={"a": arrays},
+                            time_seconds=np.arange(n) / 100. if time is None else time,
+                            sample_index=False, _robust_cache={},
+                            ROBUST_K=4., ROBUST_SCALES=ViewerCanvas.ROBUST_SCALES,
+                            robust_k={},
+                            ROBUST_MAX_SAMPLES=ViewerCanvas.ROBUST_MAX_SAMPLES,
+                            ROBUST_MIN_SAMPLES=50, ROBUST_PADDING=0.05,
+                            _robust_sds=ViewerCanvas._robust_sds)
+        for name in ("_panel_arrays", "_robust_stats", "_robust_y_range"):
+            setattr(c, name, getattr(ViewerCanvas, name).__get__(c))
+        return c
+
+    def test_outliers_ignored(self):
+        rng = np.random.default_rng(1)
+        x = 100. + rng.normal(0, 1, 20000)
+        x[::500] = -1000.         # spikes
+        c = self.canvas([x])
+        lo, hi = c._robust_y_range("a", 0, 20000)
+        # 4 SDs down; up: the maximum (less than 4 SDs); 5% padding
+        top = x.max()
+        self.assertAlmostEqual(lo, 96. - 0.05 * (top - 96.), delta=0.6)
+        self.assertAlmostEqual(hi, top + 0.05 * (top - 96.), delta=0.6)
+        self.assertEqual(len(c._robust_cache), 1)   # cached
+
+    def test_follows_view(self):
+        """level and SDs of the view: a slow trend is not noise; the
+        result is cached for the last view"""
+        rng = np.random.default_rng(4)
+        x = np.linspace(0., 1000., 100000) + rng.normal(0, 1, 100000)
+        x[::200] -= 500.            # blinks
+        c = self.canvas([x])
+        lo, hi = c._robust_y_range("a", 50000, 51000)    # trend 500-510 there
+        self.assertGreater(lo, 490.)
+        self.assertLess(hi, 520.)
+        key = ("a", 0)
+        self.assertEqual(c._robust_cache[key][0], (50000, 51000))
+        self.assertEqual(len(c._robust_cache[key][1][0]), 1000)
+        c._robust_y_range("a", 0, 100000)    # every 20th sample
+        self.assertEqual(len(c._robust_cache[key][1][0]), 5000)
+
+    def test_asymmetric(self):
+        """one-sided artifacts widen only their side"""
+        rng = np.random.default_rng(2)
+        x = 100. + rng.normal(0, 1, 20000)
+        x[::4] -= np.abs(rng.normal(0, 10, 5000))   # downward noise
+        x[0], x[1] = -1000., 1000.                  # far outside
+        sd_down, sd_up = self.canvas([x])._robust_sds(x - np.median(x))
+        self.assertGreater(sd_down, 1.3 * sd_up)
+        lo, hi = self.canvas([x])._robust_y_range("a", 0, 20000)
+        self.assertLess(100. - lo, 1000.)
+        self.assertGreater(100. - lo, 1.5 * (hi - 100.))
+
+    def test_clipped_to_data(self):
+        """not beyond the minimum and maximum in the view"""
+        x = np.random.default_rng(3).normal(0, 1, 20000)
+        lo, hi = self.canvas([x])._robust_y_range("a", 0, 100)   # +- 4 SD beyond the data
+        mn, mx = x[:100].min(), x[:100].max()
+        self.assertAlmostEqual(lo, mn - 0.05 * (mx - mn))
+        self.assertAlmostEqual(hi, mx + 0.05 * (mx - mn))
+
+    def test_masked_and_union(self):
+        """masked samples are not used; the range covers all arrays"""
+        x = np.ma.masked_array(np.full(1000, 5.), mask=np.zeros(1000, bool))
+        x.data[:100] = 1e6
+        x.mask[:100] = True
+        y = np.full(1000, 10.)
+        c = self.canvas([x, y])
+        lo, hi = c._robust_y_range("a", 0, 1000)
+        self.assertEqual((lo, hi), (4.75, 10.25))
+
+    def test_no_data(self):
+        c = self.canvas([np.full(100, np.nan)])
+        self.assertIsNone(c._robust_y_range("a", 0, 100))
+        c = self.canvas([np.ones(100)])
+        self.assertEqual(c._robust_y_range("a", 0, 100), (0.5, 1.5))
+
+    def test_eyedata_policy(self):
+        """channels: the samples unusable under the default policy are
+        left out; overlays count too"""
+        from types import SimpleNamespace
+        import pypillometry as pp
+        from pypillometry.viewer.canvas import ViewerCanvas
+        x = np.full(1000, 5.)
+        x[100:200] = 1e6
+        d = pp.EyeData(left_pupil=x, sampling_rate=100)
+        d.mask_intervals(pp.Intervals([(100, 200)], "samples"), eyes="left")
+        c = SimpleNamespace(mode="eyedata", eyedata=d, time_seconds=d.tx / 1000.,
+                            available_modalities={"pupil": ["left_pupil"]},
+                            overlays={"pupil": {"o": np.full(1000, 7.)}})
+        arrays = ViewerCanvas._panel_arrays(c, "pupil")
+        self.assertEqual([k for k, _, _ in arrays], ["left_pupil", ("pupil", "overlay", "o")])
+        self.assertFalse(arrays[0][2][100:200].any())
+        self.assertTrue(arrays[0][2][:100].all())
+
+    def test_key(self):
+        from unittest import mock
+        from types import SimpleNamespace
+        from vispy.util import keys
+        from pypillometry.viewer.canvas import ViewerCanvas
+        canvas = mock.Mock()
+        ViewerCanvas.on_key_press(canvas, SimpleNamespace(key=keys.Key("Y"), text="y",
+                                                          modifiers=[]))
+        canvas._toggle_ylim.assert_called_once_with()
+
+    def test_k_per_plot(self):
+        """Shift+Up/Down: k of the plot under the mouse, within 1-20; a
+        range set by hand is dropped"""
+        from types import SimpleNamespace
+        from pypillometry.viewer.canvas import ViewerCanvas
+        x = np.random.default_rng(5).normal(0, 1, 2000)
+        c = self.canvas([x])
+        c.view_types, c.viewboxes = ["a", "layers"], [SimpleNamespace(camera=None)] * 2
+        c.manual_y_ranges = {0: (0, 1)}
+        c._last_x_range = (0., 19.99)
+        c.ROBUST_K_RANGE = ViewerCanvas.ROBUST_K_RANGE
+        ranges = []
+        c._safe_set_camera_range = lambda cam, a, b, lo, hi: ranges.append((lo, hi))
+        c._get_y_range = lambda v, a, b: c._robust_y_range(v, 0, 2000)
+        c.update = lambda: None
+        ViewerCanvas._scale_robust_k(c, 0, 0.8)
+        self.assertEqual(c.robust_k, {"a": 3.2})
+        self.assertEqual(c.manual_y_ranges, {})
+        for _ in range(20):
+            ViewerCanvas._scale_robust_k(c, 0, 0.8)
+        self.assertEqual(c.robust_k["a"], 1.)
+        for _ in range(30):
+            ViewerCanvas._scale_robust_k(c, 0, 1.25)
+        self.assertEqual(c.robust_k["a"], 20.)
+        ViewerCanvas._scale_robust_k(c, 1, 0.8)     # not the layer panel
+        ViewerCanvas._scale_robust_k(c, None, 0.8)
+        self.assertEqual(list(c.robust_k), ["a"])
+        self.assertEqual(len(ranges), 1 + 20 + 30)
+        self.assertGreater(ranges[-1][1] - ranges[-1][0], ranges[1][1] - ranges[1][0])
+
+    def test_shift_keys(self):
+        """robust: Shift+Up/Down change k; else they zoom"""
+        from unittest import mock
+        from types import SimpleNamespace
+        from vispy.util import keys
+        from pypillometry.viewer.canvas import ViewerCanvas
+        for robust in (True, False):
+            for key, factor in ((keys.UP, 0.8), (keys.DOWN, 1.25)):
+                canvas = mock.Mock(ylim_robust=robust)
+                canvas._get_viewbox_idx_at_mouse.return_value = 1
+                ViewerCanvas.on_key_press(canvas, SimpleNamespace(key=key, text="",
+                                                                  modifiers=["Shift"]))
+                called = canvas._scale_robust_k if robust else canvas._zoom_y_axis
+                called.assert_called_once_with(1, factor)
+
+
+class TestCurrentMark(unittest.TestCase):
+    def test_visuals(self):
+        """area and lines in each plot, a frame in the strip; removed again"""
+        from types import SimpleNamespace
+        from vispy import scene
+        from pypillometry.viewer.canvas import ViewerCanvas
+        vbs = [scene.ViewBox(), scene.ViewBox()]
+        strip = scene.ViewBox()
+        c = SimpleNamespace(viewboxes=vbs, _current_mark_visuals=[], active_mark=0,
+                            _marks_view=(strip, 20.), _mark_strip_lanes=[(3., 7.)],
+                            update=lambda: None)
+        before = [len(v.scene.children) for v in vbs + [strip]]
+        ViewerCanvas._show_current_mark(c, (1., 2.), "red")
+        self.assertEqual(len(c._current_mark_visuals), 5)
+        self.assertEqual([len(v.scene.children) for v in vbs + [strip]],
+                         [b + 2 for b in before[:2]] + [before[2] + 1])
+        ViewerCanvas._show_current_mark(c, None)
+        self.assertEqual(c._current_mark_visuals, [])
+        self.assertEqual([len(v.scene.children) for v in vbs + [strip]], before)

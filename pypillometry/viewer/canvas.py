@@ -6,8 +6,10 @@ from vispy.scene import SceneCanvas
 from typing import List, Dict, Optional
 
 from .visuals import (LODLine, LODBand, DynamicMaskRegions, DynamicEventMarkers, SelectionRegion,
-                      HighlightRegion, LayerLanes, _RowTicker, _share_fonts,
-                      layer_lane_colors)
+                      HighlightRegion, LayerLanes, OverviewBand, OverviewFrame,
+                      _RowTicker, _bars, mark_lanes, label_box, MARK_FONT_SIZE,
+                      _AxisWidget,
+                      _share_fonts, layer_lane_colors)
 from .navigation import NavigationHandler
 from . import _qt
 
@@ -70,7 +72,7 @@ class ViewerCanvas(SceneCanvas):
                  eyes=None, overlays=None, extra_plots=None, extra_labels=None, highlight=None, highlight_color='lightblue',
                  sample_index=False, show_layers=False, layers_kw=None,
                  overlay_arrays=None, colors=None, show_bands=True,
-                 overlay_behind=None) -> None:
+                 overlay_behind=None, show_overview=True, marks=None) -> None:
         """Initialize the viewer canvas.
         
         Parameters
@@ -122,6 +124,13 @@ class ViewerCanvas(SceneCanvas):
         overlay_behind : list of str, optional
             overlays drawn behind the data (see `view`); the names used are
             collected in `used_behind_keys`.
+        show_overview : bool
+            Start with the overview band at the bottom (see
+            `_build_overview`); the V key shows or hides it.
+        marks : list of (name, spec), optional
+            Sets of marks (see `view`, checked by `_check_marks`): `spec`
+            is a layer name, Intervals or a boolean array; shown as lanes
+            in a strip above the plots and in the overview band.
         """
         self.mode = mode
         
@@ -192,6 +201,21 @@ class ViewerCanvas(SceneCanvas):
         self._layer_row = None
         self._legend_view = None
         self._x_axis = None
+        # overview band at the bottom (built when it is first shown)
+        self.overview: Optional[OverviewBand] = None
+        self._overview_view = None
+        self._overview_frame = None
+        self.overview_visible = bool(show_overview)
+        self._marks_spec = list(marks or [])
+        self.marks: List[tuple] = []   # [(name, spans, color)]
+        self._marks_view = None
+        self._strip_labels: List[tuple] = []   # [(name, x, y, color)] above the plots
+        self._strip_box = None
+        self._strip_parent = None
+        self.active_mark: Optional[int] = None   # set of marks of N and P (K)
+        self._mark_jump = None   # (set, index, x-range) of the last jump
+        self._current_mark_visuals: List = []   # the current mark (last jump)
+        self._mark_strip_lanes: List[tuple] = []   # y-ranges of the lanes above the plots
         if mode == 'eyedata':
             self.layer_keys = [m for mods in self.available_modalities.values()
                                for m in mods]
@@ -215,6 +239,10 @@ class ViewerCanvas(SceneCanvas):
         
         # Y-axis zoom state
         self.manual_y_ranges: Dict[int, tuple] = {}  # {vb_idx: (y_min, y_max)} for manual Y ranges
+        # robust y-limits (Y key): local level +- ROBUST_K robust SDs
+        self.ylim_robust = False
+        self._robust_cache: Dict[tuple, tuple] = {}
+        self.robust_k: Dict[str, float] = {}   # plot -> k (Shift+Up/Down), else ROBUST_K
         self._mouse_pos = None  # Track last mouse position for Y-axis zoom
         
         # Storage for visuals
@@ -226,6 +254,7 @@ class ViewerCanvas(SceneCanvas):
         self.highlight_regions: Dict[str, HighlightRegion] = {}  # var_type -> HighlightRegion
         
         self.grid = self.central_widget.add_grid(spacing=0)
+        self.marks = self._mark_spans()
         
         self.viewboxes: List[scene.ViewBox] = []
         self.view_types: List[str] = []
@@ -242,8 +271,9 @@ class ViewerCanvas(SceneCanvas):
         self._create_selection_regions()
         self._create_highlight_regions()
         self._create_legend()
-        _share_fonts(self)
         self._last_x_range = (self.data_min, self.data_max)
+        self._place_overview()
+        _share_fonts(self)
         self._set_initial_view()  # sets _last_x_range
         if show_layers and self.layer_keys:
             self._show_layer_panel()
@@ -362,6 +392,9 @@ class ViewerCanvas(SceneCanvas):
 
     def _create_subplots(self) -> None:
         row = 0
+        if self.marks:
+            self._create_marks_strip()
+            row = 1
         
         if self.mode == 'eyedata':
             # EyeData mode: one subplot per variable (standard labels for
@@ -396,7 +429,7 @@ class ViewerCanvas(SceneCanvas):
             )
             x_label = 'Sample' if is_sample_index else 'Time (s)'
             
-            x_axis = scene.AxisWidget(
+            x_axis = _AxisWidget(
                 orientation='bottom',
                 axis_label=x_label,
                 axis_font_size=8,
@@ -414,10 +447,171 @@ class ViewerCanvas(SceneCanvas):
             self._x_axis = x_axis
             self._x_axis_row = row
     
+    def _mark_spans(self) -> List[tuple]:
+        """The marks as ``[(name, spans, color)]``, `spans` a list of
+        (start, end) in x-axis units: a layer where it is set in any of
+        the shown channels, Intervals, or the runs of a boolean array. The
+        color is given in `colors` for the name, else that of the layer or
+        one of `OVERLAY_COLORS` in turn."""
+        from ..plot._layers import LAYER_COLORS, runs_of
+        from ..eyedata.eyedatadict import REC_LAYERS
+        from . import _intervals_to_axis
+        time = np.asarray(self.time_seconds, dtype=np.float64)
+        step = time[-1] - time[-2] if len(time) > 1 else 1.
+        edges = np.append(time, time[-1] + step)
+        out, i = [], 0
+        for name, spec in self._marks_spec:
+            if isinstance(spec, str):
+                dd = self.eyedata.data
+                if spec in REC_LAYERS:
+                    mask = np.asarray(dd.get_rec_layer(spec), dtype=bool)
+                else:
+                    mask = np.zeros(len(time), dtype=bool)
+                    for k in self.layer_keys:
+                        mask |= np.asarray(dd.get_layer(k, spec), dtype=bool)
+                default = LAYER_COLORS.get(spec)
+            elif hasattr(spec, 'intervals'):
+                spans = _intervals_to_axis(spec, self.time_seconds, self.sample_index)
+                mask, default = None, None
+            else:
+                mask, default = np.asarray(spec, dtype=bool), None
+            if mask is not None:
+                starts, ends = runs_of(mask)
+                spans = list(zip(edges[starts].tolist(), edges[ends].tolist()))
+            if default is None:
+                default = OVERLAY_COLORS[i % len(OVERLAY_COLORS)]
+                i += 1
+            out.append((name, spans, self._color([name], default)))
+        return out
+
+    #: height of a lane of the marks strip, and the gap between lanes (pixels)
+    MARK_LANE, MARK_GAP = 4., 8.
+
+    def _create_marks_strip(self) -> None:
+        """The strip with the lanes of the marks above the plots (grid row
+        0); its x-range follows the plots (`_update_lod_visuals`)."""
+        n = len(self.marks)
+        lanes = mark_lanes(n, 3., self.MARK_LANE, self.MARK_GAP)
+        self._mark_strip_lanes = lanes
+        height = lanes[0][1] + 7.   # room for the frame of the active set
+        # the view in a widget that does not clip its children: the names
+        # are left of it, in the column of the y-axes (a widget in that
+        # column of the grid upsets the layout of the plots)
+        box = scene.Widget()
+        box.height_min = box.height_max = height
+        box.stretch = (1, 0.0001)
+        self.grid.add_widget(box, row=0, col=1)
+        view = scene.ViewBox()
+        view.camera = scene.PanZoomCamera(aspect=None)
+        view.camera.interactive = False
+        box.add_widget(view)
+        for (_, spans, color), (y0, y1) in zip(self.marks, lanes):
+            if spans:
+                x0, x1 = np.array(spans, dtype=np.float64).T
+                _bars(np.minimum(x0, x1), np.maximum(x0, x1), y0, y1, color,
+                      view.scene, 100)
+        self._marks_view = (view, height)
+        for (name, _, color), (y0, y1) in zip(self.marks, lanes):
+            # widget coordinates: y downwards from the top
+            pos = (-6., height - (y0 + y1) / 2)
+            text = scene.Text(name, pos=pos, color=color,
+                              font_size=MARK_FONT_SIZE, bold=True, anchor_x="right",
+                              anchor_y="center", parent=box)
+            text.order = 10   # above the frame of the active set
+            self._strip_labels.append((name, *pos, color))
+        self._strip_parent = box
+        self._set_active_mark(0)
+
+    def _set_active_mark(self, idx: Optional[int]) -> None:
+        """Make the set of marks `idx` the one of the N and P keys; its
+        names are framed above the plots and in the overview band."""
+        self.active_mark = idx
+        self._mark_jump = None
+        if self._current_mark_visuals:
+            self._show_current_mark(None)
+        if self._strip_parent is not None and idx is not None:
+            name, x, y, color = self._strip_labels[idx]
+            self._strip_box = label_box(self._strip_parent, name, x, y, color,
+                                        self._strip_box)
+        if self._overview_frame is not None:
+            self._overview_frame.set_active(idx)
+
+    def _cycle_marks(self) -> None:
+        """The next set of marks becomes the active one (K key)."""
+        if not self.marks:
+            return
+        idx = 0 if self.active_mark is None else (self.active_mark + 1) % len(self.marks)
+        self._set_active_mark(idx)
+        self.update()
+
+    def _step_mark(self, direction: int) -> None:
+        """Center the view (same width) on the next (`direction` 1) or
+        previous (-1) mark of the active set (N and P keys): the one after
+        the last jump if the view has not moved since, else the first
+        whose center is right (left) of the center of the view."""
+        if self.active_mark is None or not self.marks:
+            return
+        spans = self.marks[self.active_mark][1]
+        if not spans:
+            return
+        spans = sorted((min(s, e), max(s, e)) for s, e in spans)
+        centers = np.array([(s + e) / 2 for s, e in spans])
+        jump = self._mark_jump
+        if jump is not None and jump[0] == self.active_mark and \
+                jump[2] == self._last_x_range:
+            idx = jump[1] + direction
+        else:
+            x_min, x_max = self._last_x_range
+            center = (x_min + x_max) / 2
+            eps = 1e-9 * max(1., abs(center))
+            if direction > 0:
+                idx = int(np.searchsorted(centers, center + eps, side='left'))
+            else:
+                idx = int(np.searchsorted(centers, center - eps, side='right')) - 1
+        if not 0 <= idx < len(centers):
+            return
+        self._center_view_on(float(centers[idx]))
+        self._mark_jump = (self.active_mark, idx, self._last_x_range)
+        self._show_current_mark(spans[idx], self.marks[self.active_mark][2])
+
+    def _show_current_mark(self, span: Optional[tuple], color=None) -> None:
+        """Show the mark `span` (start, end) as the current one: a light
+        area with a thin line at either end in the plots and a frame around
+        its bar above the plots (None: no current mark)."""
+        from vispy.color import Color
+        from .visuals import _rect_mesh
+        for vis in self._current_mark_visuals:
+            vis.parent = None
+        self._current_mark_visuals = []
+        if span is None:
+            self.update()
+            return
+        x0, x1 = span
+        fill = list(Color(color).rgba)
+        fill[3] = 0.12
+        for viewbox in self.viewboxes:
+            mesh = _rect_mesh([x0], [x1], -1e9, 1e9, fill, viewbox.scene, 450)
+            pos = np.array([[x0, -1e9], [x0, 1e9], [x1, -1e9], [x1, 1e9]], dtype=np.float32)
+            line = scene.Line(pos=pos, color=color, width=1.5, connect='segments',
+                              parent=viewbox.scene)
+            line.order = 460
+            line.set_gl_state('translucent', depth_test=False)
+            self._current_mark_visuals += [mesh, line]
+        if self._marks_view is not None and self.active_mark is not None:
+            view, _ = self._marks_view
+            y0, y1 = self._mark_strip_lanes[self.active_mark]
+            y0, y1 = y0 - 2., y1 + 2.
+            pos = np.array([[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]],
+                           dtype=np.float32)
+            frame = scene.Line(pos=pos, color='#222222', width=1.5, parent=view.scene)
+            frame.order = 200
+            self._current_mark_visuals.append(frame)
+        self.update()
+
     def _add_subplot(self, row: int, label: str,
                      var_type: str) -> tuple[scene.AxisWidget, scene.ViewBox]:
         """Add a single subplot with y-axis and viewbox."""
-        y_axis = scene.AxisWidget(
+        y_axis = _AxisWidget(
             orientation='left',
             axis_font_size=7,
             axis_label=label,
@@ -741,6 +935,9 @@ class ViewerCanvas(SceneCanvas):
                     legend_items.extend((name, color, plot_label) for name, color
                                         in self._array_traces(plot_label, arrays))
         
+        legend_items.extend((name, color, None) for name, color in
+                            ((m[0], m[2]) for m in self.marks))
+
         if not legend_items:
             return
         
@@ -840,6 +1037,10 @@ class ViewerCanvas(SceneCanvas):
         time = self.time_seconds
         start_idx = np.searchsorted(time, x_min, side='left')
         end_idx = np.searchsorted(time, x_max, side='right')
+        if self.ylim_robust:
+            robust = self._robust_y_range(var_type, start_idx, end_idx)
+            if robust is not None:
+                return robust
         
         y_min, y_max = float('inf'), float('-inf')
         
@@ -867,6 +1068,150 @@ class ViewerCanvas(SceneCanvas):
         padding = data_range * 0.1
         return (y_min - padding, y_max + padding)
     
+    #: robust y-limits: number of robust SDs around the local level
+    ROBUST_K = 4.
+    #: robust y-limits: window lengths of the local level, as fractions of
+    #: the view
+    ROBUST_SCALES = (1 / 64, 1 / 32, 1 / 16, 1 / 8)
+    #: robust y-limits: at most this many samples of the view are used
+    #: (every k-th)
+    ROBUST_MAX_SAMPLES = 5000
+    #: robust y-limits: minimum number of usable samples in the view
+    ROBUST_MIN_SAMPLES = 50
+
+    def _panel_arrays(self, var_type: str) -> List[tuple]:
+        """The arrays of the plot `var_type` (data and overlays) as
+        ``[(key, values, usable)]``: values as floats, usable the finite
+        samples that are not masked (under the default mask policy for
+        the channels of an EyeData object)."""
+        def entry(key, arr, masked=None):
+            if isinstance(arr, np.ma.MaskedArray):
+                if arr.mask is not np.ma.nomask:
+                    masked = np.asarray(arr.mask, dtype=bool)
+                arr = arr.data
+            x = np.asarray(arr, dtype=float)
+            usable = np.isfinite(x)
+            if masked is not None:
+                usable &= ~masked
+            return (key, x, usable)
+
+        n = len(self.time_seconds)
+        if self.mode != 'eyedata':
+            return [entry((var_type, i), a) for i, a in enumerate(self.plot_spec.get(var_type, []))]
+        if var_type.startswith('extra_'):
+            arrays = self.extra_plots.get(var_type[len('extra_'):], [])
+            return [entry((var_type, i), a) for i, a in enumerate(arrays)]
+        dd = self.eyedata.data
+        out = [entry(k, dd[k], np.asarray(dd.get_policy_mask(k, "default"), dtype=bool))
+               for k in self.available_modalities.get(var_type, [])]
+        for label, spec in self.overlays.get(var_type, {}).items():
+            if isinstance(spec, str):
+                if spec not in dd:
+                    continue
+                arr = dd[spec]
+            else:
+                arr = spec
+            if len(arr) == n:
+                out.append(entry((var_type, 'overlay', label), arr))
+        return out
+
+    def _robust_stats(self, key, x, usable, start_idx: int, end_idx: int) -> tuple:
+        """(level, residuals) of an array in the view (samples `start_idx`
+        to `end_idx`, at most `ROBUST_MAX_SAMPLES` of them: every k-th):
+        the local level (:func:`~pypillometry.signal.preproc.local_level`,
+        windows of `ROBUST_SCALES` of the view) and the residuals of the
+        usable samples (else NaN); cached for the last view of each array."""
+        cached = self._robust_cache.get(key)
+        if cached is not None and cached[0] == (start_idx, end_idx):
+            return cached[1]
+        from ..signal.preproc import local_level
+        k = max(1, (end_idx - start_idx) // self.ROBUST_MAX_SAMPLES)
+        xs = x[start_idx:end_idx:k]
+        ok = usable[start_idx:end_idx:k]
+        n = len(xs)
+        level, _ = local_level(xs, [max(3, int(n * f)) for f in self.ROBUST_SCALES], ok)
+        out = (level, np.where(ok, xs - level, np.nan))
+        self._robust_cache[key] = ((start_idx, end_idx), out)
+        return out
+
+    @staticmethod
+    def _robust_sds(resid) -> tuple[float, float]:
+        """Robust SDs of the finite values below and above their median:
+        1.4826 times the median distance to the median of the values on
+        that side (artifacts are often one-sided); NaN if there are none."""
+        v = resid[np.isfinite(resid)]
+        if not len(v):
+            return (np.nan, np.nan)
+        m = np.median(v)
+        below, above = m - v[v <= m], v[v >= m] - m
+        return (float(1.4826 * np.median(below)), float(1.4826 * np.median(above)))
+
+    #: robust y-limits: padding (share of the range) on either side
+    ROBUST_PADDING = 0.05
+
+    def _robust_y_range(self, var_type: str, start_idx: int,
+                        end_idx: int) -> Optional[tuple[float, float]]:
+        """Robust y-limits of the plot `var_type` for the samples
+        `start_idx` to `end_idx`: over its arrays (data and overlays), the
+        lowest local level minus `ROBUST_K` downward robust SDs to the
+        highest plus `ROBUST_K` upward SDs, but not beyond the minimum and
+        maximum of the array in the view; then `ROBUST_PADDING` on either
+        side. Level and SDs are those of the view (`_robust_stats`); arrays
+        with fewer than `ROBUST_MIN_SAMPLES` usable samples there are left
+        out. None if no array is left."""
+        y_min, y_max = np.inf, -np.inf
+        for key, x, usable in self._panel_arrays(var_type):
+            if usable[start_idx:end_idx].sum() < self.ROBUST_MIN_SAMPLES:
+                continue
+            lev, r = self._robust_stats(key, x, usable, start_idx, end_idx)
+            lev = lev[np.isfinite(lev)]
+            if not len(lev):
+                continue
+            down, up = (sd if np.isfinite(sd) else 0. for sd in self._robust_sds(r))
+            k = self.robust_k.get(var_type, self.ROBUST_K)
+            lo = float(lev.min()) - k * down
+            hi = float(lev.max()) + k * up
+            data = x[start_idx:end_idx]
+            data = data[np.isfinite(data)]
+            if len(data):
+                lo, hi = max(lo, float(data.min())), min(hi, float(data.max()))
+            y_min, y_max = min(y_min, lo), max(y_max, hi)
+        if not np.isfinite(y_min):
+            return None
+        if y_max - y_min < 1e-10:
+            center = (y_min + y_max) / 2
+            return (center - 0.5, center + 0.5)
+        pad = self.ROBUST_PADDING * (y_max - y_min)
+        return (y_min - pad, y_max + pad)
+
+    #: robust y-limits: limits of k (Shift+Up/Down)
+    ROBUST_K_RANGE = (1., 20.)
+
+    def _scale_robust_k(self, vb_idx: Optional[int], factor: float) -> None:
+        """Multiply k of the robust y-limits of the plot `vb_idx` by
+        `factor` (within `ROBUST_K_RANGE`) and show it with the new limits
+        (a y-range set by hand is dropped)."""
+        if vb_idx is None or vb_idx >= len(self.viewboxes):
+            return
+        var_type = self.view_types[vb_idx]
+        if var_type == 'layers':
+            return
+        lo, hi = self.ROBUST_K_RANGE
+        k = self.robust_k.get(var_type, self.ROBUST_K) * factor
+        self.robust_k[var_type] = min(max(k, lo), hi)
+        self.manual_y_ranges.pop(vb_idx, None)
+        x_min, x_max = self._last_x_range
+        y_min, y_max = self._get_y_range(var_type, x_min, x_max)
+        self._safe_set_camera_range(self.viewboxes[vb_idx].camera, x_min, x_max, y_min, y_max)
+        self.update()
+
+    def _toggle_ylim(self) -> None:
+        """Switch between y-limits from the minimum and maximum of the
+        data in the view and robust ones (`_robust_y_range`); plots with a
+        y-range set by hand keep it."""
+        self.ylim_robust = not self.ylim_robust
+        self._apply_x_range(*self._last_x_range)
+
     def _get_y_range_eyedata(self, var_type: str, start_idx: int, end_idx: int, 
                               y_min: float, y_max: float) -> tuple[float, float]:
         """Get y-range for EyeData mode."""
@@ -965,6 +1310,15 @@ class ViewerCanvas(SceneCanvas):
         
         for event_vis in self.event_markers:
             event_vis.update_for_view(x_min, x_max, y_bottom=y_bottom)
+
+        if self.overview is not None:
+            self.overview.set_view(x_min, x_max)
+
+        if self._marks_view is not None:
+            # as the plots: set_range adds 5% on either side
+            view, height = self._marks_view
+            span = max(x_max - x_min, 1e-6)
+            view.camera.rect = (x_min - 0.05 * span, 0., 1.1 * span, height)
     
     def _toggle_events(self) -> None:
         """Toggle event markers visibility."""
@@ -1094,7 +1448,127 @@ class ViewerCanvas(SceneCanvas):
             old.parent = None
             self._legend_view = None
         self._create_legend()
+        self._place_overview()
         _share_fonts(self)
+
+    def _overview_traces(self) -> tuple[list, Optional[np.ndarray]]:
+        """The arrays of the first plot as ``[(data, color)]`` and its
+        unusable samples (None if there are none): the samples that are
+        unusable under the default mask policy in any of the channels (they
+        are masked in the arrays), else (arrays) the union of the masks."""
+        var_type = self.view_types[0]
+        if self.mode == 'eyedata' and not var_type.startswith('extra_'):
+            keys = self.available_modalities.get(var_type, [])
+            dd = self.eyedata.data
+            traces, bad = [], None
+            for k in keys:
+                m = np.asarray(dd.get_policy_mask(k, "default"), dtype=bool)
+                traces.append((np.ma.masked_array(np.asarray(dd[k]), mask=m),
+                               self._channel_color(k)))
+                bad = m.copy() if bad is None else bad | m
+            return traces, bad
+        if self.mode == 'eyedata':
+            label = var_type[len('extra_'):]
+            arrays = self.extra_plots.get(label, [])
+            names = self.extra_labels.get(label)
+        else:
+            label, arrays, names = var_type, self.plot_spec.get(var_type, []), None
+        traces = [(arr, color) for arr, (_, color)
+                  in zip(arrays, self._array_traces(label, arrays, names))]
+        return traces, _union_mask(arrays)
+
+    def _build_overview(self) -> None:
+        """Create the view and the visuals of the overview band (not yet
+        in the grid): the whole recording, with the signal of the first
+        plot, its unusable samples, the events, the highlighted regions
+        and the current view (see `OverviewBand`)."""
+        view = scene.ViewBox()
+        view.camera = scene.PanZoomCamera(aspect=None)
+        view.camera.interactive = False
+        frame = OverviewFrame(view, margin=6)
+        frame.stretch = (1, 0.0001)
+        traces, bad = self._overview_traces()
+        events = None
+        if self.has_events:
+            events = self.eyedata.events.onsets.astype(np.float32) * 0.001
+        hl = self.highlight_regions.get(self.view_types[0])
+        self.overview = OverviewBand(
+            view, self.time_seconds, traces, bad=bad, event_times=events,
+            highlight=hl.intervals if hl is not None else None,
+            highlight_color=self.highlight_color, marks=self.marks)
+        frame.set_labels([(name, color, (y0 + y1) / 2) for (name, _, color), (y0, y1)
+                          in zip(self.marks, self.overview.lanes)])
+        frame.set_active(self.active_mark)
+        # band, padding and margin
+        frame.height_min = frame.height_max = self.overview.height + 24
+        self._overview_view = view
+        self._overview_frame = frame
+        self.overview.set_view(*self._last_x_range)
+
+    def _place_overview(self) -> None:
+        """Put the overview band below the legend (or the x-axis), over
+        the full width, or take it out of the grid if it is hidden."""
+        if not self.viewboxes:
+            return
+        frame = self._overview_frame
+        if frame is not None and frame.parent is not None:
+            self.grid.remove_widget(frame)
+            frame.parent = None
+        if not self.overview_visible:
+            return
+        if self.overview is None:
+            self._build_overview()
+            frame = self._overview_frame
+        view = self._overview_view
+        row = self._x_axis_row + (2 if self._legend_view is not None else 1)
+        self.grid.add_widget(frame, row=row, col=1)
+        x0, x1 = self.overview.x_range
+        if x1 <= x0:
+            x1 = x0 + 1.
+        # set_range has a margin of at least 0.1
+        view.camera.rect = (x0, 0., x1 - x0, self.overview.height)
+
+    def _toggle_overview(self) -> None:
+        """Show or hide the overview band."""
+        self.overview_visible = not self.overview_visible
+        self._place_overview()
+        self.update()
+
+    def _overview_x_at(self, canvas_pos) -> Optional[float]:
+        """The x-value at `canvas_pos` if it is in the overview band."""
+        view = self._overview_view
+        if not self.overview_visible or view is None or \
+                self._overview_frame.parent is None:
+            return None
+        x, y = self._local_pos(view, canvas_pos)
+        w, h = view.size
+        if not (0 <= x < w and 0 <= y < h):
+            return None
+        rect = view.camera.rect
+        return float(rect.left + x / w * rect.width)
+
+    def _center_view_on(self, x: float) -> None:
+        """Move the view (same width) so that it is centered on `x`,
+        within the data."""
+        x_min, x_max = self._last_x_range
+        span = x_max - x_min
+        new_min = min(max(x - span / 2, self.data_min), self.data_max - span)
+        new_min = max(new_min, self.data_min)
+        self._apply_x_range(new_min, new_min + span)
+
+    def _apply_x_range(self, x_min: float, x_max: float) -> None:
+        """Show `x_min` to `x_max` in all plots (the manual y-ranges are
+        kept, the others fit the data)."""
+        self.navigation.set_view(x_min, x_max)
+        for idx, (viewbox, var_type) in enumerate(zip(self.viewboxes, self.view_types)):
+            if idx in self.manual_y_ranges:
+                y_min, y_max = self.manual_y_ranges[idx]
+            else:
+                y_min, y_max = self._get_y_range(var_type, x_min, x_max)
+            self._safe_set_camera_range(viewbox.camera, x_min, x_max, y_min, y_max)
+        self._update_lod_visuals(x_min, x_max)
+        self._last_x_range = (x_min, x_max)
+        self.update()
 
     def _create_selection_regions(self) -> None:
         """Create SelectionRegion visual for each viewbox."""
@@ -1396,7 +1870,13 @@ class ViewerCanvas(SceneCanvas):
         return result
     
     def on_mouse_press(self, event) -> None:
-        """Handle mouse press events for selection mode - start drag."""
+        """Handle mouse press events: a click into the overview band
+        centers the view there; in selection mode, start a drag."""
+        if event.button == 1:
+            x = self._overview_x_at(event.pos)
+            if x is not None:
+                self._center_view_on(x)
+                return
         if not self.selection_mode:
             return
         
@@ -1560,7 +2040,8 @@ class ViewerCanvas(SceneCanvas):
             QMessageBox = _qt.qt("QtWidgets").QMessageBox
             Qt = _qt.qt("QtCore").Qt
         except ImportError:
-            print("Help: arrows=navigate, +/-=zoom, m=masks, l=layers, o=events, q=quit")
+            print("Help: arrows=navigate, +/-=zoom, m=masks, l=layers, o=events, "
+                  "v=overview, k/n/p=marks, q=quit")
             return
         
         help_text = """
@@ -1582,9 +2063,10 @@ class ViewerCanvas(SceneCanvas):
 
 <h3>Y-Axis Zoom (plot under cursor)</h3>
 <table>
-<tr><td><b>Shift + ↑/↓</b></td><td>Zoom Y-axis in/out</td></tr>
+<tr><td><b>Shift + ↑/↓</b></td><td>Zoom Y-axis in/out (robust y-limits: fewer/more SDs)</td></tr>
 <tr><td><b>Shift + Wheel</b></td><td>Zoom Y-axis (centered on mouse)</td></tr>
 <tr><td><b>Shift + Space</b></td><td>Reset Y-axis to auto-fit</td></tr>
+<tr><td><b>Y</b></td><td>Y-limits: min/max of the data or robust (local level ± 4 robust SDs down/up, within min/max)</td></tr>
 </table>
 
 <h3>Display</h3>
@@ -1593,6 +2075,13 @@ class ViewerCanvas(SceneCanvas):
 <tr><td><b>L</b></td><td>Show/hide the mask layers panel</td></tr>
 <tr><td><b>B</b></td><td>Show/hide the uncertainty bands</td></tr>
 <tr><td><b>O</b></td><td>Toggle event markers</td></tr>
+<tr><td><b>V</b></td><td>Show/hide the overview band (click into it to go there)</td></tr>
+</table>
+
+<h3>Marks</h3>
+<table>
+<tr><td><b>K</b></td><td>Next set of marks (framed name)</td></tr>
+<tr><td><b>N  P</b></td><td>Center the next / previous mark of the set</td></tr>
 </table>
 
 <h3>Selection</h3>
@@ -1643,6 +2132,27 @@ class ViewerCanvas(SceneCanvas):
         if key in ['b', 'B']:
             self._toggle_bands()
             return
+
+        # Toggle the overview band with 'v'
+        if key in ['v', 'V']:
+            self._toggle_overview()
+            return
+
+        # y-limits: min/max or robust (y)
+        if key in ['y', 'Y']:
+            self._toggle_ylim()
+            return
+
+        # marks: the active set (k), next and previous mark (n, p)
+        if key in ['k', 'K']:
+            self._cycle_marks()
+            return
+        if key in ['n', 'N']:
+            self._step_mark(1)
+            return
+        if key in ['p', 'P']:
+            self._step_mark(-1)
+            return
         
         # Selection mode with 's'
         if key in ['s', 'S']:
@@ -1671,15 +2181,19 @@ class ViewerCanvas(SceneCanvas):
         if shift_held:
             vb_idx = self._get_viewbox_idx_at_mouse()
             
-            # Shift + Up: Zoom Y in
+            # Shift + Up: Zoom Y in (robust y-limits: smaller k)
             if key == keys.UP:
-                if vb_idx is not None:
+                if self.ylim_robust:
+                    self._scale_robust_k(vb_idx, 0.8)
+                elif vb_idx is not None:
                     self._zoom_y_axis(vb_idx, 0.8)  # Zoom in 20%
                 return
             
-            # Shift + Down: Zoom Y out
+            # Shift + Down: Zoom Y out (robust y-limits: larger k)
             if key == keys.DOWN:
-                if vb_idx is not None:
+                if self.ylim_robust:
+                    self._scale_robust_k(vb_idx, 1.25)
+                elif vb_idx is not None:
                     self._zoom_y_axis(vb_idx, 1.25)  # Zoom out 25%
                 return
             
@@ -1693,15 +2207,4 @@ class ViewerCanvas(SceneCanvas):
         result = self.navigation.handle_key_press(event)
         
         if result is not None:
-            x_min, x_max = result
-            
-            for idx, (viewbox, var_type) in enumerate(zip(self.viewboxes, self.view_types)):
-                # Preserve manual Y ranges, otherwise auto-fit
-                if idx in self.manual_y_ranges:
-                    y_min, y_max = self.manual_y_ranges[idx]
-                else:
-                    y_min, y_max = self._get_y_range(var_type, x_min, x_max)
-                self._safe_set_camera_range(viewbox.camera, x_min, x_max, y_min, y_max)
-            
-            self._update_lod_visuals(x_min, x_max)
-            self._last_x_range = (x_min, x_max)
+            self._apply_x_range(*result)

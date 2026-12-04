@@ -3,6 +3,7 @@
 import numpy as np
 from vispy import scene
 from vispy.color import Color
+from vispy.geometry import Rect
 from vispy.visuals.text.text import TextVisual, FontManager
 from typing import Iterator, List, Tuple, Dict
 import numpy.ma as ma
@@ -799,3 +800,302 @@ class LayerLanes:
         for vis in (self.mesh, self.separator):
             if vis is not None:
                 vis.visible = visible
+
+
+def _rect_mesh(x0, x1, y0, y1, color, parent, order) -> scene.Mesh:
+    """Rectangles from `x0` to `x1` and `y0` to `y1` (arrays, or scalars
+    for y) in one color, as one mesh."""
+    x0, x1 = np.asarray(x0, dtype=np.float32), np.asarray(x1, dtype=np.float32)
+    m = len(x0)
+    y0, y1 = np.broadcast_to(y0, (m,)), np.broadcast_to(y1, (m,))
+    vertices = np.empty((4 * m, 2), dtype=np.float32)
+    vertices[0::4] = np.column_stack([x0, y0])
+    vertices[1::4] = np.column_stack([x1, y0])
+    vertices[2::4] = np.column_stack([x1, y1])
+    vertices[3::4] = np.column_stack([x0, y1])
+    base = np.arange(m, dtype=np.uint32) * 4
+    faces = np.empty((2 * m, 3), dtype=np.uint32)
+    faces[0::2] = np.column_stack([base, base + 1, base + 2])
+    faces[1::2] = np.column_stack([base, base + 2, base + 3])
+    mesh = scene.Mesh(vertices=vertices, faces=faces, color=color, parent=parent)
+    mesh.order = order
+    mesh.set_gl_state('translucent', depth_test=False)
+    return mesh
+
+
+def _bars(x0, x1, y0, y1, color, parent, order) -> List[scene.Node]:
+    """Bars from `x0` to `x1` (arrays) and `y0` to `y1` (scalars): a mesh
+    and, so that bars narrower than a pixel do not disappear, a vertical
+    line of one pixel in the middle of each."""
+    if not len(x0):
+        return []
+    x0, x1 = np.asarray(x0, dtype=np.float32), np.asarray(x1, dtype=np.float32)
+    mesh = _rect_mesh(x0, x1, y0, y1, color, parent, order)
+    pos = np.empty((2 * len(x0), 2), dtype=np.float32)
+    pos[0::2, 0] = pos[1::2, 0] = (x0 + x1) / 2
+    pos[0::2, 1], pos[1::2, 1] = y0, y1
+    line = scene.Line(pos=pos, color=color, width=1, connect='segments', parent=parent)
+    line.order = order
+    return [mesh, line]
+
+
+def mark_lanes(n: int, bottom: float, lane: float = 5., gap: float = 2.
+               ) -> List[Tuple[float, float]]:
+    """y-ranges of `n` lanes of marks from `bottom` upwards, the first mark
+    on top."""
+    return [(bottom + (n - 1 - i) * (lane + gap), bottom + (n - 1 - i) * (lane + gap) + lane)
+            for i in range(n)]
+
+
+#: font size of the names of the marks
+MARK_FONT_SIZE = 8
+
+
+def _label_width(names) -> float:
+    """Width (pixels) of a column with the names of the marks."""
+    return min(180., 10. + 7.5 * max((len(n) for n in names), default=0)) if names else 0.
+
+
+def label_box(parent, name: str, x_right: float, y: float, color,
+              box=None) -> scene.Rectangle:
+    """A frame around the name of a set of marks (its text drawn with
+    `MARK_FONT_SIZE`, anchored right at `x_right` and centered at `y`, in
+    the coordinates of `parent`); moves `box` if given."""
+    w = 6.5 * len(name) + 10.
+    if box is None:
+        box = scene.Rectangle(center=(x_right - w / 2 + 3., y), width=w, height=15.,
+                              radius=3., color=(1., 1., 1., 0.85), border_color=color,
+                              border_width=1.5, parent=parent)
+        box.order = 5
+    else:
+        box.border_color = color
+        box.center, box.width = (x_right - w / 2 + 3., y), w
+    return box
+
+
+class OverviewFrame(scene.Widget):
+    """A rounded box around the view of the overview band (which fills
+    the box inside its padding, right of a column with the names of the
+    marks; see `set_labels`)."""
+
+    def __init__(self, view: scene.ViewBox, color: str = '#ececec',
+                 border_color: str = '#c8c8c8', radius: float = 8.,
+                 padding: float = 6., **kw) -> None:
+        super().__init__(padding=padding, **kw)
+        self.unfreeze()
+        self.box = None
+        self.radius = radius
+        self.box = scene.Rectangle(center=(1., 1.), width=2., height=2., radius=0.,
+                                   color=color, border_color=border_color,
+                                   parent=self)
+        self.box.order = -10
+        self.view = view
+        self.labels: List[Tuple[scene.Text, float]] = []
+        self.label_width = 0.
+        self.active = None          # index of the active label (framed)
+        self.active_box = None
+        self.add_widget(view)
+        self.freeze()
+        self._update_child_widgets()
+
+    def set_labels(self, labels) -> None:
+        """Names next to the lanes: `labels` a list of (text, color, y),
+        `y` in the coordinates of the band (pixels from its bottom)."""
+        for text, _ in self.labels:
+            text.parent = None
+        self.label_width = _label_width([t for t, _, _ in labels])
+        self.labels = []
+        for t, color, y in labels:
+            text = scene.Text(t, color=color, font_size=MARK_FONT_SIZE, bold=True,
+                              anchor_x="right",
+                              anchor_y='center', parent=self)
+            text.order = 10
+            self.labels.append((text, y))
+        self.set_active(None)
+        self._update_child_widgets()
+
+    def set_active(self, idx) -> None:
+        """Frame the label `idx` (None: no label)."""
+        self.active = idx
+        if self.active_box is not None:
+            self.active_box.visible = idx is not None
+        self._place_active_box()
+
+    def _place_active_box(self) -> None:
+        if self.active is None or self.active >= len(self.labels):
+            return
+        text, _ = self.labels[self.active]
+        x, y = text.pos[0, :2]
+        self.active_box = label_box(self, text.text, x, y, text.color, self.active_box)
+        self.active_box.visible = True
+
+    def _update_child_widgets(self) -> None:
+        super()._update_child_widgets()
+        if getattr(self, 'box', None) is None:
+            return
+        if self.label_width:
+            r = self.rect.padded(self.padding + self.margin)
+            self.view.rect = Rect((r.pos[0] + self.label_width, r.pos[1]),
+                                  (max(r.width - self.label_width, 1.), r.height))
+        vx, vy = self.view.pos
+        vh = self.view.size[1]
+        for text, y in self.labels:
+            # widget coordinates: y downwards from the top
+            text.pos = (vx - 4., vy + vh - y)
+        if getattr(self, 'active', None) is not None:
+            self._place_active_box()
+        w, h = self.size
+        m = self.margin
+        if w - 2 * m < 2 or h - 2 * m < 2:
+            return
+        r = min(self.radius, (w - 2 * m) / 2 - 1, (h - 2 * m) / 2 - 1)
+        self.box.center = (w / 2, h / 2)
+        self.box.width, self.box.height = w - 2 * m, h - 2 * m
+        self.box.radius = max(r, 0.)
+
+
+class OverviewBand:
+    """The overview band of the viewer: the whole recording at a glance.
+
+    From bottom to top: a bar with the unusable samples, ticks at the
+    events, one lane per set of marks and the signal of the first plot (one
+    line per array, scaled to the band); highlighted regions are shaded and
+    the current view is a framed rectangle. Everything except the view
+    rectangle is static.
+
+    The y-coordinates of the band are pixels from 0 (bottom) to `height`
+    (top).
+    """
+
+    #: y-ranges of the parts of the band (pixels)
+    BAD = (2., 8.)
+    EVENTS = (10., 14.)
+    #: bottom of the lanes of the marks
+    MARKS = 17.
+    #: height of the signal
+    SIGNAL_HEIGHT = 32.
+    #: height of a lane of the marks and gap between the lanes
+    MARK_LANE, MARK_GAP = 5., 7.
+    #: maximum number of points of a line
+    MAX_POINTS = 4000
+    #: opacity of the lines of the signal
+    TRACE_ALPHA = 0.6
+
+    def __init__(self, viewbox: scene.ViewBox, time: np.ndarray, traces,
+                 bad=None, event_times=None, highlight=None,
+                 highlight_color: str = 'lightblue', marks=None) -> None:
+        """
+        Parameters
+        ----------
+        viewbox : scene.ViewBox
+            the view of the band
+        time : ndarray
+            x-values of the samples
+        traces : list of (data, color)
+            the arrays of the signal (masked samples are not drawn)
+        bad : ndarray of bool, optional
+            the unusable samples
+        event_times : ndarray, optional
+            x-values of the events
+        highlight : list of (start, end), optional
+            highlighted regions
+        marks : list of (name, spans, color), optional
+            sets of marks, `spans` a list of (start, end); one lane each
+        """
+        marks = list(marks or [])
+        lanes = mark_lanes(len(marks), self.MARKS, self.MARK_LANE, self.MARK_GAP)
+        #: y-ranges of the lanes of the marks
+        self.lanes = lanes
+        top = lanes[0][1] if lanes else self.MARKS - self.MARK_GAP
+        self.signal = (top + 3., top + 3. + self.SIGNAL_HEIGHT)
+        #: height of the band (pixels)
+        self.height = self.signal[1] + 2.
+        self.viewbox = viewbox
+        self.x_range = (float(time[0]), float(time[-1]))
+        time = np.asarray(time, dtype=np.float32)
+        parent = viewbox.scene
+        self.view_fill = None
+        self.view_frame = None
+
+        if highlight:
+            starts, ends = zip(*[(min(s, e), max(s, e)) for s, e in highlight])
+            c = list(Color(highlight_color).rgba)
+            c[3] = 0.5
+            _rect_mesh(starts, ends, 0., self.height, c, parent, 100)
+
+        if bad is not None and np.any(bad):
+            from ..plot._layers import runs_of
+            step = time[-1] - time[-2] if len(time) > 1 else 1.
+            edges = np.append(time, time[-1] + step)
+            starts, ends = runs_of(bad)
+            _bars(edges[starts], edges[ends], *self.BAD, '#444444', parent, 200)
+
+        for (_, spans, color), (y0, y1) in zip(marks, lanes):
+            if spans:
+                x0, x1 = np.array(spans, dtype=np.float32).T
+                _bars(np.minimum(x0, x1), np.maximum(x0, x1), y0, y1, color, parent, 250)
+
+        if event_times is not None and len(event_times):
+            ev = np.asarray(event_times, dtype=np.float32)
+            pos = np.empty((2 * len(ev), 2), dtype=np.float32)
+            pos[0::2, 0] = pos[1::2, 0] = ev
+            pos[0::2, 1], pos[1::2, 1] = self.EVENTS
+            line = scene.Line(pos=pos, color='#888888', width=1, connect='segments',
+                              parent=parent)
+            line.order = 300
+
+        self._add_traces(time, traces, parent)
+
+        self.view_fill = _rect_mesh([0.], [1.], 0., self.height, (0.2, 0.2, 0.2, 0.15),
+                                    parent, 1000)
+        self.view_frame = scene.Line(pos=np.zeros((5, 2), dtype=np.float32),
+                                     color='#222222', width=1.5, parent=parent)
+        self.view_frame.order = 1001
+
+    def _add_traces(self, time, traces, parent) -> None:
+        """The lines of the signal, downsampled and scaled into `signal`
+        (the range of the valid values without the extreme 0.5% on
+        either side)."""
+        lines = []
+        for data, color in traces:
+            if ma.is_masked(data):
+                values = np.where(np.asarray(data.mask, dtype=bool), np.nan,
+                                  np.asarray(data.data, dtype=np.float32))
+            else:
+                values = np.asarray(data, dtype=np.float32)
+            values = np.asarray(values, dtype=np.float32)
+            factor = max(1, len(values) // (self.MAX_POINTS // 2))
+            pos, _ = _minmax_downsample(time, values, np.zeros(len(values), dtype=bool),
+                                        factor)
+            lines.append((pos, color))
+        if not lines:
+            return
+        ys = np.concatenate([pos[:, 1] for pos, _ in lines])
+        ys = ys[np.isfinite(ys)]
+        if not len(ys):
+            return
+        lo, hi = np.percentile(ys, [0.5, 99.5])
+        if hi - lo < 1e-10:
+            lo, hi = lo - 0.5, hi + 0.5
+        b, t = self.signal
+        for pos, color in lines:
+            color = list(Color(color).rgba)
+            color[3] = self.TRACE_ALPHA
+            pos = pos.copy()
+            pos[:, 1] = b + (t - b) * (np.clip(pos[:, 1], lo, hi) - lo) / (hi - lo)
+            line = scene.Line(pos=pos, color=color, width=1, connect='strip',
+                              antialias=False, parent=parent)
+            line.order = 500
+            line.set_gl_state('translucent', depth_test=False)
+
+    def set_view(self, x_min: float, x_max: float) -> None:
+        """Show the current view from `x_min` to `x_max`."""
+        y0, y1 = 0.5, self.height - 0.5
+        self.view_fill.set_data(
+            vertices=np.array([[x_min, y0], [x_max, y0], [x_max, y1], [x_min, y1]],
+                              dtype=np.float32),
+            faces=np.array([[0, 1, 2], [0, 2, 3]], dtype=np.uint32),
+            color=(0.2, 0.2, 0.2, 0.15))
+        self.view_frame.set_data(pos=np.array(
+            [[x_min, y0], [x_max, y0], [x_max, y1], [x_min, y1], [x_min, y0]],
+            dtype=np.float32))
