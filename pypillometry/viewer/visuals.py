@@ -848,12 +848,12 @@ def mark_lanes(n: int, bottom: float, lane: float = 5., gap: float = 2.
 
 
 #: font size of the names of the marks
-MARK_FONT_SIZE = 6
+MARK_FONT_SIZE = 8
 
 
 def _label_width(names) -> float:
     """Width (pixels) of a column with the names of the marks."""
-    return min(150., 8. + 5.5 * max((len(n) for n in names), default=0)) if names else 0.
+    return min(180., 10. + 7.5 * max((len(n) for n in names), default=0)) if names else 0.
 
 
 class OverviewFrame(scene.Widget):
@@ -887,7 +887,8 @@ class OverviewFrame(scene.Widget):
         self.label_width = _label_width([t for t, _, _ in labels])
         self.labels = []
         for t, color, y in labels:
-            text = scene.Text(t, color=color, font_size=MARK_FONT_SIZE, anchor_x='right',
+            text = scene.Text(t, color=color, font_size=MARK_FONT_SIZE, bold=True,
+                              anchor_x="right",
                               anchor_y='center', parent=self)
             text.order = 10
             self.labels.append((text, y))
@@ -937,7 +938,7 @@ class OverviewBand:
     #: height of the signal
     SIGNAL_HEIGHT = 32.
     #: height of a lane of the marks and gap between the lanes
-    MARK_LANE, MARK_GAP = 5., 4.
+    MARK_LANE, MARK_GAP = 5., 7.
     #: maximum number of points of a line
     MAX_POINTS = 4000
     #: opacity of the lines of the signal

@@ -473,7 +473,7 @@ class ViewerCanvas(SceneCanvas):
         return out
 
     #: height of a lane of the marks strip, and the gap between lanes (pixels)
-    MARK_LANE, MARK_GAP = 4., 5.
+    MARK_LANE, MARK_GAP = 4., 8.
 
     def _create_marks_strip(self) -> None:
         """The strip with the lanes of the marks above the plots (grid row
@@ -501,7 +501,8 @@ class ViewerCanvas(SceneCanvas):
         for (name, _, color), (y0, y1) in zip(self.marks, lanes):
             # widget coordinates: y downwards from the top
             scene.Text(name, pos=(-6., height - (y0 + y1) / 2), color=color,
-                       font_size=MARK_FONT_SIZE, anchor_x='right', anchor_y='center',
+                       font_size=MARK_FONT_SIZE, bold=True, anchor_x="right",
+                       anchor_y="center",
                        parent=box)
 
     def _add_subplot(self, row: int, label: str,
