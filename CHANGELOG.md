@@ -34,6 +34,7 @@
 
 ### Changed behaviour
 
+- `n_jobs` (`ds.preprocessed()`, `TimescaleModel.fit()`, `TimescaleGroup.fit()`, `fit_bank()`, `fit_group()`): the same everywhere, None: all cores but one, negative as in joblib (-1: all cores), 0 is an error; inside parallel processes (e.g. a fit in `preprocess()` with `ds.preprocessed(n_jobs=4)`), "all cores" is the share of the process, so that nested parallel jobs do not start more threads than there are cores
 - Mahot interpolation, `blinks_optimize_parameters()`, `tweak_blink_interpolation()` and `pp.signal` (`blink_onsets_mahot`, `interpolate_blinks_mahot`, `tune_blinks_mahot`, `transplant_error_mahot`): `vel_onset`/`vel_offset` are now `rate_onset`/`rate_offset`, both positive (the tuned parameters too)
 - `Dataset.preprocess(d, **kwargs)` replaces `Dataset.preprocessing()`
 - `d.pupil.blinks_detect()`: a dropout is a blink only with a closing before or a reopening after it (`require="either"`, `"both"`, or `"none"` for every dropout); the flanks are found from the velocity with hysteresis (`flank_rate`, `flank_rate_min`, `flank_min_duration`; across up to `max_gap`, 5 ms, of missing or masked samples; looked for beyond masked samples next to the dropout) and belong to the blink; other dropouts stay missing; `strategies=`, `vel_onset`, `vel_offset` and their `_min_duration` are removed (partial blinks: `blinks_detect_partial()`); `policy=` replaces `ignore_existing_mask` (which masked samples the detection leaves out); `blink_val` is removed (NaN and 0 are missing), also from `blinks_optimize_parameters()`
