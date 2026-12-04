@@ -320,6 +320,36 @@ def test_binocular(rec):
     m.plot.decomposition(eye="right")
 
 
+def test_binocular_merged_eye(rec):
+    """the merged eye "mean": average of the eyes on the log scale, with the
+    uncertainty of the missing eye"""
+    d, truth = rec
+    m = pp.TimescaleModel(d, binocular=True, timescales=TS)
+    theta = m.bank.theta(fast_sd=8., fast_ell=700., noise_sd_left=0.2, noise_sd_right=0.2,
+                         diff_sd=2., diff_ell=600., gain=1.2, sd_3s=3., sd_30s=5.)
+    m._set_fit("both", gm.BankFit(m.bank, theta, 0.0, 1))
+    est = m.predict("signal", eyes=["left", "right", "mean"])
+    assert np.allclose(est["mean"], np.sqrt(est["left"] * est["right"]), equal_nan=True)
+    target = np.sqrt(truth["left"] * truth["right"])
+    est, lo, hi = m.predict("signal", eyes="mean", interval=0.95)["mean"]
+    assert np.sqrt(np.nanmean((est / target - 1)**2)) < 0.01
+    assert np.nanmean((lo <= target) & (target <= hi)) > 0.9
+    # wider where the left eye is missing, but much narrower than without data
+    width = hi - lo
+    assert np.nanmedian(width[6200:6600]) > 2 * np.nanmedian(width[:5000])
+    parts = m.components(eyes="mean")["mean"]
+    assert np.allclose(parts["diff"][0], 0) and np.allclose(parts["diff"][1], 0)
+    ds = m.store("signal", eyes="mean", interval=0.95, sd=True)
+    assert "mean" in ds.eyes and {"mean_pupilsmooth", "mean_pupilsmooth_sd"} <= set(ds.data)
+    no_data = ~(m._usable(d, "left") | m._usable(d, "right"))
+    assert np.array_equal(ds.data.get_layer("mean_pupilsmooth", "interpolated"), no_data)
+    with pytest.raises(ValueError, match="merged eye"):
+        m.interpolate(eyes="mean")
+    single = pp.TimescaleModel(d, timescales=TS)
+    with pytest.raises(ValueError, match="no eye"):
+        single.predict(eyes="mean")
+
+
 def test_simulate(model):
     m = model
     steps = m.process()

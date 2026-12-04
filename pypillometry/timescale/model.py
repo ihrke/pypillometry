@@ -27,6 +27,10 @@ if TYPE_CHECKING:
 
 __all__ = ["TimescaleModel"]
 
+#: name of the merged eye of a binocular model (as in
+#: :meth:`~pypillometry.EyeData.merge_eyes`)
+MERGED = "mean"
+
 
 class TimescaleModel:
     """
@@ -71,7 +75,14 @@ class TimescaleModel:
         for both eyes: the fast component and the atoms are common to the
         eyes (with a gain between the eyes, which can differ in
         amplitude), each eye has its own mean and noise, and one more
-        component describes the difference between the eyes
+        component describes the difference between the eyes.
+        :meth:`predict`, :meth:`store` and :meth:`components` then also
+        know the merged eye ``"mean"``: the average of the two eyes on
+        the log scale (the geometric mean of the pupil sizes), in which the
+        difference between the eyes cancels. It uses the data of both
+        eyes, weighted by their noise, also where one eye is missing, and
+        its posterior interval and standard deviation include the
+        uncertainty of the missing eye.
     timescales : sequence of float, str or Quantity
         time scales of the atoms (plain numbers are ms); default 3, 10, 30,
         100 and 300 s
@@ -241,13 +252,49 @@ class TimescaleModel:
                 return unit, eyes.index(eye)
         raise ValueError(f"the model has no eye {eye!r}; eyes: {self.eyes}")
 
-    def _eyes(self, eyes) -> list[str]:
+    def _is_merged(self, eye) -> bool:
+        """is `eye` the merged eye of a binocular model?"""
+        return self.binocular and eye == MERGED and eye not in self.eyes
+
+    def _eyes(self, eyes, merged=False) -> list[str]:
+        """the eyes (default: all eyes of the model); with `merged`, the
+        merged eye of a binocular model is allowed too"""
         if isinstance(eyes, str):
             eyes = [eyes]
         eyes = list(eyes) if len(eyes) else list(self.eyes)
         for e in eyes:
+            if self._is_merged(e):
+                if not merged:
+                    raise ValueError(f"the merged eye {e!r} is only available in "
+                                     "predict(), store() and components()")
+                continue
             self._where(e)
         return eyes
+
+    def _select(self, eye, what, cutoff) -> tuple[str, np.ndarray, bool]:
+        """unit of `eye`, weights of the state for part `what` of its signal
+        and whether the part contains the mean; for the merged eye, the
+        average of the two eyes (in which the difference cancels)"""
+        if self._is_merged(eye):
+            unit = self.units[0]
+            theta = self._fit(unit).theta
+            w = 0.5 * sum(self.bank.select(what, cutoff, channel=ch, theta=theta)
+                          for ch in range(2))
+        else:
+            unit, ch = self._where(eye)
+            w = self.bank.select(what, cutoff, channel=ch, theta=self._fit(unit).theta)
+        return unit, w, bool((w[:self.bank.n_channels] != 0).any())
+
+    def _scale(self, eye) -> float:
+        """reference of the log-% of `eye`: its median pupil size, for the
+        merged eye the geometric mean of those of the two eyes"""
+        if self._is_merged(eye):
+            return float(np.sqrt(np.prod([self.scale[e] for e in self.eyes])))
+        return self.scale[eye]
+
+    def _source_eyes(self, eye) -> tuple[str, ...]:
+        """the eyes whose data go into `eye`"""
+        return tuple(self.eyes) if self._is_merged(eye) else (eye,)
 
     def _eye(self, eye) -> str:
         """one eye for the plots of a single eye (default: the first)"""
@@ -415,7 +462,8 @@ class TimescaleModel:
         Parameters
         ----------
         eyes : str or list
-            eyes; if empty, all eyes of the model
+            eyes; if empty, all eyes of the model. A binocular model also
+            has the merged eye ``"mean"`` (see the class description).
         cutoff : float, str or Quantity
             time scale from which on the atoms count as slow (plain numbers
             are ms; default 10 s)
@@ -433,14 +481,13 @@ class TimescaleModel:
         """
         cutoff = self._cutoff(cutoff)
         out = {}
-        for eye in self._eyes(eyes):
-            unit, ch = self._where(eye)
-            _, sres = self._smooth(unit)
+        for eye in self._eyes(eyes, merged=True):
             names = ["mean", "fast"] + (["diff"] if self.binocular else []) \
                 + self.bank.atom_names + ["slow", "detrended", "signal"]
             parts = {}
             for name in names:
-                w = self.bank.select(name, cutoff, channel=ch, theta=self._fit(unit).theta)
+                unit, w, _ = self._select(eye, name, cutoff)
+                _, sres = self._smooth(unit)
                 var = np.einsum("i,tij,j->t", w, sres.P_smooth, w)
                 parts[name] = (sres.m_smooth @ w, np.sqrt(np.maximum(var, 0.0)))
             out[eye] = parts
@@ -567,16 +614,17 @@ class TimescaleModel:
         the segments, in segments without data of the eye and (to save
         time) outside the range of sample indices `samples`.
         """
-        unit, _ = self._where(eye)
+        unit = self.units[0] if self._is_merged(eye) else self._where(eye)[0]
         _, sres = self._smooth(unit)
         W = np.atleast_2d(weights)
+        has_y = np.any([np.isfinite(self.y[e]) for e in self._source_eyes(eye)], axis=0)
         k = self.factor
         lo, hi = (0, self._n_samples) if samples is None else samples
         # the blocks that cover the range, with one more on each side so
         # that the first and last block have their real neighbours
         todo = []
         for (a, b), (s0, s1) in zip(self.segments, self._spans):
-            if s1 <= lo or s0 >= hi or not np.isfinite(self.y[eye][a:b]).any():
+            if s1 <= lo or s0 >= hi or not has_y[a:b].any():
                 continue
             ba = max(a + (max(lo, s0) - s0) // k - 1, a)
             bb = min(a + -(-(min(hi, s1) - s0) // k) + 1, b)
@@ -620,7 +668,8 @@ class TimescaleModel:
             - the name of a component (``"mean"``, ``"fast"`` for the fast
               component alone, ``"3s"``, ..., ``"diff"``) or a list of them
         eyes : str or list
-            eyes; if empty, all eyes of the model
+            eyes; if empty, all eyes of the model. A binocular model also
+            has the merged eye ``"mean"`` (see the class description).
         cutoff : float, str or Quantity
             time scale from which on the atoms count as slow (plain numbers
             are ms; default 10 s)
@@ -648,22 +697,20 @@ class TimescaleModel:
             raise ValueError(f"scale must be 'original' or 'log%', got {scale!r}")
         cutoff = self._cutoff(cutoff)
         out = {}
-        for eye in self._eyes(eyes):
-            unit, ch = self._where(eye)
-            theta = self._fit(unit).theta
-            w = self.bank.select(what, cutoff, channel=ch, theta=theta)
-            wsig = self.bank.select("signal", cutoff, channel=ch, theta=theta)
-            has_mean = w[ch] != 0
+        for eye in self._eyes(eyes, merged=True):
+            _, w, has_mean = self._select(eye, what, cutoff)
+            _, wsig, _ = self._select(eye, "signal", cutoff)
+            ref = self._scale(eye)
             if scale == "original" and not has_mean:
                 if interval is not None:
                     raise ValueError("on the original scale, intervals are only "
                                      "available for parts that contain the mean "
                                      "(e.g. 'signal', 'slow'); use scale='log%'")
                 (sig, rest), _ = self._upsampled(eye, [wsig, wsig - w], _samples)
-                out[eye] = self.scale[eye] * (np.exp(sig / 100.0) - np.exp(rest / 100.0))
+                out[eye] = ref * (np.exp(sig / 100.0) - np.exp(rest / 100.0))
                 continue
             (m,), (v,) = self._upsampled(eye, [w], _samples)
-            back = (lambda x: self.scale[eye] * np.exp(x / 100.0)) if scale == "original" \
+            back = (lambda x: ref * np.exp(x / 100.0)) if scale == "original" \
                 else (lambda x: x)
             if interval is None:
                 out[eye] = back(m)
@@ -683,16 +730,14 @@ class TimescaleModel:
         value times the standard deviation in log-% / 100)."""
         cutoff = self._cutoff(cutoff)
         out = {}
-        for eye in self._eyes(eyes):
-            unit, ch = self._where(eye)
-            theta = self._fit(unit).theta
-            w = self.bank.select(what, cutoff, channel=ch, theta=theta)
-            if w[ch] == 0:
+        for eye in self._eyes(eyes, merged=True):
+            _, w, has_mean = self._select(eye, what, cutoff)
+            if not has_mean:
                 raise ValueError("the standard deviation in the units of the data is only "
                                  "available for parts that contain the mean (e.g. 'signal', "
                                  "'slow')")
             (m,), (v,) = self._upsampled(eye, [w])
-            out[eye] = self.scale[eye] * np.exp(m / 100.0) * np.sqrt(v) / 100.0
+            out[eye] = self._scale(eye) * np.exp(m / 100.0) * np.sqrt(v) / 100.0
         return out
 
     def interpolate(self, data=None, eyes=[], store_as=None, sd: bool = False,
@@ -803,7 +848,8 @@ class TimescaleModel:
             object to store the result in; default: the data the model was
             built from. It must have the same samples.
         eyes : str or list
-            eyes; if empty, all eyes of the model
+            eyes; if empty, all eyes of the model. A binocular model also
+            has the merged eye ``"mean"`` (see the class description).
         cutoff : float, str or Quantity
             time scale from which on the atoms count as slow (plain numbers
             are ms; default 10 s)
@@ -831,13 +877,13 @@ class TimescaleModel:
             store_as = self.variable + names[what]
         data = self._check_data(data)
         obj = data._get_inplace(inplace)
-        eyes = self._eyes(eyes)
+        eyes = self._eyes(eyes, merged=True)
         names = [store_as] if interval is None else \
             [store_as, f"{store_as}_lower", f"{store_as}_upper"]
         sds = self._sd(what, eyes, cutoff) if sd else {}
         for eye, values in self.predict(what, eyes, cutoff=cutoff,
                                         interval=interval).items():
-            no_data = ~self._usable(obj, eye)
+            no_data = ~np.any([self._usable(obj, e) for e in self._source_eyes(eye)], axis=0)
             values = [values] if interval is None else list(values)
             for name, v in zip(names + ([f"{store_as}_sd"] if sd else []),
                                values + ([sds[eye]] if sd else [])):
