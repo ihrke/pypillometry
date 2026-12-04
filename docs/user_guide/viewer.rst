@@ -83,8 +83,8 @@ Names that are neither a variable of the eyes nor in ``aux`` are skipped with a 
 
 A variable with an uncertainty band (``V_lower`` and ``V_upper``, e.g. from
 :meth:`TimescaleModel.store(interval=...) <pypillometry.TimescaleModel.store>`)
-is drawn with the band; ``B`` shows or hides it (``show_bands=False`` starts
-without). ``plot_timeseries()`` and ``plot_pupil()`` draw the bands as well.
+is drawn with the band; ``B`` shows or hides it. ``plot_timeseries()`` and
+``plot_pupil()`` draw the bands as well.
 
 
 Adding Overlays

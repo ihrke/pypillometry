@@ -56,10 +56,8 @@ Options (all optional, as class attributes; see :class:`Dataset`):
           "events": "asc/{subject}_events.asc",
       }
 
-- **tables**: ``tables = {"demographics": {"path": "demographics.csv"}}``,
-  with ``read`` (arguments for :func:`pandas.read_csv`, or
-  :func:`pandas.read_excel` for ``.xlsx``), ``subject_column`` and
-  ``subject_digits`` (zero-pad subject IDs: 1 -> ``"001"``);
+- **tables**: ``tables = {"demographics": {"path": "demographics.csv"}}``
+  (options for reading them and for the subject IDs: see :class:`Dataset`);
   ``participants_table`` names the one for :meth:`~Dataset.participants`
 - **trials**: ``trials_tables = {task: table name}``, or one file per
   subject: ``{task: {"pattern": "beh/{subject}.csv"}}``
@@ -73,9 +71,6 @@ Options (all optional, as class attributes; see :class:`Dataset`):
 If the data are on OSF (or figshare), set ``source = "osf:<project id>"``
 (or ``"figshare:<item id>"``) and a ``name``: the files are then downloaded
 when needed into ``path`` (default ``~/.cache/pypillometry/datasets/<name>``).
-The list of the project's files is fetched once and kept in that folder;
-:meth:`~Dataset.refresh` fetches it again (for a local study, it scans the
-folder again).
 
 What is in a study
 ------------------
@@ -142,9 +137,7 @@ not change the old one.
 Excluded recordings are not listed, loaded, downloaded or converted, and the
 tables (:meth:`~Dataset.participants`, :meth:`~Dataset.trials`, ...) leave
 out subjects without remaining recordings. Loading an excluded recording
-raises an error with the reason. Exclusions in the class (its
-``exclusions``) are listed with ``source`` ``"dataset"`` in
-:meth:`~Dataset.excluded`.
+raises an error with the reason.
 
 .. _datasets-preprocessing:
 
@@ -199,28 +192,17 @@ time, ``on_error="skip"`` excludes recordings that fail (reason
 ``"error: ..."``).
 
 **The cache folder.** With ``cache``, the preprocessed recordings are
-written there (``sub-<subject>_task-<task>.pypil``, with
-``exclusions.csv``, ``settings.json`` and ``preprocess_info.json``) and
-:meth:`~PreprocessedDataset.load` reads them; calling
-:meth:`~Dataset.preprocessed` again with the same folder only preprocesses
-what is not there yet. Without ``cache``, nothing is kept, and each
-:meth:`~PreprocessedDataset.load` preprocesses again (a warning says so).
-
-The folder is used as it is: pypillometry does not check whether its files
-are up to date. If you call :meth:`~Dataset.preprocessed` with other
-arguments than the folder was made with, a warning says that they do not
-apply to the files there. After changing the preprocessing or its
-arguments, use a new folder or ``overwrite=True`` (which deletes the
-preprocessed files and preprocesses everything again). Exclusions with
-:meth:`~Dataset.exclude` are not stored in the folder and always apply.
+written to that folder, and calling :meth:`~Dataset.preprocessed` again only
+preprocesses what is missing. The folder is not checked for being up to
+date: after changing the preprocessing, use a new folder or
+``overwrite=True``. Without ``cache``, each
+:meth:`~PreprocessedDataset.load` preprocesses again.
 
 **Parameters of the preprocessing.** What the preprocessing stores in
 ``d.info["preprocess"]`` (a dict, e.g. tuned blink parameters or the
 missing data that an exclusion criterion uses) is collected for all
 recordings: :meth:`~PreprocessedDataset.preprocess_info` gives it as a
-table (one row per recording), without loading the recordings. It is meant
-for parameters: arrays and other objects are stored there as a short text
-(with a warning), while the recordings keep them as they are.
+table (one row per recording), without loading the recordings.
 
 .. code-block:: python
 

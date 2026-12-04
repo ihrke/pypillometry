@@ -117,9 +117,8 @@ to very different places are usually artifacts:
 For analyses that reconstruct all masked samples (e.g., with a Kalman
 smoother), :meth:`~EyeData.pupil.mask_transients` masks the fast changes of
 the pupil that are artifacts, next to dropouts and elsewhere, without
-detecting blinks; its thresholds are in percent of the local pupil size
-(:meth:`~EyeData.local_level`). :meth:`~EyeData.mask_islands` masks the short fragments of
-data that remain between masked stretches; it is the last masking step.
+detecting blinks. :meth:`~EyeData.mask_islands` masks the short fragments
+of data that remain between masked stretches; it is the last masking step.
 
 Any stretch of data can be masked or interpolated from an
 :class:`Intervals` object, e.g., periods you marked as bad by hand:
