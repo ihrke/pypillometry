@@ -624,7 +624,7 @@ class Dataset:
     def _download_files(self, paths: list, n_jobs: int = 4) -> None:
         """Download the files that are not here yet (progress bar)."""
         from concurrent.futures import as_completed
-        from concurrent.futures.thread import ThreadPoolExecutor   # see _preprocessed._map
+        from concurrent.futures.thread import ThreadPoolExecutor   # see _parallel.process_map
         from tqdm import tqdm
         from ..logging import _show_progress
         todo = [p for p in dict.fromkeys(paths) if not self._is_cached(p)]
