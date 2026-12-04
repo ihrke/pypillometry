@@ -231,8 +231,10 @@ def test_sd(rec, model):
     # first order: the value times the sd in log-% / 100
     assert np.allclose(sd[ok], est[ok] * np.log(hi[ok] / est[ok]) / 1.959964, rtol=1e-6)
     assert "sd=True" in ds.history[-1]["funcstring"]
-    with pytest.raises(ValueError, match="mean"):
-        model.store("detrended", sd=True)
+    # default: with the sd, but not for parts without the mean
+    assert "left_pupilsmooth_sd" in model.store("signal").data
+    assert "left_pupilsmooth_sd" not in model.store("signal", sd=False).data
+    assert "left_pupildetrended_sd" not in model.store("detrended").data
     di = model.interpolate(sd=True)
     usable = model._usable(d, "left")
     s = di.data["left_pupil_sd"]

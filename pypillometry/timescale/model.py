@@ -810,7 +810,7 @@ class TimescaleModel:
         return obj
 
     def store(self, what="slow", store_as=None, data=None, eyes=[], cutoff="10 s",
-              interval=None, sd: bool = False, inplace=None) -> "EyeData":
+              interval=None, sd: bool = True, inplace=None) -> "EyeData":
         """
         Store a part of the signal as a variable of the data (in the units
         of the data, one value per sample; see :meth:`predict`).
@@ -829,8 +829,9 @@ class TimescaleModel:
         after averaging (e.g., downsampling or segment means) they are only
         approximately the limits of the averaged signal.
 
-        With `sd`, the posterior standard deviation is stored as
-        ``<store_as>_sd`` (in the units of the data, to first order).
+        With `sd` (default), the posterior standard deviation is stored as
+        ``<store_as>_sd`` (in the units of the data, to first order), for
+        parts that contain the mean (``"signal"``, ``"slow"``).
         Segments of the data (:meth:`~pypillometry.EyeData.get_segments`)
         take it as the uncertainty of the values (see
         :class:`~pypillometry.SegmentedEyeData`).
@@ -858,8 +859,10 @@ class TimescaleModel:
             posterior interval with this probability (see above); only for
             parts that contain the mean (``"signal"``, ``"slow"``)
         sd : bool
-            also store the posterior standard deviation (see above); only
-            for parts that contain the mean; default False
+            also store the posterior standard deviation (see above);
+            default True. Parts without the mean (e.g. ``"detrended"``) have
+            no standard deviation in the units of the data; for them it is
+            not stored.
         inplace : bool or None
             if `True`, change `data` in place and return it; if `False`,
             return a changed copy; if `None`, use the setting of the object
@@ -880,6 +883,7 @@ class TimescaleModel:
         eyes = self._eyes(eyes, merged=True)
         names = [store_as] if interval is None else \
             [store_as, f"{store_as}_lower", f"{store_as}_upper"]
+        sd = sd and all(self._select(e, what, self._cutoff(cutoff))[2] for e in eyes)
         sds = self._sd(what, eyes, cutoff) if sd else {}
         for eye, values in self.predict(what, eyes, cutoff=cutoff,
                                         interval=interval).items():
