@@ -1783,6 +1783,160 @@ class PupilNamespace(Namespace["EyeData"]):
                        f"{res.n_test} test blinks)" if res.n_test else ""))
         return res
 
+    @step
+    @keephistory
+    def blinks_extend_adaptive(self, eyes=[], max_margin: float=500, grid_step: float=25,
+                               kernel="3min", window=None, sites: int=50, pad: float=100,
+                               clearance: float=1000, kalman_window: float=500,
+                               mode: str="multiplicative", max_core: float=500,
+                               se: float=1.0,
+                               min_eff: float=10, seed=None, inplace=None) -> "EyeData":
+        """
+        Extend the blinks to cover slow openings of the lid, with a margin
+        tuned for each part of the recording.
+
+        After some blinks the lid opens slowly: the first few hundred ms of
+        valid samples after the dropout are too low and climb back to the
+        pupil. These samples change at a pace the pupil could manage, so
+        the blink detection (:meth:`blinks_detect`) does not find them, and
+        the interpolation follows them. How slowly the lid opens differs
+        between people and changes over a session, so a fixed margin does
+        not fit.
+
+        This method extends the end of each detected blink by a margin
+        tuned on transplanted blinks (see
+        :func:`~pypillometry.signal.autotune.tune_post_margins`): the
+        artifacts of the blinks around each point of the recording
+        (weighted with a Gaussian `kernel` over time) are pooled into their
+        median, which keeps the slow opening (the same after all of them)
+        and removes the fluctuations of the pupil after each single blink.
+        Only the part where the pooled artifact lowers the signal counts.
+        It is put into clean stretches of the recording and interpolated
+        (Kalman smoother, see :meth:`blinks_interpolate`) with each margin
+        from 0 to `max_margin` (in steps of `grid_step`), and the shortest
+        margin that is about as good as the best one (within `se` standard
+        errors) is used. Between these points, the margins of the blinks
+        are interpolated.
+
+        The extended blinks replace the ``"blink"`` layer of the pupil;
+        blinks that overlap after extending are merged. Run it right after
+        :meth:`blinks_detect` (and before masks that cover the samples
+        after the blinks, e.g. :meth:`mask_transients`), then interpolate
+        the stored blinks as they are (e.g.,
+        ``blinks_interpolate(method="kalman", margin=None)``). Running it
+        again extends the blinks only a little more (their ends are then
+        after the slow openings). Eyes whose pupil has interpolated samples
+        are skipped with a warning.
+
+        Parameters
+        ----------
+        eyes : str or list
+            eyes to process; if empty, all eyes with pupil data
+        max_margin : float, str or Quantity
+            longest margin after a blink (in ms, or with units; default
+            500 ms). Longer margins could mask the response of the pupil to
+            the blink.
+        grid_step : float, str or Quantity
+            step of the margins that are tried (in ms, or with units;
+            default 25 ms)
+        kernel : float, str, Quantity or None
+            standard deviation of the Gaussian weights of the blinks over
+            time (in ms, or with units; default ``"3min"``); narrower
+            follows faster changes, but with fewer blinks. `None`: one
+            margin for the whole recording.
+        window : tuple, optional
+            time `(before, after)` the blinks that is transplanted (in ms,
+            or with units); after the blink, it must be longer than
+            `max_margin`. Default: ``(200, max_margin + 300)``.
+        sites : int
+            number of places in clean signal the pooled artifact is put
+            into (more: more reliable, but slower)
+        pad : float, str or Quantity
+            clean signal on each side of a transplanted window that counts
+            for the error (in ms, or with units)
+        clearance : float, str or Quantity
+            minimum distance of the transplanted blinks from blinks and
+            missing samples of the recording (in ms, or with units)
+        kalman_window : float, str or Quantity
+            signal before and after each interpolated stretch that the
+            Kalman smoother uses (in ms, or with units)
+        mode : str
+            ``"multiplicative"`` (default): the artifacts are ratios to the
+            baseline (the lid covers a share of the pupil), for raw data
+            (area or diameter), which must be positive; ``"additive"``:
+            differences, e.g. for log-transformed data
+        max_core : float, str, Quantity or None
+            blinks longer than this (in ms, or with units) are not used for
+            the artifacts (they still get a margin)
+        se : float
+            number of standard errors a margin may be worse than the best
+            one; 0 uses the best one
+        min_eff : float
+            a warning is given where fewer blinks (effective number, with
+            the weights of the kernel) are around
+        seed : int, optional
+            seed of the random numbers (places of the transplanted blinks)
+        inplace : bool or None
+            if `True`, make change in-place and return the object
+            if `False`, make and return copy before making changes
+            if `None`, use the object-level setting
+
+        Returns
+        -------
+        :class:`~pypillometry.EyeData`
+            the object with the extended blinks
+
+        Examples
+        --------
+        >>> d = d.pupil.blinks_detect().pupil.blinks_extend_adaptive()  # doctest: +SKIP
+        >>> d = d.pupil.blinks_interpolate(method="kalman", margin=None)  # doctest: +SKIP
+        """
+        self._d._require("pupil")
+        obj = self._d._get_inplace(inplace)
+        eyes = self._d._eyes_with(eyes, "pupil")
+        max_ix = obj._samples(max_margin, rounding="up")
+        step_ix = max(1, obj._samples(grid_step, rounding="nearest"))
+        grid = np.arange(0, max_ix + 1, step_ix)
+        if window is None:
+            window = (200, max_ix * 1000 / obj.fs + 300)
+        pre, post = self._window(obj, window)
+        kernel_ix = None if kernel is None else obj._samples(kernel)
+        max_core_ix = None if max_core is None else obj._samples(max_core)
+        rng = np.random.default_rng(seed)
+        excl = obj._excluded_mask()
+        for eye in eyes:
+            key = f"{eye}_pupil"
+            if obj.data.get_layer(key, "interpolated").any():
+                logger.warning(f"{key} has interpolated samples; extending the blinks "
+                               "skipped (extend them before interpolating)")
+                continue
+            blinks = np.array([(int(a), int(b)) for a, b in
+                               obj.get_blinks(eye, "pupil", units="samples")[key]],
+                              dtype=int).reshape(-1, 2)
+            if len(blinks) == 0:
+                logger.warning(f"{key}: no blinks to extend (detect them first)")
+                continue
+            blinks = blinks[np.argsort(blinks[:, 0])]
+            res = autotune.tune_post_margins(
+                obj.data[key], blinks, obj.fs, grid, (pre, post), kernel=kernel_ix,
+                sites=sites, pad=obj._samples(pad, rounding="up"),
+                clearance=obj._samples(clearance, rounding="up"),
+                kalman_window=obj._samples(kalman_window), mode=mode,
+                missing=self._other_unusable(obj, eye), max_core=max_core_ix,
+                min_eff=min_eff, se=se, seed=rng)
+            # through the mask: clipped to the data, without excluded
+            # periods, overlapping blinks merged
+            extended = Intervals(np.c_[blinks[:, 0], blinks[:, 1] + res.margins].tolist(),
+                                 "samples").to_mask(obj).astype(bool)
+            obj.set_blinks(Intervals(Intervals.from_mask(extended & ~excl).intervals,
+                                     "samples", label=f"{eye}_pupil_blinks"),
+                           eyes=[eye], variables=["pupil"])
+            m = res.centre_margins * 1000 / obj.fs
+            logger.info(f"{key}: blinks extended by {m.min():.0f}-{m.max():.0f} ms after "
+                        f"them (median {np.median(res.margins) * 1000 / obj.fs:.0f} ms; "
+                        f"from {res.n_donors} blinks at {res.n_sites} places)")
+        return obj
+
     def _interpolate_kalman(self, obj, eye, blinkwindow_ix, optimize, margin,
                             partial=False) -> tuple[np.ndarray, np.ndarray]:
         """blinks of `eye` in `obj` interpolated with

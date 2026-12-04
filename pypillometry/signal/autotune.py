@@ -20,7 +20,7 @@ from .transplant import BlinkTransplant, blink_cores
 from ..logging import _show_progress
 
 __all__ = ["transplant_error_mahot", "tune_blinks_mahot", "transplant_error_kalman",
-           "tune_blinks_kalman", "BlinkTuneResult"]
+           "tune_blinks_kalman", "BlinkTuneResult", "tune_post_margins", "PostMarginResult"]
 
 # the tuned values: the parameters of interpolate_blinks_mahot(), with both
 # margins
@@ -706,3 +706,286 @@ def tune_blinks_kalman(train, fs, window, test=None, refine=None, start=None, bo
                            test_loss=float(test_loss), test_loss_start=float(test_loss_start),
                            success=bool(success), bounds=out_bounds, history=hist,
                            n_blinks=n_blinks, n_refine=n_refine, n_test=n_test)
+
+
+def _weighted_median(x, w) -> np.ndarray:
+    """Weighted median over the rows of `x` (n x m) with weights `w` (n),
+    for each column."""
+    order = np.argsort(x, axis=0)
+    xs = np.take_along_axis(x, order, axis=0)
+    cw = np.cumsum(w[order], axis=0)
+    k = (cw < 0.5 * cw[-1]).sum(axis=0)
+    return xs[k, np.arange(x.shape[1])]
+
+
+@dataclass(repr=False)
+class PostMarginResult:
+    """
+    Margins after the blinks, tuned on transplanted blinks (see
+    :func:`tune_post_margins`).
+
+    Attributes
+    ----------
+    margins : np.ndarray
+        margin after each blink (samples; in the order of `blinks`)
+    centres : np.ndarray
+        samples at which the margin was tuned (the centres of the kernel;
+        one for a single margin per recording)
+    centre_margins : np.ndarray
+        the margin tuned at each centre (samples)
+    grid : np.ndarray
+        the margins that were tried (samples)
+    errors : np.ndarray
+        mean error of the transplanted blinks for each centre and margin
+        (centres x grid)
+    se : np.ndarray
+        standard error of the difference of the errors to those of the
+        best margin (centres x grid)
+    profiles : np.ndarray
+        the pooled artifact after the reopening at each centre (centres x
+        samples after the blink)
+    n_donors : int
+        number of blinks the artifacts were taken from
+    n_eff : np.ndarray
+        effective number of these blinks at each centre (with the weights
+        of the kernel)
+    n_sites : int
+        number of places the pooled artifact was transplanted to
+    """
+    margins: np.ndarray
+    centres: np.ndarray
+    centre_margins: np.ndarray
+    grid: np.ndarray
+    errors: np.ndarray = field(repr=False)
+    se: np.ndarray = field(repr=False)
+    profiles: np.ndarray = field(repr=False)
+    n_donors: int = 0
+    n_eff: np.ndarray = field(default_factory=lambda: np.zeros(0), repr=False)
+    n_sites: int = 0
+
+    def __repr__(self) -> str:
+        m = self.centre_margins
+        return (f"PostMarginResult({len(self.margins)} blinks, {len(m)} centres, margins "
+                f"{m.min()}-{m.max()} samples, from {self.n_donors} blinks transplanted "
+                f"to {self.n_sites} places)")
+
+
+def tune_post_margins(sy, blinks, fs, grid, window, kernel=None, centres=None, sites=50,
+                      pad=0, clearance=0, kalman_window=None, mode="multiplicative",
+                      missing=None, max_core=None, min_eff=10, se=1.0, blink_val=0,
+                      seed=None) -> PostMarginResult:
+    """
+    Tune the margin after each blink (e.g., against slow openings of the lid)
+    on transplanted blinks.
+
+    After some blinks the lid opens slowly: the first samples after the
+    reopening are too low and climb back to the pupil over a few hundred
+    ms. A margin after the blink masks them, but a longer margin also makes
+    the interpolated stretch longer. Which margin is best is found on
+    transplanted blinks (see :mod:`~pypillometry.signal.transplant`): the
+    signal around each blink with a `window` around it is cut out and a
+    slow baseline is removed (see
+    :func:`~pypillometry.signal.transplant.extract_blink_artifacts`). A
+    single one of these artifacts also contains the fluctuations of the
+    pupil around that blink, which cannot be told apart from the lid; they
+    would make the margin longer the more the pupil moves after a blink. So
+    the artifacts of the neighbouring blinks are pooled first: their
+    weighted median (aligned at the start and the end of the blinks, with
+    a Gaussian `kernel` over time as weights) keeps what is the same after
+    all of them (the lid) and removes the fluctuations, which differ from
+    blink to blink. Only the part where the pooled artifact is below the
+    baseline (a ratio below 1, or a negative difference) counts (the lid
+    lowers the pupil; a rise of the pupil after blinks is a response of
+    the pupil and not masked).
+
+    The pooled artifact (with a core of the typical length of the blinks)
+    is put into `sites` places of clean signal, which are interpolated
+    (:func:`~pypillometry.signal.preproc.interpolate_blinks_kalman`) with
+    each margin of the `grid` after the core. The error is the root mean
+    squared difference to the clean signal over the whole window (with
+    `pad`), the same samples for all margins, averaged over the places
+    (the same places at all centres). The margin is the shortest one whose
+    error is at most `se` standard errors (of the difference to the best
+    margin, paired over the places) above that of the best one, so that
+    margins that hardly help are not used. Between the centres, the margins
+    of the blinks are interpolated linearly.
+
+    Parameters
+    ----------
+    sy : np.ndarray
+        pupil data (NaN or `blink_val` for missing values)
+    blinks : np.ndarray
+        the blinks (n x 2, end-exclusive, sorted), e.g. from the blink
+        detection; the samples in them are missing in the artifacts
+    fs : float
+        sampling rate (Hz)
+    grid : sequence of int
+        margins after the blinks to try (samples)
+    window : int or tuple of int
+        samples `(before, after)` the blinks that are cut out; after the
+        blink, it should be longer than the largest margin plus the
+        context of the interpolation
+    kernel : float, optional
+        standard deviation (samples) of the Gaussian weights of the blinks
+        around each centre; None: all blinks have the same weight (one
+        margin for all blinks)
+    centres : sequence of int, optional
+        samples at which the margin is tuned; default: one in the middle
+        without `kernel`, otherwise every half `kernel` from the first to
+        the last blink
+    sites : int
+        number of places the pooled artifact is put into
+    pad : int
+        clean samples on each side of the window of a transplanted blink
+        that count for the error
+    clearance : int
+        minimum distance of the places (with `pad`) from missing samples,
+        `blinks` and `missing`
+    kalman_window : int, optional
+        samples before and after each interpolated stretch that the Kalman
+        smoother uses; default: half a second
+    mode : str
+        ``"multiplicative"`` (default; the lid covers a share of the pupil,
+        for a positive signal) or ``"additive"`` (e.g., log-transformed
+        data); see
+        :func:`~pypillometry.signal.transplant.extract_blink_artifacts`
+    missing : np.ndarray of bool, optional
+        further samples without usable signal (e.g., other masks); blinks
+        with such samples in their window are not used, and no blinks are
+        put near them
+    max_core : int, optional
+        blinks longer than this are not used for the artifacts
+    min_eff : float
+        a warning is given for centres with fewer blinks (effective number,
+        with the weights of the kernel)
+    se : float
+        number of standard errors (see above); 0: the margin with the
+        smallest error
+    blink_val : float
+        "missing value" code in addition to NaN (default 0)
+    seed : int or np.random.Generator, optional
+        seed of the random numbers (the places)
+
+    Returns
+    -------
+    PostMarginResult
+        the margins of the blinks and the errors
+    """
+    from .transplant import (_missing, _mask, _pair, extract_blink_artifacts, clean_stretches,
+                             place_blink_artifacts, insert_blink_artifacts, transplant_error)
+    sy = np.asarray(sy, dtype=float)
+    n = len(sy)
+    blinks = np.asarray(blinks, dtype=int).reshape(-1, 2)
+    grid = np.unique(np.asarray(grid, dtype=int))
+    if len(blinks) == 0:
+        raise ValueError("no blinks")
+    if len(grid) == 0 or grid[0] < 0:
+        raise ValueError(f"grid must have non-negative margins, got {grid}")
+    pre, post = _pair(window, "window")
+    if post <= grid[-1]:
+        raise ValueError(f"the window after the blinks ({post} samples) must be longer than "
+                         f"the largest margin ({grid[-1]})")
+    if mode not in ("additive", "multiplicative"):
+        raise ValueError(f"mode must be 'additive' or 'multiplicative', got {mode!r}")
+    if kalman_window is None:
+        kalman_window = int(round(fs / 2))
+    rng = np.random.default_rng(seed)
+
+    # the blinks are missing in the artifacts; donors have no other missing
+    # or unusable samples (or blinks) in their window
+    inblink = _mask(blinks, n)
+    unusable = _missing(sy, blink_val) | inblink
+    if missing is not None:
+        unusable |= np.asarray(missing, dtype=bool)
+    nbad = np.r_[0, np.cumsum(unusable)]
+    a, b = blinks[:, 0], blinks[:, 1]
+    ok = (a - pre >= 0) & (b + post <= n)
+    if max_core is not None:
+        ok &= b - a <= max_core
+    aa, bb = np.clip(a - pre, 0, n), np.clip(b + post, 0, n)
+    ok &= (nbad[a.clip(0, n)] - nbad[aa] == 0) & (nbad[bb] - nbad[b.clip(0, n)] == 0)
+    donors = blinks[ok]
+    if len(donors) == 0:
+        raise ValueError("no blink can be used: each needs the window around it without "
+                         "missing samples, other blinks or masks")
+    holes = np.where(inblink, np.nan, sy)
+    arts = extract_blink_artifacts(holes, donors, (pre, post), mode=mode, blink_val=blink_val)
+    before = np.array([x[:pre] for x in arts])
+    after = np.array([x[len(x) - post:] for x in arts])
+    cores = donors[:, 1] - donors[:, 0]
+    t = donors[:, 1]            # time of a blink: its end (the reopening)
+
+    if centres is None:
+        if kernel is None:
+            centres = [int(np.median(t))]
+        else:
+            step = max(1, int(kernel // 2))
+            centres = np.arange(blinks[0, 1], blinks[-1, 1] + step, step)
+    centres = np.asarray(centres, dtype=int).reshape(-1)
+
+    # places in clean signal (the same for all centres), with the core of
+    # the longest pooled artifact
+    def weights(c) -> np.ndarray:
+        if kernel is None:
+            return np.ones(len(t))
+        return np.exp(-0.5 * ((t - c) / kernel) ** 2)
+    core_len = [max(1, int(round(_weighted_median(cores[:, None].astype(float),
+                                                  weights(c))[0]))) for c in centres]
+    size = pre + max(core_len) + post
+    dirty = unusable.copy()
+    if clearance > 0:
+        bad = np.r_[0, np.cumsum(dirty)]
+        i = np.arange(n)
+        dirty = bad[np.minimum(i + clearance + 1, n)] - bad[np.maximum(i - clearance, 0)] > 0
+    stretches = clean_stretches(dirty, 0, size + 2 * pad)
+    places = place_blink_artifacts(stretches, [size], sites, pad, rng)[:, 0]
+    if len(places) == 0:
+        raise ValueError("no clean stretch for the transplanted blinks")
+    if len(places) < sites:
+        logger.warning(f"only {len(places)} places in clean signal for the transplanted "
+                       f"blinks ({sites} wanted)")
+    other = None if missing is None else np.asarray(missing, dtype=bool) & ~inblink
+    clip = 0.0 if mode == "additive" else 1.0
+
+    errors = np.zeros((len(centres), len(grid)))
+    ses = np.zeros_like(errors)
+    best = np.zeros(len(centres), dtype=int)
+    profiles = np.zeros((len(centres), post))
+    n_eff = np.zeros(len(centres))
+    from tqdm import tqdm
+    for k, c in enumerate(tqdm(centres, desc="Tuning margins after blinks", unit="centre",
+                               disable=not _show_progress() or len(centres) == 1)):
+        w = weights(c)
+        n_eff[k] = w.sum() ** 2 / (w ** 2).sum()
+        if n_eff[k] < min_eff:
+            logger.warning(f"only {n_eff[k]:.1f} blinks (effective number) around sample "
+                           f"{c}: the margin there is unreliable (a wider kernel helps)")
+        # pooled artifact: only below the baseline
+        m0 = np.minimum(_weighted_median(before, w), clip)
+        m1 = np.minimum(_weighted_median(after, w), clip)
+        profiles[k] = m1
+        art = np.r_[m0, np.full(core_len[k], np.nan), m1]
+        # all at the same place in the windows of the longest core
+        start = places + (max(core_len) - core_len[k])
+        signal = insert_blink_artifacts(sy, [art], np.c_[start, np.zeros_like(start)], mode)
+        sites_k = np.c_[start - pad, start + len(art) + pad]
+        core0, core1 = start + pre, start + pre + core_len[k]
+        e = np.zeros((len(places), len(grid)))
+        for j, m in enumerate(grid):
+            filled, _, _ = interpolate_blinks_kalman(signal, np.c_[core0, core1 + m], fs,
+                                                     kalman_window, missing=other)
+            e[:, j] = transplant_error(filled, sy, sites_k, per_site=True)
+        errors[k] = e.mean(axis=0)
+        jbest = int(errors[k].argmin())
+        d = e - e[:, [jbest]]
+        ses[k] = d.std(axis=0, ddof=1) / np.sqrt(len(places)) if len(places) > 1 else 0
+        best[k] = int(np.flatnonzero(errors[k] <= errors[k, jbest] + se * ses[k])[0])
+    centre_margins = grid[best]
+    tb = blinks[:, 1]
+    margins = (np.full(len(blinks), centre_margins[0]) if len(centres) == 1 else
+               np.round(np.interp(tb, centres, centre_margins)).astype(int))
+    logger.debug(f"tuned the margins after the blinks at {len(centres)} centres from "
+                 f"{len(donors)} blinks at {len(places)} places: {centre_margins}")
+    return PostMarginResult(margins=margins, centres=centres, centre_margins=centre_margins,
+                            grid=grid, errors=errors, se=ses, profiles=profiles,
+                            n_donors=len(donors), n_eff=n_eff, n_sites=len(places))
