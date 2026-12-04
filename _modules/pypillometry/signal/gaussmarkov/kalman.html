@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>pypillometry.signal.gaussmarkov.kalman &#8212; pypillometry v2.3.1</title>
+    <title>pypillometry.signal.gaussmarkov.kalman &#8212; pypillometry v2.4.0</title>
   
   
   
@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../../_static/documentation_options.js?v=9c04c56e"></script>
+    <script src="../../../../_static/documentation_options.js?v=b627b0b9"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -414,7 +414,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v2.3.1" />
+  <meta name="docsearch:version" content="v2.4.0" />
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -832,6 +832,7 @@ window.runMermaid = runMermaid;</script>
 
 <span class="sd">The inner loops are compiled with numba (on first use).</span>
 <span class="sd">"""</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
@@ -848,7 +849,7 @@ window.runMermaid = runMermaid;</script>
 <span class="c1"># kernels (plain numpy; compiled with numba on first use)</span>
 <span class="c1"># ---------------------------------------------------------------------------</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">_filter_kernel</span><span class="p">(</span><span class="n">A</span><span class="p">,</span> <span class="n">Q</span><span class="p">,</span> <span class="n">H</span><span class="p">,</span> <span class="n">R</span><span class="p">,</span> <span class="n">m0</span><span class="p">,</span> <span class="n">P0</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">store</span><span class="p">,</span>
-                   <span class="n">mp</span><span class="p">,</span> <span class="n">Pp</span><span class="p">,</span> <span class="n">mf</span><span class="p">,</span> <span class="n">Pf</span><span class="p">,</span> <span class="n">v</span><span class="p">,</span> <span class="n">S</span><span class="p">,</span> <span class="n">K</span><span class="p">,</span> <span class="n">llt</span><span class="p">):</span>
+                   <span class="n">mp</span><span class="p">,</span> <span class="n">Pp</span><span class="p">,</span> <span class="n">mf</span><span class="p">,</span> <span class="n">Pf</span><span class="p">,</span> <span class="n">v</span><span class="p">,</span> <span class="n">S</span><span class="p">,</span> <span class="n">K</span><span class="p">,</span> <span class="n">llt</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
     <span class="n">T</span><span class="p">,</span> <span class="n">m</span> <span class="o">=</span> <span class="n">y</span><span class="o">.</span><span class="n">shape</span>
     <span class="n">n</span> <span class="o">=</span> <span class="n">m0</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
     <span class="n">x</span> <span class="o">=</span> <span class="n">m0</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
@@ -920,7 +921,7 @@ window.runMermaid = runMermaid;</script>
     <span class="k">return</span> <span class="n">ll</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_seq_loglik_kernel</span><span class="p">(</span><span class="n">A</span><span class="p">,</span> <span class="n">Q</span><span class="p">,</span> <span class="n">H</span><span class="p">,</span> <span class="n">r</span><span class="p">,</span> <span class="n">m0</span><span class="p">,</span> <span class="n">P0</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">restart</span><span class="p">,</span> <span class="n">skip</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_seq_loglik_kernel</span><span class="p">(</span><span class="n">A</span><span class="p">,</span> <span class="n">Q</span><span class="p">,</span> <span class="n">H</span><span class="p">,</span> <span class="n">r</span><span class="p">,</span> <span class="n">m0</span><span class="p">,</span> <span class="n">P0</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">restart</span><span class="p">,</span> <span class="n">skip</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Log-likelihood with the channels processed one after the other (needs</span>
 <span class="sd">    independent noise of the channels): noise variance `r[t, j]` per sample,</span>
@@ -1032,7 +1033,7 @@ window.runMermaid = runMermaid;</script>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_seq_filter_kernel</span><span class="p">(</span><span class="n">A</span><span class="p">,</span> <span class="n">Q</span><span class="p">,</span> <span class="n">H</span><span class="p">,</span> <span class="n">r</span><span class="p">,</span> <span class="n">m0</span><span class="p">,</span> <span class="n">P0</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">restart</span><span class="p">,</span> <span class="n">skip</span><span class="p">,</span>
-                       <span class="n">mp</span><span class="p">,</span> <span class="n">Pp</span><span class="p">,</span> <span class="n">mf</span><span class="p">,</span> <span class="n">Pf</span><span class="p">,</span> <span class="n">v</span><span class="p">,</span> <span class="n">S</span><span class="p">,</span> <span class="n">K</span><span class="p">,</span> <span class="n">llt</span><span class="p">):</span>
+                       <span class="n">mp</span><span class="p">,</span> <span class="n">Pp</span><span class="p">,</span> <span class="n">mf</span><span class="p">,</span> <span class="n">Pf</span><span class="p">,</span> <span class="n">v</span><span class="p">,</span> <span class="n">S</span><span class="p">,</span> <span class="n">K</span><span class="p">,</span> <span class="n">llt</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Like :func:`_seq_loglik_kernel`, but everything is stored. `v[t, j]`</span>
 <span class="sd">    and `S[t, j]` are the innovation of channel j and its variance given the</span>
 <span class="sd">    channels before it at the same sample (S is also set where y is missing)."""</span>
@@ -1080,7 +1081,7 @@ window.runMermaid = runMermaid;</script>
     <span class="k">return</span> <span class="n">ll</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_forecast_kernel</span><span class="p">(</span><span class="n">A</span><span class="p">,</span> <span class="n">Q</span><span class="p">,</span> <span class="n">H</span><span class="p">,</span> <span class="n">r</span><span class="p">,</span> <span class="n">m0</span><span class="p">,</span> <span class="n">P0</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">restart</span><span class="p">,</span> <span class="n">horizons</span><span class="p">,</span> <span class="n">step</span><span class="p">,</span> <span class="n">E</span><span class="p">,</span> <span class="n">Z</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_forecast_kernel</span><span class="p">(</span><span class="n">A</span><span class="p">,</span> <span class="n">Q</span><span class="p">,</span> <span class="n">H</span><span class="p">,</span> <span class="n">r</span><span class="p">,</span> <span class="n">m0</span><span class="p">,</span> <span class="n">P0</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">restart</span><span class="p">,</span> <span class="n">horizons</span><span class="p">,</span> <span class="n">step</span><span class="p">,</span> <span class="n">E</span><span class="p">,</span> <span class="n">Z</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Errors `E[o, j, c]` and standardised errors `Z[o, j, c]` of the</span>
 <span class="sd">    forecasts of channel c made `horizons[j]` samples ahead from the</span>
 <span class="sd">    filtered state at every `step`-th sample (the origins o); NaN where the</span>
@@ -1131,7 +1132,7 @@ window.runMermaid = runMermaid;</script>
                     <span class="n">j</span> <span class="o">+=</span> <span class="mi">1</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_smoother_kernel</span><span class="p">(</span><span class="n">A</span><span class="p">,</span> <span class="n">mp</span><span class="p">,</span> <span class="n">Pp</span><span class="p">,</span> <span class="n">mf</span><span class="p">,</span> <span class="n">Pf</span><span class="p">,</span> <span class="n">restart</span><span class="p">,</span> <span class="n">ms</span><span class="p">,</span> <span class="n">Ps</span><span class="p">,</span> <span class="n">G</span><span class="p">,</span> <span class="n">Plag</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_smoother_kernel</span><span class="p">(</span><span class="n">A</span><span class="p">,</span> <span class="n">mp</span><span class="p">,</span> <span class="n">Pp</span><span class="p">,</span> <span class="n">mf</span><span class="p">,</span> <span class="n">Pf</span><span class="p">,</span> <span class="n">restart</span><span class="p">,</span> <span class="n">ms</span><span class="p">,</span> <span class="n">Ps</span><span class="p">,</span> <span class="n">G</span><span class="p">,</span> <span class="n">Plag</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
     <span class="n">T</span><span class="p">,</span> <span class="n">n</span> <span class="o">=</span> <span class="n">mf</span><span class="o">.</span><span class="n">shape</span>
     <span class="n">ms</span><span class="p">[</span><span class="n">T</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="n">mf</span><span class="p">[</span><span class="n">T</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span>
     <span class="n">Ps</span><span class="p">[</span><span class="n">T</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="n">Pf</span><span class="p">[</span><span class="n">T</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span>
@@ -1162,7 +1163,7 @@ window.runMermaid = runMermaid;</script>
         <span class="n">Plag</span><span class="p">[</span><span class="n">t</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="n">Ps</span><span class="p">[</span><span class="n">t</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="o">@</span> <span class="n">Gt</span><span class="o">.</span><span class="n">T</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_simulate_kernel</span><span class="p">(</span><span class="n">A</span><span class="p">,</span> <span class="n">Qsqrt</span><span class="p">,</span> <span class="n">H</span><span class="p">,</span> <span class="n">Rsqrt</span><span class="p">,</span> <span class="n">x0</span><span class="p">,</span> <span class="n">ex</span><span class="p">,</span> <span class="n">ey</span><span class="p">,</span> <span class="n">xs</span><span class="p">,</span> <span class="n">ys</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_simulate_kernel</span><span class="p">(</span><span class="n">A</span><span class="p">,</span> <span class="n">Qsqrt</span><span class="p">,</span> <span class="n">H</span><span class="p">,</span> <span class="n">Rsqrt</span><span class="p">,</span> <span class="n">x0</span><span class="p">,</span> <span class="n">ex</span><span class="p">,</span> <span class="n">ey</span><span class="p">,</span> <span class="n">xs</span><span class="p">,</span> <span class="n">ys</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
     <span class="n">T</span> <span class="o">=</span> <span class="n">ex</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
     <span class="n">x</span> <span class="o">=</span> <span class="n">x0</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
     <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">T</span><span class="p">):</span>
@@ -1175,7 +1176,7 @@ window.runMermaid = runMermaid;</script>
 <span class="n">_KERNELS</span> <span class="o">=</span> <span class="kc">None</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_kernels</span><span class="p">():</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_kernels</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Callable</span><span class="p">,</span> <span class="o">...</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    The kernels (filter, smoother, simulation, sequential log-likelihood,</span>
 <span class="sd">    sequential filter, forecasts), compiled with numba on first use</span>
@@ -1201,7 +1202,7 @@ window.runMermaid = runMermaid;</script>
 <span class="n">_WARNED</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_check_cost</span><span class="p">(</span><span class="n">what</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="n">m</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_check_cost</span><span class="p">(</span><span class="n">what</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="n">m</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""warn (once per call signature) if a run will be slow or use much memory"""</span>
     <span class="n">sec</span> <span class="o">=</span> <span class="n">_SEC_PER_STEP</span><span class="p">[</span><span class="n">what</span><span class="p">]</span> <span class="o">*</span> <span class="n">T</span> <span class="o">*</span> <span class="n">n</span> <span class="o">*</span> <span class="n">n</span>
     <span class="n">mem</span> <span class="o">=</span> <span class="mf">8.0</span> <span class="o">*</span> <span class="n">T</span> <span class="o">*</span> <span class="n">_FLOATS_PER_STEP</span><span class="p">[</span><span class="n">what</span><span class="p">](</span><span class="n">n</span><span class="p">,</span> <span class="n">m</span><span class="p">)</span>
@@ -1245,14 +1246,15 @@ window.runMermaid = runMermaid;</script>
     <span class="n">P0</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
 
     <span class="nd">@property</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">dim_state</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">dim_state</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">m0</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
 
     <span class="nd">@property</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">dim_obs</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">dim_obs</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">H</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">_arrays</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_arrays</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
+                               <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""float64 C-contiguous arrays for the kernels"""</span>
         <span class="n">f</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">a</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ascontiguousarray</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
         <span class="n">A</span><span class="p">,</span> <span class="n">Q</span> <span class="o">=</span> <span class="n">f</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">A</span><span class="p">),</span> <span class="n">f</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">Q</span><span class="p">)</span>
@@ -1265,19 +1267,19 @@ window.runMermaid = runMermaid;</script>
 
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_signal_mean</span><span class="p">(</span><span class="n">H</span><span class="p">,</span> <span class="n">m</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_signal_mean</span><span class="p">(</span><span class="n">H</span><span class="p">,</span> <span class="n">m</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""H m for each t: (T,) for one channel, else (T, m)"""</span>
     <span class="n">f</span> <span class="o">=</span> <span class="n">m</span> <span class="o">@</span> <span class="n">H</span><span class="o">.</span><span class="n">T</span>
     <span class="k">return</span> <span class="n">f</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="n">H</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="mi">1</span> <span class="k">else</span> <span class="n">f</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_signal_var</span><span class="p">(</span><span class="n">H</span><span class="p">,</span> <span class="n">P</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_signal_var</span><span class="p">(</span><span class="n">H</span><span class="p">,</span> <span class="n">P</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""diag(H P H') for each t: (T,) for one channel, else (T, m)"""</span>
     <span class="n">v</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">einsum</span><span class="p">(</span><span class="s2">"ij,tjk,ik-&gt;ti"</span><span class="p">,</span> <span class="n">H</span><span class="p">,</span> <span class="n">P</span><span class="p">,</span> <span class="n">H</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">v</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="n">H</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="mi">1</span> <span class="k">else</span> <span class="n">v</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_obs</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">mask</span><span class="p">,</span> <span class="n">m</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_obs</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">mask</span><span class="p">,</span> <span class="n">m</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""observations as a (T, m) float array with NaN where missing"""</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ma</span><span class="o">.</span><span class="n">MaskedArray</span><span class="p">):</span>
         <span class="n">y</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ma</span><span class="o">.</span><span class="n">getmaskarray</span><span class="p">(</span><span class="n">y</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">y</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">))</span>
@@ -1333,10 +1335,10 @@ window.runMermaid = runMermaid;</script>
     <span class="n">loglik</span><span class="p">:</span> <span class="nb">float</span>
     <span class="n">valid</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
     <span class="n">H</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
-    <span class="n">restart</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">restart</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
 
     <span class="nd">@property</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">signal</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">signal</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Filtered mean of the noise-free signal, ``H m_filt[t]``: (T,) for</span>
 <span class="sd">        one channel, (T, m) for several.</span>
@@ -1344,12 +1346,12 @@ window.runMermaid = runMermaid;</script>
         <span class="k">return</span> <span class="n">_signal_mean</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">H</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">m_filt</span><span class="p">)</span>
 
     <span class="nd">@property</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">signal_var</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">signal_var</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Its variance, ``diag(H P_filt[t] H')``; shaped like :attr:`signal`."""</span>
         <span class="k">return</span> <span class="n">_signal_var</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">H</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">P_filt</span><span class="p">)</span>
 
     <span class="nd">@property</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">std_innov</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">std_innov</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Standardised innovations, (T, m): N(0, I) and white if the model is</span>
 <span class="sd">        right. Each channel is divided by its own predictive standard</span>
@@ -1385,7 +1387,7 @@ window.runMermaid = runMermaid;</script>
     <span class="n">H</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
 
     <span class="nd">@property</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">signal</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">signal</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Smoothed mean of the noise-free signal, ``H m_smooth[t]``: (T,) for</span>
 <span class="sd">        one channel, (T, m) for several.</span>
@@ -1393,7 +1395,7 @@ window.runMermaid = runMermaid;</script>
         <span class="k">return</span> <span class="n">_signal_mean</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">H</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">m_smooth</span><span class="p">)</span>
 
     <span class="nd">@property</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">signal_var</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">signal_var</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Its variance, ``diag(H P_smooth[t] H')``; shaped like :attr:`signal`."""</span>
         <span class="k">return</span> <span class="n">_signal_var</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">H</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">P_smooth</span><span class="p">)</span>
 
@@ -1401,7 +1403,7 @@ window.runMermaid = runMermaid;</script>
 <span class="c1"># ---------------------------------------------------------------------------</span>
 <span class="c1"># public functions</span>
 <span class="c1"># ---------------------------------------------------------------------------</span>
-<span class="k">def</span><span class="w"> </span><span class="nf">_restart</span><span class="p">(</span><span class="n">T</span><span class="p">,</span> <span class="n">segments</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_restart</span><span class="p">(</span><span class="n">T</span><span class="p">,</span> <span class="n">segments</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Boolean array that is True at the first sample of each segment, and the</span>
 <span class="sd">    samples outside the segments (None: one segment, no sample outside).</span>
@@ -1424,7 +1426,7 @@ window.runMermaid = runMermaid;</script>
     <span class="k">return</span> <span class="n">restart</span><span class="p">,</span> <span class="n">outside</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_seq_args</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">mask</span><span class="p">,</span> <span class="n">obs_var</span><span class="p">,</span> <span class="n">n_diffuse</span><span class="p">,</span> <span class="n">segments</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_seq_args</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">mask</span><span class="p">,</span> <span class="n">obs_var</span><span class="p">,</span> <span class="n">n_diffuse</span><span class="p">,</span> <span class="n">segments</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="o">...</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""arguments of the sequential kernels (see :func:`kalman_filter`)"""</span>
     <span class="n">y</span> <span class="o">=</span> <span class="n">_obs</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">mask</span><span class="p">,</span> <span class="n">model</span><span class="o">.</span><span class="n">dim_obs</span><span class="p">)</span>
     <span class="n">T</span><span class="p">,</span> <span class="n">m</span> <span class="o">=</span> <span class="n">y</span><span class="o">.</span><span class="n">shape</span>
@@ -1449,7 +1451,7 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="kalman_filter">
 <a class="viewcode-back" href="../../../../api/generated/pypillometry.signal.gaussmarkov.kalman_filter.html#pypillometry.signal.gaussmarkov.kalman_filter">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">kalman_filter</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">mask</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">obs_var</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">n_diffuse</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">segments</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">kalman_filter</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">mask</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">obs_var</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">n_diffuse</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">segments</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FilterResult</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Run the Kalman filter and keep everything.</span>
 
@@ -1513,7 +1515,7 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="kalman_loglik">
 <a class="viewcode-back" href="../../../../api/generated/pypillometry.signal.gaussmarkov.kalman_loglik.html#pypillometry.signal.gaussmarkov.kalman_loglik">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">kalman_loglik</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">mask</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">obs_var</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">n_diffuse</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">segments</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">kalman_loglik</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">mask</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">obs_var</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">n_diffuse</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">segments</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Log-likelihood of `y` under `model` (Kalman filter without storage).</span>
 
@@ -1539,7 +1541,7 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="rts_smoother">
 <a class="viewcode-back" href="../../../../api/generated/pypillometry.signal.gaussmarkov.rts_smoother.html#pypillometry.signal.gaussmarkov.rts_smoother">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">rts_smoother</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">fres</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">rts_smoother</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">fres</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">SmootherResult</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Rauch-Tung-Striebel smoother.</span>
 
@@ -1571,7 +1573,7 @@ window.runMermaid = runMermaid;</script>
 <div class="viewcode-block" id="forecast_errors">
 <a class="viewcode-back" href="../../../../api/generated/pypillometry.signal.gaussmarkov.forecast_errors.html#pypillometry.signal.gaussmarkov.forecast_errors">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">forecast_errors</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">horizons</span><span class="p">,</span> <span class="n">step</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">mask</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">obs_var</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-                    <span class="n">segments</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+                    <span class="n">segments</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Errors of forecasts several samples ahead.</span>
 
@@ -1616,7 +1618,7 @@ window.runMermaid = runMermaid;</script>
 
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">component_states</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">m</span><span class="p">,</span> <span class="n">P</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">component_states</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">m</span><span class="p">,</span> <span class="n">P</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]]:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Split the latent signal into the contributions of the components.</span>
 
@@ -1648,7 +1650,7 @@ window.runMermaid = runMermaid;</script>
     <span class="k">return</span> <span class="n">out</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_sqrtm_psd</span><span class="p">(</span><span class="n">M</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_sqrtm_psd</span><span class="p">(</span><span class="n">M</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""symmetric square root of a PSD matrix (negative eigenvalues clipped)"""</span>
     <span class="n">w</span><span class="p">,</span> <span class="n">V</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">eigh</span><span class="p">(</span><span class="mf">0.5</span> <span class="o">*</span> <span class="p">(</span><span class="n">M</span> <span class="o">+</span> <span class="n">M</span><span class="o">.</span><span class="n">T</span><span class="p">))</span>
     <span class="k">return</span> <span class="p">(</span><span class="n">V</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">w</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="kc">None</span><span class="p">)))</span> <span class="o">@</span> <span class="n">V</span><span class="o">.</span><span class="n">T</span>
@@ -1656,7 +1658,8 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="simulate">
 <a class="viewcode-back" href="../../../../api/generated/pypillometry.signal.gaussmarkov.simulate.html#pypillometry.signal.gaussmarkov.simulate">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">simulate</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="n">fs</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">rng</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">return_states</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">simulate</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="n">fs</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">rng</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">return_states</span><span class="o">=</span><span class="kc">False</span>
+             <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Simulate from a state-space model.</span>
 

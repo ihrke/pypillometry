@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>GPU-Accelerated Viewer (pp.view) &#8212; pypillometry v2.3.1</title>
+    <title>GPU-Accelerated Viewer (pp.view) &#8212; pypillometry v2.4.0</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../_static/documentation_options.js?v=9c04c56e"></script>
+    <script src="../_static/documentation_options.js?v=b627b0b9"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -59,7 +59,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v2.3.1" />
+  <meta name="docsearch:version" content="v2.4.0" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -421,7 +421,8 @@
 </details></li>
 <li class="toctree-l1"><a class="reference internal" href="modeling.html">Modeling the pupil signal</a></li>
 <li class="toctree-l1"><a class="reference internal" href="simulation.html">Simulated data</a></li>
-<li class="toctree-l1"><a class="reference internal" href="datasets.html">Datasets and studies</a></li>
+<li class="toctree-l1"><a class="reference internal" href="studies.html">Analysing a study</a></li>
+<li class="toctree-l1"><a class="reference internal" href="datasets.html">Open datasets</a></li>
 <li class="toctree-l1"><a class="reference internal" href="settings.html">Settings and logging</a></li>
 </ul>
 </div>
@@ -542,6 +543,10 @@
 </pre></div>
 </div>
 <p>Names that are neither a variable of the eyes nor in <code class="docutils literal notranslate"><span class="pre">aux</span></code> are skipped with a warning.</p>
+<p>A variable with an uncertainty band (<code class="docutils literal notranslate"><span class="pre">V_lower</span></code> and <code class="docutils literal notranslate"><span class="pre">V_upper</span></code>, e.g. from
+<a class="reference internal" href="../api/generated/pypillometry.TimescaleModel.html#pypillometry.TimescaleModel.store" title="pypillometry.TimescaleModel.store"><code class="xref py py-meth docutils literal notranslate"><span class="pre">TimescaleModel.store(interval=...)</span></code></a>)
+is drawn with the band; <code class="docutils literal notranslate"><span class="pre">B</span></code> shows or hides it. <code class="docutils literal notranslate"><span class="pre">plot_timeseries()</span></code> and
+<code class="docutils literal notranslate"><span class="pre">plot_pupil()</span></code> draw the bands as well.</p>
 </section>
 <section id="adding-overlays">
 <h2>Adding Overlays<a class="headerlink" href="#adding-overlays" title="Link to this heading">#</a></h2>
@@ -568,6 +573,13 @@ with their name and the eye:</p>
                                                                  <span class="n">inplace</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 <span class="n">kalman</span><span class="o">.</span><span class="n">name</span> <span class="o">=</span> <span class="s2">"kalman"</span>
 <span class="n">pp</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="n">mahot</span><span class="p">,</span> <span class="n">overlay</span><span class="o">=</span><span class="n">kalman</span><span class="p">,</span> <span class="n">variables</span><span class="o">=</span><span class="p">[</span><span class="s2">"pupil"</span><span class="p">])</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">colors</span></code> sets the colors of single traces by their name (see
+<a class="reference internal" href="../api/generated/pypillometry.view.html#pypillometry.view" title="pypillometry.view"><code class="xref py py-func docutils literal notranslate"><span class="pre">view()</span></code></a>), e.g. the raw signal in light gray below a smoothed
+one:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">pp</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="n">eyedata</span><span class="p">,</span> <span class="n">variables</span><span class="o">=</span><span class="p">[</span><span class="s2">"pupil"</span><span class="p">],</span> <span class="n">overlay</span><span class="o">=</span><span class="p">{</span><span class="s2">"smoothed"</span><span class="p">:</span> <span class="n">smoothed</span><span class="p">[</span><span class="s2">"left_pupil"</span><span class="p">]},</span>
+        <span class="n">colors</span><span class="o">=</span><span class="p">{</span><span class="s2">"left_pupil"</span><span class="p">:</span> <span class="s2">"lightgray"</span><span class="p">,</span> <span class="s2">"smoothed"</span><span class="p">:</span> <span class="s2">"black"</span><span class="p">})</span>
 </pre></div>
 </div>
 </section>

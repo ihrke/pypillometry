@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>EyeDataDict &#8212; pypillometry v2.3.1</title>
+    <title>EyeDataDict &#8212; pypillometry v2.4.0</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../_static/documentation_options.js?v=9c04c56e"></script>
+    <script src="../../_static/documentation_options.js?v=b627b0b9"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -59,7 +59,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v2.3.1" />
+  <meta name="docsearch:version" content="v2.4.0" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -412,6 +412,7 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.eyedata.head_mounted.SceneNamespace.html">SceneNamespace</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.keephistory.html">keephistory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.QualityReport.html">QualityReport</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.QualityReports.html">QualityReports</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.QualityMetric.html">QualityMetric</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.Table.html">Table</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.RecordDict.html">RecordDict</a></li>
@@ -434,6 +435,7 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.reset_time.html">reset_time</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.mask_intervals.html">mask_intervals</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.mask_signal.html">mask_signal</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.mask_islands.html">mask_islands</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.interpolate_intervals.html">interpolate_intervals</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.exclude_intervals.html">exclude_intervals</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.keep_intervals.html">keep_intervals</a></li>
@@ -445,6 +447,8 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.add_events.html">add_events</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.set_experimental_setup.html">set_experimental_setup</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.drop_data.html">drop_data</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.rename_variable.html">rename_variable</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.copy_variable.html">copy_variable</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.drop_original.html">drop_original</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.fill_time_discontinuities.html">fill_time_discontinuities</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.Step.html">Step</a></li>
@@ -488,6 +492,8 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.make_manifest.html">make_manifest</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.read_manifest.html">read_manifest</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.Dataset.html">Dataset</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.PreprocessedDataset.html">PreprocessedDataset</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.Exclude.html">Exclude</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.RobisonBrewer2022.html">RobisonBrewer2022</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.RLMW.html">RLMW</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.get_available_datasets.html">get_available_datasets</a></li>
@@ -513,8 +519,15 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.baseline_envelope_iter_bspline.html">baseline_envelope_iter_bspline</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.baseline_pupil_model.html">baseline_pupil_model</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.velocity_savgol.html">velocity_savgol</a></li>
-<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.detect_blinks_velocity.html">detect_blinks_velocity</a></li>
-<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.detect_blinks_zero.html">detect_blinks_zero</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.detect_blinks.html">detect_blinks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.detect_partial_blinks.html">detect_partial_blinks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.detect_transients.html">detect_transients</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.detect_transients_excess.html">detect_transients_excess</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.excess_flank.html">excess_flank</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.find_islands.html">find_islands</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.detect_comb.html">detect_comb</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.local_level.html">local_level</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.flank_run.html">flank_run</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.blink_onsets_mahot.html">blink_onsets_mahot</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.interpolate_blinks_mahot.html">interpolate_blinks_mahot</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.interpolate_blinks_kalman.html">interpolate_blinks_kalman</a></li>
@@ -609,6 +622,7 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.sim.Blinks.html">Blinks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.sim.WhiteNoise.html">WhiteNoise</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.sim.TrackerLoss.html">TrackerLoss</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.sim.Comb.html">Comb</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.sim.blink_occlusion.html">blink_occlusion</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.sim.parse_rate.html">parse_rate</a></li>
 </ul>
@@ -744,53 +758,59 @@ mask under the default mask policy as one 0/1 array per key (see
 <tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeDataDict.copy" title="pypillometry.EyeDataDict.copy"><code class="xref py py-obj docutils literal notranslate"><span class="pre">copy</span></code></a></p></td>
 <td><p>Create a deep copy of the dictionary (data and masks).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeDataDict.count_masked" title="pypillometry.EyeDataDict.count_masked"><code class="xref py py-obj docutils literal notranslate"><span class="pre">count_masked</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeDataDict.copy_key" title="pypillometry.EyeDataDict.copy_key"><code class="xref py py-obj docutils literal notranslate"><span class="pre">copy_key</span></code></a></p></td>
+<td><p>Copy the key <cite>old</cite> to <cite>new</cite>, with its values and mask layers.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeDataDict.count_masked" title="pypillometry.EyeDataDict.count_masked"><code class="xref py py-obj docutils literal notranslate"><span class="pre">count_masked</span></code></a></p></td>
 <td><p>Count the number of missing values based on masks.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeDataDict.get" title="pypillometry.EyeDataDict.get"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeDataDict.get" title="pypillometry.EyeDataDict.get"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeDataDict.get_available_eyes" title="pypillometry.EyeDataDict.get_available_eyes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_available_eyes</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeDataDict.get_available_eyes" title="pypillometry.EyeDataDict.get_available_eyes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_available_eyes</span></code></a></p></td>
 <td><p>Return a list of available eyes.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeDataDict.get_available_variables" title="pypillometry.EyeDataDict.get_available_variables"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_available_variables</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeDataDict.get_available_variables" title="pypillometry.EyeDataDict.get_available_variables"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_available_variables</span></code></a></p></td>
 <td><p>Return a list of available variables.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeDataDict.get_eye" title="pypillometry.EyeDataDict.get_eye"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_eye</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeDataDict.get_eye" title="pypillometry.EyeDataDict.get_eye"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_eye</span></code></a></p></td>
 <td><p>Return a subset EyeDataDict with all variables for a given eye.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeDataDict.get_layer" title="pypillometry.EyeDataDict.get_layer"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_layer</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeDataDict.get_layer" title="pypillometry.EyeDataDict.get_layer"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_layer</span></code></a></p></td>
 <td><p>Boolean array that is True where layer <cite>name</cite> is set for <cite>key</cite>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeDataDict.get_mask" title="pypillometry.EyeDataDict.get_mask"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_mask</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeDataDict.get_mask" title="pypillometry.EyeDataDict.get_mask"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_mask</span></code></a></p></td>
 <td><p>Get mask for a specific key or joint mask across all keys.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeDataDict.get_policy_mask" title="pypillometry.EyeDataDict.get_policy_mask"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_policy_mask</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeDataDict.get_policy_mask" title="pypillometry.EyeDataDict.get_policy_mask"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_policy_mask</span></code></a></p></td>
 <td><p>Boolean mask of <cite>key</cite> under <cite>policy</cite> (True: unusable sample).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeDataDict.get_rec_layer" title="pypillometry.EyeDataDict.get_rec_layer"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_rec_layer</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeDataDict.get_rec_layer" title="pypillometry.EyeDataDict.get_rec_layer"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_rec_layer</span></code></a></p></td>
 <td><p>Boolean array that is True where the recording-wide layer <cite>name</cite> is set.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeDataDict.get_size" title="pypillometry.EyeDataDict.get_size"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_size</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeDataDict.get_size" title="pypillometry.EyeDataDict.get_size"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_size</span></code></a></p></td>
 <td><p>Return the size of the dictionary in bytes.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeDataDict.get_variable" title="pypillometry.EyeDataDict.get_variable"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_variable</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeDataDict.get_variable" title="pypillometry.EyeDataDict.get_variable"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_variable</span></code></a></p></td>
 <td><p>Return a subset EyeDataDict with all eyes for a given variable.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeDataDict.items" title="pypillometry.EyeDataDict.items"><code class="xref py py-obj docutils literal notranslate"><span class="pre">items</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeDataDict.items" title="pypillometry.EyeDataDict.items"><code class="xref py py-obj docutils literal notranslate"><span class="pre">items</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeDataDict.keys" title="pypillometry.EyeDataDict.keys"><code class="xref py py-obj docutils literal notranslate"><span class="pre">keys</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeDataDict.keys" title="pypillometry.EyeDataDict.keys"><code class="xref py py-obj docutils literal notranslate"><span class="pre">keys</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeDataDict.layer_bits" title="pypillometry.EyeDataDict.layer_bits"><code class="xref py py-obj docutils literal notranslate"><span class="pre">layer_bits</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeDataDict.layer_bits" title="pypillometry.EyeDataDict.layer_bits"><code class="xref py py-obj docutils literal notranslate"><span class="pre">layer_bits</span></code></a></p></td>
 <td><p>Bit mask of the layers <cite>names</cite> (0 for layers that are not registered).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeDataDict.pop" title="pypillometry.EyeDataDict.pop"><code class="xref py py-obj docutils literal notranslate"><span class="pre">pop</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeDataDict.pop" title="pypillometry.EyeDataDict.pop"><code class="xref py py-obj docutils literal notranslate"><span class="pre">pop</span></code></a></p></td>
 <td><p>value.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeDataDict.popitem" title="pypillometry.EyeDataDict.popitem"><code class="xref py py-obj docutils literal notranslate"><span class="pre">popitem</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeDataDict.popitem" title="pypillometry.EyeDataDict.popitem"><code class="xref py py-obj docutils literal notranslate"><span class="pre">popitem</span></code></a></p></td>
 <td><p>as a 2-tuple; but raise KeyError if D is empty.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeDataDict.rename" title="pypillometry.EyeDataDict.rename"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rename</span></code></a></p></td>
+<td><p>Rename the key <cite>old</cite> to <cite>new</cite>, with its values and mask layers.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeDataDict.select" title="pypillometry.EyeDataDict.select"><code class="xref py py-obj docutils literal notranslate"><span class="pre">select</span></code></a></p></td>
 <td><p>Return the existing (eye, variable) pairs for the given eyes and variables.</p></td>
@@ -881,6 +901,39 @@ True: mask the sample) or any index, e.g. <code class="docutils literal notransl
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="pypillometry.EyeDataDict.copy_key">
+<span class="sig-name descname"><span class="pre">copy_key</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">old</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">new</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">overwrite</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/eyedata/eyedatadict.html#EyeDataDict.copy_key"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.EyeDataDict.copy_key" title="Link to this definition">#</a></dt>
+<dd><p>Copy the key <cite>old</cite> to <cite>new</cite>, with its values and mask layers.</p>
+<p>A new key comes last; an existing one (with <cite>overwrite</cite>) keeps its
+position.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>old</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span>) – the keys (e.g., <code class="docutils literal notranslate"><span class="pre">&quot;left_pupil&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">(&quot;left&quot;,</span> <span class="pre">&quot;pupil&quot;)</span></code>)</p></li>
+<li><p><strong>new</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span>) – the keys (e.g., <code class="docutils literal notranslate"><span class="pre">&quot;left_pupil&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">(&quot;left&quot;,</span> <span class="pre">&quot;pupil&quot;)</span></code>)</p></li>
+<li><p><strong>overwrite</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – replace <cite>new</cite> if it exists (else an error)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><ul class="simple">
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#KeyError" title="(in Python v3.15)"><strong>KeyError</strong></a> – if <cite>old</cite> does not exist</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – if <cite>new</cite> exists (and not <cite>overwrite</cite>) or is <cite>old</cite></p></li>
+</ul>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
+</dl>
+<p class="rubric">Examples</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">d</span> <span class="o">=</span> <span class="n">EyeDataDict</span><span class="p">(</span><span class="n">left_pupil</span><span class="o">=</span><span class="p">[</span><span class="mf">1.</span><span class="p">,</span> <span class="mf">2.</span><span class="p">])</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">d</span><span class="o">.</span><span class="n">copy_key</span><span class="p">(</span><span class="s2">"left_pupil"</span><span class="p">,</span> <span class="s2">"left_pupilraw"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">list</span><span class="p">(</span><span class="n">d</span><span class="p">)</span>
+<span class="go">['left_pupil', 'left_pupilraw']</span>
+</pre></div>
+</div>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="pypillometry.EyeDataDict.count_masked">
 <span class="sig-name descname"><span class="pre">count_masked</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">per_key</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/eyedata/eyedatadict.html#EyeDataDict.count_masked"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.EyeDataDict.count_masked" title="Link to this definition">#</a></dt>
 <dd><p>Count the number of missing values based on masks.</p>
@@ -924,7 +977,7 @@ If per_key is True, returns a dictionary mapping keys to their missing value cou
 <dd class="field-odd"><p><strong>variable</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – If specified, return only eyes for this variable.</p>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)">list</a> of <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)">str</a></p>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>names of the available eyes (e.g., <code class="docutils literal notranslate"><span class="pre">[&quot;left&quot;,</span> <span class="pre">&quot;right&quot;]</span></code>), in the
@@ -939,7 +992,7 @@ order in which they were added</p>
 <dd><p>Return a list of available variables.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)">list</a> of <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)">str</a></p>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span></p>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><p>names of the available variables (e.g., <code class="docutils literal notranslate"><span class="pre">[&quot;x&quot;,</span> <span class="pre">&quot;y&quot;,</span> <span class="pre">&quot;pupil&quot;]</span></code>),
@@ -1057,7 +1110,7 @@ nor registered</p>
 <dd class="field-odd"><p><strong>variable</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – The variable to get data for (‘x’, ‘y’, ‘pupil’, etc.)</p>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="#pypillometry.EyeDataDict" title="pypillometry.EyeDataDict">EyeDataDict</a></p>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#pypillometry.EyeDataDict" title="pypillometry.eyedata.eyedatadict.EyeDataDict"><code class="xref py py-class docutils literal notranslate"><span class="pre">EyeDataDict</span></code></a></span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>A new EyeDataDict containing only data for the specified variable
@@ -1110,6 +1163,38 @@ KeyError is raised.</p>
 <dt class="sig sig-object py" id="pypillometry.EyeDataDict.popitem">
 <span class="sig-name descname"><span class="pre">popitem</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">(k,</span> <span class="pre">v),</span> <span class="pre">remove</span> <span class="pre">and</span> <span class="pre">return</span> <span class="pre">some</span> <span class="pre">(key,</span> <span class="pre">value)</span> <span class="pre">pair</span></span></span><a class="headerlink" href="#pypillometry.EyeDataDict.popitem" title="Link to this definition">#</a></dt>
 <dd><p>as a 2-tuple; but raise KeyError if D is empty.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pypillometry.EyeDataDict.rename">
+<span class="sig-name descname"><span class="pre">rename</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">old</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">new</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">overwrite</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/eyedata/eyedatadict.html#EyeDataDict.rename"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.EyeDataDict.rename" title="Link to this definition">#</a></dt>
+<dd><p>Rename the key <cite>old</cite> to <cite>new</cite>, with its values and mask layers.</p>
+<p>The key keeps its position (the order of the keys).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>old</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span>) – the keys (e.g., <code class="docutils literal notranslate"><span class="pre">&quot;left_pupil&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">(&quot;left&quot;,</span> <span class="pre">&quot;pupil&quot;)</span></code>)</p></li>
+<li><p><strong>new</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span>) – the keys (e.g., <code class="docutils literal notranslate"><span class="pre">&quot;left_pupil&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">(&quot;left&quot;,</span> <span class="pre">&quot;pupil&quot;)</span></code>)</p></li>
+<li><p><strong>overwrite</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – replace <cite>new</cite> if it exists (else an error)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><ul class="simple">
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#KeyError" title="(in Python v3.15)"><strong>KeyError</strong></a> – if <cite>old</cite> does not exist</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – if <cite>new</cite> exists (and not <cite>overwrite</cite>) or is <cite>old</cite></p></li>
+</ul>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
+</dl>
+<p class="rubric">Examples</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">d</span> <span class="o">=</span> <span class="n">EyeDataDict</span><span class="p">(</span><span class="n">left_pupil</span><span class="o">=</span><span class="p">[</span><span class="mf">1.</span><span class="p">,</span> <span class="mf">2.</span><span class="p">],</span> <span class="n">left_x</span><span class="o">=</span><span class="p">[</span><span class="mf">3.</span><span class="p">,</span> <span class="mf">4.</span><span class="p">])</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">d</span><span class="o">.</span><span class="n">rename</span><span class="p">(</span><span class="s2">"left_pupil"</span><span class="p">,</span> <span class="s2">"left_pupilraw"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">list</span><span class="p">(</span><span class="n">d</span><span class="p">)</span>
+<span class="go">['left_pupilraw', 'left_x']</span>
+</pre></div>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -1362,6 +1447,7 @@ mapping key -&gt; int array, 1: masked; see <cite>get_policy_mask</cite>).</p>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.EyeDataDict.clear_layer"><code class="docutils literal notranslate"><span class="pre">clear_layer()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.EyeDataDict.clear_rec_layer"><code class="docutils literal notranslate"><span class="pre">clear_rec_layer()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.EyeDataDict.copy"><code class="docutils literal notranslate"><span class="pre">copy()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.EyeDataDict.copy_key"><code class="docutils literal notranslate"><span class="pre">copy_key()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.EyeDataDict.count_masked"><code class="docutils literal notranslate"><span class="pre">count_masked()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.EyeDataDict.get"><code class="docutils literal notranslate"><span class="pre">get()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.EyeDataDict.get_available_eyes"><code class="docutils literal notranslate"><span class="pre">get_available_eyes()</span></code></a></li>
@@ -1378,6 +1464,7 @@ mapping key -&gt; int array, 1: masked; see <cite>get_policy_mask</cite>).</p>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.EyeDataDict.layer_bits"><code class="docutils literal notranslate"><span class="pre">layer_bits()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.EyeDataDict.pop"><code class="docutils literal notranslate"><span class="pre">pop()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.EyeDataDict.popitem"><code class="docutils literal notranslate"><span class="pre">popitem()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.EyeDataDict.rename"><code class="docutils literal notranslate"><span class="pre">rename()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.EyeDataDict.select"><code class="docutils literal notranslate"><span class="pre">select()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.EyeDataDict.set_layer"><code class="docutils literal notranslate"><span class="pre">set_layer()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.EyeDataDict.set_mask"><code class="docutils literal notranslate"><span class="pre">set_mask()</span></code></a></li>

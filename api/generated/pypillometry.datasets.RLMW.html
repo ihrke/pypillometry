@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>RLMW &#8212; pypillometry v2.3.1</title>
+    <title>RLMW &#8212; pypillometry v2.4.0</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../_static/documentation_options.js?v=9c04c56e"></script>
+    <script src="../../_static/documentation_options.js?v=b627b0b9"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -59,7 +59,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v2.3.1" />
+  <meta name="docsearch:version" content="v2.4.0" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -412,6 +412,7 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.eyedata.head_mounted.SceneNamespace.html">SceneNamespace</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.keephistory.html">keephistory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.QualityReport.html">QualityReport</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.QualityReports.html">QualityReports</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.QualityMetric.html">QualityMetric</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.Table.html">Table</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.RecordDict.html">RecordDict</a></li>
@@ -434,6 +435,7 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.reset_time.html">reset_time</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.mask_intervals.html">mask_intervals</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.mask_signal.html">mask_signal</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.mask_islands.html">mask_islands</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.interpolate_intervals.html">interpolate_intervals</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.exclude_intervals.html">exclude_intervals</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.keep_intervals.html">keep_intervals</a></li>
@@ -445,6 +447,8 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.add_events.html">add_events</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.set_experimental_setup.html">set_experimental_setup</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.drop_data.html">drop_data</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.rename_variable.html">rename_variable</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.copy_variable.html">copy_variable</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.drop_original.html">drop_original</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.fill_time_discontinuities.html">fill_time_discontinuities</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.Step.html">Step</a></li>
@@ -488,6 +492,8 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.make_manifest.html">make_manifest</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.read_manifest.html">read_manifest</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.Dataset.html">Dataset</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.PreprocessedDataset.html">PreprocessedDataset</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.Exclude.html">Exclude</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.RobisonBrewer2022.html">RobisonBrewer2022</a></li>
 <li class="toctree-l2 current active"><a aria-current="page" class="current reference internal" href="#">RLMW</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.get_available_datasets.html">get_available_datasets</a></li>
@@ -513,8 +519,15 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.baseline_envelope_iter_bspline.html">baseline_envelope_iter_bspline</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.baseline_pupil_model.html">baseline_pupil_model</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.velocity_savgol.html">velocity_savgol</a></li>
-<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.detect_blinks_velocity.html">detect_blinks_velocity</a></li>
-<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.detect_blinks_zero.html">detect_blinks_zero</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.detect_blinks.html">detect_blinks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.detect_partial_blinks.html">detect_partial_blinks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.detect_transients.html">detect_transients</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.detect_transients_excess.html">detect_transients_excess</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.excess_flank.html">excess_flank</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.find_islands.html">find_islands</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.detect_comb.html">detect_comb</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.local_level.html">local_level</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.flank_run.html">flank_run</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.blink_onsets_mahot.html">blink_onsets_mahot</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.interpolate_blinks_mahot.html">interpolate_blinks_mahot</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.interpolate_blinks_kalman.html">interpolate_blinks_kalman</a></li>
@@ -609,6 +622,7 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.sim.Blinks.html">Blinks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.sim.WhiteNoise.html">WhiteNoise</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.sim.TrackerLoss.html">TrackerLoss</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.sim.Comb.html">Comb</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.sim.blink_occlusion.html">blink_occlusion</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.sim.parse_rate.html">parse_rate</a></li>
 </ul>
@@ -752,6 +766,12 @@ in <a class="reference internal" href="#pypillometry.datasets.RLMW.trials" title
 <tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.datasets.RLMW.download" title="pypillometry.datasets.RLMW.download"><code class="xref py py-obj docutils literal notranslate"><span class="pre">download</span></code></a></p></td>
 <td><p>Download the recordings (and tables) of a remote dataset.</p></td>
 </tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.datasets.RLMW.exclude" title="pypillometry.datasets.RLMW.exclude"><code class="xref py py-obj docutils literal notranslate"><span class="pre">exclude</span></code></a></p></td>
+<td><p>The dataset without some subjects or recordings.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.datasets.RLMW.excluded" title="pypillometry.datasets.RLMW.excluded"><code class="xref py py-obj docutils literal notranslate"><span class="pre">excluded</span></code></a></p></td>
+<td><p>The excluded recordings, with the reason.</p></td>
+</tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.datasets.RLMW.fetch" title="pypillometry.datasets.RLMW.fetch"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fetch</span></code></a></p></td>
 <td><p>The local file of <cite>path</cite> (downloaded if needed).</p></td>
 </tr>
@@ -776,25 +796,40 @@ in <a class="reference internal" href="#pypillometry.datasets.RLMW.trials" title
 <tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.datasets.RLMW.participants" title="pypillometry.datasets.RLMW.participants"><code class="xref py py-obj docutils literal notranslate"><span class="pre">participants</span></code></a></p></td>
 <td><p>The participants (demographics), one row per subject.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.datasets.RLMW.preprocessing" title="pypillometry.datasets.RLMW.preprocessing"><code class="xref py py-obj docutils literal notranslate"><span class="pre">preprocessing</span></code></a></p></td>
-<td><p>Suggested preprocessing of the recordings.</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.datasets.RLMW.preprocess" title="pypillometry.datasets.RLMW.preprocess"><code class="xref py py-obj docutils literal notranslate"><span class="pre">preprocess</span></code></a></p></td>
+<td><p>Preprocess one recording.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.datasets.RLMW.read_recording" title="pypillometry.datasets.RLMW.read_recording"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_recording</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.datasets.RLMW.preprocessed" title="pypillometry.datasets.RLMW.preprocessed"><code class="xref py py-obj docutils literal notranslate"><span class="pre">preprocessed</span></code></a></p></td>
+<td><p>The dataset with all recordings preprocessed (see <a class="reference internal" href="#pypillometry.datasets.RLMW.preprocess" title="pypillometry.datasets.RLMW.preprocess"><code class="xref py py-meth docutils literal notranslate"><span class="pre">preprocess()</span></code></a>).</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.datasets.RLMW.quality_report" title="pypillometry.datasets.RLMW.quality_report"><code class="xref py py-obj docutils literal notranslate"><span class="pre">quality_report</span></code></a></p></td>
+<td><p>Quality reports of the recordings.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.datasets.RLMW.read" title="pypillometry.datasets.RLMW.read"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read</span></code></a></p></td>
+<td><p>Read one recording (one file) into an EyeData object.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.datasets.RLMW.read_recording" title="pypillometry.datasets.RLMW.read_recording"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_recording</span></code></a></p></td>
 <td><p>Read one recording into an EyeData object.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.datasets.RLMW.recordings" title="pypillometry.datasets.RLMW.recordings"><code class="xref py py-obj docutils literal notranslate"><span class="pre">recordings</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.datasets.RLMW.recordings" title="pypillometry.datasets.RLMW.recordings"><code class="xref py py-obj docutils literal notranslate"><span class="pre">recordings</span></code></a></p></td>
 <td><p>The recordings: one per subject (and task).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.datasets.RLMW.refresh" title="pypillometry.datasets.RLMW.refresh"><code class="xref py py-obj docutils literal notranslate"><span class="pre">refresh</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.datasets.RLMW.refresh" title="pypillometry.datasets.RLMW.refresh"><code class="xref py py-obj docutils literal notranslate"><span class="pre">refresh</span></code></a></p></td>
 <td><p>List the files again.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.datasets.RLMW.subjects" title="pypillometry.datasets.RLMW.subjects"><code class="xref py py-obj docutils literal notranslate"><span class="pre">subjects</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.datasets.RLMW.segments" title="pypillometry.datasets.RLMW.segments"><code class="xref py py-obj docutils literal notranslate"><span class="pre">segments</span></code></a></p></td>
+<td><p>Segments of all recordings, stacked into one object.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.datasets.RLMW.select" title="pypillometry.datasets.RLMW.select"><code class="xref py py-obj docutils literal notranslate"><span class="pre">select</span></code></a></p></td>
+<td><p>The dataset with only some subjects and/or tasks.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.datasets.RLMW.subjects" title="pypillometry.datasets.RLMW.subjects"><code class="xref py py-obj docutils literal notranslate"><span class="pre">subjects</span></code></a></p></td>
 <td><p>The subjects with a recording (of <cite>task</cite>, if given).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.datasets.RLMW.table" title="pypillometry.datasets.RLMW.table"><code class="xref py py-obj docutils literal notranslate"><span class="pre">table</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.datasets.RLMW.table" title="pypillometry.datasets.RLMW.table"><code class="xref py py-obj docutils literal notranslate"><span class="pre">table</span></code></a></p></td>
 <td><p>Load a table of the study (see <code class="xref py py-attr docutils literal notranslate"><span class="pre">tables</span></code>).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.datasets.RLMW.trials" title="pypillometry.datasets.RLMW.trials"><code class="xref py py-obj docutils literal notranslate"><span class="pre">trials</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.datasets.RLMW.trials" title="pypillometry.datasets.RLMW.trials"><code class="xref py py-obj docutils literal notranslate"><span class="pre">trials</span></code></a></p></td>
 <td><p>The behaviour in <cite>task</cite>, one row per trial.</p></td>
 </tr>
 </tbody>
@@ -831,7 +866,7 @@ in <a class="reference internal" href="#pypillometry.datasets.RLMW.trials" title
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a></span></p>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>the files (written now or before)</p>
@@ -857,10 +892,57 @@ For a local dataset, nothing is downloaded.</p>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a></span></p>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>local paths of the files</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pypillometry.datasets.RLMW.exclude">
+<span class="sig-name descname"><span class="pre">exclude</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">items</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reason</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pypillometry.datasets.RLMW.exclude" title="Link to this definition">#</a></dt>
+<dd><p>The dataset without some subjects or recordings.</p>
+<p>Returns a new dataset; this one is not changed. Excluded recordings
+are not listed, loaded, downloaded or converted; the tables leave
+out subjects without remaining recordings. <a class="reference internal" href="#pypillometry.datasets.RLMW.excluded" title="pypillometry.datasets.RLMW.excluded"><code class="xref py py-meth docutils literal notranslate"><span class="pre">excluded()</span></code></a> lists
+them with the reason.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>items</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em>, </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><em>tuple</em></a><em>, </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em>, </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><em>dict</em></a><em> or </em><a class="reference external" href="https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame" title="(in pandas v3.1)"><em>pandas.DataFrame</em></a>) – a subject (all its tasks), <code class="docutils literal notranslate"><span class="pre">(subject,</span> <span class="pre">task)</span></code> (one recording),
+a list of these, a dict item -&gt; reason, or a table with the
+columns <code class="docutils literal notranslate"><span class="pre">subject</span></code> and optionally <code class="docutils literal notranslate"><span class="pre">task</span></code> and <code class="docutils literal notranslate"><span class="pre">reason</span></code>
+(e.g., from <a class="reference internal" href="#pypillometry.datasets.RLMW.excluded" title="pypillometry.datasets.RLMW.excluded"><code class="xref py py-meth docutils literal notranslate"><span class="pre">excluded()</span></code></a> of another dataset)</p></li>
+<li><p><strong>reason</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – why (for the items without a reason)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Self" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Self</span></code></a></span></p>
+</dd>
+</dl>
+<p class="rubric">Examples</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">ds2</span> <span class="o">=</span> <span class="n">ds</span><span class="o">.</span><span class="n">exclude</span><span class="p">([</span><span class="s2">"012"</span><span class="p">,</span> <span class="s2">"039"</span><span class="p">],</span> <span class="n">reason</span><span class="o">=</span><span class="s2">"eyetracker failed"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">ds2</span> <span class="o">=</span> <span class="n">ds</span><span class="o">.</span><span class="n">exclude</span><span class="p">({(</span><span class="s2">"002"</span><span class="p">,</span> <span class="s2">"pvt"</span><span class="p">):</span> <span class="s2">"fell asleep"</span><span class="p">})</span>
+</pre></div>
+</div>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pypillometry.datasets.RLMW.excluded">
+<span class="sig-name descname"><span class="pre">excluded</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#pypillometry.datasets.RLMW.excluded" title="Link to this definition">#</a></dt>
+<dd><p>The excluded recordings, with the reason.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame" title="(in pandas v3.1)"><code class="xref py py-class docutils literal notranslate"><span class="pre">DataFrame</span></code></a></span></p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><code class="docutils literal notranslate"><span class="pre">subject</span></code>, <code class="docutils literal notranslate"><span class="pre">task</span></code>, <code class="docutils literal notranslate"><span class="pre">reason</span></code> and <code class="docutils literal notranslate"><span class="pre">source</span></code> (<code class="docutils literal notranslate"><span class="pre">&quot;dataset&quot;</span></code>:
+<code class="xref py py-attr docutils literal notranslate"><span class="pre">exclusions</span></code> of the dataset, <code class="docutils literal notranslate"><span class="pre">&quot;user&quot;</span></code>: <a class="reference internal" href="#pypillometry.datasets.RLMW.exclude" title="pypillometry.datasets.RLMW.exclude"><code class="xref py py-meth docutils literal notranslate"><span class="pre">exclude()</span></code></a>,
+<code class="docutils literal notranslate"><span class="pre">&quot;preprocess&quot;</span></code>: excluded by <a class="reference internal" href="#pypillometry.datasets.RLMW.preprocess" title="pypillometry.datasets.RLMW.preprocess"><code class="xref py py-meth docutils literal notranslate"><span class="pre">preprocess()</span></code></a>, <code class="docutils literal notranslate"><span class="pre">&quot;error&quot;</span></code>:
+preprocessing failed); one row per recording (of the selected
+subjects and tasks)</p>
 </dd>
 </dl>
 </dd></dl>
@@ -897,7 +979,7 @@ again if it does not match.</p>
 <dd class="field-odd"><p><strong>pattern</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span>) – regular expression; only files whose path contains a match</p>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference external" href="https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame" title="(in pandas v3.1)">pandas.DataFrame</a></p>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame" title="(in pandas v3.1)"><code class="xref py py-class docutils literal notranslate"><span class="pre">DataFrame</span></code></a></span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p><code class="docutils literal notranslate"><span class="pre">path</span></code>, <code class="docutils literal notranslate"><span class="pre">size</span></code> (bytes), <code class="docutils literal notranslate"><span class="pre">url</span></code> and <code class="docutils literal notranslate"><span class="pre">cached</span></code> (already
@@ -912,11 +994,12 @@ downloaded; always True for a local dataset)</p>
 <dd><p>A summary of the dataset.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]</span></p>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><p>name, title, citation, url, license, tracker, sampling rate,
-source, tasks, number of subjects and recordings, size and how
+source, tasks, number of subjects and recordings (without the
+excluded ones), number of excluded recordings, size and how
 much of it is downloaded, tables and the local folder</p>
 </dd>
 </dl>
@@ -964,7 +1047,7 @@ only one task (or none)</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData" title="pypillometry.EyeData">EyeData</a></p>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData" title="pypillometry.eyedata.eyedata.EyeData"><code class="xref py py-class docutils literal notranslate"><span class="pre">EyeData</span></code></a></span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>named <code class="docutils literal notranslate"><span class="pre">&lt;dataset&gt;_sub-&lt;subject&gt;_task-&lt;task&gt;</span></code>
@@ -988,7 +1071,7 @@ one at a time.</p>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span>], <a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData" title="pypillometry.eyedata.eyedata.EyeData"><code class="xref py py-class docutils literal notranslate"><span class="pre">EyeData</span></code></a>]</span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p><code class="docutils literal notranslate"><span class="pre">(subject,</span> <span class="pre">task)</span></code> -&gt; EyeData; <code class="docutils literal notranslate"><span class="pre">subject</span></code> -&gt; EyeData if the
@@ -1014,7 +1097,7 @@ dataset has no tasks</p>
 <dd><p>The participants (demographics), one row per subject.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference external" href="https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame" title="(in pandas v3.1)">pandas.DataFrame</a></p>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame" title="(in pandas v3.1)"><code class="xref py py-class docutils literal notranslate"><span class="pre">DataFrame</span></code></a></span></p>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><p>indexed by subject ID</p>
@@ -1023,19 +1106,145 @@ dataset has no tasks</p>
 </dd></dl>
 
 <dl class="py method">
-<dt class="sig sig-object py" id="pypillometry.datasets.RLMW.preprocessing">
-<span class="sig-name descname"><span class="pre">preprocessing</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">task</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pypillometry.datasets.RLMW.preprocessing" title="Link to this definition">#</a></dt>
-<dd><p>Suggested preprocessing of the recordings.</p>
-<p>A <a class="reference internal" href="pypillometry.Pipeline.html#pypillometry.Pipeline" title="pypillometry.Pipeline"><code class="xref py py-class docutils literal notranslate"><span class="pre">Pipeline</span></code></a> that is applied with
-<code class="docutils literal notranslate"><span class="pre">d</span> <span class="pre">|</span> <span class="pre">pipeline</span></code>. It is a starting point (see its steps with
-<code class="docutils literal notranslate"><span class="pre">print(pipeline)</span></code>), not part of loading: <a class="reference internal" href="#pypillometry.datasets.RLMW.load" title="pypillometry.datasets.RLMW.load"><code class="xref py py-meth docutils literal notranslate"><span class="pre">load()</span></code></a> gives the
-raw data.</p>
+<dt class="sig sig-object py" id="pypillometry.datasets.RLMW.preprocess">
+<span class="sig-name descname"><span class="pre">preprocess</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">d</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pypillometry.datasets.RLMW.preprocess" title="Link to this definition">#</a></dt>
+<dd><p>Preprocess one recording.</p>
+<p>Implemented by datasets that have a suggested preprocessing; used by
+<a class="reference internal" href="#pypillometry.datasets.RLMW.preprocessed" title="pypillometry.datasets.RLMW.preprocessed"><code class="xref py py-meth docutils literal notranslate"><span class="pre">preprocessed()</span></code></a> (not by <a class="reference internal" href="#pypillometry.datasets.RLMW.load" title="pypillometry.datasets.RLMW.load"><code class="xref py py-meth docutils literal notranslate"><span class="pre">load()</span></code></a>, which gives the raw
+data). It can differ between subjects (e.g., other parameters for
+a difficult recording) and can exclude a recording with
+<code class="docutils literal notranslate"><span class="pre">raise</span> <span class="pre">Exclude(&quot;reason&quot;)</span></code> (e.g., too much missing data after
+preprocessing); thresholds for this are best given as keyword
+arguments, which <a class="reference internal" href="#pypillometry.datasets.RLMW.preprocessed" title="pypillometry.datasets.RLMW.preprocessed"><code class="xref py py-meth docutils literal notranslate"><span class="pre">preprocessed()</span></code></a> passes on. The subject and
+task are in <code class="docutils literal notranslate"><span class="pre">d.info</span></code> (set by <a class="reference internal" href="#pypillometry.datasets.RLMW.load" title="pypillometry.datasets.RLMW.load"><code class="xref py py-meth docutils literal notranslate"><span class="pre">load()</span></code></a>). To preprocess a single
+recording: <code class="docutils literal notranslate"><span class="pre">ds.preprocess(ds.load(&quot;003&quot;,</span> <span class="pre">&quot;pvt&quot;),</span> <span class="pre">max_missing=30)</span></code>.
+Parameters to keep (e.g. tuned ones) go into the dict
+<code class="docutils literal notranslate"><span class="pre">d.info[&quot;preprocess&quot;]</span></code>; they are collected for all recordings by
+<a class="reference internal" href="pypillometry.datasets.PreprocessedDataset.html#pypillometry.datasets.PreprocessedDataset.preprocess_info" title="pypillometry.datasets.PreprocessedDataset.preprocess_info"><code class="xref py py-meth docutils literal notranslate"><span class="pre">PreprocessedDataset.preprocess_info()</span></code></a>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>task</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span>) – the task (if the suggestion differs between tasks)</p>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>d</strong> (<a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData" title="pypillometry.EyeData"><em>EyeData</em></a>) – the raw recording (from <a class="reference internal" href="#pypillometry.datasets.RLMW.load" title="pypillometry.datasets.RLMW.load"><code class="xref py py-meth docutils literal notranslate"><span class="pre">load()</span></code></a>); <code class="docutils literal notranslate"><span class="pre">d.info[&quot;subject&quot;]</span></code>
+is the subject ID, <code class="docutils literal notranslate"><span class="pre">d.info.get(&quot;task&quot;)</span></code> the task (missing if
+the dataset has no tasks)</p></li>
+<li><p><strong>**kwargs</strong> – the keyword arguments of <a class="reference internal" href="#pypillometry.datasets.RLMW.preprocessed" title="pypillometry.datasets.RLMW.preprocessed"><code class="xref py py-meth docutils literal notranslate"><span class="pre">preprocessed()</span></code></a></p></li>
+</ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="pypillometry.Pipeline.html#pypillometry.Pipeline" title="pypillometry.Pipeline">Pipeline</a></p>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData" title="pypillometry.eyedata.eyedata.EyeData"><code class="xref py py-class docutils literal notranslate"><span class="pre">EyeData</span></code></a></span></p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>the preprocessed recording</p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="pypillometry.datasets.Exclude.html#pypillometry.datasets.Exclude" title="pypillometry.datasets.Exclude"><strong>Exclude</strong></a> – to leave the recording out, with the reason</p>
+</dd>
+</dl>
+<p class="rubric">Examples</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">preprocess</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">d</span><span class="p">,</span> <span class="n">max_missing</span><span class="o">=</span><span class="mi">50</span><span class="p">):</span>
+    <span class="n">d</span> <span class="o">=</span> <span class="n">d</span> <span class="o">|</span> <span class="n">pp</span><span class="o">.</span><span class="n">pupil</span><span class="o">.</span><span class="n">blinks_detect</span><span class="p">()</span> <span class="o">|</span> <span class="n">pp</span><span class="o">.</span><span class="n">pupil</span><span class="o">.</span><span class="n">blinks_interpolate</span><span class="p">()</span>
+    <span class="n">q</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">quality_report</span><span class="p">()[</span><span class="s2">"pupil"</span><span class="p">][</span><span class="s2">"left"</span><span class="p">][</span><span class="s2">"missing_pct"</span><span class="p">]</span><span class="o">.</span><span class="n">value</span>
+    <span class="k">if</span> <span class="n">q</span> <span class="o">&gt;</span> <span class="n">max_missing</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="n">pp</span><span class="o">.</span><span class="n">Exclude</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">q</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2">% missing (&gt; </span><span class="si">{</span><span class="n">max_missing</span><span class="si">}</span><span class="s2">%)"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">d</span>
+</pre></div>
+</div>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pypillometry.datasets.RLMW.preprocessed">
+<span class="sig-name descname"><span class="pre">preprocessed</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">cache</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">overwrite</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_jobs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">on_error</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'raise'</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pypillometry.datasets.RLMW.preprocessed" title="Link to this definition">#</a></dt>
+<dd><p>The dataset with all recordings preprocessed (see <a class="reference internal" href="#pypillometry.datasets.RLMW.preprocess" title="pypillometry.datasets.RLMW.preprocess"><code class="xref py py-meth docutils literal notranslate"><span class="pre">preprocess()</span></code></a>).</p>
+<p>All recordings (without the excluded ones) are preprocessed now, so
+that the exclusions made while preprocessing are known (see
+<a class="reference internal" href="pypillometry.datasets.PreprocessedDataset.html#pypillometry.datasets.PreprocessedDataset.excluded" title="pypillometry.datasets.PreprocessedDataset.excluded"><code class="xref py py-meth docutils literal notranslate"><span class="pre">excluded()</span></code></a>). With a <cite>cache</cite> folder, the
+preprocessed recordings are written there and <a class="reference internal" href="#pypillometry.datasets.RLMW.load" title="pypillometry.datasets.RLMW.load"><code class="xref py py-meth docutils literal notranslate"><span class="pre">load()</span></code></a> reads
+them; without, they are preprocessed again at each <a class="reference internal" href="#pypillometry.datasets.RLMW.load" title="pypillometry.datasets.RLMW.load"><code class="xref py py-meth docutils literal notranslate"><span class="pre">load()</span></code></a>.</p>
+<p>The cache folder is used as it is: recordings that are already
+there (or were excluded before) are not preprocessed again, even if
+the arguments or <a class="reference internal" href="#pypillometry.datasets.RLMW.preprocess" title="pypillometry.datasets.RLMW.preprocess"><code class="xref py py-meth docutils literal notranslate"><span class="pre">preprocess()</span></code></a> changed. A warning says so if
+the arguments differ from those the folder was made with. Use a new
+folder or <code class="docutils literal notranslate"><span class="pre">overwrite=True</span></code> after changes.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>cache</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span>) – folder for the preprocessed recordings (created if needed):
+<code class="docutils literal notranslate"><span class="pre">sub-&lt;subject&gt;_task-&lt;task&gt;.pypil</span></code> (or <code class="docutils literal notranslate"><span class="pre">sub-&lt;subject&gt;.pypil</span></code>),
+<code class="docutils literal notranslate"><span class="pre">exclusions.csv</span></code> (the recordings excluded while preprocessing)
+and <code class="docutils literal notranslate"><span class="pre">settings.json</span></code> (the arguments)</p></li>
+<li><p><strong>overwrite</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – delete the preprocessed recordings in <cite>cache</cite> and preprocess
+all again</p></li>
+<li><p><strong>n_jobs</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – number of recordings preprocessed at the same time (in separate
+processes; also with a dataset class defined in a notebook, but
+the dataset must not hold objects that cannot be copied, such as
+open files); negative as in joblib (-1: all cores), None: all
+cores but one. Each process gets an equal share of the cores;
+<cite>n_jobs</cite> of what runs in <a class="reference internal" href="#pypillometry.datasets.RLMW.preprocess" title="pypillometry.datasets.RLMW.preprocess"><code class="xref py py-meth docutils literal notranslate"><span class="pre">preprocess()</span></code></a> (e.g. fits with
+threads) uses that share.</p></li>
+<li><p><strong>on_error</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – <code class="docutils literal notranslate"><span class="pre">&quot;raise&quot;</span></code> (default) or <code class="docutils literal notranslate"><span class="pre">&quot;skip&quot;</span></code>: a recording that cannot be
+read or preprocessed is excluded (reason <code class="docutils literal notranslate"><span class="pre">&quot;error:</span> <span class="pre">...&quot;</span></code>)</p></li>
+<li><p><strong>**kwargs</strong> – passed on to <a class="reference internal" href="#pypillometry.datasets.RLMW.preprocess" title="pypillometry.datasets.RLMW.preprocess"><code class="xref py py-meth docutils literal notranslate"><span class="pre">preprocess()</span></code></a> (e.g., exclusion thresholds)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="pypillometry.datasets.PreprocessedDataset.html#pypillometry.datasets.PreprocessedDataset" title="pypillometry.datasets._preprocessed.PreprocessedDataset"><code class="xref py py-class docutils literal notranslate"><span class="pre">PreprocessedDataset</span></code></a></span></p>
+</dd>
+</dl>
+<p class="rubric">Examples</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">dsp</span> <span class="o">=</span> <span class="n">ds</span><span class="o">.</span><span class="n">preprocessed</span><span class="p">(</span><span class="n">cache</span><span class="o">=</span><span class="s2">"prep"</span><span class="p">,</span> <span class="n">max_missing</span><span class="o">=</span><span class="mi">30</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">dsp</span><span class="o">.</span><span class="n">excluded</span><span class="p">()</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">d</span> <span class="o">=</span> <span class="n">dsp</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="s2">"002"</span><span class="p">)</span>
+</pre></div>
+</div>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pypillometry.datasets.RLMW.quality_report">
+<span class="sig-name descname"><span class="pre">quality_report</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">subjects</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tasks</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">on_error</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'raise'</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pypillometry.datasets.RLMW.quality_report" title="Link to this definition">#</a></dt>
+<dd><p>Quality reports of the recordings.</p>
+<p><a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData.quality_report" title="pypillometry.EyeData.quality_report"><code class="xref py py-meth docutils literal notranslate"><span class="pre">EyeData.quality_report</span></code></a>
+of each recording (loaded one at a time); of a
+<a class="reference internal" href="pypillometry.datasets.PreprocessedDataset.html#pypillometry.datasets.PreprocessedDataset" title="pypillometry.datasets.PreprocessedDataset"><code class="xref py py-class docutils literal notranslate"><span class="pre">PreprocessedDataset</span></code></a>, of the preprocessed recordings.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>subjects</strong> – see <a class="reference internal" href="#pypillometry.datasets.RLMW.iterload" title="pypillometry.datasets.RLMW.iterload"><code class="xref py py-meth docutils literal notranslate"><span class="pre">iterload()</span></code></a></p></li>
+<li><p><strong>tasks</strong> – see <a class="reference internal" href="#pypillometry.datasets.RLMW.iterload" title="pypillometry.datasets.RLMW.iterload"><code class="xref py py-meth docutils literal notranslate"><span class="pre">iterload()</span></code></a></p></li>
+<li><p><strong>on_error</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – see <a class="reference internal" href="#pypillometry.datasets.RLMW.iterload" title="pypillometry.datasets.RLMW.iterload"><code class="xref py py-meth docutils literal notranslate"><span class="pre">iterload()</span></code></a></p></li>
+<li><p><strong>**kwargs</strong> – passed on to <a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData.quality_report" title="pypillometry.EyeData.quality_report"><code class="xref py py-meth docutils literal notranslate"><span class="pre">EyeData.quality_report</span></code></a> (<code class="docutils literal notranslate"><span class="pre">thresholds</span></code>,
+<code class="docutils literal notranslate"><span class="pre">eyes</span></code>, <code class="docutils literal notranslate"><span class="pre">policy</span></code>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="pypillometry.QualityReports.html#pypillometry.QualityReports" title="pypillometry.quality.QualityReports"><code class="xref py py-class docutils literal notranslate"><span class="pre">QualityReports</span></code></a></span></p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p><code class="docutils literal notranslate"><span class="pre">(subject,</span> <span class="pre">task)</span></code> -&gt; QualityReport (<code class="docutils literal notranslate"><span class="pre">subject</span></code> -&gt; QualityReport
+if the dataset has no tasks); shown as a summary table</p>
+</dd>
+</dl>
+<p class="rubric">Examples</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">q</span> <span class="o">=</span> <span class="n">ds</span><span class="o">.</span><span class="n">quality_report</span><span class="p">(</span><span class="n">tasks</span><span class="o">=</span><span class="s2">"pvt"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">q</span><span class="o">.</span><span class="n">to_pandas</span><span class="p">()</span>
+</pre></div>
+</div>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pypillometry.datasets.RLMW.read">
+<span class="sig-name descname"><span class="pre">read</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">fname</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pypillometry.datasets.RLMW.read" title="Link to this definition">#</a></dt>
+<dd><p>Read one recording (one file) into an EyeData object.</p>
+<p>Implemented by each dataset whose recordings are single files, e.g.
+<code class="docutils literal notranslate"><span class="pre">return</span> <span class="pre">pp.EyeData.from_eyelink(fname)</span></code>. For recordings made of
+several files, or to read them differently by subject or task,
+implement <a class="reference internal" href="#pypillometry.datasets.RLMW.read_recording" title="pypillometry.datasets.RLMW.read_recording"><code class="xref py py-meth docutils literal notranslate"><span class="pre">read_recording()</span></code></a> instead. The subject and task are
+added to <code class="docutils literal notranslate"><span class="pre">d.info</span></code> afterwards (see <a class="reference internal" href="#pypillometry.datasets.RLMW.load" title="pypillometry.datasets.RLMW.load"><code class="xref py py-meth docutils literal notranslate"><span class="pre">load()</span></code></a>).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>fname</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – the local file (already downloaded)</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData" title="pypillometry.eyedata.eyedata.EyeData"><code class="xref py py-class docutils literal notranslate"><span class="pre">EyeData</span></code></a></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -1044,19 +1253,21 @@ raw data.</p>
 <dt class="sig sig-object py" id="pypillometry.datasets.RLMW.read_recording">
 <span class="sig-name descname"><span class="pre">read_recording</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">files</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">subject</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">task</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/datasets/rlmw.html#RLMW.read_recording"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.datasets.RLMW.read_recording" title="Link to this definition">#</a></dt>
 <dd><p>Read one recording into an EyeData object.</p>
-<p>Implemented by each dataset.</p>
+<p>By default <a class="reference internal" href="#pypillometry.datasets.RLMW.read" title="pypillometry.datasets.RLMW.read"><code class="xref py py-meth docutils literal notranslate"><span class="pre">read()</span></code></a> of the file; implemented by datasets with
+several files per recording or that need the subject or task to
+read a recording.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>files</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><em>dict</em></a>) – name -&gt; local file (already downloaded); <code class="docutils literal notranslate"><span class="pre">{&quot;recording&quot;:</span> <span class="pre">fname}</span></code>
-if <cite>recording_pattern</cite> is a single pattern, else one entry per
+if <cite>pattern</cite> is a single pattern, else one entry per
 pattern</p></li>
 <li><p><strong>subject</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – the subject ID</p></li>
 <li><p><strong>task</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><em>None</em>) – the task (None if the dataset has no tasks)</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData" title="pypillometry.EyeData">EyeData</a></p>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData" title="pypillometry.eyedata.eyedata.EyeData"><code class="xref py py-class docutils literal notranslate"><span class="pre">EyeData</span></code></a></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -1073,11 +1284,11 @@ pattern</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference external" href="https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame" title="(in pandas v3.1)">pandas.DataFrame</a></p>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame" title="(in pandas v3.1)"><code class="xref py py-class docutils literal notranslate"><span class="pre">DataFrame</span></code></a></span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p><code class="docutils literal notranslate"><span class="pre">subject</span></code>, <code class="docutils literal notranslate"><span class="pre">task</span></code> (if the dataset has tasks), the path of
-each file (one column per pattern in <cite>recording_pattern</cite>),
+each file (one column per pattern in <cite>pattern</cite>),
 <code class="docutils literal notranslate"><span class="pre">size</span></code> (bytes, all files) and <code class="docutils literal notranslate"><span class="pre">cached</span></code> (all downloaded)</p>
 </dd>
 </dl>
@@ -1090,6 +1301,99 @@ each file (one column per pattern in <cite>recording_pattern</cite>),
 <p>Local dataset: scan the folder again (e.g., after adding files).
 Remote dataset without a shipped manifest: fetch the list of files
 from the repository again (e.g., after files were added there).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pypillometry.datasets.RLMW.segments">
+<span class="sig-name descname"><span class="pre">segments</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">event</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">window</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">fn</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">subjects</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tasks</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">participants</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">exact</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">on_error</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'raise'</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pypillometry.datasets.RLMW.segments" title="Link to this definition">#</a></dt>
+<dd><p>Segments of all recordings, stacked into one object.</p>
+<p>Cuts each recording (loaded one at a time; of a
+<a class="reference internal" href="pypillometry.datasets.PreprocessedDataset.html#pypillometry.datasets.PreprocessedDataset" title="pypillometry.datasets.PreprocessedDataset"><code class="xref py py-class docutils literal notranslate"><span class="pre">PreprocessedDataset</span></code></a>, preprocessed) into segments around
+events and stacks them with <a class="reference internal" href="pypillometry.concat_segments.html#pypillometry.concat_segments" title="pypillometry.concat_segments"><code class="xref py py-func docutils literal notranslate"><span class="pre">concat_segments()</span></code></a>.
+The epochs of the result have the metadata columns <code class="docutils literal notranslate"><span class="pre">&quot;subject&quot;</span></code>
+and <code class="docutils literal notranslate"><span class="pre">&quot;task&quot;</span></code> (if the dataset has tasks), so it can be selected and
+averaged like the segments of one recording, e.g.,
+<code class="docutils literal notranslate"><span class="pre">seg.average(by=[&quot;subject&quot;,</span> <span class="pre">&quot;cond&quot;]).average(by=&quot;cond&quot;)</span></code> for the
+group mean per condition.</p>
+<p>Either <cite>event</cite> and <cite>window</cite> (the same events in all recordings) or
+<cite>fn</cite> (anything else: trial tables, selecting or rejecting trials,
+segments of your own) say how a recording is cut.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>event</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><em>function</em><em>, </em><em>optional</em>) – the events (see <a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData.get_epochs" title="pypillometry.EyeData.get_epochs"><code class="xref py py-meth docutils literal notranslate"><span class="pre">EyeData.get_epochs</span></code></a>, <cite>event_select</cite>)</p></li>
+<li><p><strong>window</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><em>tuple</em></a><em> or </em><a class="reference internal" href="pypillometry.Quantity.html#pypillometry.Quantity" title="pypillometry.Quantity"><em>Quantity</em></a><em>, </em><em>optional</em>) – the window around each event (required with <cite>event</cite>), e.g.,
+<code class="docutils literal notranslate"><span class="pre">(-500,</span> <span class="pre">2500)</span> <span class="pre">*</span> <span class="pre">u.ms</span></code></p></li>
+<li><p><strong>fn</strong> (<em>callable</em><em>, </em><em>optional</em>) – called as <code class="docutils literal notranslate"><span class="pre">fn(d)</span></code> with each recording (<code class="docutils literal notranslate"><span class="pre">d.info</span></code> holds the
+subject and the task); returns <a class="reference internal" href="pypillometry.Epochs.html#pypillometry.Epochs" title="pypillometry.Epochs"><code class="xref py py-class docutils literal notranslate"><span class="pre">Epochs</span></code></a> or
+<a class="reference internal" href="pypillometry.Intervals.html#pypillometry.Intervals" title="pypillometry.Intervals"><code class="xref py py-class docutils literal notranslate"><span class="pre">Intervals</span></code></a> (cut with
+<a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData.get_segments" title="pypillometry.EyeData.get_segments"><code class="xref py py-meth docutils literal notranslate"><span class="pre">EyeData.get_segments</span></code></a>), a
+<a class="reference internal" href="pypillometry.SegmentedEyeData.html#pypillometry.SegmentedEyeData" title="pypillometry.SegmentedEyeData"><code class="xref py py-class docutils literal notranslate"><span class="pre">SegmentedEyeData</span></code></a> (used as it is), or None
+(the recording is left out)</p></li>
+<li><p><strong>subjects</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em>, </em><em>optional</em>) – only these subjects and tasks; default all</p></li>
+<li><p><strong>tasks</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em>, </em><em>optional</em>) – only these subjects and tasks; default all</p></li>
+<li><p><strong>participants</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em> of </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – columns of <a class="reference internal" href="#pypillometry.datasets.RLMW.participants" title="pypillometry.datasets.RLMW.participants"><code class="xref py py-meth docutils literal notranslate"><span class="pre">participants()</span></code></a> to add to the metadata (True: all
+of them), e.g., a group or the age; NaN for subjects that are
+not in the table</p></li>
+<li><p><strong>exact</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – passed on to <a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData.get_epochs" title="pypillometry.EyeData.get_epochs"><code class="xref py py-meth docutils literal notranslate"><span class="pre">EyeData.get_epochs</span></code></a> with <cite>event</cite></p></li>
+<li><p><strong>on_error</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – <code class="docutils literal notranslate"><span class="pre">&quot;raise&quot;</span></code> (default) or <code class="docutils literal notranslate"><span class="pre">&quot;skip&quot;</span></code> (log a warning and go on) if
+a recording cannot be read or cut</p></li>
+<li><p><strong>**kwargs</strong> – passed on to <a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData.get_segments" title="pypillometry.EyeData.get_segments"><code class="xref py py-meth docutils literal notranslate"><span class="pre">EyeData.get_segments</span></code></a> (e.g., <code class="docutils literal notranslate"><span class="pre">variables=&quot;pupil&quot;</span></code>,
+<code class="docutils literal notranslate"><span class="pre">channels</span></code>, <code class="docutils literal notranslate"><span class="pre">policy</span></code>, <code class="docutils literal notranslate"><span class="pre">name</span></code>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="pypillometry.SegmentedEyeData.html#pypillometry.SegmentedEyeData" title="pypillometry.segmented.SegmentedEyeData"><code class="xref py py-class docutils literal notranslate"><span class="pre">SegmentedEyeData</span></code></a></span></p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>the segments of all recordings (single trials, or what <cite>fn</cite>
+returned)</p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – if both or none of <cite>event</cite> and <cite>fn</cite> are given, <cite>window</cite> is
+missing, the time axes of the recordings differ (e.g., other
+sampling rates), the metadata already have a column with
+another subject or task, or there are no segments</p>
+</dd>
+</dl>
+<p class="rubric">Examples</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">seg</span> <span class="o">=</span> <span class="n">dsp</span><span class="o">.</span><span class="n">segments</span><span class="p">(</span><span class="s2">"S_"</span><span class="p">,</span> <span class="p">(</span><span class="o">-</span><span class="mi">500</span><span class="p">,</span> <span class="mi">2500</span><span class="p">)</span> <span class="o">*</span> <span class="n">u</span><span class="o">.</span><span class="n">ms</span><span class="p">,</span> <span class="n">variables</span><span class="o">=</span><span class="s2">"pupil"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">group</span> <span class="o">=</span> <span class="n">seg</span><span class="o">.</span><span class="n">pupil</span><span class="o">.</span><span class="n">baseline_correct</span><span class="p">((</span><span class="o">-</span><span class="mi">200</span><span class="p">,</span> <span class="mi">0</span><span class="p">))</span><span class="o">.</span><span class="n">average</span><span class="p">(</span><span class="n">by</span><span class="o">=</span><span class="s2">"subject"</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>With a trial table (one row per event, in the order of the events):</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="k">def</span><span class="w"> </span><span class="nf">cue</span><span class="p">(</span><span class="n">d</span><span class="p">):</span>
+<span class="gp">... </span>    <span class="n">ep</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">get_epochs</span><span class="p">(</span><span class="s2">"cue"</span><span class="p">,</span> <span class="p">(</span><span class="o">-</span><span class="mi">500</span><span class="p">,</span> <span class="mi">2500</span><span class="p">)</span> <span class="o">*</span> <span class="n">u</span><span class="o">.</span><span class="n">ms</span><span class="p">)</span>
+<span class="gp">... </span>    <span class="n">ep</span> <span class="o">=</span> <span class="n">ep</span><span class="o">.</span><span class="n">parse_labels</span><span class="p">(</span><span class="sa">r</span><span class="s2">"cue_(?P&lt;trial&gt;\d+)"</span><span class="p">)</span>
+<span class="gp">... </span>    <span class="k">return</span> <span class="n">ep</span><span class="o">.</span><span class="n">merge_table</span><span class="p">(</span><span class="n">ds</span><span class="o">.</span><span class="n">trials</span><span class="p">(</span><span class="s2">"a"</span><span class="p">,</span> <span class="n">subject</span><span class="o">=</span><span class="n">d</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"subject"</span><span class="p">]),</span>
+<span class="gp">... </span>                          <span class="n">on</span><span class="o">=</span><span class="s2">"trial"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">seg</span> <span class="o">=</span> <span class="n">dsp</span><span class="o">.</span><span class="n">segments</span><span class="p">(</span><span class="n">fn</span><span class="o">=</span><span class="n">cue</span><span class="p">,</span> <span class="n">participants</span><span class="o">=</span><span class="s2">"group"</span><span class="p">)</span>
+</pre></div>
+</div>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pypillometry.datasets.RLMW.select">
+<span class="sig-name descname"><span class="pre">select</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">subjects</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tasks</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pypillometry.datasets.RLMW.select" title="Link to this definition">#</a></dt>
+<dd><p>The dataset with only some subjects and/or tasks.</p>
+<p>Returns a new dataset; this one is not changed. Selecting again
+narrows the selection further.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>subjects</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em>, </em><em>optional</em>) – only these subjects; default all</p></li>
+<li><p><strong>tasks</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em>, </em><em>optional</em>) – only these tasks; default all</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Self" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Self</span></code></a></span></p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py method">
@@ -1101,7 +1405,7 @@ from the repository again (e.g., after files were added there).</p>
 <dd class="field-odd"><p><strong>task</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span>) – only subjects with a recording of this task</p>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a></span></p>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>subject IDs</p>
@@ -1118,10 +1422,12 @@ from the repository again (e.g., after files were added there).</p>
 <dd class="field-odd"><p><strong>name</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – name of the table</p>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference external" href="https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame" title="(in pandas v3.1)">pandas.DataFrame</a></p>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame" title="(in pandas v3.1)"><code class="xref py py-class docutils literal notranslate"><span class="pre">DataFrame</span></code></a></span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
-<dd class="field-odd"><p>the subject column (if any) holds strings, like <a class="reference internal" href="#pypillometry.datasets.RLMW.subjects" title="pypillometry.datasets.RLMW.subjects"><code class="xref py py-meth docutils literal notranslate"><span class="pre">subjects()</span></code></a></p>
+<dd class="field-odd"><p>the subject column (if any) holds strings, like <a class="reference internal" href="#pypillometry.datasets.RLMW.subjects" title="pypillometry.datasets.RLMW.subjects"><code class="xref py py-meth docutils literal notranslate"><span class="pre">subjects()</span></code></a>;
+without subjects whose recordings are all excluded (see
+<a class="reference internal" href="#pypillometry.datasets.RLMW.exclude" title="pypillometry.datasets.RLMW.exclude"><code class="xref py py-meth docutils literal notranslate"><span class="pre">exclude()</span></code></a>) or not selected (see <a class="reference internal" href="#pypillometry.datasets.RLMW.select" title="pypillometry.datasets.RLMW.select"><code class="xref py py-meth docutils literal notranslate"><span class="pre">select()</span></code></a>)</p>
 </dd>
 </dl>
 </dd></dl>
@@ -1139,7 +1445,7 @@ one task has trials</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference external" href="https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame" title="(in pandas v3.1)">pandas.DataFrame</a></p>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame" title="(in pandas v3.1)"><code class="xref py py-class docutils literal notranslate"><span class="pre">DataFrame</span></code></a></span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>with the subject ID (as string) in <cite>subject_column</cite></p>
@@ -1161,14 +1467,14 @@ one task has trials</p></li>
 
 <dl class="py property">
 <dt class="sig sig-object py" id="pypillometry.datasets.RLMW.manifest">
-<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">manifest</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><span class="pre">dict</span></a></span><a class="headerlink" href="#pypillometry.datasets.RLMW.manifest" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">manifest</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><span class="pre">dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><span class="pre">dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#pypillometry.datasets.RLMW.manifest" title="Link to this definition">#</a></dt>
 <dd><p>The files: path -&gt; dict with <code class="docutils literal notranslate"><span class="pre">size</span></code>, <code class="docutils literal notranslate"><span class="pre">hash</span></code> and <code class="docutils literal notranslate"><span class="pre">url</span></code>.</p>
 <p>For a local dataset, the files in the folder (no hash or URL).</p>
 </dd></dl>
 
 <dl class="py property">
 <dt class="sig sig-object py" id="pypillometry.datasets.RLMW.tasks">
-<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">tasks</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><span class="pre">dict</span></a></span><a class="headerlink" href="#pypillometry.datasets.RLMW.tasks" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">tasks</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><span class="pre">dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#pypillometry.datasets.RLMW.tasks" title="Link to this definition">#</a></dt>
 <dd><p>task -&gt; description (the tasks found in the files, if not given).</p>
 </dd></dl>
 
@@ -1227,6 +1533,8 @@ one task has trials</p></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.datasets.RLMW.cite"><code class="docutils literal notranslate"><span class="pre">cite()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.datasets.RLMW.convert"><code class="docutils literal notranslate"><span class="pre">convert()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.datasets.RLMW.download"><code class="docutils literal notranslate"><span class="pre">download()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.datasets.RLMW.exclude"><code class="docutils literal notranslate"><span class="pre">exclude()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.datasets.RLMW.excluded"><code class="docutils literal notranslate"><span class="pre">excluded()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.datasets.RLMW.fetch"><code class="docutils literal notranslate"><span class="pre">fetch()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.datasets.RLMW.files"><code class="docutils literal notranslate"><span class="pre">files()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.datasets.RLMW.info"><code class="docutils literal notranslate"><span class="pre">info()</span></code></a></li>
@@ -1235,10 +1543,15 @@ one task has trials</p></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.datasets.RLMW.load_all"><code class="docutils literal notranslate"><span class="pre">load_all()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.datasets.RLMW.local_path"><code class="docutils literal notranslate"><span class="pre">local_path()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.datasets.RLMW.participants"><code class="docutils literal notranslate"><span class="pre">participants()</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.datasets.RLMW.preprocessing"><code class="docutils literal notranslate"><span class="pre">preprocessing()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.datasets.RLMW.preprocess"><code class="docutils literal notranslate"><span class="pre">preprocess()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.datasets.RLMW.preprocessed"><code class="docutils literal notranslate"><span class="pre">preprocessed()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.datasets.RLMW.quality_report"><code class="docutils literal notranslate"><span class="pre">quality_report()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.datasets.RLMW.read"><code class="docutils literal notranslate"><span class="pre">read()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.datasets.RLMW.read_recording"><code class="docutils literal notranslate"><span class="pre">read_recording()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.datasets.RLMW.recordings"><code class="docutils literal notranslate"><span class="pre">recordings()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.datasets.RLMW.refresh"><code class="docutils literal notranslate"><span class="pre">refresh()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.datasets.RLMW.segments"><code class="docutils literal notranslate"><span class="pre">segments()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.datasets.RLMW.select"><code class="docutils literal notranslate"><span class="pre">select()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.datasets.RLMW.subjects"><code class="docutils literal notranslate"><span class="pre">subjects()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.datasets.RLMW.table"><code class="docutils literal notranslate"><span class="pre">table()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.datasets.RLMW.trials"><code class="docutils literal notranslate"><span class="pre">trials()</span></code></a></li>

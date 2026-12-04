@@ -19,6 +19,7 @@
       ~Foreshortening.apply
       ~Foreshortening.eyes_in
       ~Foreshortening.from_dict
+      ~Foreshortening.generate
       ~Foreshortening.to_dict
    
    

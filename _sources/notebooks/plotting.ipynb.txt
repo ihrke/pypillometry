@@ -145,7 +145,7 @@
     }
    ],
    "source": [
-    "d.pupil.blinks_detect(vel_onset=-15)\n",
+    "d.pupil.blinks_detect()\n",
     "\n",
     "plt.figure(figsize=(15, 5))\n",
     "d.plot.plot_pupil(plot_range=(260, 280) * u.sec);"

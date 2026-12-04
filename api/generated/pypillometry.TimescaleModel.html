@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>TimescaleModel &#8212; pypillometry v2.3.1</title>
+    <title>TimescaleModel &#8212; pypillometry v2.4.0</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../_static/documentation_options.js?v=9c04c56e"></script>
+    <script src="../../_static/documentation_options.js?v=b627b0b9"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -61,7 +61,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v2.3.1" />
+  <meta name="docsearch:version" content="v2.4.0" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -414,6 +414,7 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.eyedata.head_mounted.SceneNamespace.html">SceneNamespace</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.keephistory.html">keephistory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.QualityReport.html">QualityReport</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.QualityReports.html">QualityReports</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.QualityMetric.html">QualityMetric</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.Table.html">Table</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.RecordDict.html">RecordDict</a></li>
@@ -436,6 +437,7 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.reset_time.html">reset_time</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.mask_intervals.html">mask_intervals</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.mask_signal.html">mask_signal</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.mask_islands.html">mask_islands</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.interpolate_intervals.html">interpolate_intervals</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.exclude_intervals.html">exclude_intervals</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.keep_intervals.html">keep_intervals</a></li>
@@ -447,6 +449,8 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.add_events.html">add_events</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.set_experimental_setup.html">set_experimental_setup</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.drop_data.html">drop_data</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.rename_variable.html">rename_variable</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.copy_variable.html">copy_variable</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.drop_original.html">drop_original</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.fill_time_discontinuities.html">fill_time_discontinuities</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.Step.html">Step</a></li>
@@ -490,6 +494,8 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.make_manifest.html">make_manifest</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.read_manifest.html">read_manifest</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.Dataset.html">Dataset</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.PreprocessedDataset.html">PreprocessedDataset</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.Exclude.html">Exclude</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.RobisonBrewer2022.html">RobisonBrewer2022</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.RLMW.html">RLMW</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.get_available_datasets.html">get_available_datasets</a></li>
@@ -515,8 +521,15 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.baseline_envelope_iter_bspline.html">baseline_envelope_iter_bspline</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.baseline_pupil_model.html">baseline_pupil_model</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.velocity_savgol.html">velocity_savgol</a></li>
-<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.detect_blinks_velocity.html">detect_blinks_velocity</a></li>
-<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.detect_blinks_zero.html">detect_blinks_zero</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.detect_blinks.html">detect_blinks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.detect_partial_blinks.html">detect_partial_blinks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.detect_transients.html">detect_transients</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.detect_transients_excess.html">detect_transients_excess</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.excess_flank.html">excess_flank</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.find_islands.html">find_islands</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.detect_comb.html">detect_comb</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.local_level.html">local_level</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.flank_run.html">flank_run</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.blink_onsets_mahot.html">blink_onsets_mahot</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.interpolate_blinks_mahot.html">interpolate_blinks_mahot</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.interpolate_blinks_kalman.html">interpolate_blinks_kalman</a></li>
@@ -611,6 +624,7 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.sim.Blinks.html">Blinks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.sim.WhiteNoise.html">WhiteNoise</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.sim.TrackerLoss.html">TrackerLoss</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.sim.Comb.html">Comb</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.sim.blink_occlusion.html">blink_occlusion</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.sim.parse_rate.html">parse_rate</a></li>
 </ul>
@@ -705,7 +719,7 @@
 <h1>TimescaleModel<a class="headerlink" href="#timescalemodel" title="Link to this heading">#</a></h1>
 <dl class="py class">
 <dt class="sig sig-object py" id="pypillometry.TimescaleModel">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pypillometry.</span></span><span class="sig-name descname"><span class="pre">TimescaleModel</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eyes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">[]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">binocular</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">timescales</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">(3000.0,</span> <span class="pre">10000.0,</span> <span class="pre">30000.0,</span> <span class="pre">100000.0,</span> <span class="pre">300000.0)</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">segments</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">20.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">margin</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">(100,</span> <span class="pre">200)</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">policy</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'default'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">variable</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'pupil'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">nu</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">keep_data</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/timescale/model.html#TimescaleModel"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.TimescaleModel" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pypillometry.</span></span><span class="sig-name descname"><span class="pre">TimescaleModel</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eyes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">[]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">binocular</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">timescales</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">segments</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">20.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">policy</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'strict'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">variable</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'pupil'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">nu</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">keep_data</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">params</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/timescale/model.html#TimescaleModel"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.TimescaleModel" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
 <p>Model of the slow and fast fluctuations of the pupil size of one
 recording (experimental).</p>
@@ -719,11 +733,12 @@ missing.</p>
 <p>The constructor prepares the data and keeps the bookkeeping that is
 needed to get back to the original samples:</p>
 <ol class="arabic simple">
-<li><p>the samples that are unusable under the mask policy (blinks have to
-be detected before, see
-<a class="reference internal" href="pypillometry.eyedata.pupil.PupilNamespace.html#pypillometry.eyedata.pupil.PupilNamespace.blinks_detect" title="pypillometry.eyedata.pupil.PupilNamespace.blinks_detect"><code class="xref py py-meth docutils literal notranslate"><span class="pre">d.pupil.blinks_detect()</span></code></a>)
-are extended by <cite>margin</cite>, so that no part of a blink transient stays
-in the data;</p></li>
+<li><p>the samples that are unusable under the mask policy are left out;
+the masks are used as they are, so blinks and other artifacts,
+with their transients, have to be masked before (see
+<a class="reference internal" href="pypillometry.eyedata.pupil.PupilNamespace.html#pypillometry.eyedata.pupil.PupilNamespace.blinks_detect" title="pypillometry.eyedata.pupil.PupilNamespace.blinks_detect"><code class="xref py py-meth docutils literal notranslate"><span class="pre">d.pupil.blinks_detect()</span></code></a>
+and
+<a class="reference internal" href="pypillometry.eyedata.pupil.PupilNamespace.html#pypillometry.eyedata.pupil.PupilNamespace.mask_transients" title="pypillometry.eyedata.pupil.PupilNamespace.mask_transients"><code class="xref py py-meth docutils literal notranslate"><span class="pre">d.pupil.mask_transients()</span></code></a>);</p></li>
 <li><p>the signal is reduced to about <cite>fs</cite> Hz by means of the valid samples
 in consecutive blocks (<a class="reference internal" href="pypillometry.signal.block_mean.html#pypillometry.signal.block_mean" title="pypillometry.signal.block_mean"><code class="xref py py-func docutils literal notranslate"><span class="pre">block_mean()</span></code></a>;
 nothing is interpolated or filtered);</p></li>
@@ -739,13 +754,21 @@ excluded (see <a class="reference internal" href="pypillometry.EyeData.html#pypi
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>data</strong> (<a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData" title="pypillometry.EyeData"><em>EyeData</em></a>) – the recording, with blinks and artifacts masked</p></li>
 <li><p><strong>eyes</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a>) – eyes to model; if empty, all eyes with pupil data</p></li>
-<li><p><strong>binocular</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a>) – if False (default), each eye gets its own model; if True, one model
+<li><p><strong>binocular</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a>) – if False (default; with <cite>params</cite>: as in <cite>params</cite>), each eye gets
+its own model; if True, one model
 for both eyes: the fast component and the atoms are common to the
 eyes (with a gain between the eyes, which can differ in
 amplitude), each eye has its own mean and noise, and one more
-component describes the difference between the eyes</p></li>
+component describes the difference between the eyes.
+<a class="reference internal" href="#pypillometry.TimescaleModel.predict" title="pypillometry.TimescaleModel.predict"><code class="xref py py-meth docutils literal notranslate"><span class="pre">predict()</span></code></a>, <a class="reference internal" href="#pypillometry.TimescaleModel.store" title="pypillometry.TimescaleModel.store"><code class="xref py py-meth docutils literal notranslate"><span class="pre">store()</span></code></a> and <a class="reference internal" href="#pypillometry.TimescaleModel.components" title="pypillometry.TimescaleModel.components"><code class="xref py py-meth docutils literal notranslate"><span class="pre">components()</span></code></a> then also
+know the merged eye <code class="docutils literal notranslate"><span class="pre">&quot;mean&quot;</span></code>: the average of the two eyes on
+the log scale (the geometric mean of the pupil sizes), in which the
+difference between the eyes cancels. It uses the data of both
+eyes, weighted by their noise, also where one eye is missing, and
+its posterior interval and standard deviation include the
+uncertainty of the missing eye.</p></li>
 <li><p><strong>timescales</strong> (<em>sequence</em><em> of </em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference internal" href="pypillometry.Quantity.html#pypillometry.Quantity" title="pypillometry.Quantity"><em>Quantity</em></a>) – time scales of the atoms (plain numbers are ms); default 3, 10, 30,
-100 and 300 s</p></li>
+100 and 300 s (with <cite>params</cite>: as in <cite>params</cite>)</p></li>
 <li><p><strong>segments</strong> (<a class="reference internal" href="pypillometry.Intervals.html#pypillometry.Intervals" title="pypillometry.Intervals"><em>Intervals</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em> of </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><em>tuple</em></a><em>, </em><em>optional</em>) – independent stretches of the recording with a mean each (e.g.,
 blocks with different luminance), as for
 <a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData.exclude_intervals" title="pypillometry.EyeData.exclude_intervals"><code class="xref py py-meth docutils literal notranslate"><span class="pre">exclude_intervals()</span></code></a>; data outside of
@@ -753,16 +776,24 @@ them are not used. Default: the periods that are not excluded
 (<a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData.get_included" title="pypillometry.EyeData.get_included"><code class="xref py py-meth docutils literal notranslate"><span class="pre">get_included()</span></code></a>).</p></li>
 <li><p><strong>fs</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a>) – sampling rate of the model in Hz (default 20); the rate that is
 used is the sampling rate of the data divided by a whole number</p></li>
-<li><p><strong>margin</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><em>tuple</em></a><em> of </em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference internal" href="pypillometry.Quantity.html#pypillometry.Quantity" title="pypillometry.Quantity"><em>Quantity</em></a>) – time before and after each run of unusable samples that is not used
-either (plain numbers are ms; default <code class="docutils literal notranslate"><span class="pre">(100,</span> <span class="pre">200)</span></code>)</p></li>
 <li><p><strong>policy</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><a class="reference internal" href="pypillometry.MaskPolicy.html#pypillometry.MaskPolicy" title="pypillometry.MaskPolicy"><em>MaskPolicy</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em> of </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – mask policy that decides which samples are usable (see
-<a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData.mask" title="pypillometry.EyeData.mask"><code class="xref py py-meth docutils literal notranslate"><span class="pre">mask()</span></code></a>); default <code class="docutils literal notranslate"><span class="pre">&quot;default&quot;</span></code></p></li>
+<a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData.mask" title="pypillometry.EyeData.mask"><code class="xref py py-meth docutils literal notranslate"><span class="pre">mask()</span></code></a>); default <code class="docutils literal notranslate"><span class="pre">&quot;strict&quot;</span></code>: also
+interpolated samples are left out, so that only measured data go
+into the model</p></li>
 <li><p><strong>variable</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – variable to model (default <code class="docutils literal notranslate"><span class="pre">&quot;pupil&quot;</span></code>)</p></li>
-<li><p><strong>nu</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a>) – smoothness of the atoms (default 1.5)</p></li>
+<li><p><strong>nu</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a>) – smoothness of the atoms (default 1.5; with <cite>params</cite>: as in
+<cite>params</cite>)</p></li>
 <li><p><strong>keep_data</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a>) – keep a reference to <cite>data</cite> (default), so that
 <a class="reference internal" href="#pypillometry.TimescaleModel.interpolate" title="pypillometry.TimescaleModel.interpolate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">interpolate()</span></code></a> and <a class="reference internal" href="#pypillometry.TimescaleModel.store" title="pypillometry.TimescaleModel.store"><code class="xref py py-meth docutils literal notranslate"><span class="pre">store()</span></code></a> work without an argument;
 the model itself only needs the reduced data</p></li>
 <li><p><strong>name</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – name of the model (default: the name of <cite>data</cite>)</p></li>
+<li><p><strong>params</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><em>dict</em></a><em>, </em><em>optional</em>) – parameters of an earlier model (its <a class="reference internal" href="#pypillometry.TimescaleModel.params" title="pypillometry.TimescaleModel.params"><code class="xref py py-attr docutils literal notranslate"><span class="pre">params</span></code></a>, e.g. stored in
+<code class="docutils literal notranslate"><span class="pre">d.info</span></code>). The structure of the model (eyes, <cite>binocular</cite>,
+<cite>timescales</cite>, <cite>nu</cite>) is taken from them; arguments that are given
+must agree. The model can then be used without <a class="reference internal" href="#pypillometry.TimescaleModel.fit" title="pypillometry.TimescaleModel.fit"><code class="xref py py-meth docutils literal notranslate"><span class="pre">fit()</span></code></a>
+(components, plots, simulation, <a class="reference internal" href="#pypillometry.TimescaleModel.store" title="pypillometry.TimescaleModel.store"><code class="xref py py-meth docutils literal notranslate"><span class="pre">store()</span></code></a>, …), as if it had
+been fitted with these parameters, but without standard errors
+and prior; <a class="reference internal" href="#pypillometry.TimescaleModel.fit" title="pypillometry.TimescaleModel.fit"><code class="xref py py-meth docutils literal notranslate"><span class="pre">fit()</span></code></a> starts from them.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Attributes<span class="colon">:</span></dt>
@@ -774,7 +805,7 @@ binocular model</p>
 <dt><strong>bank</strong><span class="classifier">TimescaleBank</span></dt><dd><p>structure of the model</p>
 </dd>
 <dt><strong>fits</strong><span class="classifier">dict</span></dt><dd><p>unit -&gt; <a class="reference internal" href="pypillometry.signal.gaussmarkov.BankFit.html#pypillometry.signal.gaussmarkov.BankFit" title="pypillometry.signal.gaussmarkov.BankFit"><code class="xref py py-class docutils literal notranslate"><span class="pre">BankFit</span></code></a> (after
-<a class="reference internal" href="#pypillometry.TimescaleModel.fit" title="pypillometry.TimescaleModel.fit"><code class="xref py py-meth docutils literal notranslate"><span class="pre">fit()</span></code></a>)</p>
+<a class="reference internal" href="#pypillometry.TimescaleModel.fit" title="pypillometry.TimescaleModel.fit"><code class="xref py py-meth docutils literal notranslate"><span class="pre">fit()</span></code></a>, or with <cite>params</cite>)</p>
 </dd>
 <dt><strong>fs</strong><span class="classifier">float</span></dt><dd><p>sampling rate of the model (Hz)</p>
 </dd>
@@ -857,13 +888,14 @@ binocular model</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>eyes</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a>) – eyes; if empty, all eyes of the model</p></li>
+<li><p><strong>eyes</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a>) – eyes; if empty, all eyes of the model. A binocular model also
+has the merged eye <code class="docutils literal notranslate"><span class="pre">&quot;mean&quot;</span></code> (see the class description).</p></li>
 <li><p><strong>cutoff</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference internal" href="pypillometry.Quantity.html#pypillometry.Quantity" title="pypillometry.Quantity"><em>Quantity</em></a>) – time scale from which on the atoms count as slow (plain numbers
 are ms; default 10 s)</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)">dict</a></p>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><code class="xref py py-class docutils literal notranslate"><span class="pre">ndarray</span></code></a>, <a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><code class="xref py py-class docutils literal notranslate"><span class="pre">ndarray</span></code></a>]]]</span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>eye -&gt; dict of name -&gt; <code class="docutils literal notranslate"><span class="pre">(mean,</span> <span class="pre">sd)</span></code>, the posterior mean and
@@ -896,7 +928,7 @@ about as long as the fit</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)">dict</a></p>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a>]</span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>unit -&gt; score (higher is better)</p>
@@ -931,18 +963,24 @@ default True</p></li>
 <li><p><strong>maxiter</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>) – maximum number of iterations of the optimiser</p></li>
 <li><p><strong>n_jobs</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em> or </em><em>None</em>) – number of threads for the likelihood evaluations of the
 optimiser and the Hessian (at most one per parameter); None
-(default): all cores but one</p></li>
+(default): all cores but one; negative as in joblib (-1: all
+cores). Inside a parallel process (e.g. <code class="docutils literal notranslate"><span class="pre">ds.preprocessed(n_jobs=4)</span></code>),
+“all cores” is its share.</p></li>
 <li><p><strong>progress</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em> or </em><em>None</em>) – show a progress bar; None (default): if the logging level is
 “INFO” or “DEBUG”</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="#pypillometry.TimescaleModel" title="pypillometry.TimescaleModel">TimescaleModel</a></p>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Self" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Self</span></code></a></span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>the model itself (fitted)</p>
 </dd>
 </dl>
+<p class="rubric">Notes</p>
+<p>The optimiser starts from the parameters given with <cite>params</cite> (see
+<a class="reference internal" href="#pypillometry.TimescaleModel" title="pypillometry.TimescaleModel"><code class="xref py py-class docutils literal notranslate"><span class="pre">TimescaleModel</span></code></a>), otherwise from values derived from the
+semivariogram of the signal.</p>
 </dd></dl>
 
 <dl class="py method">
@@ -962,7 +1000,7 @@ than there is, above 1: less).</p>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference external" href="https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame" title="(in pandas v3.1)">pandas.DataFrame</a></p>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame" title="(in pandas v3.1)"><code class="xref py py-class docutils literal notranslate"><span class="pre">DataFrame</span></code></a></span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>one row per eye and horizon: <code class="docutils literal notranslate"><span class="pre">horizon</span></code> (s), <code class="docutils literal notranslate"><span class="pre">rmse</span></code> (root
@@ -979,7 +1017,7 @@ the standardised errors) and <code class="docutils literal notranslate"><span cl
 normal and uncorrelated if the model is right).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)">dict</a></p>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><code class="xref py py-class docutils literal notranslate"><span class="pre">ndarray</span></code></a>]</span></p>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><p>eye -&gt; array at the times <code class="xref py py-attr docutils literal notranslate"><span class="pre">time</span></code> (NaN where missing; the
@@ -991,12 +1029,12 @@ is NaN too)</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="pypillometry.TimescaleModel.interpolate">
-<span class="sig-name descname"><span class="pre">interpolate</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eyes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">[]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">store_as</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">margin</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">inplace</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/timescale/model.html#TimescaleModel.interpolate"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.TimescaleModel.interpolate" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">interpolate</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eyes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">[]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">store_as</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sd</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">inplace</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/timescale/model.html#TimescaleModel.interpolate"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.TimescaleModel.interpolate" title="Link to this definition">#</a></dt>
 <dd><p>Replace the unusable samples of the whole recording (blinks,
 artifacts, signal losses of any length) by the expected signal
 under the model.</p>
-<p>The samples that are unusable under the mask policy of the model,
-extended by <cite>margin</cite>, are replaced by <code class="docutils literal notranslate"><span class="pre">predict(&quot;signal&quot;)</span></code>: the
+<p>The samples that are unusable under the mask policy of the model
+are replaced by <code class="docutils literal notranslate"><span class="pre">predict(&quot;signal&quot;)</span></code>: the
 expected pupil size given all usable data of the segment. Other
 than the interpolation of single blinks
 (<a class="reference internal" href="pypillometry.eyedata.pupil.PupilNamespace.html#pypillometry.eyedata.pupil.PupilNamespace.blinks_interpolate" title="pypillometry.eyedata.pupil.PupilNamespace.blinks_interpolate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">d.pupil.blinks_interpolate()</span></code></a>),
@@ -1004,6 +1042,12 @@ this uses one model for the whole recording, which also bridges
 long gaps (with the slow components). The replaced samples get the
 <code class="docutils literal notranslate"><span class="pre">&quot;interpolated&quot;</span></code> layer. Samples outside the segments of the model
 (e.g., excluded periods) are not changed.</p>
+<p>With <cite>sd</cite>, the posterior standard deviation of the replaced samples
+is stored as <code class="docutils literal notranslate"><span class="pre">&lt;store_as&gt;_sd</span></code> (e.g., <code class="docutils literal notranslate"><span class="pre">d[&quot;left&quot;,</span> <span class="pre">&quot;pupil_sd&quot;]</span></code>; 0
+for the other samples). Segments of the data
+(<a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData.get_segments" title="pypillometry.EyeData.get_segments"><code class="xref py py-meth docutils literal notranslate"><span class="pre">get_segments()</span></code></a>) take it as the
+uncertainty of the values, which their averages and plots include in
+the error of the mean (see <a class="reference internal" href="pypillometry.SegmentedEyeData.html#pypillometry.SegmentedEyeData" title="pypillometry.SegmentedEyeData"><code class="xref py py-class docutils literal notranslate"><span class="pre">SegmentedEyeData</span></code></a>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1012,16 +1056,14 @@ from. It must have the same samples.</p></li>
 <li><p><strong>eyes</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a>) – eyes; if empty, all eyes of the model</p></li>
 <li><p><strong>store_as</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – variable the result is stored in; default: the variable of the
 model (<code class="docutils literal notranslate"><span class="pre">&quot;pupil&quot;</span></code>), which is replaced</p></li>
-<li><p><strong>margin</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><em>tuple</em></a><em>, </em><em>optional</em>) – time before and after each run of unusable samples that is
-replaced too (plain numbers are ms); default: the margin of the
-model, so that exactly the samples that the model did not use
-are replaced</p></li>
+<li><p><strong>sd</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – also store the posterior standard deviation of the replaced
+samples (see above); default False</p></li>
 <li><p><strong>inplace</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em> or </em><em>None</em>) – if <cite>True</cite>, change <cite>data</cite> in place and return it; if <cite>False</cite>,
 return a changed copy; if <cite>None</cite>, use the setting of the object</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData" title="pypillometry.EyeData">EyeData</a></p>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData" title="pypillometry.eyedata.eyedata.EyeData"><code class="xref py py-class docutils literal notranslate"><span class="pre">EyeData</span></code></a></span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>the object with the interpolated data</p>
@@ -1050,7 +1092,8 @@ least <cite>cutoff</cite> (the slowly changing level of the pupil)</p></li>
 component alone, <code class="docutils literal notranslate"><span class="pre">&quot;3s&quot;</span></code>, …, <code class="docutils literal notranslate"><span class="pre">&quot;diff&quot;</span></code>) or a list of them</p></li>
 </ul>
 </p></li>
-<li><p><strong>eyes</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a>) – eyes; if empty, all eyes of the model</p></li>
+<li><p><strong>eyes</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a>) – eyes; if empty, all eyes of the model. A binocular model also
+has the merged eye <code class="docutils literal notranslate"><span class="pre">&quot;mean&quot;</span></code> (see the class description).</p></li>
 <li><p><strong>cutoff</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference internal" href="pypillometry.Quantity.html#pypillometry.Quantity" title="pypillometry.Quantity"><em>Quantity</em></a>) – time scale from which on the atoms count as slow (plain numbers
 are ms; default 10 s)</p></li>
 <li><p><strong>scale</strong> (<em>{&quot;original&quot;</em><em>, </em><em>&quot;log%&quot;}</em>) – <code class="docutils literal notranslate"><span class="pre">&quot;original&quot;</span></code> (default): in the units of the data. Parts with
@@ -1066,7 +1109,7 @@ scale only for parts that contain the mean.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)">dict</a></p>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><code class="xref py py-class docutils literal notranslate"><span class="pre">ndarray</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><code class="xref py py-class docutils literal notranslate"><span class="pre">ndarray</span></code></a>, <a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><code class="xref py py-class docutils literal notranslate"><span class="pre">ndarray</span></code></a>, <a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><code class="xref py py-class docutils literal notranslate"><span class="pre">ndarray</span></code></a>]]</span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>eye -&gt; array with one value per sample of the data (NaN outside
@@ -1082,7 +1125,7 @@ the segments); with <cite>interval</cite>, eye -&gt; <code class="docutils liter
 <dd><p>The fitted model as steps of a simulation (see <code class="xref py py-mod docutils literal notranslate"><span class="pre">pypillometry.sim</span></code>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>list of <a class="reference internal" href="pypillometry.sim.TimescalePupil.html#pypillometry.sim.TimescalePupil" title="pypillometry.sim.TimescalePupil"><code class="xref py py-class docutils literal notranslate"><span class="pre">TimescalePupil</span></code></a></p>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference internal" href="pypillometry.sim.TimescalePupil.html#pypillometry.sim.TimescalePupil" title="pypillometry.sim.steps.TimescalePupil"><code class="xref py py-class docutils literal notranslate"><span class="pre">TimescalePupil</span></code></a>]</span></p>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><p>one step per separately fitted unit (each eye, or both eyes for
@@ -1119,7 +1162,7 @@ of the raw samples; the noise of real trackers is not white).</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="pypillometry.sim.SimEyeData.html#pypillometry.sim.SimEyeData" title="pypillometry.sim.SimEyeData">SimEyeData</a></p>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="pypillometry.sim.SimEyeData.html#pypillometry.sim.SimEyeData" title="pypillometry.sim.simeyedata.SimEyeData"><code class="xref py py-class docutils literal notranslate"><span class="pre">SimEyeData</span></code></a></span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>the simulated data, with the true components in <code class="docutils literal notranslate"><span class="pre">d.truth</span></code>
@@ -1142,7 +1185,7 @@ recording determines this sum much better than its split between
 neighbouring atoms.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)">dict</a></p>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a>]</span></p>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><p>unit -&gt; float</p>
@@ -1157,7 +1200,7 @@ neighbouring atoms.</p>
 within the segments; see <a class="reference internal" href="pypillometry.signal.spectrum.html#pypillometry.signal.spectrum" title="pypillometry.signal.spectrum"><code class="xref py py-func docutils literal notranslate"><span class="pre">spectrum()</span></code></a>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)">dict</a></p>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference internal" href="pypillometry.signal.Spectrum.html#pypillometry.signal.Spectrum" title="pypillometry.signal.spectral.Spectrum"><code class="xref py py-class docutils literal notranslate"><span class="pre">Spectrum</span></code></a>]</span></p>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><p>eye -&gt; <a class="reference internal" href="pypillometry.signal.Spectrum.html#pypillometry.signal.Spectrum" title="pypillometry.signal.Spectrum"><code class="xref py py-class docutils literal notranslate"><span class="pre">Spectrum</span></code></a></p>
@@ -1167,9 +1210,27 @@ within the segments; see <a class="reference internal" href="pypillometry.signal
 
 <dl class="py method">
 <dt class="sig sig-object py" id="pypillometry.TimescaleModel.store">
-<span class="sig-name descname"><span class="pre">store</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">what</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'slow'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">store_as</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">data</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eyes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">[]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cutoff</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'10</span> <span class="pre">s'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">inplace</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/timescale/model.html#TimescaleModel.store"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.TimescaleModel.store" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">store</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">what</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'slow'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">store_as</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">data</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eyes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">[]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cutoff</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'10</span> <span class="pre">s'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">interval</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sd</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">inplace</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/timescale/model.html#TimescaleModel.store"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.TimescaleModel.store" title="Link to this definition">#</a></dt>
 <dd><p>Store a part of the signal as a variable of the data (in the units
 of the data, one value per sample; see <a class="reference internal" href="#pypillometry.TimescaleModel.predict" title="pypillometry.TimescaleModel.predict"><code class="xref py py-meth docutils literal notranslate"><span class="pre">predict()</span></code></a>).</p>
+<p><code class="docutils literal notranslate"><span class="pre">store(&quot;signal&quot;)</span></code> low-pass filters and interpolates in one step:
+it is the expected pupil size without the noise, also where the
+data are missing. Where the model had no data (samples unusable
+under its mask policy), the stored values get the
+<code class="docutils literal notranslate"><span class="pre">&quot;interpolated&quot;</span></code> layer, as with <a class="reference internal" href="#pypillometry.TimescaleModel.interpolate" title="pypillometry.TimescaleModel.interpolate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">interpolate()</span></code></a>.</p>
+<p>With <cite>interval</cite>, the limits of the pointwise posterior interval are
+stored too, as <code class="docutils literal notranslate"><span class="pre">&lt;store_as&gt;_lower</span></code> and <code class="docutils literal notranslate"><span class="pre">&lt;store_as&gt;_upper</span></code> (e.g.,
+<code class="docutils literal notranslate"><span class="pre">d[&quot;left&quot;,</span> <span class="pre">&quot;pupilsmooth_lower&quot;]</span></code>). They are wide where the model
+had no data. The interval is asymmetric, since the model works on
+a log scale. Later steps treat the limits as any other variable;
+after averaging (e.g., downsampling or segment means) they are only
+approximately the limits of the averaged signal.</p>
+<p>With <cite>sd</cite> (default), the posterior standard deviation is stored as
+<code class="docutils literal notranslate"><span class="pre">&lt;store_as&gt;_sd</span></code> (in the units of the data, to first order), for
+parts that contain the mean (<code class="docutils literal notranslate"><span class="pre">&quot;signal&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;slow&quot;</span></code>).
+Segments of the data (<a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData.get_segments" title="pypillometry.EyeData.get_segments"><code class="xref py py-meth docutils literal notranslate"><span class="pre">get_segments()</span></code></a>)
+take it as the uncertainty of the values (see
+<a class="reference internal" href="pypillometry.SegmentedEyeData.html#pypillometry.SegmentedEyeData" title="pypillometry.SegmentedEyeData"><code class="xref py py-class docutils literal notranslate"><span class="pre">SegmentedEyeData</span></code></a>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1180,15 +1241,23 @@ part) or component names</p></li>
 (for <code class="docutils literal notranslate"><span class="pre">&quot;signal&quot;</span></code>) or <code class="docutils literal notranslate"><span class="pre">&quot;pupildetrended&quot;</span></code></p></li>
 <li><p><strong>data</strong> (<a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData" title="pypillometry.EyeData"><em>EyeData</em></a><em>, </em><em>optional</em>) – object to store the result in; default: the data the model was
 built from. It must have the same samples.</p></li>
-<li><p><strong>eyes</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a>) – eyes; if empty, all eyes of the model</p></li>
+<li><p><strong>eyes</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a>) – eyes; if empty, all eyes of the model. A binocular model also
+has the merged eye <code class="docutils literal notranslate"><span class="pre">&quot;mean&quot;</span></code> (see the class description).</p></li>
 <li><p><strong>cutoff</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference internal" href="pypillometry.Quantity.html#pypillometry.Quantity" title="pypillometry.Quantity"><em>Quantity</em></a>) – time scale from which on the atoms count as slow (plain numbers
 are ms; default 10 s)</p></li>
+<li><p><strong>interval</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>optional</em>) – if given (e.g. 0.95), also store the limits of the pointwise
+posterior interval with this probability (see above); only for
+parts that contain the mean (<code class="docutils literal notranslate"><span class="pre">&quot;signal&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;slow&quot;</span></code>)</p></li>
+<li><p><strong>sd</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – also store the posterior standard deviation (see above);
+default True. Parts without the mean (e.g. <code class="docutils literal notranslate"><span class="pre">&quot;detrended&quot;</span></code>) have
+no standard deviation in the units of the data; for them it is
+not stored.</p></li>
 <li><p><strong>inplace</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em> or </em><em>None</em>) – if <cite>True</cite>, change <cite>data</cite> in place and return it; if <cite>False</cite>,
 return a changed copy; if <cite>None</cite>, use the setting of the object</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData" title="pypillometry.EyeData">EyeData</a></p>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData" title="pypillometry.eyedata.eyedata.EyeData"><code class="xref py py-class docutils literal notranslate"><span class="pre">EyeData</span></code></a></span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>the object with the new variable (e.g., <code class="docutils literal notranslate"><span class="pre">d[&quot;left&quot;,</span> <span class="pre">&quot;pupilslow&quot;]</span></code>)</p>
@@ -1206,7 +1275,7 @@ return a changed copy; if <cite>None</cite>, use the setting of the object</p></
 are ms; default 10 s)</p>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference external" href="https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame" title="(in pandas v3.1)">pandas.DataFrame</a></p>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame" title="(in pandas v3.1)"><code class="xref py py-class docutils literal notranslate"><span class="pre">DataFrame</span></code></a></span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>one row per unit: the parameters (see <a class="reference internal" href="#pypillometry.TimescaleModel.params" title="pypillometry.TimescaleModel.params"><code class="xref py py-attr docutils literal notranslate"><span class="pre">params</span></code></a>), the
@@ -1223,7 +1292,7 @@ valid samples, the log-likelihood, AIC and BIC</p>
 segments) at about log-spaced lags.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)">dict</a></p>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference internal" href="pypillometry.signal.Variogram.html#pypillometry.signal.Variogram" title="pypillometry.signal.variogram.Variogram"><code class="xref py py-class docutils literal notranslate"><span class="pre">Variogram</span></code></a>]</span></p>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><p>eye -&gt; <a class="reference internal" href="pypillometry.signal.Variogram.html#pypillometry.signal.Variogram" title="pypillometry.signal.Variogram"><code class="xref py py-class docutils literal notranslate"><span class="pre">Variogram</span></code></a> (lags in ms)</p>
@@ -1239,7 +1308,7 @@ with the gaps of the data (see
 <a class="reference internal" href="pypillometry.signal.gaussmarkov.variogram_check.html#pypillometry.signal.gaussmarkov.variogram_check" title="pypillometry.signal.gaussmarkov.variogram_check"><code class="xref py py-func docutils literal notranslate"><span class="pre">variogram_check()</span></code></a>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)">dict</a></p>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference internal" href="pypillometry.signal.gaussmarkov.VariogramCheck.html#pypillometry.signal.gaussmarkov.VariogramCheck" title="pypillometry.signal.gaussmarkov.check.VariogramCheck"><code class="xref py py-class docutils literal notranslate"><span class="pre">VariogramCheck</span></code></a>]</span></p>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><p>eye -&gt; <a class="reference internal" href="pypillometry.signal.gaussmarkov.VariogramCheck.html#pypillometry.signal.gaussmarkov.VariogramCheck" title="pypillometry.signal.gaussmarkov.VariogramCheck"><code class="xref py py-class docutils literal notranslate"><span class="pre">VariogramCheck</span></code></a></p>
@@ -1249,35 +1318,50 @@ with the gaps of the data (see
 
 <dl class="py property">
 <dt class="sig sig-object py" id="pypillometry.TimescaleModel.aic">
-<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">aic</span></span><a class="headerlink" href="#pypillometry.TimescaleModel.aic" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">aic</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><span class="pre">dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#pypillometry.TimescaleModel.aic" title="Link to this definition">#</a></dt>
 <dd><p>unit -&gt; Akaike information criterion (see <a class="reference internal" href="pypillometry.signal.gaussmarkov.BankFit.html#pypillometry.signal.gaussmarkov.BankFit.aic" title="pypillometry.signal.gaussmarkov.BankFit.aic"><code class="xref py py-attr docutils literal notranslate"><span class="pre">BankFit.aic</span></code></a>); lower is better</p>
 </dd></dl>
 
 <dl class="py property">
 <dt class="sig sig-object py" id="pypillometry.TimescaleModel.bic">
-<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">bic</span></span><a class="headerlink" href="#pypillometry.TimescaleModel.bic" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">bic</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><span class="pre">dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#pypillometry.TimescaleModel.bic" title="Link to this definition">#</a></dt>
 <dd><p>unit -&gt; Bayesian information criterion (see <a class="reference internal" href="pypillometry.signal.gaussmarkov.BankFit.html#pypillometry.signal.gaussmarkov.BankFit.bic" title="pypillometry.signal.gaussmarkov.BankFit.bic"><code class="xref py py-attr docutils literal notranslate"><span class="pre">BankFit.bic</span></code></a>); lower is better</p>
 </dd></dl>
 
 <dl class="py property">
 <dt class="sig sig-object py" id="pypillometry.TimescaleModel.loglik">
-<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">loglik</span></span><a class="headerlink" href="#pypillometry.TimescaleModel.loglik" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">loglik</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><span class="pre">dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#pypillometry.TimescaleModel.loglik" title="Link to this definition">#</a></dt>
 <dd><p>unit -&gt; restricted log-likelihood at the estimate (without the prior)</p>
 </dd></dl>
 
 <dl class="py property">
 <dt class="sig sig-object py" id="pypillometry.TimescaleModel.params">
-<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">params</span></span><a class="headerlink" href="#pypillometry.TimescaleModel.params" title="Link to this definition">#</a></dt>
-<dd><p>Estimated parameters: unit -&gt; dict with the standard deviation
-(log-%) and length scale (ms) of the fast component (<code class="docutils literal notranslate"><span class="pre">fast_sd</span></code>,
-<code class="docutils literal notranslate"><span class="pre">fast_ell</span></code>), the standard deviation of the noise (<code class="docutils literal notranslate"><span class="pre">noise_sd</span></code>)
-and of each atom (<code class="docutils literal notranslate"><span class="pre">sd_3s</span></code>, …); see
-<a class="reference internal" href="pypillometry.signal.gaussmarkov.TimescaleBank.html#pypillometry.signal.gaussmarkov.TimescaleBank.params" title="pypillometry.signal.gaussmarkov.TimescaleBank.params"><code class="xref py py-meth docutils literal notranslate"><span class="pre">params()</span></code></a>.</p>
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">params</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><span class="pre">dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#pypillometry.TimescaleModel.params" title="Link to this definition">#</a></dt>
+<dd><p>Parameters of the model (estimated, or set with <cite>params</cite>), as a
+dict of plain numbers that can be stored (e.g., in <code class="docutils literal notranslate"><span class="pre">d.info</span></code>) and
+passed to the <cite>params</cite> argument of <a class="reference internal" href="#pypillometry.TimescaleModel" title="pypillometry.TimescaleModel"><code class="xref py py-class docutils literal notranslate"><span class="pre">TimescaleModel</span></code></a> to
+build the model with them again:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;timescales&quot;</span></code>: time scales of the atoms (ms)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;nu&quot;</span></code>: smoothness of the atoms</p></li>
+<li><p>one entry per unit (each eye, or <code class="docutils literal notranslate"><span class="pre">&quot;both&quot;</span></code> for a binocular
+model): dict with the standard deviation (log-%) and length
+scale (ms) of the fast component (<code class="docutils literal notranslate"><span class="pre">fast_sd</span></code>, <code class="docutils literal notranslate"><span class="pre">fast_ell</span></code>),
+the standard deviation of the noise (<code class="docutils literal notranslate"><span class="pre">noise_sd</span></code>) and of each
+atom (<code class="docutils literal notranslate"><span class="pre">sd_3s</span></code>, …); see
+<a class="reference internal" href="pypillometry.signal.gaussmarkov.TimescaleBank.html#pypillometry.signal.gaussmarkov.TimescaleBank.params" title="pypillometry.signal.gaussmarkov.TimescaleBank.params"><code class="xref py py-meth docutils literal notranslate"><span class="pre">params()</span></code></a>.</p></li>
+</ul>
+<p class="rubric">Examples</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">m</span> <span class="o">=</span> <span class="n">pp</span><span class="o">.</span><span class="n">TimescaleModel</span><span class="p">(</span><span class="n">d</span><span class="p">)</span><span class="o">.</span><span class="n">fit</span><span class="p">()</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">m</span><span class="o">.</span><span class="n">params</span><span class="p">[</span><span class="s2">"left"</span><span class="p">][</span><span class="s2">"fast_sd"</span><span class="p">]</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">m2</span> <span class="o">=</span> <span class="n">pp</span><span class="o">.</span><span class="n">TimescaleModel</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">params</span><span class="o">=</span><span class="n">m</span><span class="o">.</span><span class="n">params</span><span class="p">)</span>
+</pre></div>
+</div>
 </dd></dl>
 
 <dl class="py property">
 <dt class="sig sig-object py" id="pypillometry.TimescaleModel.plot">
-<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">plot</span></span><a class="headerlink" href="#pypillometry.TimescaleModel.plot" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">plot</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="pypillometry.timescale.plots.TimescalePlots.html#pypillometry.timescale.plots.TimescalePlots" title="pypillometry.timescale.plots.TimescalePlots"><span class="pre">TimescalePlots</span></a></span><a class="headerlink" href="#pypillometry.TimescaleModel.plot" title="Link to this definition">#</a></dt>
 <dd><p>plots of the model (<a class="reference internal" href="pypillometry.timescale.plots.TimescalePlots.html#pypillometry.timescale.plots.TimescalePlots" title="pypillometry.timescale.plots.TimescalePlots"><code class="xref py py-class docutils literal notranslate"><span class="pre">TimescalePlots</span></code></a>)</p>
 </dd></dl>
 

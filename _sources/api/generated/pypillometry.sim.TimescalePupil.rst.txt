@@ -20,6 +20,7 @@
       ~TimescalePupil.bank
       ~TimescalePupil.eyes_in
       ~TimescalePupil.from_dict
+      ~TimescalePupil.generate
       ~TimescalePupil.theta
       ~TimescalePupil.to_dict
    

@@ -229,7 +229,7 @@ with ``pypilview`` (see :doc:`/getting_started/cli`).
 Whole studies
 -------------
 
-For studies with many participants, :mod:`pp.datasets
-<pypillometry.datasets>` loads, downloads and converts all recordings with
-the same functions: open datasets that come with pypillometry, and your
-own study, described by a small class (see :doc:`datasets`).
+For studies with many participants, a small class that describes the
+study loads, preprocesses and converts all recordings with the same
+functions (see :doc:`studies`). The open datasets that come with
+pypillometry work the same way (see :doc:`datasets`).

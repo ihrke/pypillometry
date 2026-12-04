@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>PupilNamespace &#8212; pypillometry v2.3.1</title>
+    <title>PupilNamespace &#8212; pypillometry v2.4.0</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../_static/documentation_options.js?v=9c04c56e"></script>
+    <script src="../../_static/documentation_options.js?v=b627b0b9"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -61,7 +61,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v2.3.1" />
+  <meta name="docsearch:version" content="v2.4.0" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -414,6 +414,7 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.eyedata.head_mounted.SceneNamespace.html">SceneNamespace</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.keephistory.html">keephistory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.QualityReport.html">QualityReport</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.QualityReports.html">QualityReports</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.QualityMetric.html">QualityMetric</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.Table.html">Table</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.RecordDict.html">RecordDict</a></li>
@@ -436,6 +437,7 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.reset_time.html">reset_time</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.mask_intervals.html">mask_intervals</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.mask_signal.html">mask_signal</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.mask_islands.html">mask_islands</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.interpolate_intervals.html">interpolate_intervals</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.exclude_intervals.html">exclude_intervals</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.keep_intervals.html">keep_intervals</a></li>
@@ -447,6 +449,8 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.add_events.html">add_events</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.set_experimental_setup.html">set_experimental_setup</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.drop_data.html">drop_data</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.rename_variable.html">rename_variable</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.copy_variable.html">copy_variable</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.drop_original.html">drop_original</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.fill_time_discontinuities.html">fill_time_discontinuities</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.Step.html">Step</a></li>
@@ -490,6 +494,8 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.make_manifest.html">make_manifest</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.read_manifest.html">read_manifest</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.Dataset.html">Dataset</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.PreprocessedDataset.html">PreprocessedDataset</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.Exclude.html">Exclude</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.RobisonBrewer2022.html">RobisonBrewer2022</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.RLMW.html">RLMW</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.get_available_datasets.html">get_available_datasets</a></li>
@@ -515,8 +521,15 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.baseline_envelope_iter_bspline.html">baseline_envelope_iter_bspline</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.baseline_pupil_model.html">baseline_pupil_model</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.velocity_savgol.html">velocity_savgol</a></li>
-<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.detect_blinks_velocity.html">detect_blinks_velocity</a></li>
-<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.detect_blinks_zero.html">detect_blinks_zero</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.detect_blinks.html">detect_blinks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.detect_partial_blinks.html">detect_partial_blinks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.detect_transients.html">detect_transients</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.detect_transients_excess.html">detect_transients_excess</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.excess_flank.html">excess_flank</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.find_islands.html">find_islands</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.detect_comb.html">detect_comb</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.local_level.html">local_level</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.flank_run.html">flank_run</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.blink_onsets_mahot.html">blink_onsets_mahot</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.interpolate_blinks_mahot.html">interpolate_blinks_mahot</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.interpolate_blinks_kalman.html">interpolate_blinks_kalman</a></li>
@@ -611,6 +624,7 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.sim.Blinks.html">Blinks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.sim.WhiteNoise.html">WhiteNoise</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.sim.TrackerLoss.html">TrackerLoss</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.sim.Comb.html">Comb</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.sim.blink_occlusion.html">blink_occlusion</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.sim.parse_rate.html">parse_rate</a></li>
 </ul>
@@ -716,39 +730,48 @@ The transforming methods return the data object (see
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.eyedata.pupil.PupilNamespace.blinks_detect" title="pypillometry.eyedata.pupil.PupilNamespace.blinks_detect"><code class="xref py py-obj docutils literal notranslate"><span class="pre">blinks_detect</span></code></a></p></td>
-<td><p>Detect blinks in the pupillary signal using several strategies.</p></td>
+<td><p>Detect blinks in the pupillary signal.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.eyedata.pupil.PupilNamespace.blinks_interpolate" title="pypillometry.eyedata.pupil.PupilNamespace.blinks_interpolate"><code class="xref py py-obj docutils literal notranslate"><span class="pre">blinks_interpolate</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.eyedata.pupil.PupilNamespace.blinks_detect_partial" title="pypillometry.eyedata.pupil.PupilNamespace.blinks_detect_partial"><code class="xref py py-obj docutils literal notranslate"><span class="pre">blinks_detect_partial</span></code></a></p></td>
+<td><p>Detect partial blinks: a fast fall followed by a fast rise of the pupil without missing samples between them (the lid covers part of the pupil, but the tracker does not lose it).</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.eyedata.pupil.PupilNamespace.blinks_interpolate" title="pypillometry.eyedata.pupil.PupilNamespace.blinks_interpolate"><code class="xref py py-obj docutils literal notranslate"><span class="pre">blinks_interpolate</span></code></a></p></td>
 <td><p>Interpolating blinks in the pupillary signal.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.eyedata.pupil.PupilNamespace.blinks_merge_close" title="pypillometry.eyedata.pupil.PupilNamespace.blinks_merge_close"><code class="xref py py-obj docutils literal notranslate"><span class="pre">blinks_merge_close</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.eyedata.pupil.PupilNamespace.blinks_merge_close" title="pypillometry.eyedata.pupil.PupilNamespace.blinks_merge_close"><code class="xref py py-obj docutils literal notranslate"><span class="pre">blinks_merge_close</span></code></a></p></td>
 <td><p>Merge blinks that are close together.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.eyedata.pupil.PupilNamespace.blinks_optimize_parameters" title="pypillometry.eyedata.pupil.PupilNamespace.blinks_optimize_parameters"><code class="xref py py-obj docutils literal notranslate"><span class="pre">blinks_optimize_parameters</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.eyedata.pupil.PupilNamespace.blinks_optimize_parameters" title="pypillometry.eyedata.pupil.PupilNamespace.blinks_optimize_parameters"><code class="xref py py-obj docutils literal notranslate"><span class="pre">blinks_optimize_parameters</span></code></a></p></td>
 <td><p>Tune the parameters of <a class="reference internal" href="#pypillometry.eyedata.pupil.PupilNamespace.blinks_interpolate" title="pypillometry.eyedata.pupil.PupilNamespace.blinks_interpolate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">blinks_interpolate()</span></code></a> for this recording.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.eyedata.pupil.PupilNamespace.correct_foreshortening" title="pypillometry.eyedata.pupil.PupilNamespace.correct_foreshortening"><code class="xref py py-obj docutils literal notranslate"><span class="pre">correct_foreshortening</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.eyedata.pupil.PupilNamespace.correct_foreshortening" title="pypillometry.eyedata.pupil.PupilNamespace.correct_foreshortening"><code class="xref py py-obj docutils literal notranslate"><span class="pre">correct_foreshortening</span></code></a></p></td>
 <td><p>Correct pupil data using a simple algorithm to correct for foreshortening effects.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.eyedata.pupil.PupilNamespace.estimate_baseline" title="pypillometry.eyedata.pupil.PupilNamespace.estimate_baseline"><code class="xref py py-obj docutils literal notranslate"><span class="pre">estimate_baseline</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.eyedata.pupil.PupilNamespace.estimate_baseline" title="pypillometry.eyedata.pupil.PupilNamespace.estimate_baseline"><code class="xref py py-obj docutils literal notranslate"><span class="pre">estimate_baseline</span></code></a></p></td>
 <td><p>Apply one of the baseline-estimation methods.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.eyedata.pupil.PupilNamespace.estimate_response" title="pypillometry.eyedata.pupil.PupilNamespace.estimate_response"><code class="xref py py-obj docutils literal notranslate"><span class="pre">estimate_response</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.eyedata.pupil.PupilNamespace.estimate_response" title="pypillometry.eyedata.pupil.PupilNamespace.estimate_response"><code class="xref py py-obj docutils literal notranslate"><span class="pre">estimate_response</span></code></a></p></td>
 <td><p>Estimate pupil-response based on event-onsets, see <a class="reference internal" href="pypillometry.signal.pupil_response.html#pypillometry.signal.pupil_response" title="pypillometry.signal.pupil_response"><code class="xref py py-func docutils literal notranslate"><span class="pre">pupil_response()</span></code></a>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.eyedata.pupil.PupilNamespace.fit_foreshortening" title="pypillometry.eyedata.pupil.PupilNamespace.fit_foreshortening"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fit_foreshortening</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.eyedata.pupil.PupilNamespace.fit_foreshortening" title="pypillometry.eyedata.pupil.PupilNamespace.fit_foreshortening"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fit_foreshortening</span></code></a></p></td>
 <td><p>Fit foreshortening correction model to estimate camera geometry and true pupil size.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.eyedata.pupil.PupilNamespace.lowpass_filter" title="pypillometry.eyedata.pupil.PupilNamespace.lowpass_filter"><code class="xref py py-obj docutils literal notranslate"><span class="pre">lowpass_filter</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.eyedata.pupil.PupilNamespace.lowpass_filter" title="pypillometry.eyedata.pupil.PupilNamespace.lowpass_filter"><code class="xref py py-obj docutils literal notranslate"><span class="pre">lowpass_filter</span></code></a></p></td>
 <td><p>Lowpass-filter pupil signal using a Butterworth-filter.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.eyedata.pupil.PupilNamespace.merge_eyes" title="pypillometry.eyedata.pupil.PupilNamespace.merge_eyes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">merge_eyes</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.eyedata.pupil.PupilNamespace.mask_comb" title="pypillometry.eyedata.pupil.PupilNamespace.mask_comb"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mask_comb</span></code></a></p></td>
+<td><p>Mask comb artifacts: short drops of the pupil that come back up within a few milliseconds, often many in a row, so that the signal looks like a comb.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.eyedata.pupil.PupilNamespace.mask_transients" title="pypillometry.eyedata.pupil.PupilNamespace.mask_transients"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mask_transients</span></code></a></p></td>
+<td><p>Mask transients: fast changes of the pupil that are artifacts.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.eyedata.pupil.PupilNamespace.merge_eyes" title="pypillometry.eyedata.pupil.PupilNamespace.merge_eyes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">merge_eyes</span></code></a></p></td>
 <td><p>Merge pupil data from both eyes into a new eye (default <code class="docutils literal notranslate"><span class="pre">&quot;mean&quot;</span></code>).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.eyedata.pupil.PupilNamespace.smooth_window" title="pypillometry.eyedata.pupil.PupilNamespace.smooth_window"><code class="xref py py-obj docutils literal notranslate"><span class="pre">smooth_window</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.eyedata.pupil.PupilNamespace.smooth_window" title="pypillometry.eyedata.pupil.PupilNamespace.smooth_window"><code class="xref py py-obj docutils literal notranslate"><span class="pre">smooth_window</span></code></a></p></td>
 <td><p>Apply smoothing of the signal using a moving window.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.eyedata.pupil.PupilNamespace.spectrum" title="pypillometry.eyedata.pupil.PupilNamespace.spectrum"><code class="xref py py-obj docutils literal notranslate"><span class="pre">spectrum</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.eyedata.pupil.PupilNamespace.spectrum" title="pypillometry.eyedata.pupil.PupilNamespace.spectrum"><code class="xref py py-obj docutils literal notranslate"><span class="pre">spectrum</span></code></a></p></td>
 <td><p>Power spectrum of the pupil size (Welch's method for data with gaps).</p></td>
 </tr>
 </tbody>
@@ -757,11 +780,40 @@ The transforming methods return the data object (see
 <p class="rubric">Details</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="pypillometry.eyedata.pupil.PupilNamespace.blinks_detect">
-<span class="sig-name descname"><span class="pre">blinks_detect</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">eyes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">[]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_duration</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">20</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">blink_val</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">winsize</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">45</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vel_onset</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'25sd'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vel_offset</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'25sd'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vel_onset_min_duration</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">10.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vel_offset_min_duration</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">10.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_duration</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2000</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">margin</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">strategies</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">['zero',</span> <span class="pre">'velocity']</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ignore_existing_mask</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">inplace</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/eyedata/pupil.html#PupilNamespace.blinks_detect"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.eyedata.pupil.PupilNamespace.blinks_detect" title="Link to this definition">#</a></dt>
-<dd><p>Detect blinks in the pupillary signal using several strategies.
-First, blinks are detected as consecutive sequence of <cite>blink_val</cite> 
-(f.eks., 0 or NaN). Second, blinks are defined as everything between
-two crossings of the velocity profile (from negative to positive).</p>
+<span class="sig-name descname"><span class="pre">blinks_detect</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">eyes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">[]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_duration</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">20</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_duration</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2000</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">require</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'either'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">flank_rate</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'excess'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">z</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">4</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scales</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">(10,</span> <span class="pre">300)</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">smooth</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">flank_rate_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'2sd'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">flank_min_duration</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">10.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_gap</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">winsize</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">45</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">margin</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">level</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">policy</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'strict'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">inplace</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/eyedata/pupil.html#PupilNamespace.blinks_detect"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.eyedata.pupil.PupilNamespace.blinks_detect" title="Link to this definition">#</a></dt>
+<dd><p>Detect blinks in the pupillary signal.</p>
+<p>A blink is a run of missing samples (NaN or 0) with the
+marks of the lid next to it: the lid covering the pupil makes the
+signal fall fast before the dropout (the closing), and the
+reopening makes it rise after it. The length of these flanks comes
+from the data (it differs between people, between closing and
+reopening, and with tiredness). They are found with one of two
+tests (<cite>method</cite>, as in <a class="reference internal" href="#pypillometry.eyedata.pupil.PupilNamespace.mask_transients" title="pypillometry.eyedata.pupil.PupilNamespace.mask_transients"><code class="xref py py-meth docutils literal notranslate"><span class="pre">mask_transients()</span></code></a>):</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;excess&quot;</span></code> (default; see
+<a class="reference internal" href="pypillometry.signal.excess_flank.html#pypillometry.signal.excess_flank" title="pypillometry.signal.excess_flank"><code class="xref py py-func docutils literal notranslate"><span class="pre">excess_flank()</span></code></a>): the change
+from the edge of the dropout over many intervals (<cite>scales</cite>, 10 to
+300 ms) is compared with the largest change the pupil can manage
+in that interval (<cite>flank_rate</cite> times its length). It also finds a
+slow reopening, which is too slow to stand out in a short window.
+A flank counts if the excess is larger than <cite>z</cite> times the noise
+of a difference; it ends where the excess is largest, where the
+change has slowed to a pace the pupil could manage.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;velocity&quot;</span></code>: the velocity (window <cite>winsize</cite>), with hysteresis:
+a flank is the run of samples next to the dropout where the
+signal changes faster than <cite>flank_rate_min</cite>, and it counts if it
+reaches <cite>flank_rate</cite> for at least <cite>flank_min_duration</cite>.</p></li>
+</ul>
+<p>Runs of missing samples without these marks (e.g.,
+loss of tracking, looking away) are not blinks: they stay missing,
+but are not interpolated by <a class="reference internal" href="#pypillometry.eyedata.pupil.PupilNamespace.blinks_interpolate" title="pypillometry.eyedata.pupil.PupilNamespace.blinks_interpolate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">blinks_interpolate()</span></code></a>. A fast
+fall followed by a fast rise without missing samples (a partial
+blink) is found by <a class="reference internal" href="#pypillometry.eyedata.pupil.PupilNamespace.blinks_detect_partial" title="pypillometry.eyedata.pupil.PupilNamespace.blinks_detect_partial"><code class="xref py py-meth docutils literal notranslate"><span class="pre">blinks_detect_partial()</span></code></a>. Samples masked
+under <cite>policy</cite> right next to the missing ones (e.g., the margin of
+another mask) belong to the dropout: the flanks are looked for
+beyond them, and on a side without a flank the blink ends with the
+missing samples. A masked stretch without missing samples is not a
+blink.</p>
 <p>Detected blinks are stored in the object, as the <code class="docutils literal notranslate"><span class="pre">&quot;blink&quot;</span></code>
 layer of the pupil (retrieve them with
 <a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData.get_blinks" title="pypillometry.EyeData.get_blinks"><code class="xref py py-meth docutils literal notranslate"><span class="pre">get_blinks()</span></code></a>), and are masked
@@ -774,9 +826,9 @@ once (<code class="docutils literal notranslate"><span class="pre">clear_layer(&
 interpolated samples (after <a class="reference internal" href="#pypillometry.eyedata.pupil.PupilNamespace.blinks_interpolate" title="pypillometry.eyedata.pupil.PupilNamespace.blinks_interpolate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">blinks_interpolate()</span></code></a>) are skipped
 with a warning and keep their blinks: the values there are
 reconstructed, so detect blinks before interpolating them.</p>
-<p>Finally, detected blinks have to be at least <cite>min_duration</cite> and at
-most <cite>max_duration</cite> long; longer runs of missing samples (e.g., loss
-of the pupil or breaks) stay missing, but are not blinks.
+<p>Blinks have to be at least <cite>min_duration</cite> and at most
+<cite>max_duration</cite> long; longer runs of missing samples (e.g., loss of
+the pupil or breaks) stay missing, but are not blinks.
 They can be extended by a <cite>margin</cite> on each side, e.g. to include
 the slow parts of the transient around the blink.</p>
 <dl class="field-list simple">
@@ -786,56 +838,80 @@ the slow parts of the transient around the blink.</p>
 <li><p><strong>min_duration</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a></span>) – minimum duration (in ms, or with units) for a sequence of missing
 numbers to be treated as blink (rounded to the nearest number of
 samples, at least 2 samples)</p></li>
-<li><p><strong>blink_val</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a></span>) – “missing value” code for the “zero” strategy. Missing samples
-(NaN) are always detected; samples equal to <cite>blink_val</cite> (default
-0) are detected in addition. Use <cite>np.nan</cite> to detect only NaN
-(e.g., for baseline-corrected data where 0 is a valid value).
-The “zero” strategy always uses the raw data, so regions masked
-for other reasons are not detected as blinks.</p></li>
-<li><p><strong>winsize</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a></span>) – size of the Savitzky-Golay window of the velocity (in ms, or with
-units; default 45 ms), rounded to the nearest odd number of
-samples, at least 5 samples</p></li>
-<li><p><strong>vel_onset</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – <p>velocity threshold to detect blink onset (the closing of the lid):</p>
+<li><p><strong>max_duration</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a></span>) – maximum duration (in ms, or with units) of a blink (default 2 s,
+generous: the flanks decide what is a blink, and blinks that
+are close are merged later, see <a class="reference internal" href="#pypillometry.eyedata.pupil.PupilNamespace.blinks_merge_close" title="pypillometry.eyedata.pupil.PupilNamespace.blinks_merge_close"><code class="xref py py-meth docutils literal notranslate"><span class="pre">blinks_merge_close()</span></code></a>).
+<cite>None</cite> means no limit.</p></li>
+<li><p><strong>require</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – <p>which flanks a dropout needs to be a blink:</p>
 <ul>
-<li><p><code class="docutils literal notranslate"><span class="pre">&quot;&lt;k&gt;sd&quot;</span></code> (default <code class="docutils literal notranslate"><span class="pre">&quot;25sd&quot;</span></code>): k times the robust standard
-deviation (1.4826 MAD) of the velocity of the recording, as a
-negative threshold; it adapts to the units and the noise of
-the data</p></li>
-<li><p>a number: threshold in pupil units per millisecond (negative,
-e.g. -5.0)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;either&quot;</span></code> (default): a closing before or a reopening after it</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;both&quot;</span></code>: a closing before and a reopening after it</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;none&quot;</span></code>: none; every dropout between <cite>min_duration</cite> and
+<cite>max_duration</cite> is a blink (e.g., for data where the tracker
+does not show the transients, or for synthetic data)</p></li>
 </ul>
 </p></li>
-<li><p><strong>vel_offset</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – velocity threshold to detect blink offset (the reopening):
-<code class="docutils literal notranslate"><span class="pre">&quot;&lt;k&gt;sd&quot;</span></code> (default <code class="docutils literal notranslate"><span class="pre">&quot;25sd&quot;</span></code>, positive) or a number in pupil
-units per millisecond (positive, e.g. 5.0)</p></li>
-<li><p><strong>vel_onset_min_duration</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a></span>) – minimum duration (in ms, or with units) that velocity must exceed threshold to detect as onset
-(to avoid noise-induced false detections)</p></li>
-<li><p><strong>vel_offset_min_duration</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a></span>) – minimum duration (in ms, or with units) that velocity must exceed threshold to detect as offset
-(to avoid noise-induced false detections)</p></li>
-<li><p><strong>max_duration</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a></span>) – maximum duration (in ms, or with units) of a blink (default 2 s,
-generous for blinks that are merged later); for the “velocity”
-strategy, an onset without an offset within this time is
-dropped. <cite>None</cite> means no limit.</p></li>
+<li><p><strong>flank_rate</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><em>None</em>) – the rate of the flanks (falling before, rising after the
+dropout): with <code class="docutils literal notranslate"><span class="pre">method=&quot;excess&quot;</span></code>, the largest plausible rate
+of the pupil (default <code class="docutils literal notranslate"><span class="pre">&quot;0.1%/ms&quot;</span></code>); with <code class="docutils literal notranslate"><span class="pre">method=&quot;velocity&quot;</span></code>,
+how fast a flank has to be (default <code class="docutils literal notranslate"><span class="pre">&quot;5sd&quot;</span></code>). <code class="docutils literal notranslate"><span class="pre">&quot;&lt;p&gt;%/ms&quot;</span></code>: p
+percent of the local pupil size per millisecond (also on data
+scaled with <a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData.scale" title="pypillometry.EyeData.scale"><code class="xref py py-meth docutils literal notranslate"><span class="pre">scale()</span></code></a>); <code class="docutils literal notranslate"><span class="pre">&quot;&lt;k&gt;sd&quot;</span></code>: k
+times the robust standard deviation of the velocity of the
+recording, which adapts to the units and the noise of the data;
+a number: units of the data per millisecond</p></li>
+<li><p><strong>method</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – test of the flanks: <code class="docutils literal notranslate"><span class="pre">&quot;excess&quot;</span></code> (default) or <code class="docutils literal notranslate"><span class="pre">&quot;velocity&quot;</span></code>
+(see above)</p></li>
+<li><p><strong>z</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a></span>) – excess test: threshold of the excess change, in standard
+deviations of the noise of a difference of two samples (default
+4)</p></li>
+<li><p><strong>scales</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><em>tuple</em></a>) – excess test: shortest and longest interval of the test (in ms,
+or with units; default 10 and 300 ms); the longest also bounds
+the length of a flank</p></li>
+<li><p><strong>smooth</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a></span>) – excess test: width of the running median of the signal and of
+the start value at the edge (in ms, or with units; default 5 ms)</p></li>
+<li><p><strong>flank_rate_min</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – velocity: rate down to which a flank extends (hysteresis;
+default <code class="docutils literal notranslate"><span class="pre">&quot;2sd&quot;</span></code>, same forms); <code class="docutils literal notranslate"><span class="pre">&quot;0sd&quot;</span></code> extends it up to where
+the signal turns (which can include slow trends of the pupil).
+The first 10 ms next to the dropout may be slower.</p></li>
+<li><p><strong>flank_min_duration</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a></span>) – velocity: how long (in ms, or with units) a flank has to be
+beyond <cite>flank_rate</cite> (default 10 ms; against noise)</p></li>
+<li><p><strong>max_gap</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a></span>) – a flank goes on across missing or masked samples up to this long
+(in ms, or with units; default 5 ms), e.g. a short dropout
+during the reopening or a sample removed by another criterion</p></li>
+<li><p><strong>winsize</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a></span>) – velocity: size of the Savitzky-Golay window of the velocity (in
+ms, or with units; default 45 ms), rounded to the nearest odd number of
+samples, at least 5 samples</p></li>
 <li><p><strong>margin</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><a class="reference internal" href="pypillometry.Quantity.html#pypillometry.Quantity" title="pypillometry.Quantity"><em>Quantity</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><em>tuple</em></a>) – time (in ms, or with units) by which each detected blink is
 extended to the left and right, after the <cite>min_duration</cite> filter;
 a tuple <cite>(before, after)</cite> gives different margins on each side.
 Blinks that overlap after extending are merged. Default 0 (no
 extension). This is independent of the <cite>margin</cite> of
 <a class="reference internal" href="#pypillometry.eyedata.pupil.PupilNamespace.blinks_interpolate" title="pypillometry.eyedata.pupil.PupilNamespace.blinks_interpolate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">blinks_interpolate()</span></code></a>, which is applied on top of it.</p></li>
-<li><p><strong>strategies</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a></span>) – list of strategies to use;
-so far, use a list containing any combination of “zero” and “velocity”
-(other names raise a ValueError)</p></li>
-<li><p><strong>ignore_existing_mask</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a>) – if <cite>True</cite>, use raw data ignoring existing masks
-if <cite>False</cite> (default), only detect blinks in the usable data under
-the <code class="docutils literal notranslate"><span class="pre">&quot;strict&quot;</span></code> mask policy (masked regions are skipped, see
-<a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData.mask" title="pypillometry.EyeData.mask"><code class="xref py py-meth docutils literal notranslate"><span class="pre">mask()</span></code></a>)</p></li>
+<li><p><strong>level</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><em>dict</em></a><em>, </em><em>optional</em>) – settings of the local pupil size that rates in <code class="docutils literal notranslate"><span class="pre">&quot;%/ms&quot;</span></code> refer
+to (<code class="docutils literal notranslate"><span class="pre">scales</span></code>, <code class="docutils literal notranslate"><span class="pre">min_coverage</span></code>, <code class="docutils literal notranslate"><span class="pre">max_dev</span></code>; see
+<a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData.local_level" title="pypillometry.EyeData.local_level"><code class="xref py py-meth docutils literal notranslate"><span class="pre">local_level()</span></code></a> and
+<code class="xref py py-meth docutils literal notranslate"><span class="pre">plot_local_level()</span></code>); default:
+its defaults</p></li>
+<li><p><strong>policy</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference internal" href="pypillometry.MaskPolicy.html#pypillometry.MaskPolicy" title="pypillometry.MaskPolicy"><em>MaskPolicy</em></a>) – which masked samples the detection leaves out (default
+<code class="docutils literal notranslate"><span class="pre">&quot;strict&quot;</span></code>; see <a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData.mask" title="pypillometry.EyeData.mask"><code class="xref py py-meth docutils literal notranslate"><span class="pre">mask()</span></code></a>): they are
+no dropouts by themselves (only next to missing samples, see
+above), no flank is found in them, and they do not count for
+the thresholds relative to the velocity. <code class="docutils literal notranslate"><span class="pre">&quot;raw&quot;</span></code> uses all
+samples. Masks of other criteria often cover the flanks of
+blinks (e.g., the gaze dives at the closing of the lid, so
+<a class="reference internal" href="pypillometry.eyedata.gaze.GazeNamespace.html#pypillometry.eyedata.gaze.GazeNamespace.mask_offscreen" title="pypillometry.eyedata.gaze.GazeNamespace.mask_offscreen"><code class="xref py py-meth docutils literal notranslate"><span class="pre">mask_offscreen()</span></code></a>
+with the pupil masks the closing; <a class="reference internal" href="#pypillometry.eyedata.pupil.PupilNamespace.mask_transients" title="pypillometry.eyedata.pupil.PupilNamespace.mask_transients"><code class="xref py py-meth docutils literal notranslate"><span class="pre">mask_transients()</span></code></a> masks
+the flanks themselves); detect blinks before them, or leave
+their layers out, e.g. <code class="docutils literal notranslate"><span class="pre">MaskPolicy(&quot;*&quot;,</span> <span class="pre">exclude=[&quot;offscreen&quot;,</span>
+<span class="pre">&quot;transient&quot;])</span></code>.</p></li>
 <li><p><strong>inplace</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em> or </em><em>None</em>) – if <cite>True</cite>, make change in-place and return the object
 if <cite>False</cite>, make and return copy before making changes
 if <cite>None</cite>, use the object-level setting</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData" title="pypillometry.EyeData"><code class="xref py py-class docutils literal notranslate"><span class="pre">EyeData</span></code></a></p>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData" title="pypillometry.eyedata.eyedata.EyeData"><code class="xref py py-class docutils literal notranslate"><span class="pre">EyeData</span></code></a></span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>the object with the blinks (<cite>self</cite> or a copy, depending on
@@ -850,8 +926,108 @@ if <cite>None</cite>, use the object-level setting</p></li>
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="pypillometry.eyedata.pupil.PupilNamespace.blinks_detect_partial">
+<span class="sig-name descname"><span class="pre">blinks_detect_partial</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">eyes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">[]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rate</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'excess'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">z</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">4</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scales</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">(10,</span> <span class="pre">300)</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">smooth</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rate_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'2sd'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_duration</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">10.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_duration</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1000</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_bottom</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">20</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">winsize</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">45</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">level</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">policy</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'strict'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">inplace</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/eyedata/pupil.html#PupilNamespace.blinks_detect_partial"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.eyedata.pupil.PupilNamespace.blinks_detect_partial" title="Link to this definition">#</a></dt>
+<dd><p>Detect partial blinks: a fast fall followed by a fast rise of the pupil
+without missing samples between them (the lid covers part of the
+pupil, but the tracker does not lose it).</p>
+<p>The fall and the rise are found with one of two tests (<cite>method</cite>, as
+in <a class="reference internal" href="#pypillometry.eyedata.pupil.PupilNamespace.blinks_detect" title="pypillometry.eyedata.pupil.PupilNamespace.blinks_detect"><code class="xref py py-meth docutils literal notranslate"><span class="pre">blinks_detect()</span></code></a>):</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;excess&quot;</span></code> (default; see
+<a class="reference internal" href="pypillometry.signal.excess_flank.html#pypillometry.signal.excess_flank" title="pypillometry.signal.excess_flank"><code class="xref py py-func docutils literal notranslate"><span class="pre">excess_flank()</span></code></a>): the tip of the
+dip takes the place of the dropout of a blink. From each minimum
+of the signal, the change over many intervals (<cite>scales</cite>) is
+compared with the largest change the pupil can manage in that
+interval (<cite>rate</cite> times its length); the signal has to grow faster
+on both sides, by more than <cite>z</cite> times the noise of a difference.
+Each side ends where the excess is largest.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;velocity&quot;</span></code>: the velocity (window <cite>winsize</cite>) of the fall and
+of the rise has to reach <cite>rate</cite> for at least <cite>min_duration</cite>; each
+partial blink extends from them with hysteresis down to
+<cite>rate_min</cite>. Without a dropout as evidence, the threshold is much
+stricter than for the flanks of blinks.</p></li>
+</ul>
+<p>Dips with missing samples, or whose flanks run up to missing or
+masked samples, are not partial blinks (see <a class="reference internal" href="#pypillometry.eyedata.pupil.PupilNamespace.blinks_detect" title="pypillometry.eyedata.pupil.PupilNamespace.blinks_detect"><code class="xref py py-meth docutils literal notranslate"><span class="pre">blinks_detect()</span></code></a>). A partial blink is V-shaped (the lid
+goes down and straight back up): a dip with a bottom longer than
+<cite>max_bottom</cite> is not one (e.g., a step down and a later step up from
+two saccades).</p>
+<p>The partial blinks are stored as the <code class="docutils literal notranslate"><span class="pre">&quot;partial_blink&quot;</span></code> layer of
+the pupil (it masks them, like any layer; read them with
+<code class="docutils literal notranslate"><span class="pre">get_layer_intervals(&quot;partial_blink&quot;)</span></code>, remove them with
+<code class="docutils literal notranslate"><span class="pre">clear_layer(&quot;partial_blink&quot;)</span></code>). They replace the ones detected
+before, and they are kept apart from the blinks (<a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData.get_blinks" title="pypillometry.EyeData.get_blinks"><code class="xref py py-meth docutils literal notranslate"><span class="pre">get_blinks()</span></code></a>,
+blink statistics); <a class="reference internal" href="#pypillometry.eyedata.pupil.PupilNamespace.blinks_interpolate" title="pypillometry.eyedata.pupil.PupilNamespace.blinks_interpolate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">blinks_interpolate()</span></code></a> interpolates them with
+<code class="docutils literal notranslate"><span class="pre">partial=True</span></code>. Eyes whose pupil has interpolated samples are
+skipped with a warning.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>eyes</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a>) – eyes to process; if empty, all eyes with pupil data</p></li>
+<li><p><strong>rate</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><em>None</em>) – with <code class="docutils literal notranslate"><span class="pre">method=&quot;excess&quot;</span></code>, the largest plausible rate of the
+pupil (default <code class="docutils literal notranslate"><span class="pre">&quot;0.1%/ms&quot;</span></code>); with <code class="docutils literal notranslate"><span class="pre">method=&quot;velocity&quot;</span></code>, how
+fast the fall and the rise have to be (default <code class="docutils literal notranslate"><span class="pre">&quot;25sd&quot;</span></code>).
+<code class="docutils literal notranslate"><span class="pre">&quot;&lt;k&gt;sd&quot;</span></code>: k times the robust standard deviation of the
+velocity of the recording; <code class="docutils literal notranslate"><span class="pre">&quot;&lt;p&gt;%/ms&quot;</span></code>: p percent of the local
+pupil size per millisecond; a number: units of the data per
+millisecond (see <a class="reference internal" href="#pypillometry.eyedata.pupil.PupilNamespace.blinks_detect" title="pypillometry.eyedata.pupil.PupilNamespace.blinks_detect"><code class="xref py py-meth docutils literal notranslate"><span class="pre">blinks_detect()</span></code></a>)</p></li>
+<li><p><strong>method</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – test of the fall and the rise: <code class="docutils literal notranslate"><span class="pre">&quot;excess&quot;</span></code> (default) or
+<code class="docutils literal notranslate"><span class="pre">&quot;velocity&quot;</span></code> (see above)</p></li>
+<li><p><strong>z</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a></span>) – excess test: threshold of the excess change, in standard
+deviations of the noise of a difference of two samples (default
+4)</p></li>
+<li><p><strong>scales</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><em>tuple</em></a>) – excess test: shortest and longest interval of the test (in ms,
+or with units; default 10 and 300 ms); the longest also bounds
+the length of each side of a partial blink</p></li>
+<li><p><strong>smooth</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a></span>) – excess test: width of the running median of the signal and of
+the start value at the tip (in ms, or with units; default 5 ms)</p></li>
+<li><p><strong>rate_min</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – velocity: rate down to which a partial blink extends
+(hysteresis; default <code class="docutils literal notranslate"><span class="pre">&quot;2sd&quot;</span></code>, same forms; <code class="docutils literal notranslate"><span class="pre">&quot;0sd&quot;</span></code>: up to
+where the signal turns)</p></li>
+<li><p><strong>min_duration</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a></span>) – velocity: how long (in ms, or with units) the fall and the rise
+have to be beyond <cite>rate</cite> (default 10 ms)</p></li>
+<li><p><strong>max_duration</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a></span>) – maximum duration of a partial blink (default 1 s); None: no limit</p></li>
+<li><p><strong>max_bottom</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a></span>) – maximum duration of the bottom of a partial blink (default
+20 ms), measured on the signal: the stretch within 20% of the
+depth of the dip above its minimum (the depth from the lower of
+its two edges), less the 20% of the width of the dip that a V of
+straight lines has there (0 for a sharp V, about the length of
+the flat part for a dip with a flat bottom); None: no limit</p></li>
+<li><p><strong>winsize</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a></span>) – velocity: size of the Savitzky-Golay window of the velocity (in
+ms, or with units; default 45 ms; also for rates in <code class="docutils literal notranslate"><span class="pre">&quot;sd&quot;</span></code>)</p></li>
+<li><p><strong>level</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><em>dict</em></a><em>, </em><em>optional</em>) – settings of the local pupil size that rates in <code class="docutils literal notranslate"><span class="pre">&quot;%/ms&quot;</span></code> refer
+to (<code class="docutils literal notranslate"><span class="pre">scales</span></code>, <code class="docutils literal notranslate"><span class="pre">min_coverage</span></code>, <code class="docutils literal notranslate"><span class="pre">max_dev</span></code>; see
+<a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData.local_level" title="pypillometry.EyeData.local_level"><code class="xref py py-meth docutils literal notranslate"><span class="pre">local_level()</span></code></a> and
+<code class="xref py py-meth docutils literal notranslate"><span class="pre">plot_local_level()</span></code>); default:
+its defaults</p></li>
+<li><p><strong>policy</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference internal" href="pypillometry.MaskPolicy.html#pypillometry.MaskPolicy" title="pypillometry.MaskPolicy"><em>MaskPolicy</em></a>) – masked samples under this policy (default <code class="docutils literal notranslate"><span class="pre">&quot;strict&quot;</span></code>, so also
+the blinks) are not part of a partial blink; see
+<a class="reference internal" href="#pypillometry.eyedata.pupil.PupilNamespace.blinks_detect" title="pypillometry.eyedata.pupil.PupilNamespace.blinks_detect"><code class="xref py py-meth docutils literal notranslate"><span class="pre">blinks_detect()</span></code></a></p></li>
+<li><p><strong>inplace</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em> or </em><em>None</em>) – if <cite>True</cite>, make change in-place and return the object;
+if <cite>False</cite>, make and return copy before making changes;
+if <cite>None</cite>, use the object-level setting</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData" title="pypillometry.eyedata.eyedata.EyeData"><code class="xref py py-class docutils literal notranslate"><span class="pre">EyeData</span></code></a></span></p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>the object with the partial blinks (<cite>self</cite> or a copy, depending
+on <cite>inplace</cite>)</p>
+</dd>
+</dl>
+<p class="rubric">Examples</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">d</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">pupil</span><span class="o">.</span><span class="n">blinks_detect</span><span class="p">()</span><span class="o">.</span><span class="n">pupil</span><span class="o">.</span><span class="n">blinks_detect_partial</span><span class="p">()</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">d</span><span class="o">.</span><span class="n">get_layer_intervals</span><span class="p">(</span><span class="s2">"partial_blink"</span><span class="p">,</span> <span class="n">variables</span><span class="o">=</span><span class="s2">"pupil"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">d</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">pupil</span><span class="o">.</span><span class="n">blinks_interpolate</span><span class="p">(</span><span class="n">partial</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</pre></div>
+</div>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="pypillometry.eyedata.pupil.PupilNamespace.blinks_interpolate">
-<span class="sig-name descname"><span class="pre">blinks_interpolate</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">eyes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">[]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">store_as</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'pupil'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'mahot'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">blinkwindow</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">500</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">inplace</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/eyedata/pupil.html#PupilNamespace.blinks_interpolate"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.eyedata.pupil.PupilNamespace.blinks_interpolate" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">blinks_interpolate</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">eyes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">[]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">store_as</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'pupil'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'mahot'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">blinkwindow</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">500</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">partial</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">inplace</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/eyedata/pupil.html#PupilNamespace.blinks_interpolate"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.eyedata.pupil.PupilNamespace.blinks_interpolate" title="Link to this definition">#</a></dt>
 <dd><p>Interpolating blinks in the pupillary signal.</p>
 <p>The blinks to interpolate are taken from the blinks stored in the object,
 so blinks have to be detected first (e.g., using <a class="reference internal" href="#pypillometry.eyedata.pupil.PupilNamespace.blinks_detect" title="pypillometry.eyedata.pupil.PupilNamespace.blinks_detect"><code class="xref py py-meth docutils literal notranslate"><span class="pre">blinks_detect()</span></code></a>).
@@ -875,8 +1051,8 @@ warning. This procedure relies heavily on eye-balling (reconstructing
 visually convincing signal), so it can help to inspect the result
 visually (e.g., using
 <a class="reference internal" href="../plotting.html#pypillometry.plot.PlotNamespace.plot_blinks" title="pypillometry.plot.PlotNamespace.plot_blinks"><code class="xref py py-meth docutils literal notranslate"><span class="pre">d.plot.plot_blinks()</span></code></a>)
-to set good parameter values for <cite>winsize</cite>, <cite>vel_onset</cite>,
-<cite>vel_offset</cite> and <cite>margin</cite> (see paper linked below).</p></li>
+to set good parameter values for <cite>winsize</cite>, <cite>rate_onset</cite>,
+<cite>rate_offset</cite> and <cite>margin</cite> (see paper linked below).</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">&quot;kalman&quot;</span></code>: the blink samples are replaced by their expected
 value given the signal around them (Kalman smoother). Around each
 blink, <cite>blinkwindow</cite> before and after it is used, after removing a
@@ -906,6 +1082,8 @@ name in the data (e.g., “pupilinterp”)</p></li>
 units); for <code class="docutils literal notranslate"><span class="pre">&quot;mahot&quot;</span></code>, the window in which the on- and offsets
 are searched; for <code class="docutils literal notranslate"><span class="pre">&quot;kalman&quot;</span></code>, the signal the blink is
 predicted from</p></li>
+<li><p><strong>partial</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – also interpolate the partial blinks (see
+<a class="reference internal" href="#pypillometry.eyedata.pupil.PupilNamespace.blinks_detect_partial" title="pypillometry.eyedata.pupil.PupilNamespace.blinks_detect_partial"><code class="xref py py-meth docutils literal notranslate"><span class="pre">blinks_detect_partial()</span></code></a>; default False)</p></li>
 <li><p><strong>inplace</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em> or </em><em>None</em>) – if <cite>True</cite>, make change in-place and return the object
 if <cite>False</cite>, make and return copy before making changes
 if <cite>None</cite>, use the object-level setting</p></li>
@@ -913,7 +1091,7 @@ if <cite>None</cite>, use the object-level setting</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData" title="pypillometry.EyeData">EyeData</a></p>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData" title="pypillometry.eyedata.eyedata.EyeData"><code class="xref py py-class docutils literal notranslate"><span class="pre">EyeData</span></code></a></span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>the object with the interpolated pupil data</p>
@@ -923,18 +1101,23 @@ if <cite>None</cite>, use the object-level setting</p></li>
 <li><p><strong>winsize</strong> (float, str or Quantity) – <code class="docutils literal notranslate"><span class="pre">&quot;mahot&quot;</span></code>: size of the Savitzky-Golay window (in ms, or with
 units; rounded to the nearest odd number of samples, at least 5);
 default 30</p></li>
-<li><p><strong>vel_onset</strong> (float or str) – <code class="docutils literal notranslate"><span class="pre">&quot;mahot&quot;</span></code>: velocity threshold that finds the start of the
-closing around each blink; default <code class="docutils literal notranslate"><span class="pre">&quot;2sd&quot;</span></code></p>
+<li><p><strong>rate_onset</strong> (float or str) – <code class="docutils literal notranslate"><span class="pre">&quot;mahot&quot;</span></code>: how fast the pupil has to fall to find the start of
+the closing around each blink; default <code class="docutils literal notranslate"><span class="pre">&quot;2sd&quot;</span></code></p>
 <ul>
 <li><p><code class="docutils literal notranslate"><span class="pre">&quot;&lt;k&gt;sd&quot;</span></code>: k robust standard deviations of the velocity of
-the recording (negative; see <a class="reference internal" href="#pypillometry.eyedata.pupil.PupilNamespace.blinks_detect" title="pypillometry.eyedata.pupil.PupilNamespace.blinks_detect"><code class="xref py py-meth docutils literal notranslate"><span class="pre">blinks_detect()</span></code></a>), which
-works in any units</p></li>
-<li><p>a number: threshold in pupil units per millisecond (e.g., -5.0)</p></li>
+the recording (see <a class="reference internal" href="#pypillometry.eyedata.pupil.PupilNamespace.blinks_detect" title="pypillometry.eyedata.pupil.PupilNamespace.blinks_detect"><code class="xref py py-meth docutils literal notranslate"><span class="pre">blinks_detect()</span></code></a>), which works in any
+units</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;&lt;p&gt;%/ms&quot;</span></code>: p percent of the local pupil size per
+millisecond</p></li>
+<li><p>a number: rate in pupil units per millisecond (e.g., 5.0)</p></li>
 </ul>
 </li>
-<li><p><strong>vel_offset</strong> (float or str) – <code class="docutils literal notranslate"><span class="pre">&quot;mahot&quot;</span></code>: velocity threshold that finds the end of the
-reopening; default <code class="docutils literal notranslate"><span class="pre">&quot;2sd&quot;</span></code> (positive), or a number (units per
-ms, e.g. 5.0)</p></li>
+<li><p><strong>rate_offset</strong> (float or str) – <code class="docutils literal notranslate"><span class="pre">&quot;mahot&quot;</span></code>: how fast the pupil has to rise to find the end of
+the reopening; default <code class="docutils literal notranslate"><span class="pre">&quot;2sd&quot;</span></code> (same forms)</p></li>
+<li><p><strong>level</strong> (dict, optional) – <code class="docutils literal notranslate"><span class="pre">&quot;mahot&quot;</span></code>: settings of the local pupil size that rates in
+<code class="docutils literal notranslate"><span class="pre">&quot;%/ms&quot;</span></code> refer to (<code class="docutils literal notranslate"><span class="pre">scales</span></code>, <code class="docutils literal notranslate"><span class="pre">min_coverage</span></code>, <code class="docutils literal notranslate"><span class="pre">max_dev</span></code>;
+see <a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData.local_level" title="pypillometry.EyeData.local_level"><code class="xref py py-meth docutils literal notranslate"><span class="pre">local_level()</span></code></a>); default: its
+defaults</p></li>
 <li><p><strong>margin</strong> (Tuple[float,float] or Quantity) – <code class="docutils literal notranslate"><span class="pre">&quot;mahot&quot;</span></code>: margin that is subtracted/added to onset and offset
 (in ms, or with units, e.g. <code class="docutils literal notranslate"><span class="pre">(10,</span> <span class="pre">30)</span> <span class="pre">*</span> <span class="pre">u.ms</span></code>); default
 <code class="docutils literal notranslate"><span class="pre">(10,</span> <span class="pre">30)</span></code>. <code class="docutils literal notranslate"><span class="pre">&quot;kalman&quot;</span></code>: time before and after the core of
@@ -990,7 +1173,7 @@ if <cite>None</cite>, use the object-level setting (specified in the constructor
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData" title="pypillometry.EyeData"><code class="xref py py-class docutils literal notranslate"><span class="pre">EyeData</span></code></a></p>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData" title="pypillometry.eyedata.eyedata.EyeData"><code class="xref py py-class docutils literal notranslate"><span class="pre">EyeData</span></code></a></span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>the object with the merged blinks (<cite>self</cite> or a copy, depending
@@ -1001,10 +1184,10 @@ on <cite>inplace</cite>)</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="pypillometry.eyedata.pupil.PupilNamespace.blinks_optimize_parameters">
-<span class="sig-name descname"><span class="pre">blinks_optimize_parameters</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">eyes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">[]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'mahot'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">window</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">(200,</span> <span class="pre">250)</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_tune</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">10</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">repeats</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">3</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_starts</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">3</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_refine</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">30</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_test</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">30</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">start</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">bounds</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fixed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">quantile</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.99</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_core</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">500</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pad</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">100</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">clearance</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1000</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mode</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'additive'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">shrink</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">blink_val</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/eyedata/pupil.html#PupilNamespace.blinks_optimize_parameters"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.eyedata.pupil.PupilNamespace.blinks_optimize_parameters" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">blinks_optimize_parameters</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">eyes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">[]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'mahot'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">window</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">(200,</span> <span class="pre">250)</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_tune</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">10</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">repeats</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">3</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_starts</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">3</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_refine</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">30</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_test</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">30</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">start</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">bounds</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fixed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">quantile</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.99</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_core</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">500</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pad</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">100</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">clearance</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1000</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mode</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'additive'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">shrink</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/eyedata/pupil.html#PupilNamespace.blinks_optimize_parameters"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.eyedata.pupil.PupilNamespace.blinks_optimize_parameters" title="Link to this definition">#</a></dt>
 <dd><p>Tune the parameters of <a class="reference internal" href="#pypillometry.eyedata.pupil.PupilNamespace.blinks_interpolate" title="pypillometry.eyedata.pupil.PupilNamespace.blinks_interpolate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">blinks_interpolate()</span></code></a> for this recording.</p>
-<p>The parameters of the <code class="docutils literal notranslate"><span class="pre">&quot;mahot&quot;</span></code> method (<cite>winsize</cite>, <cite>vel_onset</cite>,
-<cite>vel_offset</cite>, <cite>margin</cite> and <cite>blinkwindow</cite>) decide how much of the
+<p>The parameters of the <code class="docutils literal notranslate"><span class="pre">&quot;mahot&quot;</span></code> method (<cite>winsize</cite>, <cite>rate_onset</cite>,
+<cite>rate_offset</cite>, <cite>margin</cite> and <cite>blinkwindow</cite>) decide how much of the
 signal around the missing samples of a blink is replaced. Instead
 of setting them by eye, they are tuned on transplanted blinks: the
 obvious blinks of the recording are cut out with a <cite>window</cite>
@@ -1076,13 +1259,14 @@ refinement)</p></li>
 <li><p><strong>n_test</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – number of further blinks that are only used for testing the
 tuned parameters (0: no test)</p></li>
 <li><p><strong>start</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><em>dict</em></a><em>, </em><em>optional</em>) – starting parameters, as the arguments of
-<a class="reference internal" href="#pypillometry.eyedata.pupil.PupilNamespace.blinks_interpolate" title="pypillometry.eyedata.pupil.PupilNamespace.blinks_interpolate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">blinks_interpolate()</span></code></a> (e.g., <code class="docutils literal notranslate"><span class="pre">dict(vel_onset=-10)</span></code>);
-default: its defaults. Velocity thresholds in percent are
-not supported. <cite>max_duration</cite> is not tuned, but used as in
-<a class="reference internal" href="#pypillometry.eyedata.pupil.PupilNamespace.blinks_interpolate" title="pypillometry.eyedata.pupil.PupilNamespace.blinks_interpolate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">blinks_interpolate()</span></code></a> (stretches that are longer are
-skipped there and count with their whole error here).</p></li>
+<a class="reference internal" href="#pypillometry.eyedata.pupil.PupilNamespace.blinks_interpolate" title="pypillometry.eyedata.pupil.PupilNamespace.blinks_interpolate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">blinks_interpolate()</span></code></a> (e.g., <code class="docutils literal notranslate"><span class="pre">dict(rate_onset=10)</span></code>);
+default: its defaults. <cite>max_duration</cite> is not tuned, but used as
+in <a class="reference internal" href="#pypillometry.eyedata.pupil.PupilNamespace.blinks_interpolate" title="pypillometry.eyedata.pupil.PupilNamespace.blinks_interpolate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">blinks_interpolate()</span></code></a> (stretches that are longer are
+skipped there and count with their whole error here); <cite>level</cite>
+is not tuned either, but used for rates in <code class="docutils literal notranslate"><span class="pre">&quot;%/ms&quot;</span></code> in <cite>start</cite>
+and <cite>fixed</cite>.</p></li>
 <li><p><strong>bounds</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><em>dict</em></a><em>, </em><em>optional</em>) – search range <cite>(lower, upper)</cite> for <code class="docutils literal notranslate"><span class="pre">&quot;winsize&quot;</span></code>,
-<code class="docutils literal notranslate"><span class="pre">&quot;vel_onset&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;vel_offset&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;margin_before&quot;</span></code>,
+<code class="docutils literal notranslate"><span class="pre">&quot;rate_onset&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;rate_offset&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;margin_before&quot;</span></code>,
 <code class="docutils literal notranslate"><span class="pre">&quot;margin_after&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;blinkwindow&quot;</span></code> (units as in
 <a class="reference internal" href="#pypillometry.eyedata.pupil.PupilNamespace.blinks_interpolate" title="pypillometry.eyedata.pupil.PupilNamespace.blinks_interpolate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">blinks_interpolate()</span></code></a>); default: from the data (see
 <a class="reference internal" href="pypillometry.signal.tune_blinks_mahot.html#pypillometry.signal.tune_blinks_mahot" title="pypillometry.signal.tune_blinks_mahot"><code class="xref py py-func docutils literal notranslate"><span class="pre">tune_blinks_mahot()</span></code></a>)</p></li>
@@ -1107,7 +1291,6 @@ transplanted; <code class="docutils literal notranslate"><span class="pre">&quot
 <li><p><strong>shrink</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – remove the fluctuations of the signal around the blinks from
 their artifacts (default; see
 <a class="reference internal" href="pypillometry.signal.shrink_blink_artifacts.html#pypillometry.signal.shrink_blink_artifacts" title="pypillometry.signal.shrink_blink_artifacts"><code class="xref py py-func docutils literal notranslate"><span class="pre">shrink_blink_artifacts()</span></code></a>)</p></li>
-<li><p><strong>blink_val</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a></span>) – “missing value” code in addition to NaN (default 0)</p></li>
 <li><p><strong>seed</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em>, </em><em>optional</em>) – seed of the random numbers (choice of the blinks, their
 places, search)</p></li>
 <li><p><strong>**kwargs</strong> – further arguments of
@@ -1116,7 +1299,7 @@ places, search)</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="pypillometry.signal.BlinkTuneResult.html#pypillometry.signal.BlinkTuneResult" title="pypillometry.signal.BlinkTuneResult">BlinkTuneResult</a></p>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="pypillometry.signal.BlinkTuneResult.html#pypillometry.signal.BlinkTuneResult" title="pypillometry.signal.autotune.BlinkTuneResult"><code class="xref py py-class docutils literal notranslate"><span class="pre">BlinkTuneResult</span></code></a></span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p><code class="docutils literal notranslate"><span class="pre">result.params</span></code> are the parameters to use, as arguments of
@@ -1178,7 +1361,7 @@ original pupil data</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData" title="pypillometry.EyeData">EyeData</a></p>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData" title="pypillometry.eyedata.eyedata.EyeData"><code class="xref py py-class docutils literal notranslate"><span class="pre">EyeData</span></code></a></span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>An EyeData object with the corrected pupil</p>
@@ -1225,7 +1408,7 @@ if <cite>None</cite>, use the object-level setting</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData" title="pypillometry.EyeData">EyeData</a></p>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData" title="pypillometry.eyedata.eyedata.EyeData"><code class="xref py py-class docutils literal notranslate"><span class="pre">EyeData</span></code></a></span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>object with baseline estimated (stored in <code class="docutils literal notranslate"><span class="pre">data[eye,</span> <span class="pre">&quot;baseline&quot;]</span></code>)</p>
@@ -1287,7 +1470,7 @@ if <cite>None</cite>, use the object-level setting</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData" title="pypillometry.EyeData">EyeData</a></p>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData" title="pypillometry.eyedata.eyedata.EyeData"><code class="xref py py-class docutils literal notranslate"><span class="pre">EyeData</span></code></a></span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>the object with the estimated response</p>
@@ -1474,12 +1657,183 @@ if <cite>None</cite>, use the object-level setting</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData" title="pypillometry.EyeData">EyeData</a></p>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData" title="pypillometry.eyedata.eyedata.EyeData"><code class="xref py py-class docutils literal notranslate"><span class="pre">EyeData</span></code></a></span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>the object with the filtered pupil data</p>
 </dd>
 </dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pypillometry.eyedata.pupil.PupilNamespace.mask_comb">
+<span class="sig-name descname"><span class="pre">mask_comb</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">eyes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">[]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">width</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">15</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">depth</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'3%'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">margin</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">policy</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'default'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">inplace</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/eyedata/pupil.html#PupilNamespace.mask_comb"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.eyedata.pupil.PupilNamespace.mask_comb" title="Link to this definition">#</a></dt>
+<dd><p>Mask comb artifacts: short drops of the pupil that come back up within
+a few milliseconds, often many in a row, so that the signal looks like
+a comb.</p>
+<p>The upper envelope of the pupil is its grey closing over <cite>width</cite> (a
+running maximum followed by a running minimum), which fills in the
+teeth of the comb; samples more than <cite>depth</cite> below it are masked (see
+<a class="reference internal" href="pypillometry.signal.detect_comb.html#pypillometry.signal.detect_comb" title="pypillometry.signal.detect_comb"><code class="xref py py-func docutils literal notranslate"><span class="pre">detect_comb()</span></code></a>), with <cite>margin</cite>
+before and after each tooth.</p>
+<p>The teeth are stored as the <code class="docutils literal notranslate"><span class="pre">&quot;comb&quot;</span></code> layer of the pupil (read them
+with <code class="docutils literal notranslate"><span class="pre">get_layer_intervals(&quot;comb&quot;)</span></code>, remove them with
+<code class="docutils literal notranslate"><span class="pre">clear_layer(&quot;comb&quot;)</span></code>); they replace the ones masked before. Eyes
+whose pupil has interpolated samples are skipped with a warning.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>eyes</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a>) – eyes to process; if empty, all eyes with pupil data</p></li>
+<li><p><strong>width</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a></span>) – size of the closing (in ms, or with units; default 15 ms); teeth
+narrower than this are found</p></li>
+<li><p><strong>depth</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – how far below the envelope a sample has to lie: <code class="docutils literal notranslate"><span class="pre">&quot;&lt;p&gt;%&quot;</span></code> of the
+median pupil size (default <code class="docutils literal notranslate"><span class="pre">&quot;3%&quot;</span></code>; of the unscaled pupil if the
+data were scaled with <a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData.scale" title="pypillometry.EyeData.scale"><code class="xref py py-meth docutils literal notranslate"><span class="pre">scale()</span></code></a>), or a
+number in units of the data</p></li>
+<li><p><strong>margin</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><a class="reference internal" href="pypillometry.Quantity.html#pypillometry.Quantity" title="pypillometry.Quantity"><em>Quantity</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><em>tuple</em></a>) – time masked before and after each tooth (plain numbers in ms; a
+tuple <code class="docutils literal notranslate"><span class="pre">(before,</span> <span class="pre">after)</span></code> for different margins); default 2 ms</p></li>
+<li><p><strong>policy</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference internal" href="pypillometry.MaskPolicy.html#pypillometry.MaskPolicy" title="pypillometry.MaskPolicy"><em>MaskPolicy</em></a>) – samples unusable under this policy (default <code class="docutils literal notranslate"><span class="pre">&quot;default&quot;</span></code>; the
+<code class="docutils literal notranslate"><span class="pre">&quot;comb&quot;</span></code> layer itself does not count) are not used, neither for
+the envelope nor for the median pupil size</p></li>
+<li><p><strong>inplace</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em> or </em><em>None</em>) – if <cite>True</cite>, make change in-place and return the object;
+if <cite>False</cite>, make and return copy before making changes;
+if <cite>None</cite>, use the object-level setting</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData" title="pypillometry.eyedata.eyedata.EyeData"><code class="xref py py-class docutils literal notranslate"><span class="pre">EyeData</span></code></a></span></p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>the object with the teeth masked (<cite>self</cite> or a copy, depending on
+<cite>inplace</cite>)</p>
+</dd>
+</dl>
+<p class="rubric">Examples</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">pypillometry</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pp</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">d</span> <span class="o">=</span> <span class="n">pp</span><span class="o">.</span><span class="n">get_example_data</span><span class="p">(</span><span class="s2">"rlmw_002_short"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">d</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">pupil</span><span class="o">.</span><span class="n">mask_comb</span><span class="p">()</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">iv</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">get_layer_intervals</span><span class="p">(</span><span class="s2">"comb"</span><span class="p">,</span> <span class="s2">"left"</span><span class="p">,</span> <span class="s2">"pupil"</span><span class="p">)[</span><span class="s2">"left_pupil"</span><span class="p">]</span>
+</pre></div>
+</div>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pypillometry.eyedata.pupil.PupilNamespace.mask_transients">
+<span class="sig-name descname"><span class="pre">mask_transients</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">eyes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">[]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rate</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">free_rate</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'0.6%/ms'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'excess'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">z</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">4</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scales</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">(10,</span> <span class="pre">300)</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">smooth</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rate_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'2sd'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_gap</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">winsize</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">10</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_flank</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1000</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">level</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">policy</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'strict'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">inplace</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/eyedata/pupil.html#PupilNamespace.mask_transients"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.eyedata.pupil.PupilNamespace.mask_transients" title="Link to this definition">#</a></dt>
+<dd><p>Mask transients: fast changes of the pupil that are artifacts.</p>
+<p>Two kinds:</p>
+<ul class="simple">
+<li><p>the flanks of all dropouts (runs of missing samples, blinks or
+not, and of samples masked under <cite>policy</cite>): the change next to a
+dropout that is faster than the pupil can manage (in either
+direction: an artifact can also make the signal jump up)</p></li>
+<li><p>free transients: changes faster than <cite>free_rate</cite> anywhere else
+(e.g., partial blinks, jumps, spikes); without a dropout as
+evidence, <cite>free_rate</cite> is stricter</p></li>
+</ul>
+<p>The rates are speeds of the pupil, by default in percent of the
+pupil size per millisecond (the pupil changes by at most about
+0.1 %/ms in diameter; in area, the percentages are about twice
+those in diameter).</p>
+<p>The flanks of dropouts are found with one of two tests (<cite>method</cite>):</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;excess&quot;</span></code> (default; see
+<a class="reference internal" href="pypillometry.signal.excess_flank.html#pypillometry.signal.excess_flank" title="pypillometry.signal.excess_flank"><code class="xref py py-func docutils literal notranslate"><span class="pre">excess_flank()</span></code></a>): the change from
+the edge of the dropout over many intervals (<cite>scales</cite>, 10 to 300
+ms) is compared with the largest change the pupil can manage in
+that interval (<cite>rate</cite> times its length). An artifact that is too
+slow to stand out in a short window (e.g., a slow reopening of the
+lid) clearly exceeds it at some scale. A flank counts if the
+excess is larger than <cite>z</cite> times the noise of a difference; it ends
+where the excess is largest, where the change has slowed to a
+pace the pupil could manage.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;velocity&quot;</span></code> (see
+<a class="reference internal" href="pypillometry.signal.detect_transients.html#pypillometry.signal.detect_transients" title="pypillometry.signal.detect_transients"><code class="xref py py-func docutils literal notranslate"><span class="pre">detect_transients()</span></code></a>): the
+velocity in a short window (<cite>winsize</cite>, 10 ms), so that steps stay
+sharp and in place, also in narrow artifacts. A flank counts if it
+is faster than <cite>rate</cite> for at least 2 samples and changes the
+signal by more than 5 times the noise; it extends with hysteresis
+down to <cite>rate_min</cite>.</p></li>
+</ul>
+<p>Free transients are always found from the velocity, with hysteresis
+down to <cite>rate_min</cite> (it can go on across 10 ms of noise below it).
+The noise is the standard deviation of a sample, from the
+differences of successive samples.</p>
+<p>It does not need a detection of blinks: it is meant for analyses
+that reconstruct all masked samples (e.g., with a Kalman smoother),
+where it does not matter whether a dropout was a blink, only which
+samples next to it are artifacts.</p>
+<p>The transients are stored as the <code class="docutils literal notranslate"><span class="pre">&quot;transient&quot;</span></code> layer of the pupil
+(it masks them; read them with <code class="docutils literal notranslate"><span class="pre">get_layer_intervals(&quot;transient&quot;)</span></code>,
+remove them with <code class="docutils literal notranslate"><span class="pre">clear_layer(&quot;transient&quot;)</span></code>); they replace the
+ones masked before. Eyes whose pupil has interpolated samples are
+skipped with a warning.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>eyes</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a>) – eyes to process; if empty, all eyes with pupil data</p></li>
+<li><p><strong>rate</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><em>None</em>) – the rate of the flanks of dropouts: with <code class="docutils literal notranslate"><span class="pre">method=&quot;excess&quot;</span></code>, the
+largest plausible rate of the pupil (default <code class="docutils literal notranslate"><span class="pre">&quot;0.1%/ms&quot;</span></code>); with
+<code class="docutils literal notranslate"><span class="pre">method=&quot;velocity&quot;</span></code>, how fast a flank has to be (default
+<code class="docutils literal notranslate"><span class="pre">&quot;0.3%/ms&quot;</span></code>). <code class="docutils literal notranslate"><span class="pre">&quot;&lt;p&gt;%/ms&quot;</span></code>: p percent of the local pupil size
+per millisecond (of the unscaled pupil if the data were scaled
+with <a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData.scale" title="pypillometry.EyeData.scale"><code class="xref py py-meth docutils literal notranslate"><span class="pre">scale()</span></code></a>); <code class="docutils literal notranslate"><span class="pre">&quot;&lt;k&gt;sd&quot;</span></code>: k times
+the robust standard deviation of the velocity of the recording;
+a number: units of the data per millisecond</p></li>
+<li><p><strong>free_rate</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><em>None</em>) – how fast a free transient has to be (default <code class="docutils literal notranslate"><span class="pre">&quot;0.6%/ms&quot;</span></code>, same
+forms); None: only the flanks of dropouts</p></li>
+<li><p><strong>method</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – test of the flanks of dropouts: <code class="docutils literal notranslate"><span class="pre">&quot;excess&quot;</span></code> (default) or
+<code class="docutils literal notranslate"><span class="pre">&quot;velocity&quot;</span></code> (see above)</p></li>
+<li><p><strong>z</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a></span>) – excess test: threshold of the excess change, in standard deviations of the
+noise of a difference of two samples (default 4)</p></li>
+<li><p><strong>scales</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><em>tuple</em></a>) – excess test: shortest and longest interval of the test (in ms, or with units;
+default 10 and 300 ms); the longest also bounds the length of a
+flank</p></li>
+<li><p><strong>smooth</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a></span>) – excess test: width of the running median of the signal and of
+the start value at the edge (in ms, or with units; default 5 ms)</p></li>
+<li><p><strong>rate_min</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – velocity (the flanks with <code class="docutils literal notranslate"><span class="pre">method=&quot;velocity&quot;</span></code>, and the free
+transients): rate down to which a transient extends (default <code class="docutils literal notranslate"><span class="pre">&quot;2sd&quot;</span></code>, same
+forms as <cite>rate</cite>; <code class="docutils literal notranslate"><span class="pre">&quot;0sd&quot;</span></code>: up to where the signal turns, which
+can include slow trends of the pupil)</p></li>
+<li><p><strong>max_gap</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a></span>) – a transient goes on across missing or masked samples up to this
+long (in ms, or with units; default 5 ms), e.g. a
+short dropout during the reopening or a sample removed by
+another criterion</p></li>
+<li><p><strong>winsize</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a></span>) – velocity: size of the Savitzky-Golay window of the velocity (in
+ms, or with units; default 10 ms)</p></li>
+<li><p><strong>max_flank</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a></span>) – velocity: maximum length of one side of a transient (in ms, default 1 s;
+a safety bound)</p></li>
+<li><p><strong>level</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><em>dict</em></a><em>, </em><em>optional</em>) – settings of the local pupil size that rates in <code class="docutils literal notranslate"><span class="pre">&quot;%/ms&quot;</span></code> refer
+to (<code class="docutils literal notranslate"><span class="pre">scales</span></code>, <code class="docutils literal notranslate"><span class="pre">min_coverage</span></code>, <code class="docutils literal notranslate"><span class="pre">max_dev</span></code>; see
+<a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData.local_level" title="pypillometry.EyeData.local_level"><code class="xref py py-meth docutils literal notranslate"><span class="pre">local_level()</span></code></a> and
+<code class="xref py py-meth docutils literal notranslate"><span class="pre">plot_local_level()</span></code>); default:
+its defaults</p></li>
+<li><p><strong>policy</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference internal" href="pypillometry.MaskPolicy.html#pypillometry.MaskPolicy" title="pypillometry.MaskPolicy"><em>MaskPolicy</em></a>) – samples masked under this policy (default <code class="docutils literal notranslate"><span class="pre">&quot;strict&quot;</span></code>; the
+<code class="docutils literal notranslate"><span class="pre">&quot;transient&quot;</span></code> layer itself does not count) are not part of a
+transient, and a transient stops at them (unless they are
+shorter than <cite>max_gap</cite>); they are dropouts like missing
+samples, so the fast change next to them is a transient; see
+<a class="reference internal" href="#pypillometry.eyedata.pupil.PupilNamespace.blinks_detect" title="pypillometry.eyedata.pupil.PupilNamespace.blinks_detect"><code class="xref py py-meth docutils literal notranslate"><span class="pre">blinks_detect()</span></code></a></p></li>
+<li><p><strong>inplace</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em> or </em><em>None</em>) – if <cite>True</cite>, make change in-place and return the object;
+if <cite>False</cite>, make and return copy before making changes;
+if <cite>None</cite>, use the object-level setting</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData" title="pypillometry.eyedata.eyedata.EyeData"><code class="xref py py-class docutils literal notranslate"><span class="pre">EyeData</span></code></a></span></p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>the object with the transients masked (<cite>self</cite> or a copy,
+depending on <cite>inplace</cite>)</p>
+</dd>
+</dl>
+<p class="rubric">Examples</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">pypillometry</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pp</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">d</span> <span class="o">=</span> <span class="n">pp</span><span class="o">.</span><span class="n">get_example_data</span><span class="p">(</span><span class="s2">"rlmw_002_short"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">d</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">pupil</span><span class="o">.</span><span class="n">mask_transients</span><span class="p">()</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">iv</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">get_layer_intervals</span><span class="p">(</span><span class="s2">"transient"</span><span class="p">,</span> <span class="s2">"left"</span><span class="p">,</span> <span class="s2">"pupil"</span><span class="p">)[</span><span class="s2">"left_pupil"</span><span class="p">]</span>
+</pre></div>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -1532,7 +1886,7 @@ If None, use the object’s default setting.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData" title="pypillometry.EyeData">EyeData</a></p>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData" title="pypillometry.eyedata.eyedata.EyeData"><code class="xref py py-class docutils literal notranslate"><span class="pre">EyeData</span></code></a></span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>The object with merged pupil data stored as “mean_pupil”.</p>
@@ -1611,7 +1965,7 @@ if <cite>None</cite>, use the object-level setting</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData" title="pypillometry.EyeData">EyeData</a></p>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData" title="pypillometry.eyedata.eyedata.EyeData"><code class="xref py py-class docutils literal notranslate"><span class="pre">EyeData</span></code></a></span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>the object with the smoothed pupil data</p>
@@ -1650,7 +2004,7 @@ with different pupil units comparable</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference internal" href="pypillometry.signal.Spectrum.html#pypillometry.signal.Spectrum" title="pypillometry.signal.spectral.Spectrum"><code class="xref py py-class docutils literal notranslate"><span class="pre">Spectrum</span></code></a>]</span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference internal" href="pypillometry.signal.Spectrum.html#pypillometry.signal.Spectrum" title="pypillometry.signal.Spectrum"><code class="xref py py-class docutils literal notranslate"><span class="pre">Spectrum</span></code></a> (frequencies in Hz,
@@ -1726,6 +2080,7 @@ with keys like <code class="docutils literal notranslate"><span class="pre">&quo
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.eyedata.pupil.PupilNamespace"><code class="docutils literal notranslate"><span class="pre">PupilNamespace</span></code></a><ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.eyedata.pupil.PupilNamespace.blinks_detect"><code class="docutils literal notranslate"><span class="pre">blinks_detect()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.eyedata.pupil.PupilNamespace.blinks_detect_partial"><code class="docutils literal notranslate"><span class="pre">blinks_detect_partial()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.eyedata.pupil.PupilNamespace.blinks_interpolate"><code class="docutils literal notranslate"><span class="pre">blinks_interpolate()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.eyedata.pupil.PupilNamespace.blinks_merge_close"><code class="docutils literal notranslate"><span class="pre">blinks_merge_close()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.eyedata.pupil.PupilNamespace.blinks_optimize_parameters"><code class="docutils literal notranslate"><span class="pre">blinks_optimize_parameters()</span></code></a></li>
@@ -1734,6 +2089,8 @@ with keys like <code class="docutils literal notranslate"><span class="pre">&quo
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.eyedata.pupil.PupilNamespace.estimate_response"><code class="docutils literal notranslate"><span class="pre">estimate_response()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.eyedata.pupil.PupilNamespace.fit_foreshortening"><code class="docutils literal notranslate"><span class="pre">fit_foreshortening()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.eyedata.pupil.PupilNamespace.lowpass_filter"><code class="docutils literal notranslate"><span class="pre">lowpass_filter()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.eyedata.pupil.PupilNamespace.mask_comb"><code class="docutils literal notranslate"><span class="pre">mask_comb()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.eyedata.pupil.PupilNamespace.mask_transients"><code class="docutils literal notranslate"><span class="pre">mask_transients()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.eyedata.pupil.PupilNamespace.merge_eyes"><code class="docutils literal notranslate"><span class="pre">merge_eyes()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.eyedata.pupil.PupilNamespace.smooth_window"><code class="docutils literal notranslate"><span class="pre">smooth_window()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.eyedata.pupil.PupilNamespace.spectrum"><code class="docutils literal notranslate"><span class="pre">spectrum()</span></code></a></li>

@@ -67,6 +67,20 @@ exists on the channels the method checks.
      - :meth:`~EyeData.pupil.blinks_detect`,
        :meth:`~EyeData.pupil.blinks_merge_close`,
        :meth:`~EyeData.set_blinks`
+   * - ``"partial_blink"``
+     - a fast fall and rise of the pupil without missing samples
+     - :meth:`~EyeData.pupil.blinks_detect_partial`
+   * - ``"transient"``
+     - a fast change of the pupil that is an artifact (e.g., next to a
+       dropout)
+     - :meth:`~EyeData.pupil.mask_transients`
+   * - ``"comb"``
+     - short drops of the pupil that come back up within a few ms, often
+       many in a row (a comb)
+     - :meth:`~EyeData.pupil.mask_comb`
+   * - ``"island"``
+     - a short stretch of data between unusable ones
+     - :meth:`~EyeData.mask_islands`
    * - ``"offscreen"``
      - the gaze (x, y) is outside the screen
      - :meth:`~EyeData.gaze.mask_offscreen`
@@ -308,11 +322,10 @@ samples. You rarely need it for a standard analysis.
 Detecting and interpolating
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-- :meth:`~EyeData.pupil.blinks_detect` looks for runs of NaN (and
-  ``blink_val``) in the stored values and for blinks in the velocity
-  profile of the recorded samples, so it can find blinks where no sample
-  is NaN. Blinks are cut at excluded periods (a break without data is not
-  a blink).
+- :meth:`~EyeData.pupil.blinks_detect` looks for runs of NaN (or 0) in
+  the stored values with a closing or reopening of the lid next to them.
+  Blinks are cut at excluded periods (a break without data is not a
+  blink).
 - :meth:`~EyeData.pupil.blinks_interpolate` replaces the pupil values in
   each blink (extended by a margin) and sets the ``"interpolated"`` layer
   there; the ``"blink"`` layer stays, so recorded and reconstructed

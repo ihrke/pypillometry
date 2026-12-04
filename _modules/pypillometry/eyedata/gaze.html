@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>pypillometry.eyedata.gaze &#8212; pypillometry v2.3.1</title>
+    <title>pypillometry.eyedata.gaze &#8212; pypillometry v2.4.0</title>
   
   
   
@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../_static/documentation_options.js?v=9c04c56e"></script>
+    <script src="../../../_static/documentation_options.js?v=b627b0b9"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -414,7 +414,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v2.3.1" />
+  <meta name="docsearch:version" content="v2.4.0" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -833,16 +833,18 @@ window.runMermaid = runMermaid;</script>
 <a class="viewcode-back" href="../../../api/generated/pypillometry.eyedata.gaze.GazeNamespace.html#pypillometry.eyedata.gaze.GazeNamespace.mask_divergences">[docs]</a>
     <span class="nd">@step</span>
     <span class="nd">@keephistory</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">mask_divergences</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">threshold</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">.99</span><span class="p">,</span> <span class="n">thr_type</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"percentile"</span><span class="p">,</span> 
+    <span class="k">def</span><span class="w"> </span><span class="nf">mask_divergences</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">threshold</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">.99</span><span class="p">,</span> <span class="n">thr_type</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"percentile"</span><span class="p">,</span>
+                           <span class="n">variables</span><span class="p">:</span> <span class="nb">str</span><span class="o">|</span><span class="nb">list</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"x"</span><span class="p">,</span> <span class="s2">"y"</span><span class="p">],</span> <span class="n">margin</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
                            <span class="n">store_as</span><span class="p">:</span> <span class="nb">str</span><span class="o">|</span><span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-                           <span class="n">ignore_existing_mask</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span> <span class="n">inplace</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+                           <span class="n">ignore_existing_mask</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span> <span class="n">inplace</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"EyeData"</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Calculate Euclidean distance between left and right eye coordinates and detect divergences.</span>
 <span class="sd">        </span>
 <span class="sd">        This method computes the distance between corresponding (x,y) coordinates in the left</span>
 <span class="sd">        and right eyes. Points where the distance exceeds a threshold are detected as divergences</span>
 <span class="sd">        and masked: they replace the</span>
-<span class="sd">        ``"divergence"`` layer of x and y of both eyes (so running the method</span>
+<span class="sd">        ``"divergence"`` layer of `variables` (default x and y) of both eyes</span>
+<span class="sd">        (so running the method</span>
 <span class="sd">        again with another threshold gives the same result as running it</span>
 <span class="sd">        once; ``clear_layer("divergence")`` removes them). Read the</span>
 <span class="sd">        divergences with ``get_layer_intervals("divergence")``. Samples</span>
@@ -860,6 +862,13 @@ window.runMermaid = runMermaid;</script>
 
 <span class="sd">            - "percentile": threshold is calculated as the given percentile of the distance distribution</span>
 <span class="sd">            - "pixel": threshold is the maximum allowed distance in pixels</span>
+<span class="sd">        variables : str or list, default=["x", "y"]</span>
+<span class="sd">            variables of both eyes to mask; e.g. ``["x", "y", "pupil"]`` to</span>
+<span class="sd">            mask the pupil as well (divergent gaze often comes with a</span>
+<span class="sd">            distorted pupil image)</span>
+<span class="sd">        margin : float, str, Quantity or tuple, default=0</span>
+<span class="sd">            time added before and after each divergence (plain numbers in</span>
+<span class="sd">            ms; a tuple ``(before, after)`` for different margins)</span>
 <span class="sd">        store_as : str or None, default=None</span>
 <span class="sd">            Name of the channel in ``d.aux`` to store the distance in; if</span>
 <span class="sd">            None, it is not stored. A name without ``_`` gets the prefix</span>
@@ -907,6 +916,9 @@ window.runMermaid = runMermaid;</script>
 
 <span class="sd">        &gt;&gt;&gt; # Only check non-masked data points</span>
 <span class="sd">        &gt;&gt;&gt; d = d.gaze.mask_divergences(ignore_existing_mask=False)</span>
+
+<span class="sd">        &gt;&gt;&gt; # Mask the pupil as well, 50 ms before and after each divergence</span>
+<span class="sd">        &gt;&gt;&gt; d = d.gaze.mask_divergences(variables=["x", "y", "pupil"], margin=50)</span>
 <span class="sd">        """</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_d</span><span class="o">.</span><span class="n">_require</span><span class="p">(</span><span class="s2">"x"</span><span class="p">,</span> <span class="s2">"y"</span><span class="p">)</span>
         <span class="n">obj</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_d</span><span class="o">.</span><span class="n">_get_inplace</span><span class="p">(</span><span class="n">inplace</span><span class="p">)</span>
@@ -941,7 +953,7 @@ window.runMermaid = runMermaid;</script>
         <span class="k">if</span> <span class="n">store_as</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="s2">"_"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">store_as</span><span class="p">:</span>
             <span class="n">store_as</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"gaze_</span><span class="si">{</span><span class="n">store_as</span><span class="si">}</span><span class="s2">"</span>
         <span class="k">return</span> <span class="n">obj</span><span class="o">.</span><span class="n">mask_signal</span><span class="p">(</span><span class="n">dist</span><span class="p">,</span> <span class="n">upper</span><span class="o">=</span><span class="n">threshold</span><span class="p">,</span> <span class="n">percentile</span><span class="o">=</span><span class="p">(</span><span class="n">thr_type</span> <span class="o">==</span> <span class="s2">"percentile"</span><span class="p">),</span>
-                               <span class="n">eyes</span><span class="o">=</span><span class="p">[</span><span class="s2">"left"</span><span class="p">,</span> <span class="s2">"right"</span><span class="p">],</span> <span class="n">variables</span><span class="o">=</span><span class="p">[</span><span class="s2">"x"</span><span class="p">,</span> <span class="s2">"y"</span><span class="p">],</span>
+                               <span class="n">eyes</span><span class="o">=</span><span class="p">[</span><span class="s2">"left"</span><span class="p">,</span> <span class="s2">"right"</span><span class="p">],</span> <span class="n">variables</span><span class="o">=</span><span class="n">variables</span><span class="p">,</span> <span class="n">margin</span><span class="o">=</span><span class="n">margin</span><span class="p">,</span>
                                <span class="n">layer</span><span class="o">=</span><span class="s2">"divergence"</span><span class="p">,</span> <span class="n">store_as</span><span class="o">=</span><span class="n">store_as</span><span class="p">,</span> <span class="n">inplace</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span></div>
 
     
@@ -949,15 +961,16 @@ window.runMermaid = runMermaid;</script>
 <a class="viewcode-back" href="../../../api/generated/pypillometry.eyedata.gaze.GazeNamespace.html#pypillometry.eyedata.gaze.GazeNamespace.mask_offscreen">[docs]</a>
     <span class="nd">@step</span>
     <span class="nd">@keephistory</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">mask_offscreen</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">eyes</span><span class="p">:</span> <span class="nb">str</span><span class="o">|</span><span class="nb">list</span> <span class="o">=</span> <span class="p">[],</span>
-                             <span class="n">ignore_existing_mask</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span> <span class="n">inplace</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">mask_offscreen</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">eyes</span><span class="p">:</span> <span class="nb">str</span><span class="o">|</span><span class="nb">list</span> <span class="o">=</span> <span class="p">[],</span> <span class="n">variables</span><span class="p">:</span> <span class="nb">str</span><span class="o">|</span><span class="nb">list</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"x"</span><span class="p">,</span> <span class="s2">"y"</span><span class="p">],</span>
+                             <span class="n">margin</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">ignore_existing_mask</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+                             <span class="n">inplace</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"EyeData"</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Detect and mask gaze coordinates that fall outside the screen boundaries.</span>
 <span class="sd">        </span>
 <span class="sd">        This method identifies points where the (x,y) coordinates fall outside the </span>
 <span class="sd">        defined screen limits. These points are masked:</span>
-<span class="sd">        they replace the ``"offscreen"`` layer of x and y of the checked eyes</span>
-<span class="sd">        (so running the method again with other screen limits gives the same</span>
+<span class="sd">        they replace the ``"offscreen"`` layer of `variables` (default x and</span>
+<span class="sd">        y) of the checked eyes (so running the method again with other screen limits gives the same</span>
 <span class="sd">        result as running it once; ``clear_layer("offscreen")`` removes</span>
 <span class="sd">        them). Read the off-screen periods with</span>
 <span class="sd">        ``get_layer_intervals("offscreen")``.</span>
@@ -968,6 +981,15 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">            Eye(s) to check for offscreen coordinates. If empty, checks all available eyes</span>
 <span class="sd">            that have x and y data.</span>
 <span class="sd">            Can be a single eye name (e.g., "left") or a list (e.g., ["left", "right"]).</span>
+<span class="sd">        variables : str or list, default=["x", "y"]</span>
+<span class="sd">            variables of the checked eyes to mask. Off-screen is a statement</span>
+<span class="sd">            about the gaze, and the pupil can still be fine (e.g., with</span>
+<span class="sd">            :meth:`~pypillometry.eyedata.pupil.PupilNamespace.correct_foreshortening`);</span>
+<span class="sd">            ``["x", "y", "pupil"]`` masks the pupil as well (e.g., against</span>
+<span class="sd">            eyelids or tracking glitches at the edge of the screen).</span>
+<span class="sd">        margin : float, str, Quantity or tuple, default=0</span>
+<span class="sd">            time added before and after each off-screen period (plain</span>
+<span class="sd">            numbers in ms; a tuple ``(before, after)`` for different margins)</span>
 <span class="sd">        ignore_existing_mask : bool, default=False</span>
 <span class="sd">            If False (default), only check the data points that are usable</span>
 <span class="sd">            under the default mask policy for offscreen coordinates (the</span>
@@ -1001,6 +1023,9 @@ window.runMermaid = runMermaid;</script>
 
 <span class="sd">        &gt;&gt;&gt; # Check all data including already masked points (e.g., during blinks)</span>
 <span class="sd">        &gt;&gt;&gt; d = d.gaze.mask_offscreen(ignore_existing_mask=True)</span>
+
+<span class="sd">        &gt;&gt;&gt; # Mask the pupil as well, 100 ms before and after</span>
+<span class="sd">        &gt;&gt;&gt; d = d.gaze.mask_offscreen(variables=["x", "y", "pupil"], margin=100)</span>
 <span class="sd">        """</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_d</span><span class="o">.</span><span class="n">_require</span><span class="p">(</span><span class="s2">"x"</span><span class="p">,</span> <span class="s2">"y"</span><span class="p">)</span>
         <span class="n">obj</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_d</span><span class="o">.</span><span class="n">_get_inplace</span><span class="p">(</span><span class="n">inplace</span><span class="p">)</span>
@@ -1012,8 +1037,11 @@ window.runMermaid = runMermaid;</script>
                 <span class="s2">"Use set_experimental_setup() to configure it."</span>
             <span class="p">)</span>
         
-        <span class="c1"># Get eyes to check</span>
+        <span class="c1"># Get eyes to check, and the variables to mask</span>
         <span class="n">eyes_list</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">_eyes_with</span><span class="p">(</span><span class="n">eyes</span><span class="p">,</span> <span class="p">[</span><span class="s2">"x"</span><span class="p">,</span> <span class="s2">"y"</span><span class="p">])</span>
+        <span class="n">targets</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="n">eyes_list</span><span class="p">,</span> <span class="n">variables</span><span class="p">)</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">.eyedata</span><span class="w"> </span><span class="kn">import</span> <span class="n">_dilate_mask</span>
+        <span class="n">before</span><span class="p">,</span> <span class="n">after</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">_margin_samples</span><span class="p">(</span><span class="n">margin</span><span class="p">)</span>
         
         <span class="c1"># Get screen limits from experimental_setup</span>
         <span class="n">xlim</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">experimental_setup</span><span class="o">.</span><span class="n">screen_xlim</span>
@@ -1048,10 +1076,14 @@ window.runMermaid = runMermaid;</script>
             <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">offscreen_mask</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ma</span><span class="o">.</span><span class="n">MaskedArray</span><span class="p">):</span>
                 <span class="n">offscreen_mask</span> <span class="o">=</span> <span class="n">offscreen_mask</span><span class="o">.</span><span class="n">filled</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
             <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Detected </span><span class="si">{</span><span class="n">offscreen_mask</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="si">}</span><span class="s2"> offscreen samples for </span><span class="si">{</span><span class="n">eye</span><span class="si">}</span><span class="s2"> eye"</span><span class="p">)</span>
+            <span class="n">offscreen_mask</span> <span class="o">=</span> <span class="n">_dilate_mask</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">offscreen_mask</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">),</span>
+                                          <span class="n">before</span><span class="p">,</span> <span class="n">after</span><span class="p">)</span>
 
-            <span class="c1"># replace the offscreen layer of x and y</span>
-            <span class="k">for</span> <span class="n">var</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"x"</span><span class="p">,</span> <span class="s2">"y"</span><span class="p">):</span>
-                <span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">set_layer</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">eye</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">var</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"offscreen"</span><span class="p">,</span> <span class="n">offscreen_mask</span><span class="p">,</span> <span class="n">replace</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+            <span class="c1"># replace the offscreen layer of the variables</span>
+            <span class="k">for</span> <span class="n">e</span><span class="p">,</span> <span class="n">var</span> <span class="ow">in</span> <span class="n">targets</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">e</span> <span class="o">==</span> <span class="n">eye</span><span class="p">:</span>
+                    <span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">set_layer</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">eye</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">var</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"offscreen"</span><span class="p">,</span> <span class="n">offscreen_mask</span><span class="p">,</span>
+                                       <span class="n">replace</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">obj</span></div>
 </div>
 

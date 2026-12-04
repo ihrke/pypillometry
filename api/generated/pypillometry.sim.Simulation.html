@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Simulation &#8212; pypillometry v2.3.1</title>
+    <title>Simulation &#8212; pypillometry v2.4.0</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../_static/documentation_options.js?v=9c04c56e"></script>
+    <script src="../../_static/documentation_options.js?v=b627b0b9"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -59,7 +59,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v2.3.1" />
+  <meta name="docsearch:version" content="v2.4.0" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -412,6 +412,7 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.eyedata.head_mounted.SceneNamespace.html">SceneNamespace</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.keephistory.html">keephistory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.QualityReport.html">QualityReport</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.QualityReports.html">QualityReports</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.QualityMetric.html">QualityMetric</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.Table.html">Table</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.RecordDict.html">RecordDict</a></li>
@@ -434,6 +435,7 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.reset_time.html">reset_time</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.mask_intervals.html">mask_intervals</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.mask_signal.html">mask_signal</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.mask_islands.html">mask_islands</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.interpolate_intervals.html">interpolate_intervals</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.exclude_intervals.html">exclude_intervals</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.keep_intervals.html">keep_intervals</a></li>
@@ -445,6 +447,8 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.add_events.html">add_events</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.set_experimental_setup.html">set_experimental_setup</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.drop_data.html">drop_data</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.rename_variable.html">rename_variable</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.copy_variable.html">copy_variable</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.drop_original.html">drop_original</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.fill_time_discontinuities.html">fill_time_discontinuities</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.Step.html">Step</a></li>
@@ -488,6 +492,8 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.make_manifest.html">make_manifest</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.read_manifest.html">read_manifest</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.Dataset.html">Dataset</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.PreprocessedDataset.html">PreprocessedDataset</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.Exclude.html">Exclude</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.RobisonBrewer2022.html">RobisonBrewer2022</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.RLMW.html">RLMW</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.get_available_datasets.html">get_available_datasets</a></li>
@@ -513,8 +519,15 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.baseline_envelope_iter_bspline.html">baseline_envelope_iter_bspline</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.baseline_pupil_model.html">baseline_pupil_model</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.velocity_savgol.html">velocity_savgol</a></li>
-<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.detect_blinks_velocity.html">detect_blinks_velocity</a></li>
-<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.detect_blinks_zero.html">detect_blinks_zero</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.detect_blinks.html">detect_blinks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.detect_partial_blinks.html">detect_partial_blinks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.detect_transients.html">detect_transients</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.detect_transients_excess.html">detect_transients_excess</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.excess_flank.html">excess_flank</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.find_islands.html">find_islands</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.detect_comb.html">detect_comb</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.local_level.html">local_level</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.flank_run.html">flank_run</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.blink_onsets_mahot.html">blink_onsets_mahot</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.interpolate_blinks_mahot.html">interpolate_blinks_mahot</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.interpolate_blinks_kalman.html">interpolate_blinks_kalman</a></li>
@@ -609,6 +622,7 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.sim.Blinks.html">Blinks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.sim.WhiteNoise.html">WhiteNoise</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.sim.TrackerLoss.html">TrackerLoss</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.sim.Comb.html">Comb</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.sim.blink_occlusion.html">blink_occlusion</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.sim.parse_rate.html">parse_rate</a></li>
 </ul>
@@ -764,28 +778,31 @@ or, e.g., 0 like some trackers</p></li>
 <tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.sim.Simulation.blinks" title="pypillometry.sim.Simulation.blinks"><code class="xref py py-obj docutils literal notranslate"><span class="pre">blinks</span></code></a></p></td>
 <td><p>Add blinks: <cite>step</cite>, or <a class="reference internal" href="pypillometry.sim.Blinks.html#pypillometry.sim.Blinks" title="pypillometry.sim.steps.Blinks"><code class="xref py py-class docutils literal notranslate"><span class="pre">Blinks</span></code></a> with the keyword arguments (e.g., <code class="docutils literal notranslate"><span class="pre">rate=&quot;20/min&quot;</span></code>).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.sim.Simulation.foreshortening" title="pypillometry.sim.Simulation.foreshortening"><code class="xref py py-obj docutils literal notranslate"><span class="pre">foreshortening</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.sim.Simulation.comb" title="pypillometry.sim.Simulation.comb"><code class="xref py py-obj docutils literal notranslate"><span class="pre">comb</span></code></a></p></td>
+<td><p>Add comb artifacts (bursts of short dropouts with lowered samples at their edges, or of short drops): <cite>step</cite>, or <a class="reference internal" href="pypillometry.sim.Comb.html#pypillometry.sim.Comb" title="pypillometry.sim.steps.Comb"><code class="xref py py-class docutils literal notranslate"><span class="pre">Comb</span></code></a> with the keyword arguments (e.g., <code class="docutils literal notranslate"><span class="pre">rate=&quot;5/min&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">missing=0.5</span></code>).</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.sim.Simulation.foreshortening" title="pypillometry.sim.Simulation.foreshortening"><code class="xref py py-obj docutils literal notranslate"><span class="pre">foreshortening</span></code></a></p></td>
 <td><p>Add the foreshortening of the pupil (<a class="reference internal" href="pypillometry.sim.Foreshortening.html#pypillometry.sim.Foreshortening" title="pypillometry.sim.steps.Foreshortening"><code class="xref py py-class docutils literal notranslate"><span class="pre">Foreshortening</span></code></a>); needs the gaze and the <cite>setup</cite> of the simulation.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.sim.Simulation.gaze" title="pypillometry.sim.Simulation.gaze"><code class="xref py py-obj docutils literal notranslate"><span class="pre">gaze</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.sim.Simulation.gaze" title="pypillometry.sim.Simulation.gaze"><code class="xref py py-obj docutils literal notranslate"><span class="pre">gaze</span></code></a></p></td>
 <td><p>Add the gaze: <cite>step</cite>, or <a class="reference internal" href="pypillometry.sim.Fixations.html#pypillometry.sim.Fixations" title="pypillometry.sim.steps.Fixations"><code class="xref py py-class docutils literal notranslate"><span class="pre">Fixations</span></code></a> with the keyword arguments.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.sim.Simulation.loss" title="pypillometry.sim.Simulation.loss"><code class="xref py py-obj docutils literal notranslate"><span class="pre">loss</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.sim.Simulation.loss" title="pypillometry.sim.Simulation.loss"><code class="xref py py-obj docutils literal notranslate"><span class="pre">loss</span></code></a></p></td>
 <td><p>Add losses of the pupil by the tracker: <cite>step</cite>, or <a class="reference internal" href="pypillometry.sim.TrackerLoss.html#pypillometry.sim.TrackerLoss" title="pypillometry.sim.steps.TrackerLoss"><code class="xref py py-class docutils literal notranslate"><span class="pre">TrackerLoss</span></code></a> with the keyword arguments (e.g., <code class="docutils literal notranslate"><span class="pre">rate=&quot;1/min&quot;</span></code>).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.sim.Simulation.noise" title="pypillometry.sim.Simulation.noise"><code class="xref py py-obj docutils literal notranslate"><span class="pre">noise</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.sim.Simulation.noise" title="pypillometry.sim.Simulation.noise"><code class="xref py py-obj docutils literal notranslate"><span class="pre">noise</span></code></a></p></td>
 <td><p>Add white measurement noise (<a class="reference internal" href="pypillometry.sim.WhiteNoise.html#pypillometry.sim.WhiteNoise" title="pypillometry.sim.steps.WhiteNoise"><code class="xref py py-class docutils literal notranslate"><span class="pre">WhiteNoise</span></code></a>).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.sim.Simulation.pupil" title="pypillometry.sim.Simulation.pupil"><code class="xref py py-obj docutils literal notranslate"><span class="pre">pupil</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.sim.Simulation.pupil" title="pypillometry.sim.Simulation.pupil"><code class="xref py py-obj docutils literal notranslate"><span class="pre">pupil</span></code></a></p></td>
 <td><p>Add the latent pupil size: the given steps, or a <a class="reference internal" href="pypillometry.sim.TimescalePupil.html#pypillometry.sim.TimescalePupil" title="pypillometry.sim.steps.TimescalePupil"><code class="xref py py-class docutils literal notranslate"><span class="pre">TimescalePupil</span></code></a> with the keyword arguments (e.g., <code class="docutils literal notranslate"><span class="pre">params={&quot;fast_sd&quot;:</span> <span class="pre">5.0}</span></code>; default: the centre of the general prior of the timescale model).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.sim.Simulation.run" title="pypillometry.sim.Simulation.run"><code class="xref py py-obj docutils literal notranslate"><span class="pre">run</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.sim.Simulation.run" title="pypillometry.sim.Simulation.run"><code class="xref py py-obj docutils literal notranslate"><span class="pre">run</span></code></a></p></td>
 <td><p>Simulate the recording.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.sim.Simulation.task" title="pypillometry.sim.Simulation.task"><code class="xref py py-obj docutils literal notranslate"><span class="pre">task</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.sim.Simulation.task" title="pypillometry.sim.Simulation.task"><code class="xref py py-obj docutils literal notranslate"><span class="pre">task</span></code></a></p></td>
 <td><p>Add the events of a task (see <a class="reference internal" href="pypillometry.sim.Task.html#pypillometry.sim.Task" title="pypillometry.sim.Task"><code class="xref py py-class docutils literal notranslate"><span class="pre">Task</span></code></a> and <code class="xref py py-mod docutils literal notranslate"><span class="pre">pypillometry.sim.tasks</span></code>).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.sim.Simulation.units" title="pypillometry.sim.Simulation.units"><code class="xref py py-obj docutils literal notranslate"><span class="pre">units</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.sim.Simulation.units" title="pypillometry.sim.Simulation.units"><code class="xref py py-obj docutils literal notranslate"><span class="pre">units</span></code></a></p></td>
 <td><p>Add the units of the tracker (<a class="reference internal" href="pypillometry.sim.Units.html#pypillometry.sim.Units" title="pypillometry.sim.steps.Units"><code class="xref py py-class docutils literal notranslate"><span class="pre">Units</span></code></a>).</p></td>
 </tr>
 </tbody>
@@ -801,7 +818,7 @@ or, e.g., 0 like some trackers</p></li>
 <dd class="field-odd"><p><strong>step</strong> (<em>SimStep</em>) – the step (see <code class="xref py py-mod docutils literal notranslate"><span class="pre">pypillometry.sim.steps</span></code>)</p>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="#pypillometry.sim.Simulation" title="pypillometry.sim.Simulation">Simulation</a></p>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Self" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Self</span></code></a></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -813,7 +830,21 @@ or, e.g., 0 like some trackers</p></li>
 the keyword arguments (e.g., <code class="docutils literal notranslate"><span class="pre">rate=&quot;20/min&quot;</span></code>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference internal" href="#pypillometry.sim.Simulation" title="pypillometry.sim.Simulation">Simulation</a></p>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Self" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Self</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pypillometry.sim.Simulation.comb">
+<span class="sig-name descname"><span class="pre">comb</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">step</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/sim/simulation.html#Simulation.comb"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.sim.Simulation.comb" title="Link to this definition">#</a></dt>
+<dd><p>Add comb artifacts (bursts of short dropouts with lowered samples
+at their edges, or of short drops): <cite>step</cite>, or
+<a class="reference internal" href="pypillometry.sim.Comb.html#pypillometry.sim.Comb" title="pypillometry.sim.steps.Comb"><code class="xref py py-class docutils literal notranslate"><span class="pre">Comb</span></code></a> with the keyword arguments
+(e.g., <code class="docutils literal notranslate"><span class="pre">rate=&quot;5/min&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">missing=0.5</span></code>).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Self" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Self</span></code></a></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -826,7 +857,7 @@ the keyword arguments (e.g., <code class="docutils literal notranslate"><span cl
 and the <cite>setup</cite> of the simulation.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference internal" href="#pypillometry.sim.Simulation" title="pypillometry.sim.Simulation">Simulation</a></p>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Self" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Self</span></code></a></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -838,7 +869,7 @@ and the <cite>setup</cite> of the simulation.</p>
 with the keyword arguments.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference internal" href="#pypillometry.sim.Simulation" title="pypillometry.sim.Simulation">Simulation</a></p>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Self" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Self</span></code></a></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -851,7 +882,7 @@ with the keyword arguments.</p>
 arguments (e.g., <code class="docutils literal notranslate"><span class="pre">rate=&quot;1/min&quot;</span></code>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference internal" href="#pypillometry.sim.Simulation" title="pypillometry.sim.Simulation">Simulation</a></p>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Self" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Self</span></code></a></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -869,7 +900,7 @@ arguments (e.g., <code class="docutils literal notranslate"><span class="pre">ra
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="#pypillometry.sim.Simulation" title="pypillometry.sim.Simulation">Simulation</a></p>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Self" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Self</span></code></a></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -883,7 +914,7 @@ arguments (e.g., <code class="docutils literal notranslate"><span class="pre">pa
 of the general prior of the timescale model).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference internal" href="#pypillometry.sim.Simulation" title="pypillometry.sim.Simulation">Simulation</a></p>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Self" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Self</span></code></a></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -898,7 +929,7 @@ of the general prior of the timescale model).</p>
 simulation (or a new one if it has none)</p>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="pypillometry.sim.SimEyeData.html#pypillometry.sim.SimEyeData" title="pypillometry.sim.SimEyeData">SimEyeData</a></p>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="pypillometry.sim.SimEyeData.html#pypillometry.sim.SimEyeData" title="pypillometry.sim.simeyedata.SimEyeData"><code class="xref py py-class docutils literal notranslate"><span class="pre">SimEyeData</span></code></a></span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>the data, with the ground truth (<code class="docutils literal notranslate"><span class="pre">d.truth</span></code>) and the
@@ -923,7 +954,7 @@ the task, 0)</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="#pypillometry.sim.Simulation" title="pypillometry.sim.Simulation">Simulation</a></p>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Self" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Self</span></code></a></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -937,7 +968,7 @@ the task, 0)</p></li>
 <dd class="field-odd"><p><strong>median</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><em>dict</em></a>) – median pupil size (per eye with a dict)</p>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="#pypillometry.sim.Simulation" title="pypillometry.sim.Simulation">Simulation</a></p>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Self" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Self</span></code></a></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -996,6 +1027,7 @@ the task, 0)</p></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.sim.Simulation"><code class="docutils literal notranslate"><span class="pre">Simulation</span></code></a><ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.sim.Simulation.add"><code class="docutils literal notranslate"><span class="pre">add()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.sim.Simulation.blinks"><code class="docutils literal notranslate"><span class="pre">blinks()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.sim.Simulation.comb"><code class="docutils literal notranslate"><span class="pre">comb()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.sim.Simulation.foreshortening"><code class="docutils literal notranslate"><span class="pre">foreshortening()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.sim.Simulation.gaze"><code class="docutils literal notranslate"><span class="pre">gaze()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.sim.Simulation.loss"><code class="docutils literal notranslate"><span class="pre">loss()</span></code></a></li>

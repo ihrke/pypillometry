@@ -19,6 +19,7 @@
       ~TrackerLoss.apply
       ~TrackerLoss.eyes_in
       ~TrackerLoss.from_dict
+      ~TrackerLoss.generate
       ~TrackerLoss.to_dict
    
    

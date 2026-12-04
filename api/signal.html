@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Signal processing &#8212; pypillometry v2.3.1</title>
+    <title>Signal processing &#8212; pypillometry v2.4.0</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../_static/documentation_options.js?v=9c04c56e"></script>
+    <script src="../_static/documentation_options.js?v=b627b0b9"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -59,7 +59,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v2.3.1" />
+  <meta name="docsearch:version" content="v2.4.0" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -412,6 +412,7 @@
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.eyedata.head_mounted.SceneNamespace.html">SceneNamespace</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.keephistory.html">keephistory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.QualityReport.html">QualityReport</a></li>
+<li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.QualityReports.html">QualityReports</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.QualityMetric.html">QualityMetric</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.Table.html">Table</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.RecordDict.html">RecordDict</a></li>
@@ -434,6 +435,7 @@
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.reset_time.html">reset_time</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.mask_intervals.html">mask_intervals</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.mask_signal.html">mask_signal</a></li>
+<li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.mask_islands.html">mask_islands</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.interpolate_intervals.html">interpolate_intervals</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.exclude_intervals.html">exclude_intervals</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.keep_intervals.html">keep_intervals</a></li>
@@ -445,6 +447,8 @@
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.add_events.html">add_events</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.set_experimental_setup.html">set_experimental_setup</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.drop_data.html">drop_data</a></li>
+<li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.rename_variable.html">rename_variable</a></li>
+<li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.copy_variable.html">copy_variable</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.drop_original.html">drop_original</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.fill_time_discontinuities.html">fill_time_discontinuities</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.Step.html">Step</a></li>
@@ -488,6 +492,8 @@
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.datasets.make_manifest.html">make_manifest</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.datasets.read_manifest.html">read_manifest</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.datasets.Dataset.html">Dataset</a></li>
+<li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.datasets.PreprocessedDataset.html">PreprocessedDataset</a></li>
+<li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.datasets.Exclude.html">Exclude</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.datasets.RobisonBrewer2022.html">RobisonBrewer2022</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.datasets.RLMW.html">RLMW</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.get_available_datasets.html">get_available_datasets</a></li>
@@ -513,8 +519,15 @@
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.signal.baseline_envelope_iter_bspline.html">baseline_envelope_iter_bspline</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.signal.baseline_pupil_model.html">baseline_pupil_model</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.signal.velocity_savgol.html">velocity_savgol</a></li>
-<li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.signal.detect_blinks_velocity.html">detect_blinks_velocity</a></li>
-<li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.signal.detect_blinks_zero.html">detect_blinks_zero</a></li>
+<li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.signal.detect_blinks.html">detect_blinks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.signal.detect_partial_blinks.html">detect_partial_blinks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.signal.detect_transients.html">detect_transients</a></li>
+<li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.signal.detect_transients_excess.html">detect_transients_excess</a></li>
+<li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.signal.excess_flank.html">excess_flank</a></li>
+<li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.signal.find_islands.html">find_islands</a></li>
+<li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.signal.detect_comb.html">detect_comb</a></li>
+<li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.signal.local_level.html">local_level</a></li>
+<li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.signal.flank_run.html">flank_run</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.signal.blink_onsets_mahot.html">blink_onsets_mahot</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.signal.interpolate_blinks_mahot.html">interpolate_blinks_mahot</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.signal.interpolate_blinks_kalman.html">interpolate_blinks_kalman</a></li>
@@ -609,6 +622,7 @@
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.sim.Blinks.html">Blinks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.sim.WhiteNoise.html">WhiteNoise</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.sim.TrackerLoss.html">TrackerLoss</a></li>
+<li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.sim.Comb.html">Comb</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.sim.blink_occlusion.html">blink_occlusion</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.sim.parse_rate.html">parse_rate</a></li>
 </ul>
@@ -748,22 +762,43 @@ own processing steps or for data that are not in a data object.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pypillometry.signal.velocity_savgol.html#pypillometry.signal.velocity_savgol" title="pypillometry.signal.velocity_savgol"><code class="xref py py-obj docutils literal notranslate"><span class="pre">velocity_savgol</span></code></a></p></td>
 <td><p>Compute velocity (first derivative) using Savitzky-Golay filter.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/pypillometry.signal.detect_blinks_velocity.html#pypillometry.signal.detect_blinks_velocity" title="pypillometry.signal.detect_blinks_velocity"><code class="xref py py-obj docutils literal notranslate"><span class="pre">detect_blinks_velocity</span></code></a></p></td>
-<td><p>Detect blinks as everything between a fast downward and a fast upward-trending PD-changes.</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/pypillometry.signal.detect_blinks.html#pypillometry.signal.detect_blinks" title="pypillometry.signal.detect_blinks"><code class="xref py py-obj docutils literal notranslate"><span class="pre">detect_blinks</span></code></a></p></td>
+<td><p>Blinks in the pupil signal <cite>sy</cite>: runs of missing samples (NaN) whose flanks look like a blink (for dips without missing samples, see <a class="reference internal" href="generated/pypillometry.signal.detect_partial_blinks.html#pypillometry.signal.detect_partial_blinks" title="pypillometry.signal.detect_partial_blinks"><code class="xref py py-func docutils literal notranslate"><span class="pre">detect_partial_blinks()</span></code></a>).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/pypillometry.signal.detect_blinks_zero.html#pypillometry.signal.detect_blinks_zero" title="pypillometry.signal.detect_blinks_zero"><code class="xref py py-obj docutils literal notranslate"><span class="pre">detect_blinks_zero</span></code></a></p></td>
-<td><p>Detect blinks as consecutive sequence of <cite>blink_val</cite> (e.g., 0 or NaN) of at least <cite>min_duration</cite> successive values in the signal <cite>sy</cite>.</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/pypillometry.signal.detect_partial_blinks.html#pypillometry.signal.detect_partial_blinks" title="pypillometry.signal.detect_partial_blinks"><code class="xref py py-obj docutils literal notranslate"><span class="pre">detect_partial_blinks</span></code></a></p></td>
+<td><p>Partial blinks in the pupil signal <cite>sy</cite>: a fast fall followed by a fast rise without missing samples between them (the lid covers part of the pupil, but the tracker does not lose it).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/pypillometry.signal.blink_onsets_mahot.html#pypillometry.signal.blink_onsets_mahot" title="pypillometry.signal.blink_onsets_mahot"><code class="xref py py-obj docutils literal notranslate"><span class="pre">blink_onsets_mahot</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/pypillometry.signal.detect_transients.html#pypillometry.signal.detect_transients" title="pypillometry.signal.detect_transients"><code class="xref py py-obj docutils literal notranslate"><span class="pre">detect_transients</span></code></a></p></td>
+<td><p>Transients in the pupil signal <cite>sy</cite>: fast changes that are artifacts.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/pypillometry.signal.detect_transients_excess.html#pypillometry.signal.detect_transients_excess" title="pypillometry.signal.detect_transients_excess"><code class="xref py py-obj docutils literal notranslate"><span class="pre">detect_transients_excess</span></code></a></p></td>
+<td><p>The flanks of dropouts that change faster than the pupil can manage, tested over many scales (see <a class="reference internal" href="generated/pypillometry.signal.excess_flank.html#pypillometry.signal.excess_flank" title="pypillometry.signal.excess_flank"><code class="xref py py-func docutils literal notranslate"><span class="pre">excess_flank()</span></code></a>): the change before and after each run of missing or masked samples, in either direction.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/pypillometry.signal.excess_flank.html#pypillometry.signal.excess_flank" title="pypillometry.signal.excess_flank"><code class="xref py py-obj docutils literal notranslate"><span class="pre">excess_flank</span></code></a></p></td>
+<td><p>The flank of a dropout as a change faster than the pupil can manage, tested over many scales.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/pypillometry.signal.find_islands.html#pypillometry.signal.find_islands" title="pypillometry.signal.find_islands"><code class="xref py py-obj docutils literal notranslate"><span class="pre">find_islands</span></code></a></p></td>
+<td><p>Islands: short stretches of usable data between unusable ones.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/pypillometry.signal.detect_comb.html#pypillometry.signal.detect_comb" title="pypillometry.signal.detect_comb"><code class="xref py py-obj docutils literal notranslate"><span class="pre">detect_comb</span></code></a></p></td>
+<td><p>Comb artifacts: short drops of the signal that come back up within a few samples (the teeth of a comb).</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/pypillometry.signal.local_level.html#pypillometry.signal.local_level" title="pypillometry.signal.local_level"><code class="xref py py-obj docutils literal notranslate"><span class="pre">local_level</span></code></a></p></td>
+<td><p>The local level of a signal: a robust, multi-scale moving median.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/pypillometry.signal.flank_run.html#pypillometry.signal.flank_run" title="pypillometry.signal.flank_run"><code class="xref py py-obj docutils literal notranslate"><span class="pre">flank_run</span></code></a></p></td>
+<td><p>The run of fast change that touches a gap: a flank of a blink (the closing before the gap, the reopening after it) or of another transient.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/pypillometry.signal.blink_onsets_mahot.html#pypillometry.signal.blink_onsets_mahot" title="pypillometry.signal.blink_onsets_mahot"><code class="xref py py-obj docutils literal notranslate"><span class="pre">blink_onsets_mahot</span></code></a></p></td>
 <td><p>Method for finding the on- and offset for each blink (including the transient).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/pypillometry.signal.interpolate_blinks_mahot.html#pypillometry.signal.interpolate_blinks_mahot" title="pypillometry.signal.interpolate_blinks_mahot"><code class="xref py py-obj docutils literal notranslate"><span class="pre">interpolate_blinks_mahot</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/pypillometry.signal.interpolate_blinks_mahot.html#pypillometry.signal.interpolate_blinks_mahot" title="pypillometry.signal.interpolate_blinks_mahot"><code class="xref py py-obj docutils literal notranslate"><span class="pre">interpolate_blinks_mahot</span></code></a></p></td>
 <td><p>Interpolate blinks with the method by Mahot (2013).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/pypillometry.signal.interpolate_blinks_kalman.html#pypillometry.signal.interpolate_blinks_kalman" title="pypillometry.signal.interpolate_blinks_kalman"><code class="xref py py-obj docutils literal notranslate"><span class="pre">interpolate_blinks_kalman</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/pypillometry.signal.interpolate_blinks_kalman.html#pypillometry.signal.interpolate_blinks_kalman" title="pypillometry.signal.interpolate_blinks_kalman"><code class="xref py py-obj docutils literal notranslate"><span class="pre">interpolate_blinks_kalman</span></code></a></p></td>
 <td><p>Interpolate blinks with a Gauss-Markov model (Kalman smoother).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/pypillometry.signal.blink_stretches.html#pypillometry.signal.blink_stretches" title="pypillometry.signal.blink_stretches"><code class="xref py py-obj docutils literal notranslate"><span class="pre">blink_stretches</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/pypillometry.signal.blink_stretches.html#pypillometry.signal.blink_stretches" title="pypillometry.signal.blink_stretches"><code class="xref py py-obj docutils literal notranslate"><span class="pre">blink_stretches</span></code></a></p></td>
 <td><p>The stretches of the signal that are replaced for the <cite>blinks</cite>: the core of each blink (from its first to its last missing sample, as in <a class="reference internal" href="generated/pypillometry.signal.blink_onsets_mahot.html#pypillometry.signal.blink_onsets_mahot" title="pypillometry.signal.blink_onsets_mahot"><code class="xref py py-func docutils literal notranslate"><span class="pre">blink_onsets_mahot()</span></code></a>; the whole blink if it has no missing samples, e.g. a blink that does not close the eye completely) extended by <cite>margin</cite> on both sides.</p></td>
 </tr>
 </tbody>

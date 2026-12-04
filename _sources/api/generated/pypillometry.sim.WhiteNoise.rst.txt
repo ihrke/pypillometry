@@ -19,6 +19,7 @@
       ~WhiteNoise.apply
       ~WhiteNoise.eyes_in
       ~WhiteNoise.from_dict
+      ~WhiteNoise.generate
       ~WhiteNoise.to_dict
    
    

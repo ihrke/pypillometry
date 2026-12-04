@@ -37,8 +37,15 @@ Blinks
    :nosignatures:
 
    velocity_savgol
-   detect_blinks_velocity
-   detect_blinks_zero
+   detect_blinks
+   detect_partial_blinks
+   detect_transients
+   detect_transients_excess
+   excess_flank
+   find_islands
+   detect_comb
+   local_level
+   flank_run
    blink_onsets_mahot
    interpolate_blinks_mahot
    interpolate_blinks_kalman

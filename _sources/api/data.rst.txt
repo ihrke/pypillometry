@@ -77,6 +77,7 @@ See :meth:`EyeData.quality_report`.
    :nosignatures:
 
    QualityReport
+   QualityReports
    QualityMetric
 
 Tables

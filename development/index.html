@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Development &#8212; pypillometry v2.3.1</title>
+    <title>Development &#8212; pypillometry v2.4.0</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../_static/documentation_options.js?v=9c04c56e"></script>
+    <script src="../_static/documentation_options.js?v=b627b0b9"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -59,7 +59,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v2.3.1" />
+  <meta name="docsearch:version" content="v2.4.0" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -624,6 +624,23 @@ never changed,</p></li>
 <p>Files written before the state was versioned (pypillometry 2.0) count as
 version 0.</p>
 </section>
+<section id="adding-an-open-dataset">
+<h2>Adding an open dataset<a class="headerlink" href="#adding-an-open-dataset" title="Link to this heading">#</a></h2>
+<p>An open dataset in pypillometry is a module in <code class="docutils literal notranslate"><span class="pre">pypillometry/datasets</span></code>
+with a subclass of <a class="reference internal" href="../api/generated/pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset" title="pypillometry.datasets.Dataset"><code class="xref py py-class docutils literal notranslate"><span class="pre">Dataset</span></code></a> (see
+<code class="docutils literal notranslate"><span class="pre">pypillometry/datasets/robison2022.py</span></code> or <code class="docutils literal notranslate"><span class="pre">rlmw.py</span></code>, and
+<a class="reference internal" href="../user_guide/studies.html"><span class="doc">Analysing a study</span></a> for the class):</p>
+<ol class="arabic simple">
+<li><p>make the manifest with <a class="reference internal" href="../api/generated/pypillometry.datasets.make_manifest.html#pypillometry.datasets.make_manifest" title="pypillometry.datasets.make_manifest"><code class="xref py py-func docutils literal notranslate"><span class="pre">make_manifest()</span></code></a>,
+e.g. <code class="docutils literal notranslate"><span class="pre">make_manifest(&quot;osf:db8qh&quot;,</span>
+<span class="pre">&quot;pypillometry/datasets/manifests/robison2022.tsv&quot;)</span></code></p></li>
+<li><p>write the class, with <code class="docutils literal notranslate"><span class="pre">name</span></code>, <code class="docutils literal notranslate"><span class="pre">source</span></code> and the description of the
+study (<code class="docutils literal notranslate"><span class="pre">title</span></code>, <code class="docutils literal notranslate"><span class="pre">citation</span></code>, <code class="docutils literal notranslate"><span class="pre">doi</span></code>, <code class="docutils literal notranslate"><span class="pre">url</span></code>, <code class="docutils literal notranslate"><span class="pre">license</span></code>,
+<code class="docutils literal notranslate"><span class="pre">tracker</span></code>, <code class="docutils literal notranslate"><span class="pre">sampling_rate</span></code>, <code class="docutils literal notranslate"><span class="pre">tasks</span></code>)</p></li>
+<li><p>add it to the list in <code class="docutils literal notranslate"><span class="pre">pypillometry/datasets/__init__.py</span></code> and to the
+table in <a class="reference internal" href="../user_guide/datasets.html"><span class="doc">Open datasets</span></a></p></li>
+</ol>
+</section>
 <section id="documenting-code">
 <h2>Documenting code<a class="headerlink" href="#documenting-code" title="Link to this heading">#</a></h2>
 <p>Docstrings follow the <a class="reference external" href="https://numpydoc.readthedocs.io/en/latest/format.html">NumPy style</a>. Every public
@@ -799,6 +816,7 @@ and its documentation at <a class="reference external" href="https://ihrke.githu
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#package-architecture">Package architecture</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#api-conventions">API conventions</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#saved-files-and-their-state">Saved files and their state</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#adding-an-open-dataset">Adding an open dataset</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#documenting-code">Documenting code</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#tests">Tests</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#building-the-documentation">Building the documentation</a><ul class="pst-show_toc_level nav section-nav flex-column">

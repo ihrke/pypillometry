@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>pypillometry.signal.variogram &#8212; pypillometry v2.3.1</title>
+    <title>pypillometry.signal.variogram &#8212; pypillometry v2.4.0</title>
   
   
   
@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../_static/documentation_options.js?v=9c04c56e"></script>
+    <script src="../../../_static/documentation_options.js?v=b627b0b9"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -414,7 +414,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v2.3.1" />
+  <meta name="docsearch:version" content="v2.4.0" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -819,12 +819,15 @@ window.runMermaid = runMermaid;</script>
 
 <span class="sd">Experimental: the API may change.</span>
 <span class="sd">"""</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">NamedTuple</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span><span class="p">,</span> <span class="n">NamedTuple</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">loguru</span><span class="w"> </span><span class="kn">import</span> <span class="n">logger</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">..units</span><span class="w"> </span><span class="kn">import</span> <span class="n">parse_time</span>
+
+<span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">matplotlib.axes</span><span class="w"> </span><span class="kn">import</span> <span class="n">Axes</span>
 
 <span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"Variogram"</span><span class="p">,</span> <span class="s2">"semivariogram"</span><span class="p">,</span> <span class="s2">"plot_variogram"</span><span class="p">]</span>
 
@@ -854,7 +857,7 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="Variogram.at_log_lags">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.signal.Variogram.html#pypillometry.signal.Variogram.at_log_lags">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">at_log_lags</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">per_decade</span><span class="o">=</span><span class="mi">12</span><span class="p">,</span> <span class="n">min_pairs</span><span class="o">=</span><span class="mi">200</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">at_log_lags</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">per_decade</span><span class="o">=</span><span class="mi">12</span><span class="p">,</span> <span class="n">min_pairs</span><span class="o">=</span><span class="mi">200</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"Variogram"</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        The variogram at about log-spaced lags.</span>
 
@@ -892,7 +895,7 @@ window.runMermaid = runMermaid;</script>
 
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_valid_data</span><span class="p">(</span><span class="n">signal</span><span class="p">,</span> <span class="n">mask</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_valid_data</span><span class="p">(</span><span class="n">signal</span><span class="p">,</span> <span class="n">mask</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""Data (float, 0 where invalid) and the boolean validity of each sample."""</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">signal</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ma</span><span class="o">.</span><span class="n">MaskedArray</span><span class="p">):</span>
         <span class="n">data</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">signal</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
@@ -908,7 +911,7 @@ window.runMermaid = runMermaid;</script>
     <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">valid</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">),</span> <span class="n">valid</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_variogram_direct</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">v</span><span class="p">,</span> <span class="n">nlag</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_variogram_direct</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">v</span><span class="p">,</span> <span class="n">nlag</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""Sum of squared differences and number of pairs, one lag at a time."""</span>
     <span class="n">ssd</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">nlag</span><span class="p">)</span>
     <span class="n">npairs</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">nlag</span><span class="p">)</span>
@@ -920,7 +923,7 @@ window.runMermaid = runMermaid;</script>
     <span class="k">return</span> <span class="n">ssd</span><span class="p">,</span> <span class="n">npairs</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_variogram_fft</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">v</span><span class="p">,</span> <span class="n">nlag</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_variogram_fft</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">v</span><span class="p">,</span> <span class="n">nlag</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Sum of squared differences and number of pairs via FFT.</span>
 
@@ -935,7 +938,7 @@ window.runMermaid = runMermaid;</script>
     <span class="n">vf</span> <span class="o">=</span> <span class="n">v</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span>
     <span class="n">V</span><span class="p">,</span> <span class="n">W</span><span class="p">,</span> <span class="n">Z</span> <span class="o">=</span> <span class="p">(</span><span class="n">rfft</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">nfft</span><span class="p">)</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="p">(</span><span class="n">vf</span><span class="p">,</span> <span class="n">x</span><span class="o">**</span><span class="mi">2</span> <span class="o">*</span> <span class="n">vf</span><span class="p">,</span> <span class="n">x</span> <span class="o">*</span> <span class="n">vf</span><span class="p">))</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">xcorr</span><span class="p">(</span><span class="n">A</span><span class="p">,</span> <span class="n">B</span><span class="p">):</span>  <span class="c1"># sum_t a_t b_{t+h} for h = 1..nlag</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">xcorr</span><span class="p">(</span><span class="n">A</span><span class="p">,</span> <span class="n">B</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>  <span class="c1"># sum_t a_t b_{t+h} for h = 1..nlag</span>
         <span class="k">return</span> <span class="n">irfft</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">conj</span><span class="p">(</span><span class="n">A</span><span class="p">)</span> <span class="o">*</span> <span class="n">B</span><span class="p">,</span> <span class="n">nfft</span><span class="p">)[</span><span class="mi">1</span><span class="p">:</span><span class="n">nlag</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span>
 
     <span class="n">ssd</span> <span class="o">=</span> <span class="n">xcorr</span><span class="p">(</span><span class="n">V</span><span class="p">,</span> <span class="n">W</span><span class="p">)</span> <span class="o">+</span> <span class="n">xcorr</span><span class="p">(</span><span class="n">W</span><span class="p">,</span> <span class="n">V</span><span class="p">)</span> <span class="o">-</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">xcorr</span><span class="p">(</span><span class="n">Z</span><span class="p">,</span> <span class="n">Z</span><span class="p">)</span>
@@ -945,7 +948,7 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="semivariogram">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.signal.semivariogram.html#pypillometry.signal.semivariogram">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">semivariogram</span><span class="p">(</span><span class="n">signal</span><span class="p">,</span> <span class="n">fs</span><span class="p">,</span> <span class="n">mask</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">max_lag</span><span class="o">=</span><span class="mi">2000</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">"fft"</span><span class="p">,</span> <span class="n">segments</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">semivariogram</span><span class="p">(</span><span class="n">signal</span><span class="p">,</span> <span class="n">fs</span><span class="p">,</span> <span class="n">mask</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">max_lag</span><span class="o">=</span><span class="mi">2000</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">"fft"</span><span class="p">,</span> <span class="n">segments</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Variogram</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Empirical semivariogram of a signal with missing samples.</span>
 
@@ -1043,7 +1046,7 @@ window.runMermaid = runMermaid;</script>
 <div class="viewcode-block" id="plot_variogram">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.signal.plot_variogram.html#pypillometry.signal.plot_variogram">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">plot_variogram</span><span class="p">(</span><span class="n">vg</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">scale</span><span class="o">=</span><span class="s2">"loglog"</span><span class="p">,</span> <span class="n">normalize</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-                   <span class="n">min_pairs</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">show_sill</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">units</span><span class="o">=</span><span class="s2">"ms"</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+                   <span class="n">min_pairs</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">show_sill</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">units</span><span class="o">=</span><span class="s2">"ms"</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"Axes"</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Plot one or several variograms.</span>
 

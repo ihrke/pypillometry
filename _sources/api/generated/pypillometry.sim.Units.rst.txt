@@ -19,6 +19,7 @@
       ~Units.apply
       ~Units.eyes_in
       ~Units.from_dict
+      ~Units.generate
       ~Units.to_dict
    
    

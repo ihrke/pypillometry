@@ -21,6 +21,7 @@
       ~SimEyeData.blink_stats
       ~SimEyeData.clear_layer
       ~SimEyeData.copy
+      ~SimEyeData.copy_variable
       ~SimEyeData.crop
       ~SimEyeData.downsample
       ~SimEyeData.drop_data
@@ -45,9 +46,11 @@
       ~SimEyeData.interpolate_intervals
       ~SimEyeData.keep_intervals
       ~SimEyeData.layer_stats
+      ~SimEyeData.local_level
       ~SimEyeData.mask
       ~SimEyeData.mask_as_intervals
       ~SimEyeData.mask_intervals
+      ~SimEyeData.mask_islands
       ~SimEyeData.mask_signal
       ~SimEyeData.merge_eyes
       ~SimEyeData.merge_masks
@@ -55,6 +58,7 @@
       ~SimEyeData.print_history
       ~SimEyeData.quality_report
       ~SimEyeData.remove_intervals
+      ~SimEyeData.rename_variable
       ~SimEyeData.reset_time
       ~SimEyeData.scale
       ~SimEyeData.set_blinks

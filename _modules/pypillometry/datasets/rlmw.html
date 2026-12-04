@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>pypillometry.datasets.rlmw &#8212; pypillometry v2.3.1</title>
+    <title>pypillometry.datasets.rlmw &#8212; pypillometry v2.4.0</title>
   
   
   
@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../_static/documentation_options.js?v=9c04c56e"></script>
+    <script src="../../../_static/documentation_options.js?v=b627b0b9"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -414,7 +414,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v2.3.1" />
+  <meta name="docsearch:version" content="v2.4.0" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -810,9 +810,14 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">questionnaires; on OSF (https://osf.io/ca95r/).</span>
 <span class="sd">"""</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span>
+
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">._base</span><span class="w"> </span><span class="kn">import</span> <span class="n">Dataset</span>
+
+<span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">..eyedata</span><span class="w"> </span><span class="kn">import</span> <span class="n">EyeData</span>
 
 <span class="c1"># notes on the data quality of each subject (from preprocessing by hand)</span>
 <span class="n">QUALITY_NOTES</span> <span class="o">=</span> <span class="p">{</span>
@@ -871,7 +876,7 @@ window.runMermaid = runMermaid;</script>
 <span class="p">}</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_read_rlmw_asc</span><span class="p">(</span><span class="n">fname_samples</span><span class="p">,</span> <span class="n">fname_events</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">keep_orig</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_read_rlmw_asc</span><span class="p">(</span><span class="n">fname_samples</span><span class="p">,</span> <span class="n">fname_events</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">keep_orig</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"EyeData"</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""EyeData from the samples and events ASC files of the "rlmw" task.</span>
 
 <span class="sd">    Events are the "MSG" lines after "experiment_start"; missing values</span>
@@ -888,13 +893,13 @@ window.runMermaid = runMermaid;</script>
                               <span class="s2">"right_x"</span><span class="p">,</span> <span class="s2">"right_y"</span><span class="p">,</span> <span class="s2">"right_p"</span><span class="p">])</span>
 
     <span class="c1"># Eyelink puts "   ." when no gaze position is available</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">gaze</span><span class="p">(</span><span class="n">col</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">gaze</span><span class="p">(</span><span class="n">col</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
         <span class="n">x</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="n">col</span><span class="p">]</span><span class="o">.</span><span class="n">values</span>
         <span class="n">x</span><span class="p">[</span><span class="n">x</span> <span class="o">==</span> <span class="s2">"   ."</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span>
         <span class="k">return</span> <span class="n">x</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span>
 
     <span class="c1"># Eyelink codes missing pupil data (e.g., blinks) as 0</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">pupil</span><span class="p">(</span><span class="n">col</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">pupil</span><span class="p">(</span><span class="n">col</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="n">col</span><span class="p">]</span> <span class="o">==</span> <span class="mi">0</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span> <span class="n">df</span><span class="p">[</span><span class="n">col</span><span class="p">])</span>
 
     <span class="c1"># events: the "MSG" lines after "experiment_start"</span>
@@ -973,7 +978,7 @@ window.runMermaid = runMermaid;</script>
     <span class="n">license</span> <span class="o">=</span> <span class="s2">"not specified"</span>
     <span class="n">tracker</span> <span class="o">=</span> <span class="s2">"EyeLink, 500 Hz"</span>
     <span class="n">sampling_rate</span> <span class="o">=</span> <span class="mf">500.</span>
-    <span class="n">recording_pattern</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="n">pattern</span> <span class="o">=</span> <span class="p">{</span>
         <span class="s2">"samples"</span><span class="p">:</span> <span class="sa">r</span><span class="s2">"data/eyedata/asc/(?P&lt;subject&gt;(?!000)\d</span><span class="si">{3}</span><span class="s2">)_rlmw_samples\.asc"</span><span class="p">,</span>
         <span class="s2">"events"</span><span class="p">:</span> <span class="sa">r</span><span class="s2">"data/eyedata/asc/(?P&lt;subject&gt;(?!000)\d</span><span class="si">{3}</span><span class="s2">)_rlmw_events\.asc"</span><span class="p">,</span>
     <span class="p">}</span>
@@ -993,7 +998,7 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="RLMW.read_recording">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.datasets.RLMW.html#pypillometry.datasets.RLMW.read_recording">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">read_recording</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">files</span><span class="p">,</span> <span class="n">subject</span><span class="p">,</span> <span class="n">task</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">read_recording</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">files</span><span class="p">,</span> <span class="n">subject</span><span class="p">,</span> <span class="n">task</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"EyeData"</span><span class="p">:</span>
         <span class="n">d</span> <span class="o">=</span> <span class="n">_read_rlmw_asc</span><span class="p">(</span><span class="n">files</span><span class="p">[</span><span class="s2">"samples"</span><span class="p">],</span> <span class="n">files</span><span class="p">[</span><span class="s2">"events"</span><span class="p">],</span> <span class="n">name</span><span class="o">=</span><span class="n">subject</span><span class="p">,</span>
                           <span class="n">keep_orig</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
         <span class="n">d</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"quality_notes"</span><span class="p">]</span> <span class="o">=</span> <span class="n">QUALITY_NOTES</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">subject</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span>

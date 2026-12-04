@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>pypillometry.timescale.model &#8212; pypillometry v2.3.1</title>
+    <title>pypillometry.timescale.model &#8212; pypillometry v2.4.0</title>
   
   
   
@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../_static/documentation_options.js?v=9c04c56e"></script>
+    <script src="../../../_static/documentation_options.js?v=b627b0b9"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -414,7 +414,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v2.3.1" />
+  <meta name="docsearch:version" content="v2.4.0" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -807,6 +807,8 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">recording with a fast component and slow components at fixed time scales</span>
 <span class="sd">(see :mod:`pypillometry.signal.gaussmarkov.bank` for the mathematics).</span>
 <span class="sd">"""</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span><span class="p">,</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Self</span>
+
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">loguru</span><span class="w"> </span><span class="kn">import</span> <span class="n">logger</span>
 
@@ -817,19 +819,60 @@ window.runMermaid = runMermaid;</script>
 <span class="kn">from</span><span class="w"> </span><span class="nn">..units</span><span class="w"> </span><span class="kn">import</span> <span class="n">parse_time</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.plots</span><span class="w"> </span><span class="kn">import</span> <span class="n">TimescalePlots</span>
 
+<span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+
+    <span class="kn">from</span><span class="w"> </span><span class="nn">..eyedata.eyedata</span><span class="w"> </span><span class="kn">import</span> <span class="n">EyeData</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">..signal</span><span class="w"> </span><span class="kn">import</span> <span class="n">Spectrum</span><span class="p">,</span> <span class="n">Variogram</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">..sim</span><span class="w"> </span><span class="kn">import</span> <span class="n">SimEyeData</span><span class="p">,</span> <span class="n">TimescalePupil</span>
+
 <span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"TimescaleModel"</span><span class="p">]</span>
 
+<span class="c1">#: name of the merged eye of a binocular model (as in</span>
+<span class="c1">#: :meth:`~pypillometry.EyeData.merge_eyes`)</span>
+<span class="n">MERGED</span> <span class="o">=</span> <span class="s2">"mean"</span>
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_dilate</span><span class="p">(</span><span class="n">mask</span><span class="p">,</span> <span class="n">before</span><span class="p">,</span> <span class="n">after</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""`mask` with its True runs extended by `before` samples to the left</span>
-<span class="sd">    and `after` samples to the right"""</span>
-    <span class="k">if</span> <span class="ow">not</span> <span class="n">mask</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
-        <span class="k">return</span> <span class="n">mask</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
-    <span class="n">c</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([[</span><span class="mi">0</span><span class="p">],</span> <span class="n">np</span><span class="o">.</span><span class="n">cumsum</span><span class="p">(</span><span class="n">mask</span><span class="p">)])</span>
-    <span class="n">n</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">mask</span><span class="p">)</span>
-    <span class="n">lo</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">n</span><span class="p">)</span> <span class="o">-</span> <span class="n">after</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span>
-    <span class="n">hi</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">n</span><span class="p">)</span> <span class="o">+</span> <span class="n">before</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span>
-    <span class="k">return</span> <span class="p">(</span><span class="n">c</span><span class="p">[</span><span class="n">hi</span><span class="p">]</span> <span class="o">-</span> <span class="n">c</span><span class="p">[</span><span class="n">lo</span><span class="p">])</span> <span class="o">&gt;</span> <span class="mi">0</span>
+<span class="c1">#: keys of :attr:`TimescaleModel.params` that describe the structure of the</span>
+<span class="c1">#: model; the other keys are the units</span>
+<span class="n">_STRUCTURE</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"timescales"</span><span class="p">,</span> <span class="s2">"nu"</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_from_params</span><span class="p">(</span><span class="n">params</span><span class="p">,</span> <span class="n">units</span><span class="p">,</span> <span class="n">eyes</span><span class="p">,</span> <span class="n">binocular</span><span class="p">,</span> <span class="n">timescales</span><span class="p">,</span> <span class="n">nu</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""eyes, binocular, timescales and nu of a model with `params` (see</span>
+<span class="sd">    :attr:`TimescaleModel.params`); arguments that are given must agree"""</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">units</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"params has no parameters of an eye (or 'both')"</span><span class="p">)</span>
+    <span class="n">binocular_p</span> <span class="o">=</span> <span class="s2">"both"</span> <span class="ow">in</span> <span class="n">units</span>
+    <span class="k">if</span> <span class="n">binocular_p</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">units</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"params of a binocular model has only the unit 'both', "</span>
+                         <span class="sa">f</span><span class="s2">"got </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="n">units</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">binocular</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">bool</span><span class="p">(</span><span class="n">binocular</span><span class="p">)</span> <span class="o">!=</span> <span class="n">binocular_p</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"binocular=</span><span class="si">{</span><span class="n">binocular</span><span class="si">}</span><span class="s2"> does not agree with params "</span>
+                         <span class="sa">f</span><span class="s2">"(units </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="n">units</span><span class="p">)</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">binocular_p</span><span class="p">:</span>
+        <span class="c1"># the order of the eyes matters (gain of the second eye)</span>
+        <span class="n">eyes_p</span> <span class="o">=</span> <span class="p">[</span><span class="n">k</span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="s2">"noise_sd_"</span><span class="p">):]</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">units</span><span class="p">[</span><span class="s2">"both"</span><span class="p">]</span> <span class="k">if</span> <span class="n">k</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"noise_sd_"</span><span class="p">)]</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">eyes_p</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">units</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">eyes</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+        <span class="n">eyes</span> <span class="o">=</span> <span class="p">[</span><span class="n">eyes</span><span class="p">]</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">eyes</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">set</span><span class="p">(</span><span class="n">eyes</span><span class="p">)</span> <span class="o">!=</span> <span class="nb">set</span><span class="p">(</span><span class="n">eyes_p</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"eyes=</span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="n">eyes</span><span class="p">)</span><span class="si">}</span><span class="s2"> do not agree with params (eyes </span><span class="si">{</span><span class="n">eyes_p</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="p">((</span><span class="s2">"timescales"</span><span class="p">,</span> <span class="n">timescales</span><span class="p">),</span> <span class="p">(</span><span class="s2">"nu"</span><span class="p">,</span> <span class="n">nu</span><span class="p">)):</span>
+        <span class="k">if</span> <span class="n">key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">params</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="n">given</span> <span class="o">=</span> <span class="n">params</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">key</span> <span class="o">==</span> <span class="s2">"timescales"</span><span class="p">:</span>
+                <span class="n">ms</span> <span class="o">=</span> <span class="p">[</span><span class="nb">float</span><span class="p">(</span><span class="n">parse_time</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="n">to</span><span class="o">=</span><span class="s2">"ms"</span><span class="p">))</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">value</span><span class="p">]</span>
+                <span class="n">same</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">ms</span><span class="p">)</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="n">given</span><span class="p">)</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">ms</span><span class="p">,</span> <span class="n">given</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">same</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">isclose</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">),</span> <span class="nb">float</span><span class="p">(</span><span class="n">given</span><span class="p">))</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">same</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">=</span><span class="si">{</span><span class="n">value</span><span class="si">}</span><span class="s2"> does not agree with params (</span><span class="si">{</span><span class="n">given</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
+    <span class="n">timescales</span> <span class="o">=</span> <span class="n">params</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"timescales"</span><span class="p">,</span> <span class="n">timescales</span><span class="p">)</span>
+    <span class="n">nu</span> <span class="o">=</span> <span class="n">params</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"nu"</span><span class="p">,</span> <span class="n">nu</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">eyes_p</span><span class="p">,</span> <span class="n">binocular_p</span><span class="p">,</span> <span class="n">timescales</span><span class="p">,</span> <span class="n">nu</span>
 
 
 <div class="viewcode-block" id="TimescaleModel">
@@ -850,11 +893,12 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    The constructor prepares the data and keeps the bookkeeping that is</span>
 <span class="sd">    needed to get back to the original samples:</span>
 
-<span class="sd">    1. the samples that are unusable under the mask policy (blinks have to</span>
-<span class="sd">       be detected before, see</span>
-<span class="sd">       :meth:`d.pupil.blinks_detect() &lt;pypillometry.eyedata.pupil.PupilNamespace.blinks_detect&gt;`)</span>
-<span class="sd">       are extended by `margin`, so that no part of a blink transient stays</span>
-<span class="sd">       in the data;</span>
+<span class="sd">    1. the samples that are unusable under the mask policy are left out;</span>
+<span class="sd">       the masks are used as they are, so blinks and other artifacts,</span>
+<span class="sd">       with their transients, have to be masked before (see</span>
+<span class="sd">       :meth:`d.pupil.blinks_detect() &lt;pypillometry.eyedata.pupil.PupilNamespace.blinks_detect&gt;`</span>
+<span class="sd">       and</span>
+<span class="sd">       :meth:`d.pupil.mask_transients() &lt;pypillometry.eyedata.pupil.PupilNamespace.mask_transients&gt;`);</span>
 <span class="sd">    2. the signal is reduced to about `fs` Hz by means of the valid samples</span>
 <span class="sd">       in consecutive blocks (:func:`~pypillometry.signal.block_mean`;</span>
 <span class="sd">       nothing is interpolated or filtered);</span>
@@ -872,14 +916,22 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    eyes : str or list</span>
 <span class="sd">        eyes to model; if empty, all eyes with pupil data</span>
 <span class="sd">    binocular : bool</span>
-<span class="sd">        if False (default), each eye gets its own model; if True, one model</span>
+<span class="sd">        if False (default; with `params`: as in `params`), each eye gets</span>
+<span class="sd">        its own model; if True, one model</span>
 <span class="sd">        for both eyes: the fast component and the atoms are common to the</span>
 <span class="sd">        eyes (with a gain between the eyes, which can differ in</span>
 <span class="sd">        amplitude), each eye has its own mean and noise, and one more</span>
-<span class="sd">        component describes the difference between the eyes</span>
+<span class="sd">        component describes the difference between the eyes.</span>
+<span class="sd">        :meth:`predict`, :meth:`store` and :meth:`components` then also</span>
+<span class="sd">        know the merged eye ``"mean"``: the average of the two eyes on</span>
+<span class="sd">        the log scale (the geometric mean of the pupil sizes), in which the</span>
+<span class="sd">        difference between the eyes cancels. It uses the data of both</span>
+<span class="sd">        eyes, weighted by their noise, also where one eye is missing, and</span>
+<span class="sd">        its posterior interval and standard deviation include the</span>
+<span class="sd">        uncertainty of the missing eye.</span>
 <span class="sd">    timescales : sequence of float, str or Quantity</span>
 <span class="sd">        time scales of the atoms (plain numbers are ms); default 3, 10, 30,</span>
-<span class="sd">        100 and 300 s</span>
+<span class="sd">        100 and 300 s (with `params`: as in `params`)</span>
 <span class="sd">    segments : Intervals or list of tuple, optional</span>
 <span class="sd">        independent stretches of the recording with a mean each (e.g.,</span>
 <span class="sd">        blocks with different luminance), as for</span>
@@ -889,22 +941,30 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    fs : float</span>
 <span class="sd">        sampling rate of the model in Hz (default 20); the rate that is</span>
 <span class="sd">        used is the sampling rate of the data divided by a whole number</span>
-<span class="sd">    margin : tuple of float, str or Quantity</span>
-<span class="sd">        time before and after each run of unusable samples that is not used</span>
-<span class="sd">        either (plain numbers are ms; default ``(100, 200)``)</span>
 <span class="sd">    policy : str, MaskPolicy or list of str</span>
 <span class="sd">        mask policy that decides which samples are usable (see</span>
-<span class="sd">        :meth:`~pypillometry.EyeData.mask`); default ``"default"``</span>
+<span class="sd">        :meth:`~pypillometry.EyeData.mask`); default ``"strict"``: also</span>
+<span class="sd">        interpolated samples are left out, so that only measured data go</span>
+<span class="sd">        into the model</span>
 <span class="sd">    variable : str</span>
 <span class="sd">        variable to model (default ``"pupil"``)</span>
 <span class="sd">    nu : float</span>
-<span class="sd">        smoothness of the atoms (default 1.5)</span>
+<span class="sd">        smoothness of the atoms (default 1.5; with `params`: as in</span>
+<span class="sd">        `params`)</span>
 <span class="sd">    keep_data : bool</span>
 <span class="sd">        keep a reference to `data` (default), so that</span>
 <span class="sd">        :meth:`interpolate` and :meth:`store` work without an argument;</span>
 <span class="sd">        the model itself only needs the reduced data</span>
 <span class="sd">    name : str, optional</span>
 <span class="sd">        name of the model (default: the name of `data`)</span>
+<span class="sd">    params : dict, optional</span>
+<span class="sd">        parameters of an earlier model (its :attr:`params`, e.g. stored in</span>
+<span class="sd">        ``d.info``). The structure of the model (eyes, `binocular`,</span>
+<span class="sd">        `timescales`, `nu`) is taken from them; arguments that are given</span>
+<span class="sd">        must agree. The model can then be used without :meth:`fit`</span>
+<span class="sd">        (components, plots, simulation, :meth:`store`, ...), as if it had</span>
+<span class="sd">        been fitted with these parameters, but without standard errors</span>
+<span class="sd">        and prior; :meth:`fit` starts from them.</span>
 
 <span class="sd">    Attributes</span>
 <span class="sd">    ----------</span>
@@ -916,7 +976,7 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        structure of the model</span>
 <span class="sd">    fits : dict</span>
 <span class="sd">        unit -&gt; :class:`~pypillometry.signal.gaussmarkov.BankFit` (after</span>
-<span class="sd">        :meth:`fit`)</span>
+<span class="sd">        :meth:`fit`, or with `params`)</span>
 <span class="sd">    fs : float</span>
 <span class="sd">        sampling rate of the model (Hz)</span>
 <span class="sd">    time : np.ndarray</span>
@@ -938,14 +998,21 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    &gt;&gt;&gt; d = m.interpolate()  # doctest: +SKIP</span>
 <span class="sd">    """</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">eyes</span><span class="o">=</span><span class="p">[],</span> <span class="n">binocular</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">timescales</span><span class="o">=</span><span class="n">DEFAULT_TIMESCALES</span><span class="p">,</span>
-                 <span class="n">segments</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">fs</span><span class="o">=</span><span class="mf">20.0</span><span class="p">,</span> <span class="n">margin</span><span class="o">=</span><span class="p">(</span><span class="mi">100</span><span class="p">,</span> <span class="mi">200</span><span class="p">),</span> <span class="n">policy</span><span class="o">=</span><span class="s2">"default"</span><span class="p">,</span>
-                 <span class="n">variable</span><span class="o">=</span><span class="s2">"pupil"</span><span class="p">,</span> <span class="n">nu</span><span class="o">=</span><span class="mf">1.5</span><span class="p">,</span> <span class="n">keep_data</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">eyes</span><span class="o">=</span><span class="p">[],</span> <span class="n">binocular</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">timescales</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                 <span class="n">segments</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">fs</span><span class="o">=</span><span class="mf">20.0</span><span class="p">,</span> <span class="n">policy</span><span class="o">=</span><span class="s2">"strict"</span><span class="p">,</span>
+                 <span class="n">variable</span><span class="o">=</span><span class="s2">"pupil"</span><span class="p">,</span> <span class="n">nu</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">keep_data</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                 <span class="n">params</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">data</span><span class="o">.</span><span class="n">_require</span><span class="p">(</span><span class="n">variable</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">name</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">name</span> <span class="k">if</span> <span class="n">name</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">name</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">variable</span> <span class="o">=</span> <span class="n">variable</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">policy</span> <span class="o">=</span> <span class="n">policy</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">margin</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">parse_time</span><span class="p">(</span><span class="n">margin</span><span class="p">,</span> <span class="n">to</span><span class="o">=</span><span class="s2">"ms"</span><span class="p">))</span>
+        <span class="n">units</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="n">params</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">units</span> <span class="o">=</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">params</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">k</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">_STRUCTURE</span><span class="p">}</span>
+            <span class="n">eyes</span><span class="p">,</span> <span class="n">binocular</span><span class="p">,</span> <span class="n">timescales</span><span class="p">,</span> <span class="n">nu</span> <span class="o">=</span> <span class="n">_from_params</span><span class="p">(</span><span class="n">params</span><span class="p">,</span> <span class="n">units</span><span class="p">,</span> <span class="n">eyes</span><span class="p">,</span> <span class="n">binocular</span><span class="p">,</span>
+                                                           <span class="n">timescales</span><span class="p">,</span> <span class="n">nu</span><span class="p">)</span>
+        <span class="n">timescales</span> <span class="o">=</span> <span class="n">DEFAULT_TIMESCALES</span> <span class="k">if</span> <span class="n">timescales</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">timescales</span>
+        <span class="n">nu</span> <span class="o">=</span> <span class="mf">1.5</span> <span class="k">if</span> <span class="n">nu</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">nu</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">eyes</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">_eyes_with</span><span class="p">(</span><span class="n">eyes</span><span class="p">,</span> <span class="n">variable</span><span class="p">))</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">binocular</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">binocular</span><span class="p">)</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">binocular</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">eyes</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">2</span><span class="p">:</span>
@@ -960,21 +1027,22 @@ window.runMermaid = runMermaid;</script>
         <span class="bp">self</span><span class="o">.</span><span class="n">fits</span> <span class="o">=</span> <span class="p">{}</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">individual</span> <span class="o">=</span> <span class="p">{}</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_smoothed</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_given</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>     <span class="c1"># units whose parameters were set, not fitted</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_data</span> <span class="o">=</span> <span class="n">data</span> <span class="k">if</span> <span class="n">keep_data</span> <span class="k">else</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_prepare</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">segments</span><span class="p">,</span> <span class="n">fs</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">units</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_set_params</span><span class="p">(</span><span class="n">units</span><span class="p">)</span>
 
     <span class="c1"># -- preparation ---------------------------------------------------------</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_usable</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">eye</span><span class="p">,</span> <span class="n">margin</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_usable</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">eye</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""samples of `eye` in `data` that the model can use (bool array)"""</span>
-        <span class="n">margin</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">margin</span> <span class="k">if</span> <span class="n">margin</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">margin</span>
         <span class="n">raw</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="n">eye</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">variable</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
         <span class="k">with</span> <span class="n">np</span><span class="o">.</span><span class="n">errstate</span><span class="p">(</span><span class="n">invalid</span><span class="o">=</span><span class="s2">"ignore"</span><span class="p">):</span>
             <span class="n">bad</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">mask</span><span class="p">(</span><span class="n">eye</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">variable</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">policy</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span> \
                 <span class="o">|</span> <span class="o">~</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">raw</span><span class="p">)</span> <span class="o">|</span> <span class="p">(</span><span class="n">raw</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">)</span>
-        <span class="n">before</span><span class="p">,</span> <span class="n">after</span> <span class="o">=</span> <span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ceil</span><span class="p">(</span><span class="n">v</span> <span class="o">*</span> <span class="n">data</span><span class="o">.</span><span class="n">fs</span> <span class="o">/</span> <span class="mf">1000.0</span><span class="p">))</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">margin</span><span class="p">)</span>
-        <span class="k">return</span> <span class="o">~</span><span class="n">_dilate</span><span class="p">(</span><span class="n">bad</span><span class="p">,</span> <span class="n">before</span><span class="p">,</span> <span class="n">after</span><span class="p">)</span>
+        <span class="k">return</span> <span class="o">~</span><span class="n">bad</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">_prepare</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">segments</span><span class="p">,</span> <span class="n">fs</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_prepare</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">segments</span><span class="p">,</span> <span class="n">fs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">n</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_n_samples</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_fs_data</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_t0</span> <span class="o">=</span> <span class="n">n</span><span class="p">,</span> <span class="nb">float</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">fs</span><span class="p">),</span> <span class="nb">float</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">tx</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
         <span class="n">k</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="nb">round</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">fs</span> <span class="o">/</span> <span class="n">fs</span><span class="p">)),</span> <span class="mi">1</span><span class="p">)</span>
@@ -1001,8 +1069,8 @@ window.runMermaid = runMermaid;</script>
             <span class="k">if</span> <span class="p">(</span><span class="n">usable</span><span class="p">[</span><span class="n">e</span><span class="p">]</span> <span class="o">&amp;</span> <span class="n">strict</span><span class="p">)</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
                 <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
                     <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">: '</span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">variable</span><span class="si">}</span><span class="s2">' has interpolated samples that "</span>
-                    <span class="s2">"the model treats as data; build the model before interpolating, "</span>
-                    <span class="s2">"or use policy='strict' to leave them out"</span><span class="p">)</span>
+                    <span class="sa">f</span><span class="s2">"the model treats as data under policy=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">policy</span><span class="si">!r}</span><span class="s2">; use "</span>
+                    <span class="s2">"policy='strict' (the default) to leave them out"</span><span class="p">)</span>
             <span class="k">if</span> <span class="ow">not</span> <span class="n">usable</span><span class="p">[</span><span class="n">e</span><span class="p">]</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
                 <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"'</span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">variable</span><span class="si">}</span><span class="s2">' has no usable samples"</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">scale</span> <span class="o">=</span> <span class="p">{</span><span class="n">e</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">raw</span><span class="p">[</span><span class="n">e</span><span class="p">][</span><span class="n">usable</span><span class="p">[</span><span class="n">e</span><span class="p">]]))</span> <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">eyes</span><span class="p">}</span>
@@ -1040,39 +1108,76 @@ window.runMermaid = runMermaid;</script>
                 <span class="sa">f</span><span class="s2">"twice the slowest time scale (</span><span class="si">{</span><span class="n">slowest</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2"> s); the data say little "</span>
                 <span class="s2">"about the slowest atoms, whose variance then follows the prior"</span><span class="p">)</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">_Y</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">unit</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_Y</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">unit</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""the signal of a unit: (T,) for one eye, (T, 2) for both"""</span>
         <span class="n">eyes</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_unit_eyes</span><span class="p">[</span><span class="n">unit</span><span class="p">]</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">y</span><span class="p">[</span><span class="n">eyes</span><span class="p">[</span><span class="mi">0</span><span class="p">]]</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">eyes</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">([</span><span class="bp">self</span><span class="o">.</span><span class="n">y</span><span class="p">[</span><span class="n">e</span><span class="p">]</span> <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">eyes</span><span class="p">])</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">_where</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">eye</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_where</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">eye</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""unit and index of the channel of an eye"""</span>
         <span class="k">for</span> <span class="n">unit</span><span class="p">,</span> <span class="n">eyes</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_unit_eyes</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
             <span class="k">if</span> <span class="n">eye</span> <span class="ow">in</span> <span class="n">eyes</span><span class="p">:</span>
                 <span class="k">return</span> <span class="n">unit</span><span class="p">,</span> <span class="n">eyes</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="n">eye</span><span class="p">)</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"the model has no eye </span><span class="si">{</span><span class="n">eye</span><span class="si">!r}</span><span class="s2">; eyes: </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">eyes</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">_eyes</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">eyes</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_is_merged</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">eye</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""is `eye` the merged eye of a binocular model?"""</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">binocular</span> <span class="ow">and</span> <span class="n">eye</span> <span class="o">==</span> <span class="n">MERGED</span> <span class="ow">and</span> <span class="n">eye</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">eyes</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_eyes</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">eyes</span><span class="p">,</span> <span class="n">merged</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""the eyes (default: all eyes of the model); with `merged`, the</span>
+<span class="sd">        merged eye of a binocular model is allowed too"""</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">eyes</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
             <span class="n">eyes</span> <span class="o">=</span> <span class="p">[</span><span class="n">eyes</span><span class="p">]</span>
         <span class="n">eyes</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">eyes</span><span class="p">)</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">eyes</span><span class="p">)</span> <span class="k">else</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">eyes</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">eyes</span><span class="p">:</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_is_merged</span><span class="p">(</span><span class="n">e</span><span class="p">):</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="n">merged</span><span class="p">:</span>
+                    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"the merged eye </span><span class="si">{</span><span class="n">e</span><span class="si">!r}</span><span class="s2"> is only available in "</span>
+                                     <span class="s2">"predict(), store() and components()"</span><span class="p">)</span>
+                <span class="k">continue</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_where</span><span class="p">(</span><span class="n">e</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">eyes</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">_eye</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">eye</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_select</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">eye</span><span class="p">,</span> <span class="n">what</span><span class="p">,</span> <span class="n">cutoff</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="nb">bool</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""unit of `eye`, weights of the state for part `what` of its signal</span>
+<span class="sd">        and whether the part contains the mean; for the merged eye, the</span>
+<span class="sd">        average of the two eyes (in which the difference cancels)"""</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_is_merged</span><span class="p">(</span><span class="n">eye</span><span class="p">):</span>
+            <span class="n">unit</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">units</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+            <span class="n">theta</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_fit</span><span class="p">(</span><span class="n">unit</span><span class="p">)</span><span class="o">.</span><span class="n">theta</span>
+            <span class="n">w</span> <span class="o">=</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="nb">sum</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">bank</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="n">what</span><span class="p">,</span> <span class="n">cutoff</span><span class="p">,</span> <span class="n">channel</span><span class="o">=</span><span class="n">ch</span><span class="p">,</span> <span class="n">theta</span><span class="o">=</span><span class="n">theta</span><span class="p">)</span>
+                          <span class="k">for</span> <span class="n">ch</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">2</span><span class="p">))</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">unit</span><span class="p">,</span> <span class="n">ch</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_where</span><span class="p">(</span><span class="n">eye</span><span class="p">)</span>
+            <span class="n">w</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">bank</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="n">what</span><span class="p">,</span> <span class="n">cutoff</span><span class="p">,</span> <span class="n">channel</span><span class="o">=</span><span class="n">ch</span><span class="p">,</span> <span class="n">theta</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_fit</span><span class="p">(</span><span class="n">unit</span><span class="p">)</span><span class="o">.</span><span class="n">theta</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">unit</span><span class="p">,</span> <span class="n">w</span><span class="p">,</span> <span class="nb">bool</span><span class="p">((</span><span class="n">w</span><span class="p">[:</span><span class="bp">self</span><span class="o">.</span><span class="n">bank</span><span class="o">.</span><span class="n">n_channels</span><span class="p">]</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">any</span><span class="p">())</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_scale</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">eye</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""reference of the log-% of `eye`: its median pupil size, for the</span>
+<span class="sd">        merged eye the geometric mean of those of the two eyes"""</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_is_merged</span><span class="p">(</span><span class="n">eye</span><span class="p">):</span>
+            <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">prod</span><span class="p">([</span><span class="bp">self</span><span class="o">.</span><span class="n">scale</span><span class="p">[</span><span class="n">e</span><span class="p">]</span> <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">eyes</span><span class="p">])))</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">scale</span><span class="p">[</span><span class="n">eye</span><span class="p">]</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_source_eyes</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">eye</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""the eyes whose data go into `eye`"""</span>
+        <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">eyes</span><span class="p">)</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_is_merged</span><span class="p">(</span><span class="n">eye</span><span class="p">)</span> <span class="k">else</span> <span class="p">(</span><span class="n">eye</span><span class="p">,)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_eye</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">eye</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""one eye for the plots of a single eye (default: the first)"""</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">eyes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="n">eye</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">_eyes</span><span class="p">(</span><span class="n">eye</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">_cutoff</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">cutoff</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_cutoff</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">cutoff</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
         <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">parse_time</span><span class="p">(</span><span class="n">cutoff</span><span class="p">,</span> <span class="n">to</span><span class="o">=</span><span class="s2">"ms"</span><span class="p">))</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
         <span class="n">ts</span> <span class="o">=</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">bank</span><span class="o">.</span><span class="n">atom_names</span><span class="p">)</span>
         <span class="n">dur</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">b</span> <span class="o">-</span> <span class="n">a</span> <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">segments</span><span class="p">)</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">fs</span> <span class="o">/</span> <span class="mf">60.0</span>
         <span class="n">valid</span> <span class="o">=</span> <span class="p">{</span><span class="n">e</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">y</span><span class="p">[</span><span class="n">e</span><span class="p">])</span><span class="o">.</span><span class="n">mean</span><span class="p">())</span> <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">eyes</span><span class="p">}</span>
         <span class="n">valid</span> <span class="o">=</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">v</span><span class="si">:</span><span class="s2">.0%</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">e</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">valid</span><span class="o">.</span><span class="n">items</span><span class="p">())</span>
-        <span class="n">state</span> <span class="o">=</span> <span class="s2">"fitted"</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">fits</span> <span class="k">else</span> <span class="s2">"not fitted"</span>
+        <span class="n">state</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"not fitted"</span> <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">fits</span>
+                 <span class="k">else</span> <span class="s2">"parameters set (not fitted)"</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_given</span> <span class="k">else</span> <span class="s2">"fitted"</span><span class="p">)</span>
         <span class="k">return</span> <span class="p">(</span><span class="sa">f</span><span class="s2">"TimescaleModel(</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">!r}</span><span class="s2">, </span><span class="si">{</span><span class="s1">'binocular, '</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="bp">self</span><span class="o">.</span><span class="n">binocular</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s1">''</span><span class="si">}</span><span class="s2">"</span>
                 <span class="sa">f</span><span class="s2">"eyes=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">eyes</span><span class="si">}</span><span class="s2">, timescales=(</span><span class="si">{</span><span class="n">ts</span><span class="si">}</span><span class="s2">), </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">segments</span><span class="p">)</span><span class="si">}</span><span class="s2"> segment(s), "</span>
                 <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">dur</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> min at </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">fs</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2"> Hz, valid: </span><span class="si">{</span><span class="n">valid</span><span class="si">}</span><span class="s2">; </span><span class="si">{</span><span class="n">state</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
@@ -1080,7 +1185,8 @@ window.runMermaid = runMermaid;</script>
     <span class="c1"># -- fitting -------------------------------------------------------------</span>
 <div class="viewcode-block" id="TimescaleModel.fit">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.TimescaleModel.html#pypillometry.TimescaleModel.fit">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">fit</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">prior</span><span class="o">=</span><span class="s2">"medium"</span><span class="p">,</span> <span class="n">hessian</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">maxiter</span><span class="o">=</span><span class="mi">400</span><span class="p">,</span> <span class="n">n_jobs</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">progress</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">fit</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">prior</span><span class="o">=</span><span class="s2">"medium"</span><span class="p">,</span> <span class="n">hessian</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">maxiter</span><span class="o">=</span><span class="mi">400</span><span class="p">,</span> <span class="n">n_jobs</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+            <span class="n">progress</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Self</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Estimate the parameters of the model.</span>
 
@@ -1108,7 +1214,9 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        n_jobs : int or None</span>
 <span class="sd">            number of threads for the likelihood evaluations of the</span>
 <span class="sd">            optimiser and the Hessian (at most one per parameter); None</span>
-<span class="sd">            (default): all cores but one</span>
+<span class="sd">            (default): all cores but one; negative as in joblib (-1: all</span>
+<span class="sd">            cores). Inside a parallel process (e.g. ``ds.preprocessed(n_jobs=4)``),</span>
+<span class="sd">            "all cores" is its share.</span>
 <span class="sd">        progress : bool or None</span>
 <span class="sd">            show a progress bar; None (default): if the logging level is</span>
 <span class="sd">            "INFO" or "DEBUG"</span>
@@ -1117,6 +1225,12 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        -------</span>
 <span class="sd">        TimescaleModel</span>
 <span class="sd">            the model itself (fitted)</span>
+
+<span class="sd">        Notes</span>
+<span class="sd">        -----</span>
+<span class="sd">        The optimiser starts from the parameters given with `params` (see</span>
+<span class="sd">        :class:`TimescaleModel`), otherwise from values derived from the</span>
+<span class="sd">        semivariogram of the signal.</span>
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">progress</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">progress</span> <span class="o">=</span> <span class="n">_show_progress</span><span class="p">()</span>
@@ -1124,8 +1238,9 @@ window.runMermaid = runMermaid;</script>
             <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">: fitting the timescale model of </span><span class="si">{</span><span class="n">unit</span><span class="si">}</span><span class="s2"> "</span>
                         <span class="sa">f</span><span class="s2">"(</span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_Y</span><span class="p">(</span><span class="n">unit</span><span class="p">))</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="si">}</span><span class="s2"> valid samples at "</span>
                         <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">fs</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2"> Hz)"</span><span class="p">)</span>
+            <span class="n">theta0</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">fits</span><span class="p">[</span><span class="n">unit</span><span class="p">]</span><span class="o">.</span><span class="n">theta</span> <span class="k">if</span> <span class="n">unit</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_given</span> <span class="k">else</span> <span class="kc">None</span>
             <span class="n">fit</span> <span class="o">=</span> <span class="n">gm</span><span class="o">.</span><span class="n">fit_bank</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">bank</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_Y</span><span class="p">(</span><span class="n">unit</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">fs</span><span class="p">,</span> <span class="n">segments</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">segments</span><span class="p">,</span>
-                              <span class="n">prior</span><span class="o">=</span><span class="n">prior</span><span class="p">,</span> <span class="n">hessian</span><span class="o">=</span><span class="n">hessian</span><span class="p">,</span> <span class="n">maxiter</span><span class="o">=</span><span class="n">maxiter</span><span class="p">,</span>
+                              <span class="n">prior</span><span class="o">=</span><span class="n">prior</span><span class="p">,</span> <span class="n">theta0</span><span class="o">=</span><span class="n">theta0</span><span class="p">,</span> <span class="n">hessian</span><span class="o">=</span><span class="n">hessian</span><span class="p">,</span> <span class="n">maxiter</span><span class="o">=</span><span class="n">maxiter</span><span class="p">,</span>
                               <span class="n">n_jobs</span><span class="o">=</span><span class="n">n_jobs</span><span class="p">,</span> <span class="n">progress</span><span class="o">=</span><span class="n">progress</span><span class="p">,</span>
                               <span class="n">desc</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">unit</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
             <span class="k">if</span> <span class="ow">not</span> <span class="n">fit</span><span class="o">.</span><span class="n">success</span><span class="p">:</span>
@@ -1135,46 +1250,93 @@ window.runMermaid = runMermaid;</script>
         <span class="k">return</span> <span class="bp">self</span></div>
 
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">_set_fit</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">unit</span><span class="p">,</span> <span class="n">fit</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_set_fit</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">unit</span><span class="p">,</span> <span class="n">fit</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">fits</span><span class="p">[</span><span class="n">unit</span><span class="p">]</span> <span class="o">=</span> <span class="n">fit</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_given</span><span class="o">.</span><span class="n">discard</span><span class="p">(</span><span class="n">unit</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_smoothed</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">unit</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">_fit</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">unit</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_set_params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">units</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""set the parameters of the units (unit -&gt; parameters on their</span>
+<span class="sd">        natural scale) without fitting"""</span>
+        <span class="k">if</span> <span class="nb">set</span><span class="p">(</span><span class="n">units</span><span class="p">)</span> <span class="o">!=</span> <span class="nb">set</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">units</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"params has the units </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="n">units</span><span class="p">)</span><span class="si">}</span><span class="s2">, the model "</span>
+                             <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">units</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">binocular</span><span class="p">:</span>
+            <span class="n">order</span> <span class="o">=</span> <span class="p">[</span><span class="n">k</span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="s2">"noise_sd_"</span><span class="p">):]</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">units</span><span class="p">[</span><span class="s2">"both"</span><span class="p">]</span> <span class="k">if</span> <span class="n">k</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"noise_sd_"</span><span class="p">)]</span>
+            <span class="k">if</span> <span class="n">order</span> <span class="o">!=</span> <span class="bp">self</span><span class="o">.</span><span class="n">eyes</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"the eyes of the data (</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">eyes</span><span class="si">}</span><span class="s2">) are in another "</span>
+                                 <span class="sa">f</span><span class="s2">"order than in params (</span><span class="si">{</span><span class="n">order</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">unit</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">units</span><span class="p">:</span>
+            <span class="n">theta</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">bank</span><span class="o">.</span><span class="n">theta</span><span class="p">(</span><span class="o">**</span><span class="n">units</span><span class="p">[</span><span class="n">unit</span><span class="p">])</span>
+            <span class="n">Y</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">bank</span><span class="o">.</span><span class="n">_y</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_Y</span><span class="p">(</span><span class="n">unit</span><span class="p">))</span>
+            <span class="n">n_obs</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="nb">sum</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">Y</span><span class="p">[</span><span class="n">a</span><span class="p">:</span><span class="n">b</span><span class="p">])</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">segments</span><span class="p">))</span>
+            <span class="c1"># the log-likelihood is computed when it is needed (_evaluated)</span>
+            <span class="n">fit</span> <span class="o">=</span> <span class="n">gm</span><span class="o">.</span><span class="n">BankFit</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">bank</span><span class="p">,</span> <span class="n">theta</span><span class="p">,</span> <span class="n">loglik</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span> <span class="n">n_obs</span><span class="o">=</span><span class="n">n_obs</span><span class="p">,</span>
+                             <span class="n">n_segments</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">segments</span><span class="p">),</span> <span class="n">message</span><span class="o">=</span><span class="s2">"parameters set"</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_set_fit</span><span class="p">(</span><span class="n">unit</span><span class="p">,</span> <span class="n">fit</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_given</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">unit</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_evaluated</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">unit</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">gm</span><span class="o">.</span><span class="n">BankFit</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""the fit of a unit, with the log-likelihood (also for parameters</span>
+<span class="sd">        that were set)"""</span>
+        <span class="n">fit</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_fit</span><span class="p">(</span><span class="n">unit</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">isnan</span><span class="p">(</span><span class="n">fit</span><span class="o">.</span><span class="n">loglik</span><span class="p">):</span>
+            <span class="n">fit</span><span class="o">.</span><span class="n">loglik</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">bank</span><span class="o">.</span><span class="n">loglik</span><span class="p">(</span><span class="n">fit</span><span class="o">.</span><span class="n">theta</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_Y</span><span class="p">(</span><span class="n">unit</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">fs</span><span class="p">,</span>
+                                                <span class="bp">self</span><span class="o">.</span><span class="n">segments</span><span class="p">))</span>
+        <span class="k">return</span> <span class="n">fit</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_fit</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">unit</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">gm</span><span class="o">.</span><span class="n">BankFit</span><span class="p">:</span>
         <span class="k">if</span> <span class="n">unit</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">fits</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"the model is not fitted yet; call fit() first"</span><span class="p">)</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">fits</span><span class="p">[</span><span class="n">unit</span><span class="p">]</span>
 
     <span class="nd">@property</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">params</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">params</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Estimated parameters: unit -&gt; dict with the standard deviation</span>
-<span class="sd">        (log-%) and length scale (ms) of the fast component (``fast_sd``,</span>
-<span class="sd">        ``fast_ell``), the standard deviation of the noise (``noise_sd``)</span>
-<span class="sd">        and of each atom (``sd_3s``, ...); see</span>
-<span class="sd">        :meth:`~pypillometry.signal.gaussmarkov.TimescaleBank.params`.</span>
+<span class="sd">        Parameters of the model (estimated, or set with `params`), as a</span>
+<span class="sd">        dict of plain numbers that can be stored (e.g., in ``d.info``) and</span>
+<span class="sd">        passed to the `params` argument of :class:`TimescaleModel` to</span>
+<span class="sd">        build the model with them again:</span>
+
+<span class="sd">        - ``"timescales"``: time scales of the atoms (ms)</span>
+<span class="sd">        - ``"nu"``: smoothness of the atoms</span>
+<span class="sd">        - one entry per unit (each eye, or ``"both"`` for a binocular</span>
+<span class="sd">          model): dict with the standard deviation (log-%) and length</span>
+<span class="sd">          scale (ms) of the fast component (``fast_sd``, ``fast_ell``),</span>
+<span class="sd">          the standard deviation of the noise (``noise_sd``) and of each</span>
+<span class="sd">          atom (``sd_3s``, ...); see</span>
+<span class="sd">          :meth:`~pypillometry.signal.gaussmarkov.TimescaleBank.params`.</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; m = pp.TimescaleModel(d).fit()  # doctest: +SKIP</span>
+<span class="sd">        &gt;&gt;&gt; m.params["left"]["fast_sd"]  # doctest: +SKIP</span>
+<span class="sd">        &gt;&gt;&gt; m2 = pp.TimescaleModel(d, params=m.params)  # doctest: +SKIP</span>
 <span class="sd">        """</span>
-        <span class="k">return</span> <span class="p">{</span><span class="n">u</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_fit</span><span class="p">(</span><span class="n">u</span><span class="p">)</span><span class="o">.</span><span class="n">params</span> <span class="k">for</span> <span class="n">u</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">units</span><span class="p">}</span>
+        <span class="k">return</span> <span class="p">{</span><span class="s2">"timescales"</span><span class="p">:</span> <span class="p">[</span><span class="nb">float</span><span class="p">(</span><span class="n">t</span><span class="p">)</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">bank</span><span class="o">.</span><span class="n">timescales</span><span class="p">],</span>
+                <span class="s2">"nu"</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">bank</span><span class="o">.</span><span class="n">nu</span><span class="p">),</span>
+                <span class="o">**</span><span class="p">{</span><span class="n">u</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_fit</span><span class="p">(</span><span class="n">u</span><span class="p">)</span><span class="o">.</span><span class="n">params</span> <span class="k">for</span> <span class="n">u</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">units</span><span class="p">}}</span>
 
     <span class="nd">@property</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">loglik</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">loglik</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""unit -&gt; restricted log-likelihood at the estimate (without the prior)"""</span>
-        <span class="k">return</span> <span class="p">{</span><span class="n">u</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_fit</span><span class="p">(</span><span class="n">u</span><span class="p">)</span><span class="o">.</span><span class="n">loglik</span> <span class="k">for</span> <span class="n">u</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">units</span><span class="p">}</span>
+        <span class="k">return</span> <span class="p">{</span><span class="n">u</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_evaluated</span><span class="p">(</span><span class="n">u</span><span class="p">)</span><span class="o">.</span><span class="n">loglik</span> <span class="k">for</span> <span class="n">u</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">units</span><span class="p">}</span>
 
     <span class="nd">@property</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">aic</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">aic</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""unit -&gt; Akaike information criterion (see :attr:`BankFit.aic</span>
 <span class="sd">        &lt;pypillometry.signal.gaussmarkov.BankFit.aic&gt;`); lower is better"""</span>
-        <span class="k">return</span> <span class="p">{</span><span class="n">u</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_fit</span><span class="p">(</span><span class="n">u</span><span class="p">)</span><span class="o">.</span><span class="n">aic</span> <span class="k">for</span> <span class="n">u</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">units</span><span class="p">}</span>
+        <span class="k">return</span> <span class="p">{</span><span class="n">u</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_evaluated</span><span class="p">(</span><span class="n">u</span><span class="p">)</span><span class="o">.</span><span class="n">aic</span> <span class="k">for</span> <span class="n">u</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">units</span><span class="p">}</span>
 
     <span class="nd">@property</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">bic</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">bic</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""unit -&gt; Bayesian information criterion (see :attr:`BankFit.bic</span>
 <span class="sd">        &lt;pypillometry.signal.gaussmarkov.BankFit.bic&gt;`); lower is better"""</span>
-        <span class="k">return</span> <span class="p">{</span><span class="n">u</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_fit</span><span class="p">(</span><span class="n">u</span><span class="p">)</span><span class="o">.</span><span class="n">bic</span> <span class="k">for</span> <span class="n">u</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">units</span><span class="p">}</span>
+        <span class="k">return</span> <span class="p">{</span><span class="n">u</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_evaluated</span><span class="p">(</span><span class="n">u</span><span class="p">)</span><span class="o">.</span><span class="n">bic</span> <span class="k">for</span> <span class="n">u</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">units</span><span class="p">}</span>
 
 <div class="viewcode-block" id="TimescaleModel.slow_sd">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.TimescaleModel.html#pypillometry.TimescaleModel.slow_sd">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">slow_sd</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">cutoff</span><span class="o">=</span><span class="s2">"10 s"</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">slow_sd</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">cutoff</span><span class="o">=</span><span class="s2">"10 s"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Total standard deviation (log-%) of the atoms with a time scale of</span>
 <span class="sd">        at least `cutoff`: how much the pupil varies slowly. A single</span>
@@ -1192,7 +1354,7 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="TimescaleModel.summary">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.TimescaleModel.html#pypillometry.TimescaleModel.summary">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">summary</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">cutoff</span><span class="o">=</span><span class="s2">"10 s"</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">summary</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">cutoff</span><span class="o">=</span><span class="s2">"10 s"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"pd.DataFrame"</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Table of the estimates.</span>
 
@@ -1212,7 +1374,7 @@ window.runMermaid = runMermaid;</script>
         <span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
         <span class="n">rows</span> <span class="o">=</span> <span class="p">{}</span>
         <span class="k">for</span> <span class="n">u</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">units</span><span class="p">:</span>
-            <span class="n">fit</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_fit</span><span class="p">(</span><span class="n">u</span><span class="p">)</span>
+            <span class="n">fit</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_evaluated</span><span class="p">(</span><span class="n">u</span><span class="p">)</span>
             <span class="n">rows</span><span class="p">[</span><span class="n">u</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="o">**</span><span class="n">fit</span><span class="o">.</span><span class="n">params</span><span class="p">,</span> <span class="s2">"slow_sd"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">bank</span><span class="o">.</span><span class="n">slow_sd</span><span class="p">(</span><span class="n">fit</span><span class="o">.</span><span class="n">theta</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_cutoff</span><span class="p">(</span><span class="n">cutoff</span><span class="p">)),</span>
                        <span class="s2">"n_obs"</span><span class="p">:</span> <span class="n">fit</span><span class="o">.</span><span class="n">n_obs</span><span class="p">,</span> <span class="s2">"loglik"</span><span class="p">:</span> <span class="n">fit</span><span class="o">.</span><span class="n">loglik</span><span class="p">,</span> <span class="s2">"aic"</span><span class="p">:</span> <span class="n">fit</span><span class="o">.</span><span class="n">aic</span><span class="p">,</span>
                        <span class="s2">"bic"</span><span class="p">:</span> <span class="n">fit</span><span class="o">.</span><span class="n">bic</span><span class="p">}</span>
@@ -1220,7 +1382,7 @@ window.runMermaid = runMermaid;</script>
 
 
     <span class="c1"># -- smoothing -----------------------------------------------------------</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_smooth</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">unit</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_smooth</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">unit</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">gm</span><span class="o">.</span><span class="n">FilterResult</span><span class="p">,</span> <span class="n">gm</span><span class="o">.</span><span class="n">SmootherResult</span><span class="p">]:</span>
         <span class="k">if</span> <span class="n">unit</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_smoothed</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_smoothed</span><span class="p">[</span><span class="n">unit</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">bank</span><span class="o">.</span><span class="n">smooth</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_fit</span><span class="p">(</span><span class="n">unit</span><span class="p">)</span><span class="o">.</span><span class="n">theta</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_Y</span><span class="p">(</span><span class="n">unit</span><span class="p">),</span>
                                                     <span class="bp">self</span><span class="o">.</span><span class="n">fs</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">segments</span><span class="p">)</span>
@@ -1228,14 +1390,16 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="TimescaleModel.components">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.TimescaleModel.html#pypillometry.TimescaleModel.components">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">components</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">eyes</span><span class="o">=</span><span class="p">[],</span> <span class="n">cutoff</span><span class="o">=</span><span class="s2">"10 s"</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">components</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">eyes</span><span class="o">=</span><span class="p">[],</span>
+                   <span class="n">cutoff</span><span class="o">=</span><span class="s2">"10 s"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]]]:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Smoothed components at the sampling rate of the model, in log-%.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
 <span class="sd">        eyes : str or list</span>
-<span class="sd">            eyes; if empty, all eyes of the model</span>
+<span class="sd">            eyes; if empty, all eyes of the model. A binocular model also</span>
+<span class="sd">            has the merged eye ``"mean"`` (see the class description).</span>
 <span class="sd">        cutoff : float, str or Quantity</span>
 <span class="sd">            time scale from which on the atoms count as slow (plain numbers</span>
 <span class="sd">            are ms; default 10 s)</span>
@@ -1253,14 +1417,13 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        """</span>
         <span class="n">cutoff</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_cutoff</span><span class="p">(</span><span class="n">cutoff</span><span class="p">)</span>
         <span class="n">out</span> <span class="o">=</span> <span class="p">{}</span>
-        <span class="k">for</span> <span class="n">eye</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_eyes</span><span class="p">(</span><span class="n">eyes</span><span class="p">):</span>
-            <span class="n">unit</span><span class="p">,</span> <span class="n">ch</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_where</span><span class="p">(</span><span class="n">eye</span><span class="p">)</span>
-            <span class="n">_</span><span class="p">,</span> <span class="n">sres</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_smooth</span><span class="p">(</span><span class="n">unit</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">eye</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_eyes</span><span class="p">(</span><span class="n">eyes</span><span class="p">,</span> <span class="n">merged</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
             <span class="n">names</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"mean"</span><span class="p">,</span> <span class="s2">"fast"</span><span class="p">]</span> <span class="o">+</span> <span class="p">([</span><span class="s2">"diff"</span><span class="p">]</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">binocular</span> <span class="k">else</span> <span class="p">[])</span> \
                 <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">bank</span><span class="o">.</span><span class="n">atom_names</span> <span class="o">+</span> <span class="p">[</span><span class="s2">"slow"</span><span class="p">,</span> <span class="s2">"detrended"</span><span class="p">,</span> <span class="s2">"signal"</span><span class="p">]</span>
             <span class="n">parts</span> <span class="o">=</span> <span class="p">{}</span>
             <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">names</span><span class="p">:</span>
-                <span class="n">w</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">bank</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">cutoff</span><span class="p">,</span> <span class="n">channel</span><span class="o">=</span><span class="n">ch</span><span class="p">,</span> <span class="n">theta</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_fit</span><span class="p">(</span><span class="n">unit</span><span class="p">)</span><span class="o">.</span><span class="n">theta</span><span class="p">)</span>
+                <span class="n">unit</span><span class="p">,</span> <span class="n">w</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_select</span><span class="p">(</span><span class="n">eye</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">cutoff</span><span class="p">)</span>
+                <span class="n">_</span><span class="p">,</span> <span class="n">sres</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_smooth</span><span class="p">(</span><span class="n">unit</span><span class="p">)</span>
                 <span class="n">var</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">einsum</span><span class="p">(</span><span class="s2">"i,tij,j-&gt;t"</span><span class="p">,</span> <span class="n">w</span><span class="p">,</span> <span class="n">sres</span><span class="o">.</span><span class="n">P_smooth</span><span class="p">,</span> <span class="n">w</span><span class="p">)</span>
                 <span class="n">parts</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">sres</span><span class="o">.</span><span class="n">m_smooth</span> <span class="o">@</span> <span class="n">w</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">var</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)))</span>
             <span class="n">out</span><span class="p">[</span><span class="n">eye</span><span class="p">]</span> <span class="o">=</span> <span class="n">parts</span>
@@ -1269,7 +1432,7 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="TimescaleModel.innovations">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.TimescaleModel.html#pypillometry.TimescaleModel.innovations">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">innovations</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">eyes</span><span class="o">=</span><span class="p">[]):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">innovations</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">eyes</span><span class="o">=</span><span class="p">[])</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Standardised one-step prediction errors of the model (standard</span>
 <span class="sd">        normal and uncorrelated if the model is right).</span>
@@ -1297,7 +1460,7 @@ window.runMermaid = runMermaid;</script>
     <span class="c1"># -- simulation ------------------------------------------------------------</span>
 <div class="viewcode-block" id="TimescaleModel.process">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.TimescaleModel.html#pypillometry.TimescaleModel.process">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">process</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">process</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="s2">"TimescalePupil"</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        The fitted model as steps of a simulation (see :mod:`pypillometry.sim`).</span>
 
@@ -1325,7 +1488,7 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="TimescaleModel.simulate">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.TimescaleModel.html#pypillometry.TimescaleModel.simulate">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">simulate</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">duration</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">fs</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">simulate</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">duration</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">fs</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"SimEyeData"</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Simulate a new recording from the fitted model.</span>
 
@@ -1378,7 +1541,7 @@ window.runMermaid = runMermaid;</script>
 
 
     <span class="c1"># -- back to the original samples ------------------------------------------</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_check_data</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_check_data</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"EyeData"</span><span class="p">:</span>
         <span class="n">data</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_data</span> <span class="k">if</span> <span class="n">data</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">data</span>
         <span class="k">if</span> <span class="n">data</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"the model keeps no reference to the data "</span>
@@ -1390,23 +1553,24 @@ window.runMermaid = runMermaid;</script>
                              <span class="s2">"start differ, e.g. after cropping or downsampling)"</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">data</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">_upsampled</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">eye</span><span class="p">,</span> <span class="n">weights</span><span class="p">,</span> <span class="n">samples</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_upsampled</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">eye</span><span class="p">,</span> <span class="n">weights</span><span class="p">,</span> <span class="n">samples</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Posterior mean and variance (log-%) of parts of the signal of an eye</span>
 <span class="sd">        at the original samples: (parts, samples of the data). NaN outside</span>
 <span class="sd">        the segments, in segments without data of the eye and (to save</span>
 <span class="sd">        time) outside the range of sample indices `samples`.</span>
 <span class="sd">        """</span>
-        <span class="n">unit</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_where</span><span class="p">(</span><span class="n">eye</span><span class="p">)</span>
+        <span class="n">unit</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">units</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_is_merged</span><span class="p">(</span><span class="n">eye</span><span class="p">)</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">_where</span><span class="p">(</span><span class="n">eye</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
         <span class="n">_</span><span class="p">,</span> <span class="n">sres</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_smooth</span><span class="p">(</span><span class="n">unit</span><span class="p">)</span>
         <span class="n">W</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">atleast_2d</span><span class="p">(</span><span class="n">weights</span><span class="p">)</span>
+        <span class="n">has_y</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">([</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">y</span><span class="p">[</span><span class="n">e</span><span class="p">])</span> <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_source_eyes</span><span class="p">(</span><span class="n">eye</span><span class="p">)],</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
         <span class="n">k</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">factor</span>
         <span class="n">lo</span><span class="p">,</span> <span class="n">hi</span> <span class="o">=</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_n_samples</span><span class="p">)</span> <span class="k">if</span> <span class="n">samples</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">samples</span>
         <span class="c1"># the blocks that cover the range, with one more on each side so</span>
         <span class="c1"># that the first and last block have their real neighbours</span>
         <span class="n">todo</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="k">for</span> <span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">),</span> <span class="p">(</span><span class="n">s0</span><span class="p">,</span> <span class="n">s1</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">segments</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_spans</span><span class="p">):</span>
-            <span class="k">if</span> <span class="n">s1</span> <span class="o">&lt;=</span> <span class="n">lo</span> <span class="ow">or</span> <span class="n">s0</span> <span class="o">&gt;=</span> <span class="n">hi</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">y</span><span class="p">[</span><span class="n">eye</span><span class="p">][</span><span class="n">a</span><span class="p">:</span><span class="n">b</span><span class="p">])</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
+            <span class="k">if</span> <span class="n">s1</span> <span class="o">&lt;=</span> <span class="n">lo</span> <span class="ow">or</span> <span class="n">s0</span> <span class="o">&gt;=</span> <span class="n">hi</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">has_y</span><span class="p">[</span><span class="n">a</span><span class="p">:</span><span class="n">b</span><span class="p">]</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
                 <span class="k">continue</span>
             <span class="n">ba</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">a</span> <span class="o">+</span> <span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">lo</span><span class="p">,</span> <span class="n">s0</span><span class="p">)</span> <span class="o">-</span> <span class="n">s0</span><span class="p">)</span> <span class="o">//</span> <span class="n">k</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="n">a</span><span class="p">)</span>
             <span class="n">bb</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">a</span> <span class="o">+</span> <span class="o">-</span><span class="p">(</span><span class="o">-</span><span class="p">(</span><span class="nb">min</span><span class="p">(</span><span class="n">hi</span><span class="p">,</span> <span class="n">s1</span><span class="p">)</span> <span class="o">-</span> <span class="n">s0</span><span class="p">)</span> <span class="o">//</span> <span class="n">k</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">b</span><span class="p">)</span>
@@ -1431,7 +1595,8 @@ window.runMermaid = runMermaid;</script>
 <div class="viewcode-block" id="TimescaleModel.predict">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.TimescaleModel.html#pypillometry.TimescaleModel.predict">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">predict</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">what</span><span class="o">=</span><span class="s2">"signal"</span><span class="p">,</span> <span class="n">eyes</span><span class="o">=</span><span class="p">[],</span> <span class="n">cutoff</span><span class="o">=</span><span class="s2">"10 s"</span><span class="p">,</span> <span class="n">scale</span><span class="o">=</span><span class="s2">"original"</span><span class="p">,</span>
-                <span class="n">interval</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">_samples</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+                <span class="n">interval</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">_samples</span><span class="o">=</span><span class="kc">None</span>
+                <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]]:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Parts of the signal at the original samples.</span>
 
@@ -1451,7 +1616,8 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">            - the name of a component (``"mean"``, ``"fast"`` for the fast</span>
 <span class="sd">              component alone, ``"3s"``, ..., ``"diff"``) or a list of them</span>
 <span class="sd">        eyes : str or list</span>
-<span class="sd">            eyes; if empty, all eyes of the model</span>
+<span class="sd">            eyes; if empty, all eyes of the model. A binocular model also</span>
+<span class="sd">            has the merged eye ``"mean"`` (see the class description).</span>
 <span class="sd">        cutoff : float, str or Quantity</span>
 <span class="sd">            time scale from which on the atoms count as slow (plain numbers</span>
 <span class="sd">            are ms; default 10 s)</span>
@@ -1479,22 +1645,20 @@ window.runMermaid = runMermaid;</script>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"scale must be 'original' or 'log%', got </span><span class="si">{</span><span class="n">scale</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
         <span class="n">cutoff</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_cutoff</span><span class="p">(</span><span class="n">cutoff</span><span class="p">)</span>
         <span class="n">out</span> <span class="o">=</span> <span class="p">{}</span>
-        <span class="k">for</span> <span class="n">eye</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_eyes</span><span class="p">(</span><span class="n">eyes</span><span class="p">):</span>
-            <span class="n">unit</span><span class="p">,</span> <span class="n">ch</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_where</span><span class="p">(</span><span class="n">eye</span><span class="p">)</span>
-            <span class="n">theta</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_fit</span><span class="p">(</span><span class="n">unit</span><span class="p">)</span><span class="o">.</span><span class="n">theta</span>
-            <span class="n">w</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">bank</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="n">what</span><span class="p">,</span> <span class="n">cutoff</span><span class="p">,</span> <span class="n">channel</span><span class="o">=</span><span class="n">ch</span><span class="p">,</span> <span class="n">theta</span><span class="o">=</span><span class="n">theta</span><span class="p">)</span>
-            <span class="n">wsig</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">bank</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="s2">"signal"</span><span class="p">,</span> <span class="n">cutoff</span><span class="p">,</span> <span class="n">channel</span><span class="o">=</span><span class="n">ch</span><span class="p">,</span> <span class="n">theta</span><span class="o">=</span><span class="n">theta</span><span class="p">)</span>
-            <span class="n">has_mean</span> <span class="o">=</span> <span class="n">w</span><span class="p">[</span><span class="n">ch</span><span class="p">]</span> <span class="o">!=</span> <span class="mi">0</span>
+        <span class="k">for</span> <span class="n">eye</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_eyes</span><span class="p">(</span><span class="n">eyes</span><span class="p">,</span> <span class="n">merged</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+            <span class="n">_</span><span class="p">,</span> <span class="n">w</span><span class="p">,</span> <span class="n">has_mean</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_select</span><span class="p">(</span><span class="n">eye</span><span class="p">,</span> <span class="n">what</span><span class="p">,</span> <span class="n">cutoff</span><span class="p">)</span>
+            <span class="n">_</span><span class="p">,</span> <span class="n">wsig</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_select</span><span class="p">(</span><span class="n">eye</span><span class="p">,</span> <span class="s2">"signal"</span><span class="p">,</span> <span class="n">cutoff</span><span class="p">)</span>
+            <span class="n">ref</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_scale</span><span class="p">(</span><span class="n">eye</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">scale</span> <span class="o">==</span> <span class="s2">"original"</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">has_mean</span><span class="p">:</span>
                 <span class="k">if</span> <span class="n">interval</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
                     <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"on the original scale, intervals are only "</span>
                                      <span class="s2">"available for parts that contain the mean "</span>
                                      <span class="s2">"(e.g. 'signal', 'slow'); use scale='log%'"</span><span class="p">)</span>
                 <span class="p">(</span><span class="n">sig</span><span class="p">,</span> <span class="n">rest</span><span class="p">),</span> <span class="n">_</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_upsampled</span><span class="p">(</span><span class="n">eye</span><span class="p">,</span> <span class="p">[</span><span class="n">wsig</span><span class="p">,</span> <span class="n">wsig</span> <span class="o">-</span> <span class="n">w</span><span class="p">],</span> <span class="n">_samples</span><span class="p">)</span>
-                <span class="n">out</span><span class="p">[</span><span class="n">eye</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">scale</span><span class="p">[</span><span class="n">eye</span><span class="p">]</span> <span class="o">*</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">sig</span> <span class="o">/</span> <span class="mf">100.0</span><span class="p">)</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">rest</span> <span class="o">/</span> <span class="mf">100.0</span><span class="p">))</span>
+                <span class="n">out</span><span class="p">[</span><span class="n">eye</span><span class="p">]</span> <span class="o">=</span> <span class="n">ref</span> <span class="o">*</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">sig</span> <span class="o">/</span> <span class="mf">100.0</span><span class="p">)</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">rest</span> <span class="o">/</span> <span class="mf">100.0</span><span class="p">))</span>
                 <span class="k">continue</span>
             <span class="p">(</span><span class="n">m</span><span class="p">,),</span> <span class="p">(</span><span class="n">v</span><span class="p">,)</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_upsampled</span><span class="p">(</span><span class="n">eye</span><span class="p">,</span> <span class="p">[</span><span class="n">w</span><span class="p">],</span> <span class="n">_samples</span><span class="p">)</span>
-            <span class="n">back</span> <span class="o">=</span> <span class="p">(</span><span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">scale</span><span class="p">[</span><span class="n">eye</span><span class="p">]</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">x</span> <span class="o">/</span> <span class="mf">100.0</span><span class="p">))</span> <span class="k">if</span> <span class="n">scale</span> <span class="o">==</span> <span class="s2">"original"</span> \
+            <span class="n">back</span> <span class="o">=</span> <span class="p">(</span><span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="n">ref</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">x</span> <span class="o">/</span> <span class="mf">100.0</span><span class="p">))</span> <span class="k">if</span> <span class="n">scale</span> <span class="o">==</span> <span class="s2">"original"</span> \
                 <span class="k">else</span> <span class="p">(</span><span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="n">x</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">interval</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="n">out</span><span class="p">[</span><span class="n">eye</span><span class="p">]</span> <span class="o">=</span> <span class="n">back</span><span class="p">(</span><span class="n">m</span><span class="p">)</span>
@@ -1505,20 +1669,37 @@ window.runMermaid = runMermaid;</script>
         <span class="k">return</span> <span class="n">out</span></div>
 
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">_record</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">obj</span><span class="p">,</span> <span class="n">call</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_record</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">obj</span><span class="p">,</span> <span class="n">call</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">obj</span><span class="o">.</span><span class="n">add_to_history</span><span class="p">({</span><span class="s2">"funcstring"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"TimescaleModel.</span><span class="si">{</span><span class="n">call</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
                             <span class="s2">"funcname"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"TimescaleModel.</span><span class="si">{</span><span class="n">call</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">'('</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">})</span>
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">_sd</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">what</span><span class="p">,</span> <span class="n">eyes</span><span class="p">,</span> <span class="n">cutoff</span><span class="o">=</span><span class="s2">"10 s"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""Posterior standard deviation of part `what` (with the mean) at the</span>
+<span class="sd">        original samples, in the units of the data (to first order: the</span>
+<span class="sd">        value times the standard deviation in log-% / 100)."""</span>
+        <span class="n">cutoff</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_cutoff</span><span class="p">(</span><span class="n">cutoff</span><span class="p">)</span>
+        <span class="n">out</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="k">for</span> <span class="n">eye</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_eyes</span><span class="p">(</span><span class="n">eyes</span><span class="p">,</span> <span class="n">merged</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+            <span class="n">_</span><span class="p">,</span> <span class="n">w</span><span class="p">,</span> <span class="n">has_mean</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_select</span><span class="p">(</span><span class="n">eye</span><span class="p">,</span> <span class="n">what</span><span class="p">,</span> <span class="n">cutoff</span><span class="p">)</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">has_mean</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"the standard deviation in the units of the data is only "</span>
+                                 <span class="s2">"available for parts that contain the mean (e.g. 'signal', "</span>
+                                 <span class="s2">"'slow')"</span><span class="p">)</span>
+            <span class="p">(</span><span class="n">m</span><span class="p">,),</span> <span class="p">(</span><span class="n">v</span><span class="p">,)</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_upsampled</span><span class="p">(</span><span class="n">eye</span><span class="p">,</span> <span class="p">[</span><span class="n">w</span><span class="p">])</span>
+            <span class="n">out</span><span class="p">[</span><span class="n">eye</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_scale</span><span class="p">(</span><span class="n">eye</span><span class="p">)</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">m</span> <span class="o">/</span> <span class="mf">100.0</span><span class="p">)</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="o">/</span> <span class="mf">100.0</span>
+        <span class="k">return</span> <span class="n">out</span>
+
 <div class="viewcode-block" id="TimescaleModel.interpolate">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.TimescaleModel.html#pypillometry.TimescaleModel.interpolate">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">interpolate</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">eyes</span><span class="o">=</span><span class="p">[],</span> <span class="n">store_as</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">margin</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">inplace</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">interpolate</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">eyes</span><span class="o">=</span><span class="p">[],</span> <span class="n">store_as</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">sd</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+                    <span class="n">inplace</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"EyeData"</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Replace the unusable samples of the whole recording (blinks,</span>
 <span class="sd">        artifacts, signal losses of any length) by the expected signal</span>
 <span class="sd">        under the model.</span>
 
-<span class="sd">        The samples that are unusable under the mask policy of the model,</span>
-<span class="sd">        extended by `margin`, are replaced by ``predict("signal")``: the</span>
+<span class="sd">        The samples that are unusable under the mask policy of the model</span>
+<span class="sd">        are replaced by ``predict("signal")``: the</span>
 <span class="sd">        expected pupil size given all usable data of the segment. Other</span>
 <span class="sd">        than the interpolation of single blinks</span>
 <span class="sd">        (:meth:`d.pupil.blinks_interpolate() &lt;pypillometry.eyedata.pupil.PupilNamespace.blinks_interpolate&gt;`),</span>
@@ -1526,6 +1707,13 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        long gaps (with the slow components). The replaced samples get the</span>
 <span class="sd">        ``"interpolated"`` layer. Samples outside the segments of the model</span>
 <span class="sd">        (e.g., excluded periods) are not changed.</span>
+
+<span class="sd">        With `sd`, the posterior standard deviation of the replaced samples</span>
+<span class="sd">        is stored as ``&lt;store_as&gt;_sd`` (e.g., ``d["left", "pupil_sd"]``; 0</span>
+<span class="sd">        for the other samples). Segments of the data</span>
+<span class="sd">        (:meth:`~pypillometry.EyeData.get_segments`) take it as the</span>
+<span class="sd">        uncertainty of the values, which their averages and plots include in</span>
+<span class="sd">        the error of the mean (see :class:`~pypillometry.SegmentedEyeData`).</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
@@ -1537,11 +1725,9 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        store_as : str, optional</span>
 <span class="sd">            variable the result is stored in; default: the variable of the</span>
 <span class="sd">            model (``"pupil"``), which is replaced</span>
-<span class="sd">        margin : tuple, optional</span>
-<span class="sd">            time before and after each run of unusable samples that is</span>
-<span class="sd">            replaced too (plain numbers are ms); default: the margin of the</span>
-<span class="sd">            model, so that exactly the samples that the model did not use</span>
-<span class="sd">            are replaced</span>
+<span class="sd">        sd : bool</span>
+<span class="sd">            also store the posterior standard deviation of the replaced</span>
+<span class="sd">            samples (see above); default False</span>
 <span class="sd">        inplace : bool or None</span>
 <span class="sd">            if `True`, change `data` in place and return it; if `False`,</span>
 <span class="sd">            return a changed copy; if `None`, use the setting of the object</span>
@@ -1555,11 +1741,11 @@ window.runMermaid = runMermaid;</script>
         <span class="n">obj</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">_get_inplace</span><span class="p">(</span><span class="n">inplace</span><span class="p">)</span>
         <span class="n">eyes</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_eyes</span><span class="p">(</span><span class="n">eyes</span><span class="p">)</span>
         <span class="n">store_as</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">variable</span> <span class="k">if</span> <span class="n">store_as</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">store_as</span>
-        <span class="n">margin</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">margin</span> <span class="k">if</span> <span class="n">margin</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">parse_time</span><span class="p">(</span><span class="n">margin</span><span class="p">,</span> <span class="n">to</span><span class="o">=</span><span class="s2">"ms"</span><span class="p">))</span>
         <span class="n">signal</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="s2">"signal"</span><span class="p">,</span> <span class="n">eyes</span><span class="p">)</span>
+        <span class="n">sds</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_sd</span><span class="p">(</span><span class="s2">"signal"</span><span class="p">,</span> <span class="n">eyes</span><span class="p">)</span> <span class="k">if</span> <span class="n">sd</span> <span class="k">else</span> <span class="p">{}</span>
         <span class="k">for</span> <span class="n">eye</span> <span class="ow">in</span> <span class="n">eyes</span><span class="p">:</span>
             <span class="n">key</span><span class="p">,</span> <span class="n">target</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">eye</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">variable</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">eye</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">store_as</span><span class="si">}</span><span class="s2">"</span>
-            <span class="n">replace</span> <span class="o">=</span> <span class="o">~</span><span class="bp">self</span><span class="o">.</span><span class="n">_usable</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="n">eye</span><span class="p">,</span> <span class="n">margin</span><span class="p">)</span> <span class="o">&amp;</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">signal</span><span class="p">[</span><span class="n">eye</span><span class="p">])</span>
+            <span class="n">replace</span> <span class="o">=</span> <span class="o">~</span><span class="bp">self</span><span class="o">.</span><span class="n">_usable</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="n">eye</span><span class="p">)</span> <span class="o">&amp;</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">signal</span><span class="p">[</span><span class="n">eye</span><span class="p">])</span>
             <span class="n">values</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="n">key</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
             <span class="n">values</span><span class="p">[</span><span class="n">replace</span><span class="p">]</span> <span class="o">=</span> <span class="n">signal</span><span class="p">[</span><span class="n">eye</span><span class="p">][</span><span class="n">replace</span><span class="p">]</span>
             <span class="k">if</span> <span class="n">target</span> <span class="o">==</span> <span class="n">key</span><span class="p">:</span>
@@ -1567,18 +1753,42 @@ window.runMermaid = runMermaid;</script>
             <span class="k">else</span><span class="p">:</span>
                 <span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">_set_channel</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">values</span><span class="p">,</span> <span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">layers</span><span class="p">[</span><span class="n">key</span><span class="p">])</span>
             <span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">set_layer</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="s2">"interpolated"</span><span class="p">,</span> <span class="n">replace</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">sd</span><span class="p">:</span>
+                <span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="n">eye</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">store_as</span><span class="si">}</span><span class="s2">_sd"</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">replace</span><span class="p">,</span> <span class="n">sds</span><span class="p">[</span><span class="n">eye</span><span class="p">],</span> <span class="mf">0.</span><span class="p">)</span>
             <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">target</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">replace</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="si">}</span><span class="s2"> samples replaced by the model"</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_record</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"interpolate(eyes=</span><span class="si">{</span><span class="n">eyes</span><span class="si">}</span><span class="s2">,store_as=</span><span class="si">{</span><span class="n">store_as</span><span class="si">!r}</span><span class="s2">)"</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_record</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"interpolate(eyes=</span><span class="si">{</span><span class="n">eyes</span><span class="si">}</span><span class="s2">,store_as=</span><span class="si">{</span><span class="n">store_as</span><span class="si">!r}</span><span class="s2">"</span>
+                          <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">',sd=True'</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">sd</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s1">''</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">obj</span></div>
 
 
 <div class="viewcode-block" id="TimescaleModel.store">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.TimescaleModel.html#pypillometry.TimescaleModel.store">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">store</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">what</span><span class="o">=</span><span class="s2">"slow"</span><span class="p">,</span> <span class="n">store_as</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">data</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">eyes</span><span class="o">=</span><span class="p">[],</span> <span class="n">cutoff</span><span class="o">=</span><span class="s2">"10 s"</span><span class="p">,</span>
-              <span class="n">inplace</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+              <span class="n">interval</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">sd</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span> <span class="n">inplace</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"EyeData"</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Store a part of the signal as a variable of the data (in the units</span>
 <span class="sd">        of the data, one value per sample; see :meth:`predict`).</span>
+
+<span class="sd">        ``store("signal")`` low-pass filters and interpolates in one step:</span>
+<span class="sd">        it is the expected pupil size without the noise, also where the</span>
+<span class="sd">        data are missing. Where the model had no data (samples unusable</span>
+<span class="sd">        under its mask policy), the stored values get the</span>
+<span class="sd">        ``"interpolated"`` layer, as with :meth:`interpolate`.</span>
+
+<span class="sd">        With `interval`, the limits of the pointwise posterior interval are</span>
+<span class="sd">        stored too, as ``&lt;store_as&gt;_lower`` and ``&lt;store_as&gt;_upper`` (e.g.,</span>
+<span class="sd">        ``d["left", "pupilsmooth_lower"]``). They are wide where the model</span>
+<span class="sd">        had no data. The interval is asymmetric, since the model works on</span>
+<span class="sd">        a log scale. Later steps treat the limits as any other variable;</span>
+<span class="sd">        after averaging (e.g., downsampling or segment means) they are only</span>
+<span class="sd">        approximately the limits of the averaged signal.</span>
+
+<span class="sd">        With `sd` (default), the posterior standard deviation is stored as</span>
+<span class="sd">        ``&lt;store_as&gt;_sd`` (in the units of the data, to first order), for</span>
+<span class="sd">        parts that contain the mean (``"signal"``, ``"slow"``).</span>
+<span class="sd">        Segments of the data (:meth:`~pypillometry.EyeData.get_segments`)</span>
+<span class="sd">        take it as the uncertainty of the values (see</span>
+<span class="sd">        :class:`~pypillometry.SegmentedEyeData`).</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
@@ -1593,10 +1803,20 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">            object to store the result in; default: the data the model was</span>
 <span class="sd">            built from. It must have the same samples.</span>
 <span class="sd">        eyes : str or list</span>
-<span class="sd">            eyes; if empty, all eyes of the model</span>
+<span class="sd">            eyes; if empty, all eyes of the model. A binocular model also</span>
+<span class="sd">            has the merged eye ``"mean"`` (see the class description).</span>
 <span class="sd">        cutoff : float, str or Quantity</span>
 <span class="sd">            time scale from which on the atoms count as slow (plain numbers</span>
 <span class="sd">            are ms; default 10 s)</span>
+<span class="sd">        interval : float, optional</span>
+<span class="sd">            if given (e.g. 0.95), also store the limits of the pointwise</span>
+<span class="sd">            posterior interval with this probability (see above); only for</span>
+<span class="sd">            parts that contain the mean (``"signal"``, ``"slow"``)</span>
+<span class="sd">        sd : bool</span>
+<span class="sd">            also store the posterior standard deviation (see above);</span>
+<span class="sd">            default True. Parts without the mean (e.g. ``"detrended"``) have</span>
+<span class="sd">            no standard deviation in the units of the data; for them it is</span>
+<span class="sd">            not stored.</span>
 <span class="sd">        inplace : bool or None</span>
 <span class="sd">            if `True`, change `data` in place and return it; if `False`,</span>
 <span class="sd">            return a changed copy; if `None`, use the setting of the object</span>
@@ -1614,18 +1834,30 @@ window.runMermaid = runMermaid;</script>
             <span class="n">store_as</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">variable</span> <span class="o">+</span> <span class="n">names</span><span class="p">[</span><span class="n">what</span><span class="p">]</span>
         <span class="n">data</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_check_data</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
         <span class="n">obj</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">_get_inplace</span><span class="p">(</span><span class="n">inplace</span><span class="p">)</span>
-        <span class="n">eyes</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_eyes</span><span class="p">(</span><span class="n">eyes</span><span class="p">)</span>
-        <span class="k">for</span> <span class="n">eye</span><span class="p">,</span> <span class="n">values</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">what</span><span class="p">,</span> <span class="n">eyes</span><span class="p">,</span> <span class="n">cutoff</span><span class="o">=</span><span class="n">cutoff</span><span class="p">)</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-            <span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="n">eye</span><span class="p">,</span> <span class="n">store_as</span><span class="p">]</span> <span class="o">=</span> <span class="n">values</span>
+        <span class="n">eyes</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_eyes</span><span class="p">(</span><span class="n">eyes</span><span class="p">,</span> <span class="n">merged</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">names</span> <span class="o">=</span> <span class="p">[</span><span class="n">store_as</span><span class="p">]</span> <span class="k">if</span> <span class="n">interval</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> \
+            <span class="p">[</span><span class="n">store_as</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">store_as</span><span class="si">}</span><span class="s2">_lower"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">store_as</span><span class="si">}</span><span class="s2">_upper"</span><span class="p">]</span>
+        <span class="n">sd</span> <span class="o">=</span> <span class="n">sd</span> <span class="ow">and</span> <span class="nb">all</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_select</span><span class="p">(</span><span class="n">e</span><span class="p">,</span> <span class="n">what</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_cutoff</span><span class="p">(</span><span class="n">cutoff</span><span class="p">))[</span><span class="mi">2</span><span class="p">]</span> <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">eyes</span><span class="p">)</span>
+        <span class="n">sds</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_sd</span><span class="p">(</span><span class="n">what</span><span class="p">,</span> <span class="n">eyes</span><span class="p">,</span> <span class="n">cutoff</span><span class="p">)</span> <span class="k">if</span> <span class="n">sd</span> <span class="k">else</span> <span class="p">{}</span>
+        <span class="k">for</span> <span class="n">eye</span><span class="p">,</span> <span class="n">values</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">what</span><span class="p">,</span> <span class="n">eyes</span><span class="p">,</span> <span class="n">cutoff</span><span class="o">=</span><span class="n">cutoff</span><span class="p">,</span>
+                                        <span class="n">interval</span><span class="o">=</span><span class="n">interval</span><span class="p">)</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">no_data</span> <span class="o">=</span> <span class="o">~</span><span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">([</span><span class="bp">self</span><span class="o">.</span><span class="n">_usable</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="n">e</span><span class="p">)</span> <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_source_eyes</span><span class="p">(</span><span class="n">eye</span><span class="p">)],</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+            <span class="n">values</span> <span class="o">=</span> <span class="p">[</span><span class="n">values</span><span class="p">]</span> <span class="k">if</span> <span class="n">interval</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">list</span><span class="p">(</span><span class="n">values</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">names</span> <span class="o">+</span> <span class="p">([</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">store_as</span><span class="si">}</span><span class="s2">_sd"</span><span class="p">]</span> <span class="k">if</span> <span class="n">sd</span> <span class="k">else</span> <span class="p">[]),</span>
+                               <span class="n">values</span> <span class="o">+</span> <span class="p">([</span><span class="n">sds</span><span class="p">[</span><span class="n">eye</span><span class="p">]]</span> <span class="k">if</span> <span class="n">sd</span> <span class="k">else</span> <span class="p">[])):</span>
+                <span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="n">eye</span><span class="p">,</span> <span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">v</span>
+                <span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">set_layer</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">eye</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"interpolated"</span><span class="p">,</span>
+                                   <span class="n">no_data</span> <span class="o">&amp;</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">v</span><span class="p">),</span> <span class="n">replace</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_record</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"store(</span><span class="si">{</span><span class="n">what</span><span class="si">!r}</span><span class="s2">,store_as=</span><span class="si">{</span><span class="n">store_as</span><span class="si">!r}</span><span class="s2">,eyes=</span><span class="si">{</span><span class="n">eyes</span><span class="si">}</span><span class="s2">,"</span>
-                          <span class="sa">f</span><span class="s2">"cutoff=</span><span class="si">{</span><span class="n">cutoff</span><span class="si">!r}</span><span class="s2">)"</span><span class="p">)</span>
+                          <span class="sa">f</span><span class="s2">"cutoff=</span><span class="si">{</span><span class="n">cutoff</span><span class="si">!r}</span><span class="s2">,interval=</span><span class="si">{</span><span class="n">interval</span><span class="si">!r}</span><span class="s2">"</span>
+                          <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">',sd=True'</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">sd</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s1">''</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">obj</span></div>
 
 
     <span class="c1"># -- checks --------------------------------------------------------------</span>
 <div class="viewcode-block" id="TimescaleModel.variogram">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.TimescaleModel.html#pypillometry.TimescaleModel.variogram">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">variogram</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">eyes</span><span class="o">=</span><span class="p">[],</span> <span class="n">per_decade</span><span class="o">=</span><span class="mi">12</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">variogram</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">eyes</span><span class="o">=</span><span class="p">[],</span> <span class="n">per_decade</span><span class="o">=</span><span class="mi">12</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="s2">"Variogram"</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Semivariogram of the data of the model (log-%, pooled within the</span>
 <span class="sd">        segments) at about log-spaced lags.</span>
@@ -1643,7 +1875,7 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="TimescaleModel.spectrum">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.TimescaleModel.html#pypillometry.TimescaleModel.spectrum">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">spectrum</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">eyes</span><span class="o">=</span><span class="p">[],</span> <span class="n">window</span><span class="o">=</span><span class="s2">"200 s"</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">spectrum</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">eyes</span><span class="o">=</span><span class="p">[],</span> <span class="n">window</span><span class="o">=</span><span class="s2">"200 s"</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="s2">"Spectrum"</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Power spectrum of the data of the model (log-%, Welch's method</span>
 <span class="sd">        within the segments; see :func:`~pypillometry.signal.spectrum`).</span>
@@ -1659,7 +1891,8 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="TimescaleModel.variogram_check">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.TimescaleModel.html#pypillometry.TimescaleModel.variogram_check">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">variogram_check</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">eyes</span><span class="o">=</span><span class="p">[],</span> <span class="n">n_sim</span><span class="o">=</span><span class="mi">40</span><span class="p">,</span> <span class="n">rng</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">variogram_check</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">eyes</span><span class="o">=</span><span class="p">[],</span> <span class="n">n_sim</span><span class="o">=</span><span class="mi">40</span><span class="p">,</span>
+                        <span class="n">rng</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">gm</span><span class="o">.</span><span class="n">VariogramCheck</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Semivariogram of the data against simulations of the fitted model</span>
 <span class="sd">        with the gaps of the data (see</span>
@@ -1682,7 +1915,7 @@ window.runMermaid = runMermaid;</script>
 <div class="viewcode-block" id="TimescaleModel.forecast_calibration">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.TimescaleModel.html#pypillometry.TimescaleModel.forecast_calibration">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">forecast_calibration</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">horizons</span><span class="o">=</span><span class="p">(</span><span class="s2">"50 ms"</span><span class="p">,</span> <span class="s2">"200 ms"</span><span class="p">,</span> <span class="s2">"1 s"</span><span class="p">,</span> <span class="s2">"5 s"</span><span class="p">,</span> <span class="s2">"20 s"</span><span class="p">,</span> <span class="s2">"60 s"</span><span class="p">),</span>
-                             <span class="n">step</span><span class="o">=</span><span class="s2">"1 s"</span><span class="p">):</span>
+                             <span class="n">step</span><span class="o">=</span><span class="s2">"1 s"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"pd.DataFrame"</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Accuracy and calibration of forecasts over several horizons.</span>
 
@@ -1727,7 +1960,7 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="TimescaleModel.cross_validate">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.TimescaleModel.html#pypillometry.TimescaleModel.cross_validate">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">cross_validate</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">block</span><span class="o">=</span><span class="s2">"60 s"</span><span class="p">,</span> <span class="n">folds</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">refit</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">cross_validate</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">block</span><span class="o">=</span><span class="s2">"60 s"</span><span class="p">,</span> <span class="n">folds</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">refit</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Blocked cross-validation: the log predictive density of held-out</span>
 <span class="sd">        blocks given the rest of the recording (see</span>
@@ -1757,7 +1990,7 @@ window.runMermaid = runMermaid;</script>
 
 
     <span class="nd">@property</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">plot</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">plot</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">TimescalePlots</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""plots of the model (:class:`~pypillometry.timescale.plots.TimescalePlots`)"""</span>
         <span class="k">return</span> <span class="n">TimescalePlots</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span></div>
 

@@ -542,6 +542,11 @@ Averaging averages gives each of them the same weight (e.g., each
 participant). Measures that only make sense for single trials (ROI hits,
 first entry, see :doc:`rois`) raise an error for averages.
 
+If reconstructed samples come with their uncertainty (e.g.,
+:meth:`TimescaleModel.interpolate(sd=True) <pypillometry.TimescaleModel.interpolate>`),
+the segments keep it, and the error of the averages and plots includes it
+(see :class:`SegmentedEyeData`).
+
 For statistical models of trial-by-trial data, it is often easier to work
 with one number per trial. :meth:`~EyeData.stat_per_event` applies a
 function (by default the mean) to each interval:

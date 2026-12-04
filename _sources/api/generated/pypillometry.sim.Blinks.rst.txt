@@ -19,6 +19,7 @@
       ~Blinks.apply
       ~Blinks.eyes_in
       ~Blinks.from_dict
+      ~Blinks.generate
       ~Blinks.to_dict
    
    

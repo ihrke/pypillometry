@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>pypillometry.sim.task &#8212; pypillometry v2.3.1</title>
+    <title>pypillometry.sim.task &#8212; pypillometry v2.4.0</title>
   
   
   
@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../_static/documentation_options.js?v=9c04c56e"></script>
+    <script src="../../../_static/documentation_options.js?v=b627b0b9"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -414,7 +414,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v2.3.1" />
+  <meta name="docsearch:version" content="v2.4.0" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -804,11 +804,15 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">"""</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">copy</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">replace</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span><span class="p">,</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Self</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">.dist</span><span class="w"> </span><span class="kn">import</span> <span class="n">parse_dist</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.steps</span><span class="w"> </span><span class="kn">import</span> <span class="n">SimStep</span>
+
+<span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">matplotlib.figure</span><span class="w"> </span><span class="kn">import</span> <span class="n">Figure</span>
 
 <span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"Task"</span><span class="p">]</span>
 
@@ -818,24 +822,24 @@ window.runMermaid = runMermaid;</script>
 <span class="n">UNTIL_RESPONSE</span> <span class="o">=</span> <span class="s2">"until response"</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_color</span><span class="p">(</span><span class="n">modality</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_color</span><span class="p">(</span><span class="n">modality</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
     <span class="k">return</span> <span class="n">_MODALITY_COLORS</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">modality</span><span class="p">,</span> <span class="s2">"#8172b3"</span><span class="p">)</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_p</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">condition</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_p</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">condition</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""probability of an event in a condition (dict: 0 for conditions not given)"""</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
         <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">condition</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">))</span>
     <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">p</span><span class="p">)</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_fmt_p</span><span class="p">(</span><span class="n">p</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_fmt_p</span><span class="p">(</span><span class="n">p</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
         <span class="k">return</span> <span class="s2">" / "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">c</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">v</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">c</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">p</span><span class="o">.</span><span class="n">items</span><span class="p">())</span>
     <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">p</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2">"</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_fmt_time</span><span class="p">(</span><span class="n">spec</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_fmt_time</span><span class="p">(</span><span class="n">spec</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
     <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="n">parse_dist</span><span class="p">(</span><span class="n">spec</span><span class="p">))</span>
 
 
@@ -890,17 +894,17 @@ window.runMermaid = runMermaid;</script>
     <span class="n">stage</span> <span class="o">=</span> <span class="s2">"events"</span>
 
     <span class="c1"># -- building ---------------------------------------------------------------</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_with</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">**</span><span class="n">changes</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_with</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">**</span><span class="n">changes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Self</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">replace</span><span class="p">(</span><span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="bp">self</span><span class="p">),</span> <span class="o">**</span><span class="n">changes</span><span class="p">)</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">_current</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_current</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">blocks</span> <span class="ow">or</span> <span class="s2">"rest"</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">blocks</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"start a block with .block() first"</span><span class="p">)</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">blocks</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
 
 <div class="viewcode-block" id="Task.block">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.sim.Task.html#pypillometry.sim.Task.block">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">block</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">n</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">duration</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">soa</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">isi</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">conditions</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">block</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">n</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">duration</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">soa</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">isi</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">conditions</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Self</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Start a block of trials.</span>
 
@@ -946,7 +950,7 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="Task.rest">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.sim.Task.html#pypillometry.sim.Task.rest">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">rest</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">duration</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">rest</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">duration</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Self</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Add a pause without events.</span>
 
@@ -963,7 +967,7 @@ window.runMermaid = runMermaid;</script>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_with</span><span class="p">(</span><span class="n">blocks</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">blocks</span> <span class="o">+</span> <span class="p">({</span><span class="s2">"rest"</span><span class="p">:</span> <span class="n">duration</span><span class="p">},))</span></div>
 
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">_add_event</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_add_event</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Self</span><span class="p">:</span>
         <span class="n">out</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_with</span><span class="p">()</span>
         <span class="n">block</span> <span class="o">=</span> <span class="n">out</span><span class="o">.</span><span class="n">_current</span><span class="p">()</span>
         <span class="n">labels</span> <span class="o">=</span> <span class="p">[</span><span class="n">e</span><span class="p">[</span><span class="s2">"label"</span><span class="p">]</span> <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">block</span><span class="p">[</span><span class="s2">"events"</span><span class="p">]]</span>
@@ -989,7 +993,7 @@ window.runMermaid = runMermaid;</script>
 <div class="viewcode-block" id="Task.stimulus">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.sim.Task.html#pypillometry.sim.Task.stimulus">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">stimulus</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">label</span><span class="p">,</span> <span class="n">modality</span><span class="o">=</span><span class="s2">"visual"</span><span class="p">,</span> <span class="n">at</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">after</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">duration</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-                 <span class="n">timeout</span><span class="o">=</span><span class="s2">"30 s"</span><span class="p">,</span> <span class="n">p</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">luminance</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">meta</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+                 <span class="n">timeout</span><span class="o">=</span><span class="s2">"30 s"</span><span class="p">,</span> <span class="n">p</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">luminance</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">meta</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Self</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Add a stimulus to each trial of the current block.</span>
 
@@ -1038,7 +1042,8 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="Task.response">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.sim.Task.html#pypillometry.sim.Task.response">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">response</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">label</span><span class="p">,</span> <span class="n">after</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">rt</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">p</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">modality</span><span class="o">=</span><span class="s2">"motor"</span><span class="p">,</span> <span class="n">meta</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">response</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">label</span><span class="p">,</span> <span class="n">after</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">rt</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">p</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">modality</span><span class="o">=</span><span class="s2">"motor"</span><span class="p">,</span>
+                 <span class="n">meta</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Self</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Add a response to each trial of the current block.</span>
 
@@ -1072,7 +1077,7 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="Task.repeat">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.sim.Task.html#pypillometry.sim.Task.repeat">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">repeat</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">n</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">duration</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">repeat</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">n</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">duration</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Self</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Repeat the blocks of the task.</span>
 
@@ -1095,12 +1100,15 @@ window.runMermaid = runMermaid;</script>
 
 
     <span class="c1"># -- events -----------------------------------------------------------------</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">apply</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">run</span><span class="p">,</span> <span class="n">rng</span><span class="p">):</span>
-        <span class="n">run</span><span class="o">.</span><span class="n">events</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="n">rng</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+<div class="viewcode-block" id="Task.apply">
+<a class="viewcode-back" href="../../../api/generated/pypillometry.sim.Task.html#pypillometry.sim.Task.apply">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">apply</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">run</span><span class="p">,</span> <span class="n">rng</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">run</span><span class="o">.</span><span class="n">events</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="n">rng</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span></div>
+
 
 <div class="viewcode-block" id="Task.generate">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.sim.Task.html#pypillometry.sim.Task.generate">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">generate</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">rng</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">generate</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">rng</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">],</span> <span class="nb">float</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Simulate the events of the task.</span>
 
@@ -1141,7 +1149,7 @@ window.runMermaid = runMermaid;</script>
 
 
     <span class="c1"># -- display ----------------------------------------------------------------</span>
-    <span class="k">def</span><span class="w"> </span><span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
         <span class="n">lines</span> <span class="o">=</span> <span class="p">[</span><span class="sa">f</span><span class="s2">"Task(</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">!r}</span><span class="s2">): </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">blocks</span><span class="p">)</span><span class="si">}</span><span class="s2"> block(s)"</span>
                  <span class="o">+</span> <span class="p">(</span><span class="sa">f</span><span class="s2">", starts at </span><span class="si">{</span><span class="n">_fmt_time</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">start</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">start</span> <span class="o">!=</span> <span class="mi">0</span> <span class="k">else</span> <span class="s2">""</span><span class="p">)</span>
                  <span class="o">+</span> <span class="p">(</span><span class="sa">f</span><span class="s2">", repeated </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">repeat_n</span><span class="si">}</span><span class="s2"> times"</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">repeat_n</span> <span class="k">else</span> <span class="s2">""</span><span class="p">)</span>
@@ -1155,7 +1163,7 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="Task.plot">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.sim.Task.html#pypillometry.sim.Task.plot">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">plot</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">axes</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">plot</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">axes</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"Figure"</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Schematic of the trials of each block of the task.</span>
 
@@ -1189,7 +1197,7 @@ window.runMermaid = runMermaid;</script>
         <span class="k">return</span> <span class="n">fig</span></div>
 
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">_repr_html_</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_repr_html_</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
         <span class="n">parts</span> <span class="o">=</span> <span class="p">[</span><span class="sa">f</span><span class="s1">'&lt;div style="font-family:system-ui, sans-serif; border:2px solid #f0a04b; '</span>
                  <span class="sa">f</span><span class="s1">'background:#fff7ec; border-radius:6px; padding:12px; max-width:min(640px, 60vw);"&gt;'</span>
                  <span class="sa">f</span><span class="s1">'&lt;h3 style="margin-top:0;"&gt;Task — &lt;span style="color:#555;"&gt;</span><span class="si">{</span><span class="n">_esc</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">)</span><span class="si">}</span><span class="s1">'</span>
@@ -1212,7 +1220,7 @@ window.runMermaid = runMermaid;</script>
 
 
 <span class="c1"># -- helpers: generation --------------------------------------------------------</span>
-<span class="k">def</span><span class="w"> </span><span class="nf">_meta_spec</span><span class="p">(</span><span class="n">meta</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_meta_spec</span><span class="p">(</span><span class="n">meta</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""metadata specification with string keys for weighted values"""</span>
     <span class="k">if</span> <span class="n">meta</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">return</span> <span class="kc">None</span>
@@ -1222,7 +1230,7 @@ window.runMermaid = runMermaid;</script>
     <span class="k">return</span> <span class="n">out</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_plain_spec</span><span class="p">(</span><span class="n">spec</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_plain_spec</span><span class="p">(</span><span class="n">spec</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="ow">and</span> <span class="s2">"nback"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">spec</span><span class="p">:</span>
         <span class="k">return</span> <span class="p">{</span><span class="nb">str</span><span class="p">(</span><span class="n">k</span><span class="p">):</span> <span class="p">(</span><span class="n">_plain_spec</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="p">(</span><span class="nb">dict</span><span class="p">,</span> <span class="nb">list</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">))</span> <span class="k">else</span> <span class="n">v</span><span class="p">)</span>
                 <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">spec</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
@@ -1233,7 +1241,7 @@ window.runMermaid = runMermaid;</script>
     <span class="k">return</span> <span class="n">spec</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_choose</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">rng</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_choose</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">rng</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""one value from a value, list or dict value -&gt; probability"""</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="p">(</span><span class="nb">list</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">)):</span>
         <span class="k">return</span> <span class="n">spec</span><span class="p">[</span><span class="n">rng</span><span class="o">.</span><span class="n">integers</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">spec</span><span class="p">))]</span>
@@ -1244,7 +1252,7 @@ window.runMermaid = runMermaid;</script>
     <span class="k">return</span> <span class="n">spec</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_meta_value</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">spec</span><span class="p">,</span> <span class="n">condition</span><span class="p">,</span> <span class="n">conditions</span><span class="p">,</span> <span class="n">rng</span><span class="p">,</span> <span class="n">history</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_meta_value</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">spec</span><span class="p">,</span> <span class="n">condition</span><span class="p">,</span> <span class="n">conditions</span><span class="p">,</span> <span class="n">rng</span><span class="p">,</span> <span class="n">history</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="ow">and</span> <span class="s2">"nback"</span> <span class="ow">in</span> <span class="n">spec</span><span class="p">:</span>
         <span class="n">k</span><span class="p">,</span> <span class="n">values</span> <span class="o">=</span> <span class="n">spec</span><span class="p">[</span><span class="s2">"nback"</span><span class="p">],</span> <span class="nb">list</span><span class="p">(</span><span class="n">spec</span><span class="p">[</span><span class="s2">"values"</span><span class="p">])</span>
         <span class="n">hist</span> <span class="o">=</span> <span class="n">history</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="p">[])</span>
@@ -1262,7 +1270,7 @@ window.runMermaid = runMermaid;</script>
     <span class="k">return</span> <span class="n">_choose</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">rng</span><span class="p">)</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_run_block</span><span class="p">(</span><span class="n">block</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">trial</span><span class="p">,</span> <span class="n">rng</span><span class="p">,</span> <span class="n">rows</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_run_block</span><span class="p">(</span><span class="n">block</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">trial</span><span class="p">,</span> <span class="n">rng</span><span class="p">,</span> <span class="n">rows</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">int</span><span class="p">]:</span>
     <span class="n">conditions</span> <span class="o">=</span> <span class="n">block</span><span class="p">[</span><span class="s2">"conditions"</span><span class="p">]</span>
     <span class="n">names</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">conditions</span><span class="p">)</span> <span class="k">if</span> <span class="n">conditions</span> <span class="k">else</span> <span class="p">[</span><span class="s2">""</span><span class="p">]</span>
     <span class="n">probs</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">conditions</span><span class="p">[</span><span class="n">c</span><span class="p">]</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">names</span><span class="p">])</span> <span class="k">if</span> <span class="n">conditions</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
@@ -1323,7 +1331,7 @@ window.runMermaid = runMermaid;</script>
     <span class="k">return</span> <span class="n">onset</span><span class="p">,</span> <span class="n">trial</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_number</span><span class="p">(</span><span class="n">v</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_number</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""numbers given as strings (e.g., keys of weighted metadata) as numbers"""</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
         <span class="k">try</span><span class="p">:</span>
@@ -1333,7 +1341,7 @@ window.runMermaid = runMermaid;</script>
     <span class="k">return</span> <span class="n">v</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_table</span><span class="p">(</span><span class="n">rows</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_table</span><span class="p">(</span><span class="n">rows</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""dict of columns from the event rows, sorted by onset"""</span>
     <span class="n">rows</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">r</span><span class="p">:</span> <span class="n">r</span><span class="p">[</span><span class="s2">"onset"</span><span class="p">])</span>
     <span class="n">names</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"onset"</span><span class="p">,</span> <span class="s2">"label"</span><span class="p">,</span> <span class="o">*</span><span class="n">_COLUMNS</span><span class="p">]</span>
@@ -1354,11 +1362,11 @@ window.runMermaid = runMermaid;</script>
 
 
 <span class="c1"># -- helpers: display -----------------------------------------------------------</span>
-<span class="k">def</span><span class="w"> </span><span class="nf">_esc</span><span class="p">(</span><span class="n">s</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_esc</span><span class="p">(</span><span class="n">s</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
     <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="n">s</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"&amp;"</span><span class="p">,</span> <span class="s2">"&amp;amp;"</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"&lt;"</span><span class="p">,</span> <span class="s2">"&amp;lt;"</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"&gt;"</span><span class="p">,</span> <span class="s2">"&amp;gt;"</span><span class="p">)</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_block_text</span><span class="p">(</span><span class="n">block</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_block_text</span><span class="p">(</span><span class="n">block</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
     <span class="k">if</span> <span class="s2">"rest"</span> <span class="ow">in</span> <span class="n">block</span><span class="p">:</span>
         <span class="k">return</span> <span class="sa">f</span><span class="s2">"rest </span><span class="si">{</span><span class="n">_fmt_time</span><span class="p">(</span><span class="n">block</span><span class="p">[</span><span class="s1">'rest'</span><span class="p">])</span><span class="si">}</span><span class="s2">"</span>
     <span class="n">parts</span> <span class="o">=</span> <span class="p">[]</span>
@@ -1376,7 +1384,7 @@ window.runMermaid = runMermaid;</script>
     <span class="k">return</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">parts</span><span class="p">)</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_event_text</span><span class="p">(</span><span class="n">e</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_event_text</span><span class="p">(</span><span class="n">e</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
     <span class="n">out</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">e</span><span class="p">[</span><span class="s1">'kind'</span><span class="p">]</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">e</span><span class="p">[</span><span class="s1">'label'</span><span class="p">]</span><span class="si">!r}</span><span class="s2"> (</span><span class="si">{</span><span class="n">e</span><span class="p">[</span><span class="s1">'modality'</span><span class="p">]</span><span class="si">}</span><span class="s2">)"</span>
     <span class="n">out</span> <span class="o">+=</span> <span class="p">(</span><span class="sa">f</span><span class="s2">" after </span><span class="si">{</span><span class="n">e</span><span class="p">[</span><span class="s1">'after'</span><span class="p">]</span><span class="si">!r}</span><span class="s2">"</span> <span class="k">if</span> <span class="n">e</span><span class="p">[</span><span class="s2">"after"</span><span class="p">]</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="s2">""</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">e</span><span class="p">[</span><span class="s2">"kind"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"response"</span> <span class="ow">and</span> <span class="n">e</span><span class="p">[</span><span class="s2">"after"</span><span class="p">]</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -1394,7 +1402,7 @@ window.runMermaid = runMermaid;</script>
     <span class="k">return</span> <span class="n">out</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_layout</span><span class="p">(</span><span class="n">block</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_layout</span><span class="p">(</span><span class="n">block</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]]:</span>
 <span class="w">    </span><span class="sd">"""nominal onsets of the events of a trial: label -&gt; (lo, mean, hi, end)"""</span>
     <span class="n">pos</span> <span class="o">=</span> <span class="p">{}</span>
     <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">block</span><span class="p">[</span><span class="s2">"events"</span><span class="p">]:</span>
@@ -1416,7 +1424,7 @@ window.runMermaid = runMermaid;</script>
     <span class="k">return</span> <span class="n">pos</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_extent</span><span class="p">(</span><span class="n">block</span><span class="p">,</span> <span class="n">pos</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_extent</span><span class="p">(</span><span class="n">block</span><span class="p">,</span> <span class="n">pos</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
     <span class="n">lo</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="o">*</span><span class="p">(</span><span class="n">p</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">pos</span><span class="o">.</span><span class="n">values</span><span class="p">()))</span>
     <span class="n">hi</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="o">*</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">p</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span> <span class="n">p</span><span class="p">[</span><span class="mi">3</span><span class="p">])</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">pos</span><span class="o">.</span><span class="n">values</span><span class="p">()))</span>
     <span class="k">if</span> <span class="n">block</span><span class="p">[</span><span class="s2">"soa"</span><span class="p">]</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -1426,7 +1434,7 @@ window.runMermaid = runMermaid;</script>
     <span class="k">return</span> <span class="n">lo</span><span class="p">,</span> <span class="n">hi</span> <span class="o">+</span> <span class="mf">0.05</span> <span class="o">*</span> <span class="p">(</span><span class="n">hi</span> <span class="o">-</span> <span class="n">lo</span><span class="p">)</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_plot_block</span><span class="p">(</span><span class="n">ax</span><span class="p">,</span> <span class="n">block</span><span class="p">,</span> <span class="n">title</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_plot_block</span><span class="p">(</span><span class="n">ax</span><span class="p">,</span> <span class="n">block</span><span class="p">,</span> <span class="n">title</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
     <span class="n">events</span> <span class="o">=</span> <span class="n">block</span><span class="p">[</span><span class="s2">"events"</span><span class="p">]</span>
     <span class="n">pos</span> <span class="o">=</span> <span class="n">_layout</span><span class="p">(</span><span class="n">block</span><span class="p">)</span>
     <span class="n">lo</span><span class="p">,</span> <span class="n">hi</span> <span class="o">=</span> <span class="n">_extent</span><span class="p">(</span><span class="n">block</span><span class="p">,</span> <span class="n">pos</span><span class="p">)</span>
@@ -1459,7 +1467,7 @@ window.runMermaid = runMermaid;</script>
         <span class="n">ax</span><span class="o">.</span><span class="n">spines</span><span class="p">[</span><span class="n">side</span><span class="p">]</span><span class="o">.</span><span class="n">set_visible</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_block_svg</span><span class="p">(</span><span class="n">block</span><span class="p">,</span> <span class="n">width</span><span class="o">=</span><span class="mi">520</span><span class="p">,</span> <span class="n">lane</span><span class="o">=</span><span class="mi">18</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_block_svg</span><span class="p">(</span><span class="n">block</span><span class="p">,</span> <span class="n">width</span><span class="o">=</span><span class="mi">520</span><span class="p">,</span> <span class="n">lane</span><span class="o">=</span><span class="mi">18</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
     <span class="n">events</span> <span class="o">=</span> <span class="n">block</span><span class="p">[</span><span class="s2">"events"</span><span class="p">]</span>
     <span class="n">pos</span> <span class="o">=</span> <span class="n">_layout</span><span class="p">(</span><span class="n">block</span><span class="p">)</span>
     <span class="n">lo</span><span class="p">,</span> <span class="n">hi</span> <span class="o">=</span> <span class="n">_extent</span><span class="p">(</span><span class="n">block</span><span class="p">,</span> <span class="n">pos</span><span class="p">)</span>

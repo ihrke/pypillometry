@@ -157,12 +157,6 @@ Modeling and complete analyses
       Simulate recordings with ground truth, from a recipe or from a
       fitted model, and check a method against the truth.
 
-   .. grid-item-card:: A complete study
-      :link: /notebooks/preproc_example_pavlov
-      :link-type: doc
-
-      Preprocess a full study with many participants.
-
    .. grid-item-card:: Case study: an N-back task
       :link: /notebooks/case_study_nback
       :link-type: doc
@@ -214,5 +208,4 @@ More examples for the experimental features are in
 
    /notebooks/modeling
    /notebooks/simulation
-   /notebooks/preproc_example_pavlov
    /notebooks/case_study_nback

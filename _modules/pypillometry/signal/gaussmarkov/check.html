@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>pypillometry.signal.gaussmarkov.check &#8212; pypillometry v2.3.1</title>
+    <title>pypillometry.signal.gaussmarkov.check &#8212; pypillometry v2.4.0</title>
   
   
   
@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../../_static/documentation_options.js?v=9c04c56e"></script>
+    <script src="../../../../_static/documentation_options.js?v=b627b0b9"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -414,7 +414,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v2.3.1" />
+  <meta name="docsearch:version" content="v2.4.0" />
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -810,7 +810,7 @@ window.runMermaid = runMermaid;</script>
 
 <span class="sd">Experimental: the API may change.</span>
 <span class="sd">"""</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">NamedTuple</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span><span class="p">,</span> <span class="n">NamedTuple</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 
@@ -818,13 +818,16 @@ window.runMermaid = runMermaid;</script>
 <span class="kn">from</span><span class="w"> </span><span class="nn">..variogram</span><span class="w"> </span><span class="kn">import</span> <span class="n">semivariogram</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.bank</span><span class="w"> </span><span class="kn">import</span> <span class="n">fit_bank</span><span class="p">,</span> <span class="n">_as_prior</span>
 
+<span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">..variogram</span><span class="w"> </span><span class="kn">import</span> <span class="n">Variogram</span>
+
 <span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"blocked_cv"</span><span class="p">,</span> <span class="s2">"variogram_check"</span><span class="p">,</span> <span class="s2">"VariogramCheck"</span><span class="p">]</span>
 
 
 <div class="viewcode-block" id="blocked_cv">
 <a class="viewcode-back" href="../../../../api/generated/pypillometry.signal.gaussmarkov.blocked_cv.html#pypillometry.signal.gaussmarkov.blocked_cv">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">blocked_cv</span><span class="p">(</span><span class="n">bank</span><span class="p">,</span> <span class="n">theta</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">fs</span><span class="p">,</span> <span class="n">segments</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">prior</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">block</span><span class="o">=</span><span class="s2">"60 s"</span><span class="p">,</span> <span class="n">folds</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span>
-               <span class="n">refit</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">maxiter</span><span class="o">=</span><span class="mi">30</span><span class="p">):</span>
+               <span class="n">refit</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">maxiter</span><span class="o">=</span><span class="mi">30</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Blocked cross-validation of a timescale-bank model.</span>
 
@@ -916,7 +919,7 @@ window.runMermaid = runMermaid;</script>
 <div class="viewcode-block" id="variogram_check">
 <a class="viewcode-back" href="../../../../api/generated/pypillometry.signal.gaussmarkov.variogram_check.html#pypillometry.signal.gaussmarkov.variogram_check">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">variogram_check</span><span class="p">(</span><span class="n">bank</span><span class="p">,</span> <span class="n">theta</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">fs</span><span class="p">,</span> <span class="n">segments</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">n_sim</span><span class="o">=</span><span class="mi">40</span><span class="p">,</span> <span class="n">per_decade</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span>
-                    <span class="n">channel</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">rng</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+                    <span class="n">channel</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">rng</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">VariogramCheck</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Semivariogram of the data against that of the fitted model.</span>
 
@@ -949,7 +952,7 @@ window.runMermaid = runMermaid;</script>
     <span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="n">rng</span><span class="p">)</span>
     <span class="n">max_lag</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">b</span> <span class="o">-</span> <span class="n">a</span> <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">segments</span><span class="p">)</span> <span class="o">/</span> <span class="mf">2.0</span> <span class="o">/</span> <span class="n">fs</span> <span class="o">*</span> <span class="mf">1000.0</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">vg</span><span class="p">(</span><span class="n">x</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">vg</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"Variogram"</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">semivariogram</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">fs</span><span class="p">,</span> <span class="n">max_lag</span><span class="o">=</span><span class="n">max_lag</span><span class="p">,</span> <span class="n">segments</span><span class="o">=</span><span class="n">segments</span><span class="p">)</span>
 
     <span class="n">emp</span> <span class="o">=</span> <span class="n">vg</span><span class="p">(</span><span class="n">y</span><span class="p">[:,</span> <span class="n">channel</span><span class="p">])</span><span class="o">.</span><span class="n">at_log_lags</span><span class="p">(</span><span class="n">per_decade</span><span class="p">)</span>

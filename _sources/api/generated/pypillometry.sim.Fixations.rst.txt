@@ -19,6 +19,7 @@
       ~Fixations.apply
       ~Fixations.eyes_in
       ~Fixations.from_dict
+      ~Fixations.generate
       ~Fixations.to_dict
    
    

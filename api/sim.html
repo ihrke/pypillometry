@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Simulated data: pp.sim &#8212; pypillometry v2.3.1</title>
+    <title>Simulated data: pp.sim &#8212; pypillometry v2.4.0</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../_static/documentation_options.js?v=9c04c56e"></script>
+    <script src="../_static/documentation_options.js?v=b627b0b9"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -61,7 +61,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v2.3.1" />
+  <meta name="docsearch:version" content="v2.4.0" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -414,6 +414,7 @@
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.eyedata.head_mounted.SceneNamespace.html">SceneNamespace</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.keephistory.html">keephistory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.QualityReport.html">QualityReport</a></li>
+<li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.QualityReports.html">QualityReports</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.QualityMetric.html">QualityMetric</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.Table.html">Table</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.RecordDict.html">RecordDict</a></li>
@@ -436,6 +437,7 @@
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.reset_time.html">reset_time</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.mask_intervals.html">mask_intervals</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.mask_signal.html">mask_signal</a></li>
+<li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.mask_islands.html">mask_islands</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.interpolate_intervals.html">interpolate_intervals</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.exclude_intervals.html">exclude_intervals</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.keep_intervals.html">keep_intervals</a></li>
@@ -447,6 +449,8 @@
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.add_events.html">add_events</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.set_experimental_setup.html">set_experimental_setup</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.drop_data.html">drop_data</a></li>
+<li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.rename_variable.html">rename_variable</a></li>
+<li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.copy_variable.html">copy_variable</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.drop_original.html">drop_original</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.fill_time_discontinuities.html">fill_time_discontinuities</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.Step.html">Step</a></li>
@@ -490,6 +494,8 @@
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.datasets.make_manifest.html">make_manifest</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.datasets.read_manifest.html">read_manifest</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.datasets.Dataset.html">Dataset</a></li>
+<li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.datasets.PreprocessedDataset.html">PreprocessedDataset</a></li>
+<li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.datasets.Exclude.html">Exclude</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.datasets.RobisonBrewer2022.html">RobisonBrewer2022</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.datasets.RLMW.html">RLMW</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.get_available_datasets.html">get_available_datasets</a></li>
@@ -515,8 +521,15 @@
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.signal.baseline_envelope_iter_bspline.html">baseline_envelope_iter_bspline</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.signal.baseline_pupil_model.html">baseline_pupil_model</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.signal.velocity_savgol.html">velocity_savgol</a></li>
-<li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.signal.detect_blinks_velocity.html">detect_blinks_velocity</a></li>
-<li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.signal.detect_blinks_zero.html">detect_blinks_zero</a></li>
+<li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.signal.detect_blinks.html">detect_blinks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.signal.detect_partial_blinks.html">detect_partial_blinks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.signal.detect_transients.html">detect_transients</a></li>
+<li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.signal.detect_transients_excess.html">detect_transients_excess</a></li>
+<li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.signal.excess_flank.html">excess_flank</a></li>
+<li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.signal.find_islands.html">find_islands</a></li>
+<li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.signal.detect_comb.html">detect_comb</a></li>
+<li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.signal.local_level.html">local_level</a></li>
+<li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.signal.flank_run.html">flank_run</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.signal.blink_onsets_mahot.html">blink_onsets_mahot</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.signal.interpolate_blinks_mahot.html">interpolate_blinks_mahot</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.signal.interpolate_blinks_kalman.html">interpolate_blinks_kalman</a></li>
@@ -611,6 +624,7 @@
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.sim.Blinks.html">Blinks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.sim.WhiteNoise.html">WhiteNoise</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.sim.TrackerLoss.html">TrackerLoss</a></li>
+<li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.sim.Comb.html">Comb</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.sim.blink_occlusion.html">blink_occlusion</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.sim.parse_rate.html">parse_rate</a></li>
 </ul>
@@ -761,7 +775,7 @@ introduction and <a class="reference internal" href="../notebooks/simulation.htm
 <h2>Steps<a class="headerlink" href="#steps" title="Link to this heading">#</a></h2>
 <p>The steps run in a fixed order of stages: events of the task, latent
 pupil size (log-%), gaze, foreshortening, units of the tracker, blinks
-(occlusion), noise, losses of the tracker (missing samples).</p>
+(occlusion), noise, losses of the tracker and comb artifacts (missing samples).</p>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pypillometry.sim.TimescalePupil.html#pypillometry.sim.TimescalePupil" title="pypillometry.sim.TimescalePupil"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TimescalePupil</span></code></a></p></td>
@@ -784,6 +798,9 @@ pupil size (log-%), gaze, foreshortening, units of the tracker, blinks
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pypillometry.sim.TrackerLoss.html#pypillometry.sim.TrackerLoss" title="pypillometry.sim.TrackerLoss"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TrackerLoss</span></code></a></p></td>
 <td><p>Losses of the pupil by the tracker: stretches of missing samples at random times, without a transient.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/pypillometry.sim.Comb.html#pypillometry.sim.Comb" title="pypillometry.sim.Comb"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Comb</span></code></a></p></td>
+<td><p>Comb artifacts: bursts of teeth, short dropouts of the pupil with a too-small value on each side, or short drops without missing samples, so that the signal looks like a comb.</p></td>
 </tr>
 </tbody>
 </table>

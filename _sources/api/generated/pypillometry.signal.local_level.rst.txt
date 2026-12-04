@@ -1,0 +1,6 @@
+﻿local\_level
+============
+
+.. currentmodule:: pypillometry.signal
+
+.. autofunction:: local_level

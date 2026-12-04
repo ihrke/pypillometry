@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>pypillometry.signal.transplant &#8212; pypillometry v2.3.1</title>
+    <title>pypillometry.signal.transplant &#8212; pypillometry v2.4.0</title>
   
   
   
@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../_static/documentation_options.js?v=9c04c56e"></script>
+    <script src="../../../_static/documentation_options.js?v=b627b0b9"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -414,7 +414,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v2.3.1" />
+  <meta name="docsearch:version" content="v2.4.0" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -836,13 +836,13 @@ window.runMermaid = runMermaid;</script>
 <span class="n">_N_FLAT</span> <span class="o">=</span> <span class="mi">5000</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_runs</span><span class="p">(</span><span class="n">mask</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_runs</span><span class="p">(</span><span class="n">mask</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Runs of True in `mask` as an int array (n x 2) of start/end (end-exclusive)."""</span>
     <span class="n">x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">diff</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">r_</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">mask</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">int8</span><span class="p">),</span> <span class="mi">0</span><span class="p">])</span>
     <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">c_</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">x</span> <span class="o">==</span> <span class="mi">1</span><span class="p">)[</span><span class="mi">0</span><span class="p">],</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">x</span> <span class="o">==</span> <span class="o">-</span><span class="mi">1</span><span class="p">)[</span><span class="mi">0</span><span class="p">]]</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_mask</span><span class="p">(</span><span class="n">runs</span><span class="p">,</span> <span class="n">n</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_mask</span><span class="p">(</span><span class="n">runs</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Boolean array of length `n` that is True in the `runs` (n x 2, end-exclusive)."""</span>
     <span class="n">mask</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>
     <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">runs</span><span class="p">:</span>
@@ -850,7 +850,7 @@ window.runMermaid = runMermaid;</script>
     <span class="k">return</span> <span class="n">mask</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_missing</span><span class="p">(</span><span class="n">sy</span><span class="p">,</span> <span class="n">blink_val</span><span class="o">=</span><span class="mi">0</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_missing</span><span class="p">(</span><span class="n">sy</span><span class="p">,</span> <span class="n">blink_val</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Missing samples of `sy`: NaN, or equal to `blink_val` (unless it is NaN)."""</span>
     <span class="n">sy</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">sy</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
     <span class="n">miss</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">isnan</span><span class="p">(</span><span class="n">sy</span><span class="p">)</span>
@@ -859,7 +859,7 @@ window.runMermaid = runMermaid;</script>
     <span class="k">return</span> <span class="n">miss</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_pair</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">name</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_pair</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""`(before, after)` in samples from a number or a pair."""</span>
     <span class="n">pair</span> <span class="o">=</span> <span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span> <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">ndim</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span> <span class="k">else</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
     <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">pair</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">2</span> <span class="ow">or</span> <span class="nb">min</span><span class="p">(</span><span class="n">pair</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
@@ -868,7 +868,7 @@ window.runMermaid = runMermaid;</script>
     <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="n">pair</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span> <span class="nb">int</span><span class="p">(</span><span class="n">pair</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_decreasing</span><span class="p">(</span><span class="n">y</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_decreasing</span><span class="p">(</span><span class="n">y</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Closest (least squares) non-increasing sequence to `y` (isotonic</span>
 <span class="sd">    regression, pool-adjacent-violators)."""</span>
     <span class="n">vals</span><span class="p">,</span> <span class="n">sizes</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[]</span>
@@ -884,7 +884,7 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="blink_cores">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.signal.blink_cores.html#pypillometry.signal.blink_cores">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">blink_cores</span><span class="p">(</span><span class="n">sy</span><span class="p">,</span> <span class="n">merge_distance</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">blink_val</span><span class="o">=</span><span class="mi">0</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">blink_cores</span><span class="p">(</span><span class="n">sy</span><span class="p">,</span> <span class="n">merge_distance</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">blink_val</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Cores of the blinks: the runs of missing samples.</span>
 
@@ -918,7 +918,7 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="blink_donors">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.signal.blink_donors.html#pypillometry.signal.blink_donors">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">blink_donors</span><span class="p">(</span><span class="n">cores</span><span class="p">,</span> <span class="n">missing</span><span class="p">,</span> <span class="n">window</span><span class="p">,</span> <span class="n">min_len</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">max_len</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">blink_donors</span><span class="p">(</span><span class="n">cores</span><span class="p">,</span> <span class="n">missing</span><span class="p">,</span> <span class="n">window</span><span class="p">,</span> <span class="n">min_len</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">max_len</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Select the blinks that can be transplanted.</span>
 
@@ -965,7 +965,8 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="extract_blink_artifacts">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.signal.extract_blink_artifacts.html#pypillometry.signal.extract_blink_artifacts">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">extract_blink_artifacts</span><span class="p">(</span><span class="n">sy</span><span class="p">,</span> <span class="n">cores</span><span class="p">,</span> <span class="n">window</span><span class="p">,</span> <span class="n">edge</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"additive"</span><span class="p">,</span> <span class="n">blink_val</span><span class="o">=</span><span class="mi">0</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">extract_blink_artifacts</span><span class="p">(</span><span class="n">sy</span><span class="p">,</span> <span class="n">cores</span><span class="p">,</span> <span class="n">window</span><span class="p">,</span> <span class="n">edge</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"additive"</span><span class="p">,</span> <span class="n">blink_val</span><span class="o">=</span><span class="mi">0</span>
+                            <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Cut the artifacts of blinks out of a signal.</span>
 
@@ -1041,7 +1042,8 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="blink_artifact_profile">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.signal.blink_artifact_profile.html#pypillometry.signal.blink_artifact_profile">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">blink_artifact_profile</span><span class="p">(</span><span class="n">artifacts</span><span class="p">,</span> <span class="n">null_artifacts</span><span class="p">,</span> <span class="n">window</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">blink_artifact_profile</span><span class="p">(</span><span class="n">artifacts</span><span class="p">,</span> <span class="n">null_artifacts</span><span class="p">,</span> <span class="n">window</span>
+                           <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]]:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    The typical artifact of the blinks and how reliable the single ones are.</span>
 
@@ -1081,7 +1083,7 @@ window.runMermaid = runMermaid;</script>
     <span class="k">for</span> <span class="n">before</span> <span class="ow">in</span> <span class="p">(</span><span class="kc">True</span><span class="p">,</span> <span class="kc">False</span><span class="p">):</span>
         <span class="c1"># the samples of one side, ordered by their distance to the core</span>
         <span class="c1"># (the core has a different size in each artifact)</span>
-        <span class="k">def</span><span class="w"> </span><span class="nf">side</span><span class="p">(</span><span class="n">arts</span><span class="p">):</span>
+        <span class="k">def</span><span class="w"> </span><span class="nf">side</span><span class="p">(</span><span class="n">arts</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">a</span><span class="p">[:</span><span class="n">pre</span><span class="p">][::</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="n">before</span> <span class="k">else</span> <span class="n">a</span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="n">a</span><span class="p">)</span> <span class="o">-</span> <span class="n">post</span><span class="p">:]</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">arts</span><span class="p">])</span>
         <span class="n">arts</span><span class="p">,</span> <span class="n">null</span> <span class="o">=</span> <span class="n">side</span><span class="p">(</span><span class="n">artifacts</span><span class="p">),</span> <span class="n">side</span><span class="p">(</span><span class="n">null_artifacts</span><span class="p">)</span>
         <span class="n">m</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">arts</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
@@ -1096,7 +1098,7 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="shrink_blink_artifacts">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.signal.shrink_blink_artifacts.html#pypillometry.signal.shrink_blink_artifacts">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">shrink_blink_artifacts</span><span class="p">(</span><span class="n">artifacts</span><span class="p">,</span> <span class="n">profile</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">shrink_blink_artifacts</span><span class="p">(</span><span class="n">artifacts</span><span class="p">,</span> <span class="n">profile</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Remove the fluctuations of the signal from the artifacts of blinks.</span>
 
@@ -1133,7 +1135,7 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="clean_stretches">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.signal.clean_stretches.html#pypillometry.signal.clean_stretches">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">clean_stretches</span><span class="p">(</span><span class="n">missing</span><span class="p">,</span> <span class="n">window</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">min_len</span><span class="o">=</span><span class="mi">1</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">clean_stretches</span><span class="p">(</span><span class="n">missing</span><span class="p">,</span> <span class="n">window</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">min_len</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Stretches of clean signal: no missing samples and far from any.</span>
 
@@ -1162,13 +1164,13 @@ window.runMermaid = runMermaid;</script>
 
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_window_means</span><span class="p">(</span><span class="n">cs</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_window_means</span><span class="p">(</span><span class="n">cs</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Means of the signal from `a` to `b` (end-exclusive), from its</span>
 <span class="sd">    cumulative sum `cs` (with a leading 0)."""</span>
     <span class="k">return</span> <span class="p">(</span><span class="n">cs</span><span class="p">[</span><span class="n">b</span><span class="p">]</span> <span class="o">-</span> <span class="n">cs</span><span class="p">[</span><span class="n">a</span><span class="p">])</span> <span class="o">/</span> <span class="p">(</span><span class="n">b</span> <span class="o">-</span> <span class="n">a</span><span class="p">)</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_drop_rise</span><span class="p">(</span><span class="n">cs</span><span class="p">,</span> <span class="n">starts</span><span class="p">,</span> <span class="n">ends</span><span class="p">,</span> <span class="n">pre</span><span class="p">,</span> <span class="n">post</span><span class="p">,</span> <span class="n">edge</span><span class="p">,</span> <span class="n">near</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_drop_rise</span><span class="p">(</span><span class="n">cs</span><span class="p">,</span> <span class="n">starts</span><span class="p">,</span> <span class="n">ends</span><span class="p">,</span> <span class="n">pre</span><span class="p">,</span> <span class="n">post</span><span class="p">,</span> <span class="n">edge</span><span class="p">,</span> <span class="n">near</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""Drop of the signal before `starts` and rise after `ends` (see</span>
 <span class="sd">    :func:`_obvious_blinks`)."""</span>
     <span class="n">drop</span> <span class="o">=</span> <span class="n">_window_means</span><span class="p">(</span><span class="n">cs</span><span class="p">,</span> <span class="n">starts</span> <span class="o">-</span> <span class="n">pre</span><span class="p">,</span> <span class="n">starts</span> <span class="o">-</span> <span class="n">pre</span> <span class="o">+</span> <span class="n">edge</span><span class="p">)</span> <span class="o">-</span> <span class="n">_window_means</span><span class="p">(</span><span class="n">cs</span><span class="p">,</span> <span class="n">starts</span> <span class="o">-</span> <span class="n">near</span><span class="p">,</span> <span class="n">starts</span><span class="p">)</span>
@@ -1176,7 +1178,7 @@ window.runMermaid = runMermaid;</script>
     <span class="k">return</span> <span class="n">drop</span><span class="p">,</span> <span class="n">rise</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_flat_step</span><span class="p">(</span><span class="n">sy</span><span class="p">,</span> <span class="n">starts</span><span class="p">,</span> <span class="n">ends</span><span class="p">,</span> <span class="n">pre</span><span class="p">,</span> <span class="n">post</span><span class="p">,</span> <span class="n">transient</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_flat_step</span><span class="p">(</span><span class="n">sy</span><span class="p">,</span> <span class="n">starts</span><span class="p">,</span> <span class="n">ends</span><span class="p">,</span> <span class="n">pre</span><span class="p">,</span> <span class="n">post</span><span class="p">,</span> <span class="n">transient</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""How much the signal in the windows around the cores `starts`-`ends`</span>
 <span class="sd">    differs from the straight line through the means of the first and last</span>
 <span class="sd">    quarter of the shorter side of the window (as in</span>
@@ -1198,7 +1200,7 @@ window.runMermaid = runMermaid;</script>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_obvious_blinks</span><span class="p">(</span><span class="n">sy</span><span class="p">,</span> <span class="n">cores</span><span class="p">,</span> <span class="n">window</span><span class="p">,</span> <span class="n">missing</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">edge</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">near</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">quantile</span><span class="o">=</span><span class="mf">0.99</span><span class="p">,</span>
-                    <span class="n">avoid</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">transient</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">blink_val</span><span class="o">=</span><span class="mi">0</span><span class="p">):</span>
+                    <span class="n">avoid</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">transient</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">blink_val</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Which of the `cores` (n x 2, end-exclusive) are obvious blinks: a large</span>
 <span class="sd">    downward transient, missing samples and a large upward transient, with</span>
@@ -1307,7 +1309,7 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="place_blink_artifacts">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.signal.place_blink_artifacts.html#pypillometry.signal.place_blink_artifacts">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">place_blink_artifacts</span><span class="p">(</span><span class="n">stretches</span><span class="p">,</span> <span class="n">lengths</span><span class="p">,</span> <span class="n">n</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">pad</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">place_blink_artifacts</span><span class="p">(</span><span class="n">stretches</span><span class="p">,</span> <span class="n">lengths</span><span class="p">,</span> <span class="n">n</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">pad</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Choose random, non-overlapping places for artifacts in clean stretches.</span>
 
@@ -1363,7 +1365,8 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="insert_blink_artifacts">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.signal.insert_blink_artifacts.html#pypillometry.signal.insert_blink_artifacts">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">insert_blink_artifacts</span><span class="p">(</span><span class="n">sy</span><span class="p">,</span> <span class="n">artifacts</span><span class="p">,</span> <span class="n">places</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"additive"</span><span class="p">,</span> <span class="n">missing_value</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">insert_blink_artifacts</span><span class="p">(</span><span class="n">sy</span><span class="p">,</span> <span class="n">artifacts</span><span class="p">,</span> <span class="n">places</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"additive"</span><span class="p">,</span> <span class="n">missing_value</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">nan</span>
+                           <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Put artifacts of blinks into a signal.</span>
 
@@ -1444,21 +1447,21 @@ window.runMermaid = runMermaid;</script>
     <span class="n">sites</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
     <span class="n">donor</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
     <span class="n">donors</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
-    <span class="n">artifacts</span><span class="p">:</span> <span class="nb">list</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="nb">repr</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
-    <span class="n">window</span><span class="p">:</span> <span class="nb">tuple</span> <span class="o">=</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+    <span class="n">artifacts</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="nb">repr</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="n">window</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
     <span class="n">mode</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"additive"</span>
-    <span class="n">profile</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="nb">repr</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="n">profile</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="nb">repr</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="fm">__len__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__len__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
         <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">blinks</span><span class="p">)</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
         <span class="k">return</span> <span class="p">(</span><span class="sa">f</span><span class="s2">"BlinkTransplant(</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">blinks</span><span class="p">)</span><span class="si">}</span><span class="s2"> transplanted blinks from "</span>
                 <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">donors</span><span class="p">)</span><span class="si">}</span><span class="s2"> donors, </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">signal</span><span class="p">)</span><span class="si">}</span><span class="s2"> samples, mode=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">mode</span><span class="si">!r}</span><span class="s2">)"</span><span class="p">)</span>
 
 <div class="viewcode-block" id="BlinkTransplant.error">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.signal.BlinkTransplant.html#pypillometry.signal.BlinkTransplant.error">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">error</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filled</span><span class="p">,</span> <span class="n">per_site</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">error</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filled</span><span class="p">,</span> <span class="n">per_site</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span> <span class="o">|</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""RMSE of the reconstruction `filled` (see :func:`transplant_error`)."""</span>
         <span class="k">return</span> <span class="n">transplant_error</span><span class="p">(</span><span class="n">filled</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">clean</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">sites</span><span class="p">,</span> <span class="n">per_site</span><span class="o">=</span><span class="n">per_site</span><span class="p">)</span></div>
 </div>
@@ -1469,7 +1472,8 @@ window.runMermaid = runMermaid;</script>
 <a class="viewcode-back" href="../../../api/generated/pypillometry.signal.transplant_blinks.html#pypillometry.signal.transplant_blinks">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">transplant_blinks</span><span class="p">(</span><span class="n">sy</span><span class="p">,</span> <span class="n">window</span><span class="p">,</span> <span class="n">edge</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">merge_distance</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">min_len</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">max_len</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
                       <span class="n">n</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">pad</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"additive"</span><span class="p">,</span> <span class="n">shrink</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">missing</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-                      <span class="n">avoid</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">blink_val</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">cores</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+                      <span class="n">avoid</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">blink_val</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">cores</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="kc">None</span>
+                      <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">BlinkTransplant</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Transplant the blinks of a signal into its clean stretches.</span>
 
@@ -1617,7 +1621,7 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="transplant_error">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.signal.transplant_error.html#pypillometry.signal.transplant_error">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">transplant_error</span><span class="p">(</span><span class="n">filled</span><span class="p">,</span> <span class="n">clean</span><span class="p">,</span> <span class="n">sites</span><span class="p">,</span> <span class="n">per_site</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">transplant_error</span><span class="p">(</span><span class="n">filled</span><span class="p">,</span> <span class="n">clean</span><span class="p">,</span> <span class="n">sites</span><span class="p">,</span> <span class="n">per_site</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span> <span class="o">|</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Error of a reconstruction of transplanted blinks.</span>
 

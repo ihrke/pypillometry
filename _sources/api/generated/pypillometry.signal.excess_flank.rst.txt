@@ -1,0 +1,6 @@
+﻿excess\_flank
+=============
+
+.. currentmodule:: pypillometry.signal
+
+.. autofunction:: excess_flank

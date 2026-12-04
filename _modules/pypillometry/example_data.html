@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>pypillometry.example_data &#8212; pypillometry v2.3.1</title>
+    <title>pypillometry.example_data &#8212; pypillometry v2.4.0</title>
   
   
   
@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../_static/documentation_options.js?v=9c04c56e"></script>
+    <script src="../../_static/documentation_options.js?v=b627b0b9"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -414,7 +414,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v2.3.1" />
+  <meta name="docsearch:version" content="v2.4.0" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -811,6 +811,8 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">(https://figshare.com/articles/dataset/Example_pypillometry_dataset/28776617).</span>
 <span class="sd">"""</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
+
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.eyedata</span><span class="w"> </span><span class="kn">import</span> <span class="n">EyeData</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.table</span><span class="w"> </span><span class="kn">import</span> <span class="n">RecordDict</span>
@@ -916,7 +918,7 @@ window.runMermaid = runMermaid;</script>
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">index_names</span><span class="o">=</span><span class="p">(</span><span class="s2">"dataset"</span><span class="p">,))</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">_rows</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_rows</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">tuple</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]]:</span>
         <span class="n">rows</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">info</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
             <span class="n">rows</span><span class="o">.</span><span class="n">append</span><span class="p">(((</span><span class="n">key</span><span class="p">,),</span> <span class="p">{</span><span class="s2">"source"</span><span class="p">:</span> <span class="n">info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"source"</span><span class="p">,</span> <span class="s2">"unknown"</span><span class="p">),</span>
@@ -927,7 +929,7 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="get_available_datasets">
 <a class="viewcode-back" href="../../api/generated/pypillometry.get_available_datasets.html#pypillometry.get_available_datasets">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">get_available_datasets</span><span class="p">():</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_available_datasets</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">DatasetDict</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Return available example datasets.</span>
 <span class="sd">    </span>
 <span class="sd">    Returns a dict (name -&gt; properties) that is displayed as a table.</span>
@@ -993,7 +995,7 @@ window.runMermaid = runMermaid;</script>
 
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_read_rlmw_asc</span><span class="p">(</span><span class="n">fname_samples</span><span class="p">,</span> <span class="n">fname_events</span><span class="p">,</span> <span class="n">name</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_read_rlmw_asc</span><span class="p">(</span><span class="n">fname_samples</span><span class="p">,</span> <span class="n">fname_events</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">EyeData</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""EyeData from the samples and events ASC files of the "rlmw" task</span>
 <span class="sd">    (see `pypillometry.datasets.rlmw`); the original</span>
 <span class="sd">    data are kept (`keep_orig=True`)."""</span>
@@ -1003,7 +1005,7 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="get_rlmw_002">
 <a class="viewcode-back" href="../../api/generated/pypillometry.get_rlmw_002.html#pypillometry.get_rlmw_002">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">get_rlmw_002</span><span class="p">(</span><span class="n">cache_dir</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_rlmw_002</span><span class="p">(</span><span class="n">cache_dir</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">EyeData</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Load the "rlmw_002" example dataset (downloaded from OSF).</span>
 
 <span class="sd">    Binocular gaze and pupil data from a 20-minute reinforcement learning</span>
@@ -1037,7 +1039,7 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="get_rlmw_002_short">
 <a class="viewcode-back" href="../../api/generated/pypillometry.get_rlmw_002_short.html#pypillometry.get_rlmw_002_short">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">get_rlmw_002_short</span><span class="p">():</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_rlmw_002_short</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">EyeData</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Load the "rlmw_002_short" example dataset (included in the package).</span>
 
 <span class="sd">    Short version (first 40 sec) of the "rlmw_002" dataset: binocular gaze</span>
@@ -1059,7 +1061,7 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="get_rlmw_010_edf">
 <a class="viewcode-back" href="../../api/generated/pypillometry.get_rlmw_010_edf.html#pypillometry.get_rlmw_010_edf">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">get_rlmw_010_edf</span><span class="p">(</span><span class="n">cache_dir</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_rlmw_010_edf</span><span class="p">(</span><span class="n">cache_dir</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">EyeData</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Load the "rlmw_010_edf" example dataset (downloaded from OSF).</span>
 
 <span class="sd">    Binocular gaze and pupil data from a 20-minute reinforcement learning</span>
@@ -1094,7 +1096,7 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="get_nback_001">
 <a class="viewcode-back" href="../../api/generated/pypillometry.get_nback_001.html#pypillometry.get_nback_001">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">get_nback_001</span><span class="p">(</span><span class="n">cache_dir</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_nback_001</span><span class="p">(</span><span class="n">cache_dir</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">EyeData</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Load the "nback_001" example dataset (downloaded from figshare).</span>
 
 <span class="sd">    Binocular gaze and pupil data from a 56-minute N-back task (single</span>
@@ -1166,7 +1168,7 @@ window.runMermaid = runMermaid;</script>
 
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_get_robison</span><span class="p">(</span><span class="n">task</span><span class="p">,</span> <span class="n">cache_dir</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_get_robison</span><span class="p">(</span><span class="n">task</span><span class="p">,</span> <span class="n">cache_dir</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">EyeData</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""EyeData of one participant of Robison &amp; Brewer (2022) in `task`</span>
 <span class="sd">    ("pxb", "pvt" or "cd"), loaded with :mod:`pypillometry.datasets` (see</span>
 <span class="sd">    :func:`get_robison_pxb`)."""</span>
@@ -1223,21 +1225,21 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="get_robison_pxb">
 <a class="viewcode-back" href="../../api/generated/pypillometry.get_robison_pxb.html#pypillometry.get_robison_pxb">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">get_robison_pxb</span><span class="p">(</span><span class="n">cache_dir</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_robison_pxb</span><span class="p">(</span><span class="n">cache_dir</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">EyeData</span><span class="p">:</span>
     <span class="k">return</span> <span class="n">_get_robison</span><span class="p">(</span><span class="s2">"pxb"</span><span class="p">,</span> <span class="n">cache_dir</span><span class="p">)</span></div>
 
 
 
 <div class="viewcode-block" id="get_robison_pvt">
 <a class="viewcode-back" href="../../api/generated/pypillometry.get_robison_pvt.html#pypillometry.get_robison_pvt">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">get_robison_pvt</span><span class="p">(</span><span class="n">cache_dir</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_robison_pvt</span><span class="p">(</span><span class="n">cache_dir</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">EyeData</span><span class="p">:</span>
     <span class="k">return</span> <span class="n">_get_robison</span><span class="p">(</span><span class="s2">"pvt"</span><span class="p">,</span> <span class="n">cache_dir</span><span class="p">)</span></div>
 
 
 
 <div class="viewcode-block" id="get_robison_cd">
 <a class="viewcode-back" href="../../api/generated/pypillometry.get_robison_cd.html#pypillometry.get_robison_cd">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">get_robison_cd</span><span class="p">(</span><span class="n">cache_dir</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_robison_cd</span><span class="p">(</span><span class="n">cache_dir</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">EyeData</span><span class="p">:</span>
     <span class="k">return</span> <span class="n">_get_robison</span><span class="p">(</span><span class="s2">"cd"</span><span class="p">,</span> <span class="n">cache_dir</span><span class="p">)</span></div>
 
 

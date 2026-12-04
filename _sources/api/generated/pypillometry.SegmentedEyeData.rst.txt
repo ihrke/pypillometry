@@ -25,6 +25,7 @@
       ~SegmentedEyeData.plot
       ~SegmentedEyeData.plot_carpet
       ~SegmentedEyeData.select_channels
+      ~SegmentedEyeData.set_se
       ~SegmentedEyeData.summary
       ~SegmentedEyeData.write_file
    

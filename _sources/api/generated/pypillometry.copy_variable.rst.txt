@@ -1,0 +1,6 @@
+﻿copy\_variable
+==============
+
+.. currentmodule:: pypillometry
+
+.. autofunction:: copy_variable

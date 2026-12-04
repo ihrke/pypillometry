@@ -23,6 +23,7 @@
       ~SimPlotNamespace.plot_experimental_setup
       ~SimPlotNamespace.plot_heatmap
       ~SimPlotNamespace.plot_intervals
+      ~SimPlotNamespace.plot_local_level
       ~SimPlotNamespace.plot_masked
       ~SimPlotNamespace.plot_pupil
       ~SimPlotNamespace.plot_pupil_covariate

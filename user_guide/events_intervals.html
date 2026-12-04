@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Events, intervals and segments &#8212; pypillometry v2.3.1</title>
+    <title>Events, intervals and segments &#8212; pypillometry v2.4.0</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../_static/documentation_options.js?v=9c04c56e"></script>
+    <script src="../_static/documentation_options.js?v=b627b0b9"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -417,7 +417,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v2.3.1" />
+  <meta name="docsearch:version" content="v2.4.0" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -779,7 +779,8 @@ window.runMermaid = runMermaid;</script>
 </details></li>
 <li class="toctree-l1"><a class="reference internal" href="modeling.html">Modeling the pupil signal</a></li>
 <li class="toctree-l1"><a class="reference internal" href="simulation.html">Simulated data</a></li>
-<li class="toctree-l1"><a class="reference internal" href="datasets.html">Datasets and studies</a></li>
+<li class="toctree-l1"><a class="reference internal" href="studies.html">Analysing a study</a></li>
+<li class="toctree-l1"><a class="reference internal" href="datasets.html">Open datasets</a></li>
 <li class="toctree-l1"><a class="reference internal" href="settings.html">Settings and logging</a></li>
 </ul>
 </div>
@@ -1318,6 +1319,10 @@ participant:</p>
 <p>Averaging averages gives each of them the same weight (e.g., each
 participant). Measures that only make sense for single trials (ROI hits,
 first entry, see <a class="reference internal" href="rois.html"><span class="doc">Regions of interest</span></a>) raise an error for averages.</p>
+<p>If reconstructed samples come with their uncertainty (e.g.,
+<a class="reference internal" href="../api/generated/pypillometry.TimescaleModel.html#pypillometry.TimescaleModel.interpolate" title="pypillometry.TimescaleModel.interpolate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">TimescaleModel.interpolate(sd=True)</span></code></a>),
+the segments keep it, and the error of the averages and plots includes it
+(see <a class="reference internal" href="../api/generated/pypillometry.SegmentedEyeData.html#pypillometry.SegmentedEyeData" title="pypillometry.SegmentedEyeData"><code class="xref py py-class docutils literal notranslate"><span class="pre">SegmentedEyeData</span></code></a>).</p>
 <p>For statistical models of trial-by-trial data, it is often easier to work
 with one number per trial. <a class="reference internal" href="../api/generated/pypillometry.EyeData.html#pypillometry.EyeData.stat_per_event" title="pypillometry.EyeData.stat_per_event"><code class="xref py py-meth docutils literal notranslate"><span class="pre">stat_per_event()</span></code></a> applies a
 function (by default the mean) to each interval:</p>

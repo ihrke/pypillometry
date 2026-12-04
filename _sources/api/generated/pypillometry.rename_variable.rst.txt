@@ -1,0 +1,6 @@
+﻿rename\_variable
+================
+
+.. currentmodule:: pypillometry
+
+.. autofunction:: rename_variable

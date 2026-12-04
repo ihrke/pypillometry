@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>pypillometry.sim.tasks &#8212; pypillometry v2.3.1</title>
+    <title>pypillometry.sim.tasks &#8212; pypillometry v2.4.0</title>
   
   
   
@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../_static/documentation_options.js?v=9c04c56e"></script>
+    <script src="../../../_static/documentation_options.js?v=b627b0b9"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -414,7 +414,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v2.3.1" />
+  <meta name="docsearch:version" content="v2.4.0" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -820,7 +820,7 @@ window.runMermaid = runMermaid;</script>
 <div class="viewcode-block" id="pvt">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.sim.tasks.pvt.html#pypillometry.sim.tasks.pvt">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">pvt</span><span class="p">(</span><span class="n">duration</span><span class="o">=</span><span class="s2">"10 min"</span><span class="p">,</span> <span class="n">isi</span><span class="o">=</span><span class="s2">"uniform(2 s, 10 s)"</span><span class="p">,</span> <span class="n">rt</span><span class="o">=</span><span class="s2">"lognormal(300 ms, 80 ms)"</span><span class="p">,</span>
-        <span class="n">p_respond</span><span class="o">=</span><span class="mf">0.99</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="s2">"30 s"</span><span class="p">):</span>
+        <span class="n">p_respond</span><span class="o">=</span><span class="mf">0.99</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="s2">"30 s"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Task</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Psychomotor vigilance task: a visual target at random intervals, which</span>
 <span class="sd">    stays until the response.</span>
@@ -842,6 +842,15 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    -------</span>
 <span class="sd">    Task</span>
 <span class="sd">        events ``target`` (visual, until the response) and ``press``</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    The trials of the task:</span>
+
+<span class="sd">    .. plot::</span>
+
+<span class="sd">       &gt;&gt;&gt; import pypillometry as pp</span>
+<span class="sd">       &gt;&gt;&gt; fig = pp.sim.tasks.pvt().plot()</span>
 <span class="sd">    """</span>
     <span class="k">return</span> <span class="p">(</span><span class="n">Task</span><span class="p">(</span><span class="s2">"PVT"</span><span class="p">)</span>
             <span class="o">.</span><span class="n">block</span><span class="p">(</span><span class="n">duration</span><span class="o">=</span><span class="n">duration</span><span class="p">,</span> <span class="n">isi</span><span class="o">=</span><span class="n">isi</span><span class="p">)</span>
@@ -853,7 +862,7 @@ window.runMermaid = runMermaid;</script>
 <div class="viewcode-block" id="sart">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.sim.tasks.sart.html#pypillometry.sim.tasks.sart">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">sart</span><span class="p">(</span><span class="n">n</span><span class="o">=</span><span class="mi">225</span><span class="p">,</span> <span class="n">soa</span><span class="o">=</span><span class="s2">"1150 ms"</span><span class="p">,</span> <span class="n">p_nogo</span><span class="o">=</span><span class="mi">1</span> <span class="o">/</span> <span class="mi">9</span><span class="p">,</span> <span class="n">rt</span><span class="o">=</span><span class="s2">"lognormal(350 ms, 70 ms)"</span><span class="p">,</span>
-         <span class="n">p_go</span><span class="o">=</span><span class="mf">0.97</span><span class="p">,</span> <span class="n">p_commission</span><span class="o">=</span><span class="mf">0.3</span><span class="p">):</span>
+         <span class="n">p_go</span><span class="o">=</span><span class="mf">0.97</span><span class="p">,</span> <span class="n">p_commission</span><span class="o">=</span><span class="mf">0.3</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Task</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Sustained attention to response task: digits followed by a mask; press</span>
 <span class="sd">    for every digit except 3 (no-go).</span>
@@ -879,6 +888,15 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    Task</span>
 <span class="sd">        events ``digit`` (with the metadata ``digit``), ``mask`` and</span>
 <span class="sd">        ``press``; conditions ``go`` and ``nogo``</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    The trials of the task:</span>
+
+<span class="sd">    .. plot::</span>
+
+<span class="sd">       &gt;&gt;&gt; import pypillometry as pp</span>
+<span class="sd">       &gt;&gt;&gt; fig = pp.sim.tasks.sart().plot()</span>
 <span class="sd">    """</span>
     <span class="k">return</span> <span class="p">(</span><span class="n">Task</span><span class="p">(</span><span class="s2">"SART"</span><span class="p">)</span>
             <span class="o">.</span><span class="n">block</span><span class="p">(</span><span class="n">n</span><span class="o">=</span><span class="n">n</span><span class="p">,</span> <span class="n">soa</span><span class="o">=</span><span class="n">soa</span><span class="p">,</span> <span class="n">conditions</span><span class="o">=</span><span class="p">{</span><span class="s2">"go"</span><span class="p">:</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">p_nogo</span><span class="p">,</span> <span class="s2">"nogo"</span><span class="p">:</span> <span class="n">p_nogo</span><span class="p">})</span>
@@ -893,7 +911,7 @@ window.runMermaid = runMermaid;</script>
 <a class="viewcode-back" href="../../../api/generated/pypillometry.sim.tasks.ftrsgt.html#pypillometry.sim.tasks.ftrsgt">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">ftrsgt</span><span class="p">(</span><span class="n">duration</span><span class="o">=</span><span class="s2">"20 min"</span><span class="p">,</span> <span class="n">soa</span><span class="o">=</span><span class="s2">"750 ms"</span><span class="p">,</span> <span class="n">asynchrony</span><span class="o">=</span><span class="s2">"normal(-40 ms, 40 ms)"</span><span class="p">,</span>
            <span class="n">probe_interval</span><span class="o">=</span><span class="s2">"uniform(40 s, 80 s)"</span><span class="p">,</span> <span class="n">rating_rt</span><span class="o">=</span><span class="s2">"lognormal(3 s, 1.5 s)"</span><span class="p">,</span>
-           <span class="n">ratings</span><span class="o">=</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">4</span><span class="p">)):</span>
+           <span class="n">ratings</span><span class="o">=</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span> <span class="o">-&gt;</span> <span class="n">Task</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Finger-tapping random-sequence generation task: tap with the left or</span>
 <span class="sd">    right finger in synchrony with a beep, in a random sequence, with</span>
@@ -921,6 +939,15 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        events ``beep`` (auditory), ``tap`` (with the metadata ``side``,</span>
 <span class="sd">        ``"left"`` or ``"right"``), ``probe`` (visual, until the rating)</span>
 <span class="sd">        and ``rating`` (with the metadata ``rating``)</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    The trials of the task:</span>
+
+<span class="sd">    .. plot::</span>
+
+<span class="sd">       &gt;&gt;&gt; import pypillometry as pp</span>
+<span class="sd">       &gt;&gt;&gt; fig = pp.sim.tasks.ftrsgt().plot()</span>
 <span class="sd">    """</span>
     <span class="k">return</span> <span class="p">(</span><span class="n">Task</span><span class="p">(</span><span class="s2">"FT-RSGT"</span><span class="p">)</span>
             <span class="o">.</span><span class="n">block</span><span class="p">(</span><span class="n">duration</span><span class="o">=</span><span class="n">probe_interval</span><span class="p">,</span> <span class="n">soa</span><span class="o">=</span><span class="n">soa</span><span class="p">)</span>
@@ -938,7 +965,7 @@ window.runMermaid = runMermaid;</script>
 <a class="viewcode-back" href="../../../api/generated/pypillometry.sim.tasks.nback.html#pypillometry.sim.tasks.nback">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">nback</span><span class="p">(</span><span class="n">level</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">n</span><span class="o">=</span><span class="mi">120</span><span class="p">,</span> <span class="n">soa</span><span class="o">=</span><span class="s2">"2500 ms"</span><span class="p">,</span> <span class="n">p_target</span><span class="o">=</span><span class="mi">1</span> <span class="o">/</span> <span class="mi">3</span><span class="p">,</span>
           <span class="n">letters</span><span class="o">=</span><span class="s2">"BCDFGHJKLMNPQRSTVWXZ"</span><span class="p">,</span> <span class="n">rt</span><span class="o">=</span><span class="s2">"lognormal(650 ms, 150 ms)"</span><span class="p">,</span> <span class="n">p_respond</span><span class="o">=</span><span class="mf">0.97</span><span class="p">,</span>
-          <span class="n">p_correct</span><span class="o">=</span><span class="p">(</span><span class="mf">0.9</span><span class="p">,</span> <span class="mf">0.95</span><span class="p">)):</span>
+          <span class="n">p_correct</span><span class="o">=</span><span class="p">(</span><span class="mf">0.9</span><span class="p">,</span> <span class="mf">0.95</span><span class="p">))</span> <span class="o">-&gt;</span> <span class="n">Task</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    n-back task: a letter every `soa`; respond to every letter with</span>
 <span class="sd">    "match" (same letter as `level` letters before) or "nomatch".</span>
@@ -968,6 +995,15 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        events ``letter`` (with the metadata ``letter``) and ``press``</span>
 <span class="sd">        (with the metadata ``key``, ``"match"`` or ``"nomatch"``);</span>
 <span class="sd">        conditions ``target`` and ``nontarget``</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    The trials of the task:</span>
+
+<span class="sd">    .. plot::</span>
+
+<span class="sd">       &gt;&gt;&gt; import pypillometry as pp</span>
+<span class="sd">       &gt;&gt;&gt; fig = pp.sim.tasks.nback().plot()</span>
 <span class="sd">    """</span>
     <span class="n">hit</span><span class="p">,</span> <span class="n">reject</span> <span class="o">=</span> <span class="n">p_correct</span>
     <span class="k">return</span> <span class="p">(</span><span class="n">Task</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">level</span><span class="si">}</span><span class="s2">-back"</span><span class="p">)</span>

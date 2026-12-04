@@ -19,6 +19,8 @@
       ~RobisonBrewer2022.cite
       ~RobisonBrewer2022.convert
       ~RobisonBrewer2022.download
+      ~RobisonBrewer2022.exclude
+      ~RobisonBrewer2022.excluded
       ~RobisonBrewer2022.fetch
       ~RobisonBrewer2022.files
       ~RobisonBrewer2022.info
@@ -27,10 +29,15 @@
       ~RobisonBrewer2022.load_all
       ~RobisonBrewer2022.local_path
       ~RobisonBrewer2022.participants
-      ~RobisonBrewer2022.preprocessing
+      ~RobisonBrewer2022.preprocess
+      ~RobisonBrewer2022.preprocessed
+      ~RobisonBrewer2022.quality_report
+      ~RobisonBrewer2022.read
       ~RobisonBrewer2022.read_recording
       ~RobisonBrewer2022.recordings
       ~RobisonBrewer2022.refresh
+      ~RobisonBrewer2022.segments
+      ~RobisonBrewer2022.select
       ~RobisonBrewer2022.subjects
       ~RobisonBrewer2022.table
       ~RobisonBrewer2022.trials

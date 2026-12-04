@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>pypillometry.sim.simulation &#8212; pypillometry v2.3.1</title>
+    <title>pypillometry.sim.simulation &#8212; pypillometry v2.4.0</title>
   
   
   
@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../_static/documentation_options.js?v=9c04c56e"></script>
+    <script src="../../../_static/documentation_options.js?v=b627b0b9"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -414,7 +414,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v2.3.1" />
+  <meta name="docsearch:version" content="v2.4.0" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -803,15 +803,20 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">:class:`Simulation`: recipe of a simulated recording, built by chaining steps.</span>
 <span class="sd">"""</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">copy</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span><span class="p">,</span> <span class="n">Self</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">..eyedata.eyedatadict</span><span class="w"> </span><span class="kn">import</span> <span class="n">EyeDataDict</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">..state</span><span class="w"> </span><span class="kn">import</span> <span class="n">Stateful</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">..units</span><span class="w"> </span><span class="kn">import</span> <span class="n">parse_time</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">.steps</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">STAGE_KEYS</span><span class="p">,</span> <span class="n">STAGES</span><span class="p">,</span> <span class="n">Blinks</span><span class="p">,</span> <span class="n">Fixations</span><span class="p">,</span> <span class="n">Foreshortening</span><span class="p">,</span> <span class="n">SimStep</span><span class="p">,</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.steps</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">STAGE_KEYS</span><span class="p">,</span> <span class="n">STAGES</span><span class="p">,</span> <span class="n">Blinks</span><span class="p">,</span> <span class="n">Comb</span><span class="p">,</span> <span class="n">Fixations</span><span class="p">,</span> <span class="n">Foreshortening</span><span class="p">,</span> <span class="n">SimStep</span><span class="p">,</span>
                     <span class="n">TimescalePupil</span><span class="p">,</span> <span class="n">TrackerLoss</span><span class="p">,</span> <span class="n">Units</span><span class="p">,</span> <span class="n">WhiteNoise</span><span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.task</span><span class="w"> </span><span class="kn">import</span> <span class="n">Task</span>
+
+<span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">..events</span><span class="w"> </span><span class="kn">import</span> <span class="n">Events</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">.simeyedata</span><span class="w"> </span><span class="kn">import</span> <span class="n">SimEyeData</span>
 
 <span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"Simulation"</span><span class="p">]</span>
 
@@ -819,7 +824,7 @@ window.runMermaid = runMermaid;</script>
 <span class="k">class</span><span class="w"> </span><span class="nc">_Run</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Arrays of a simulation while its steps run."""</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">sim</span><span class="p">,</span> <span class="n">n</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">sim</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">n</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">fs</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">setup</span> <span class="o">=</span> <span class="n">n</span><span class="p">,</span> <span class="n">sim</span><span class="o">.</span><span class="n">fs</span><span class="p">,</span> <span class="n">sim</span><span class="o">.</span><span class="n">setup</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">eyes</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">sim</span><span class="o">.</span><span class="n">eyes</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">log_size</span> <span class="o">=</span> <span class="p">{</span><span class="n">e</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">n</span><span class="p">)</span> <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">eyes</span><span class="p">}</span>   <span class="c1"># latent, log-%</span>
@@ -832,11 +837,11 @@ window.runMermaid = runMermaid;</script>
         <span class="bp">self</span><span class="o">.</span><span class="n">missing</span> <span class="o">=</span> <span class="p">{}</span>        <span class="c1"># eye -&gt; samples without pupil</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_has_pupil</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">lost</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">eye</span><span class="p">,</span> <span class="n">mask</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">lost</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">eye</span><span class="p">,</span> <span class="n">mask</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""mark the samples `mask` of `eye` as missing"""</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">missing</span><span class="p">[</span><span class="n">eye</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">missing</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">eye</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">n</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">))</span> <span class="o">|</span> <span class="n">mask</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">set_pupil</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">eye</span><span class="p">,</span> <span class="n">values</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">set_pupil</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">eye</span><span class="p">,</span> <span class="n">values</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">if</span> <span class="n">eye</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_has_pupil</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"more than one pupil step for the </span><span class="si">{</span><span class="n">eye</span><span class="si">}</span><span class="s2"> eye"</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_has_pupil</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">eye</span><span class="p">)</span>
@@ -907,7 +912,7 @@ window.runMermaid = runMermaid;</script>
                      <span class="p">(</span><span class="s2">"steps"</span><span class="p">,</span> <span class="s2">"simsteps"</span><span class="p">),</span> <span class="s2">"name"</span><span class="p">,</span> <span class="s2">"missing_value"</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">duration</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">fs</span><span class="o">=</span><span class="mf">1000.0</span><span class="p">,</span> <span class="n">eyes</span><span class="o">=</span><span class="s2">"left"</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">setup</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-                 <span class="n">name</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">missing_value</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+                 <span class="n">name</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">missing_value</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">duration</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">duration</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">float</span><span class="p">(</span><span class="n">parse_time</span><span class="p">(</span><span class="n">duration</span><span class="p">,</span> <span class="n">to</span><span class="o">=</span><span class="s2">"ms"</span><span class="p">))</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">duration</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">duration</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"duration must be positive"</span><span class="p">)</span>
@@ -925,7 +930,7 @@ window.runMermaid = runMermaid;</script>
             <span class="k">else</span> <span class="nb">float</span><span class="p">(</span><span class="n">missing_value</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">steps</span> <span class="o">=</span> <span class="p">[]</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
         <span class="n">steps</span> <span class="o">=</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">  ."</span> <span class="o">+</span> <span class="nb">repr</span><span class="p">(</span><span class="n">s</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">    "</span><span class="p">)</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_ordered</span><span class="p">())</span>
         <span class="n">seed</span> <span class="o">=</span> <span class="s2">""</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">seed</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="sa">f</span><span class="s2">", seed=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">seed</span><span class="si">}</span><span class="s2">"</span>
         <span class="n">dur</span> <span class="o">=</span> <span class="s2">"duration of the task"</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">duration</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">duration</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">1000</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2"> s"</span>
@@ -934,7 +939,7 @@ window.runMermaid = runMermaid;</script>
     <span class="c1"># -- building ---------------------------------------------------------------</span>
 <div class="viewcode-block" id="Simulation.add">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.sim.Simulation.html#pypillometry.sim.Simulation.add">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">add</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">step</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">add</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">step</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Self</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        A copy with one more step.</span>
 
@@ -956,7 +961,7 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="Simulation.pupil">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.sim.Simulation.html#pypillometry.sim.Simulation.pupil">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">pupil</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">steps</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">pupil</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">steps</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Self</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Add the latent pupil size: the given steps, or a</span>
 <span class="sd">        :class:`~pypillometry.sim.steps.TimescalePupil` with the keyword</span>
@@ -977,7 +982,7 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="Simulation.task">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.sim.Simulation.html#pypillometry.sim.Simulation.task">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">task</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">task</span><span class="p">,</span> <span class="n">start</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">task</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">task</span><span class="p">,</span> <span class="n">start</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Self</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Add the events of a task (see :class:`~pypillometry.sim.Task` and</span>
 <span class="sd">        :mod:`pypillometry.sim.tasks`).</span>
@@ -1005,7 +1010,7 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="Simulation.blinks">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.sim.Simulation.html#pypillometry.sim.Simulation.blinks">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">blinks</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">step</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">blinks</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">step</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Self</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Add blinks: `step`, or :class:`~pypillometry.sim.steps.Blinks` with</span>
 <span class="sd">        the keyword arguments (e.g., ``rate="20/min"``).</span>
@@ -1019,7 +1024,7 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="Simulation.loss">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.sim.Simulation.html#pypillometry.sim.Simulation.loss">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">loss</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">step</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">loss</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">step</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Self</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Add losses of the pupil by the tracker: `step`, or</span>
 <span class="sd">        :class:`~pypillometry.sim.steps.TrackerLoss` with the keyword</span>
@@ -1032,9 +1037,25 @@ window.runMermaid = runMermaid;</script>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">step</span> <span class="k">if</span> <span class="n">step</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">TrackerLoss</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">))</span></div>
 
 
+<div class="viewcode-block" id="Simulation.comb">
+<a class="viewcode-back" href="../../../api/generated/pypillometry.sim.Simulation.html#pypillometry.sim.Simulation.comb">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">comb</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">step</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Self</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Add comb artifacts (bursts of short dropouts with lowered samples</span>
+<span class="sd">        at their edges, or of short drops): `step`, or</span>
+<span class="sd">        :class:`~pypillometry.sim.steps.Comb` with the keyword arguments</span>
+<span class="sd">        (e.g., ``rate="5/min"``, ``missing=0.5``).</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        Simulation</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">step</span> <span class="k">if</span> <span class="n">step</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">Comb</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">))</span></div>
+
+
 <div class="viewcode-block" id="Simulation.gaze">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.sim.Simulation.html#pypillometry.sim.Simulation.gaze">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">gaze</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">step</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">gaze</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">step</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Self</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Add the gaze: `step`, or :class:`~pypillometry.sim.steps.Fixations`</span>
 <span class="sd">        with the keyword arguments.</span>
@@ -1048,7 +1069,7 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="Simulation.foreshortening">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.sim.Simulation.html#pypillometry.sim.Simulation.foreshortening">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">foreshortening</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">foreshortening</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Self</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Add the foreshortening of the pupil</span>
 <span class="sd">        (:class:`~pypillometry.sim.steps.Foreshortening`); needs the gaze</span>
@@ -1063,7 +1084,7 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="Simulation.units">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.sim.Simulation.html#pypillometry.sim.Simulation.units">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">units</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">median</span><span class="o">=</span><span class="mf">1000.0</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">units</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">median</span><span class="o">=</span><span class="mf">1000.0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Self</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Add the units of the tracker (:class:`~pypillometry.sim.steps.Units`).</span>
 
@@ -1081,7 +1102,7 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="Simulation.noise">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.sim.Simulation.html#pypillometry.sim.Simulation.noise">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">noise</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">sd</span><span class="o">=</span><span class="mf">0.2</span><span class="p">,</span> <span class="n">scale</span><span class="o">=</span><span class="s2">"log%"</span><span class="p">,</span> <span class="n">eyes</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">noise</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">sd</span><span class="o">=</span><span class="mf">0.2</span><span class="p">,</span> <span class="n">scale</span><span class="o">=</span><span class="s2">"log%"</span><span class="p">,</span> <span class="n">eyes</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Self</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Add white measurement noise (:class:`~pypillometry.sim.steps.WhiteNoise`).</span>
 
@@ -1102,7 +1123,7 @@ window.runMermaid = runMermaid;</script>
 
 
     <span class="c1"># -- running ----------------------------------------------------------------</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_ordered</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_ordered</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">SimStep</span><span class="p">]:</span>
         <span class="n">steps</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">steps</span><span class="p">)</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">(</span><span class="n">s</span><span class="o">.</span><span class="n">stage</span> <span class="o">==</span> <span class="s2">"units"</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">steps</span><span class="p">):</span>
             <span class="n">steps</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">Units</span><span class="p">())</span>
@@ -1110,7 +1131,7 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="Simulation.run">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.sim.Simulation.html#pypillometry.sim.Simulation.run">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"SimEyeData"</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Simulate the recording.</span>
 
@@ -1188,7 +1209,7 @@ window.runMermaid = runMermaid;</script>
 
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_truth_events</span><span class="p">(</span><span class="n">rows</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_truth_events</span><span class="p">(</span><span class="n">rows</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"Events | None"</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Events from the rows of the true events (metadata: union of the keys)"""</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">..events</span><span class="w"> </span><span class="kn">import</span> <span class="n">Events</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">rows</span><span class="p">:</span>

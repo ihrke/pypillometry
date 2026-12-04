@@ -21,6 +21,7 @@
       ~EyeDataDict.clear_layer
       ~EyeDataDict.clear_rec_layer
       ~EyeDataDict.copy
+      ~EyeDataDict.copy_key
       ~EyeDataDict.count_masked
       ~EyeDataDict.get
       ~EyeDataDict.get_available_eyes
@@ -37,6 +38,7 @@
       ~EyeDataDict.layer_bits
       ~EyeDataDict.pop
       ~EyeDataDict.popitem
+      ~EyeDataDict.rename
       ~EyeDataDict.select
       ~EyeDataDict.set_layer
       ~EyeDataDict.set_mask

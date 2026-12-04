@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Studies with many participants &#8212; pypillometry v2.3.0</title>
+    <title>Analysing a study &#8212; pypillometry v2.4.0</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../_static/documentation_options.js?v=387c4177"></script>
+    <script src="../_static/documentation_options.js?v=b627b0b9"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -54,12 +54,12 @@
     <link rel="icon" href="../_static/pypillometry_logo_200x200.png"/>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="Settings and logging" href="settings.html" />
+    <link rel="next" title="Open datasets" href="datasets.html" />
     <link rel="prev" title="Simulated data" href="simulation.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v2.3.0" />
+  <meta name="docsearch:version" content="v2.4.0" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -421,7 +421,8 @@
 </details></li>
 <li class="toctree-l1"><a class="reference internal" href="modeling.html">Modeling the pupil signal</a></li>
 <li class="toctree-l1"><a class="reference internal" href="simulation.html">Simulated data</a></li>
-<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">Studies with many participants</a></li>
+<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">Analysing a study</a></li>
+<li class="toctree-l1"><a class="reference internal" href="datasets.html">Open datasets</a></li>
 <li class="toctree-l1"><a class="reference internal" href="settings.html">Settings and logging</a></li>
 </ul>
 </div>
@@ -466,7 +467,7 @@
     
     <li class="breadcrumb-item"><a href="index.html" class="nav-link">User guide</a></li>
     
-    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Studies with many participants</span></li>
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Analysing a study</span></li>
   </ul>
 </nav>
 </div>
@@ -483,463 +484,217 @@
 <div id="searchbox"></div>
                 <article class="bd-article">
                   
-  <section id="studies-with-many-participants">
-<h1>Studies with many participants<a class="headerlink" href="#studies-with-many-participants" title="Link to this heading">#</a></h1>
-<p><cite>pypillometry</cite> provides functionality to easily load a complete study from a local cache directory and a user-provided configuration file. That way, scripts can avoid to include lengthy code for parsing the raw data files. Once the configuration script is in place, the user can load the data using the <a class="reference internal" href="../api/generated/pypillometry.load_study_local.html#pypillometry.load_study_local" title="pypillometry.load_study_local"><code class="xref py py-func docutils literal notranslate"><span class="pre">load_study_local()</span></code></a> function:</p>
+  <section id="analysing-a-study">
+<h1>Analysing a study<a class="headerlink" href="#analysing-a-study" title="Link to this heading">#</a></h1>
+<p>A study has many recordings (subjects, tasks) together with tables such as
+demographics and behaviour. Describe it with a small subclass of
+<a class="reference internal" href="../api/generated/pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset" title="pypillometry.datasets.Dataset"><code class="xref py py-class docutils literal notranslate"><span class="pre">pp.Dataset</span></code></a>; then you can load, exclude, preprocess and
+segment all recordings with the same methods. The
+<a class="reference internal" href="datasets.html"><span class="doc">open datasets</span></a> that come with pypillometry are datasets of
+the same kind.</p>
+<section id="describing-the-study">
+<span id="study-class"></span><h2>Describing the study<a class="headerlink" href="#describing-the-study" title="Link to this heading">#</a></h2>
+<p>The class gives the folder, a pattern that finds the recordings and a
+method that reads one:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">pypillometry</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pp</span>
-<span class="n">study</span><span class="p">,</span><span class="n">conf</span> <span class="o">=</span> <span class="n">pp</span><span class="o">.</span><span class="n">load_study_local</span><span class="p">(</span><span class="n">path</span><span class="o">=</span><span class="s2">"./data"</span><span class="p">,</span> <span class="n">config_file</span><span class="o">=</span><span class="s2">"pypillometry_conf.py"</span><span class="p">)</span>
-</pre></div>
-</div>
-<p>In addition, you can upload the data and configuration file to the <a class="reference external" href="https://osf.io">Open Science Framework (OSF)</a> and use the following function to load the data:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">study</span><span class="p">,</span><span class="n">conf</span> <span class="o">=</span> <span class="n">pp</span><span class="o">.</span><span class="n">load_study_osf</span><span class="p">(</span><span class="n">osf_id</span><span class="o">=</span><span class="s2">"your_project_id"</span><span class="p">,</span> <span class="n">path</span><span class="o">=</span><span class="s2">"./data"</span><span class="p">)</span>
-</pre></div>
-</div>
-<p>(in that case, the data will be downloaded and cached in the specified path).</p>
-<section id="creating-a-configuration-file">
-<h2>Creating a configuration file<a class="headerlink" href="#creating-a-configuration-file" title="Link to this heading">#</a></h2>
-<p>A configuration file is a Python script that defines the data files, contains meta-data about the study and implements a function to read a dataset. The standard name for the configuration file is <code class="docutils literal notranslate"><span class="pre">pypillometry_conf.py</span></code> but you can use any name you want.</p>
-<p>The configuration file (<code class="docutils literal notranslate"><span class="pre">pypillometry_conf.py</span></code>) should define:</p>
-<ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">raw_data</span></code>: Dictionary mapping subject IDs to their data files</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">read_subject()</span></code> function that processes the raw data files</p></li>
-</ul>
-<p>Here is a template for a configuration file (<code class="docutils literal notranslate"><span class="pre">pypillometry_conf.py</span></code>), see <a class="reference internal" href="#example-config-file"><span class="std std-ref">Example configuration file</span></a> for a complete example:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="sd">"""</span>
-<span class="sd">Configuration file for my study.</span>
-<span class="sd">"""</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">pypillometry</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pp</span>
-<span class="c1"># other relevant imports</span>
 
-<span class="c1"># study metadata (optional)</span>
-<span class="n">study_info</span> <span class="o">=</span> <span class="p">{</span>
-    <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"My new study"</span><span class="p">,</span>
-    <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"..."</span><span class="p">,</span>
-    <span class="o">...</span> <span class="c1"># other metadata</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">MyStudy</span><span class="p">(</span><span class="n">pp</span><span class="o">.</span><span class="n">Dataset</span><span class="p">):</span>
+    <span class="n">path</span> <span class="o">=</span> <span class="s2">"/data/mystudy"</span>                 <span class="c1"># the folder with the files</span>
+    <span class="n">pattern</span> <span class="o">=</span> <span class="s2">"sub-</span><span class="si">{subject}</span><span class="s2">/</span><span class="si">{task}</span><span class="s2">.edf"</span>   <span class="c1"># paths in the folder, with "/"</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">read</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">fname</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">pp</span><span class="o">.</span><span class="n">EyeData</span><span class="o">.</span><span class="n">from_eyelink</span><span class="p">(</span><span class="n">fname</span><span class="p">)</span>
+
+<span class="n">ds</span> <span class="o">=</span> <span class="n">MyStudy</span><span class="p">()</span>
+<span class="n">ds</span>                                         <span class="c1"># summary of the study</span>
+<span class="n">d</span> <span class="o">=</span> <span class="n">ds</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="s2">"01"</span><span class="p">,</span> <span class="s2">"rl"</span><span class="p">)</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">*</span></code> in the pattern stands for any characters within a name (e.g.,
+<code class="docutils literal notranslate"><span class="pre">&quot;sub-{subject}/{task}_*.edf&quot;</span></code>); a regular expression with the groups
+<code class="docutils literal notranslate"><span class="pre">subject</span></code> and <code class="docutils literal notranslate"><span class="pre">task</span></code> works too (see <a class="reference internal" href="../api/generated/pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset" title="pypillometry.datasets.Dataset"><code class="xref py py-class docutils literal notranslate"><span class="pre">Dataset</span></code></a>). The class can be
+in a notebook or in your analysis code (e.g., a <code class="docutils literal notranslate"><span class="pre">mystudy.py</span></code> next to your
+scripts).</p>
+<p>Options (all optional, as class attributes; see <a class="reference internal" href="../api/generated/pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset" title="pypillometry.datasets.Dataset"><code class="xref py py-class docutils literal notranslate"><span class="pre">Dataset</span></code></a>):</p>
+<ul>
+<li><p><strong>no tasks</strong>: without <code class="docutils literal notranslate"><span class="pre">{task}</span></code> in the pattern, the study has one task
+(None), and <code class="docutils literal notranslate"><span class="pre">ds.load(subject)</span></code> needs no task</p></li>
+<li><p><strong>several files per recording</strong>: a dict of patterns with the same fields,
+read by a method <code class="docutils literal notranslate"><span class="pre">read_recording(self,</span> <span class="pre">files,</span> <span class="pre">subject,</span> <span class="pre">task)</span></code> instead of
+<code class="docutils literal notranslate"><span class="pre">read()</span></code>; <code class="docutils literal notranslate"><span class="pre">files</span></code> has one file per pattern. Recordings that miss a
+file are skipped.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">pattern</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"samples"</span><span class="p">:</span> <span class="s2">"asc/</span><span class="si">{subject}</span><span class="s2">_samples.asc"</span><span class="p">,</span>
+    <span class="s2">"events"</span><span class="p">:</span> <span class="s2">"asc/</span><span class="si">{subject}</span><span class="s2">_events.asc"</span><span class="p">,</span>
 <span class="p">}</span>
-
-<span class="c1"># Dictionary of raw data files to be downloaded (required)</span>
-<span class="c1"># Keys are participant IDs, values are dictionaries containing paths to raw data files</span>
-<span class="n">raw_data</span> <span class="o">=</span> <span class="p">{</span>
-    <span class="s2">"001"</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">"events"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/001_rlmw_events.asc"</span><span class="p">,</span>
-        <span class="s2">"samples"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/001_rlmw_samples.asc"</span>
-    <span class="p">},</span>
-    <span class="s2">"002"</span><span class="p">:</span> <span class="p">{</span>
-        <span class="o">...</span>
-    <span class="p">}</span>
-<span class="p">}</span>
-
-<span class="c1"># Function to read a subject's data from the raw data files (required)</span>
-<span class="k">def</span><span class="w"> </span><span class="nf">read_subject</span><span class="p">(</span><span class="n">info</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Read a subject's data from the raw data files.</span>
-<span class="sd">    """</span>
-    <span class="c1"># code for reading the data</span>
-    <span class="k">return</span> <span class="n">pp</span><span class="o">.</span><span class="n">EyeData</span><span class="p">(</span><span class="o">...</span><span class="p">)</span>
 </pre></div>
 </div>
-<p>Once you load the study data, the function <cite>read_subject()</cite> is called for each entry of the <cite>raw_data</cite> dictionary (usually one per subject but it can also be multiple entries per subject, e.g., if you have multiple tasks per subject). The way the <cite>raw_data</cite> dictionary and the <cite>read_subject()</cite> function are defined is completely up to you. Simply assure that the <cite>read_subject()</cite> function can process the data files specified in the <cite>raw_data</cite> dictionary.</p>
-<p>The configuration file will be imported as a module and returned as the second argument of the <cite>load_study_local()</cite> and <cite>load_study_osf()</cite> functions. Therefore, you can access all variables and functions defined in the configuration file:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">study</span><span class="p">,</span><span class="n">conf</span> <span class="o">=</span> <span class="n">pp</span><span class="o">.</span><span class="n">load_study_local</span><span class="p">(</span><span class="n">path</span><span class="o">=</span><span class="s2">"./data"</span><span class="p">,</span> <span class="n">config_file</span><span class="o">=</span><span class="s2">"pypillometry_conf.py"</span><span class="p">)</span>
-<span class="n">study</span><span class="p">[</span><span class="s2">"001"</span><span class="p">]</span> <span class="c1"># access data for subject 001</span>
-<span class="n">conf</span><span class="o">.</span><span class="n">study_info</span> <span class="c1"># access study metadata</span>
-<span class="n">conf</span><span class="o">.</span><span class="n">read_subject</span> <span class="c1"># access function to read data</span>
-</pre></div>
-</div>
-<p>The functions <a class="reference internal" href="../api/generated/pypillometry.load_study_local.html#pypillometry.load_study_local" title="pypillometry.load_study_local"><code class="xref py py-func docutils literal notranslate"><span class="pre">load_study_local()</span></code></a> and <a class="reference internal" href="../api/generated/pypillometry.load_study_osf.html#pypillometry.load_study_osf" title="pypillometry.load_study_osf"><code class="xref py py-func docutils literal notranslate"><span class="pre">load_study_osf()</span></code></a> also allow to specify a list of subject codes that are to be loaded (default is to load all subjects).</p>
-</section>
-<section id="sharing-your-study-on-osf">
-<h2>Sharing Your Study on OSF<a class="headerlink" href="#sharing-your-study-on-osf" title="Link to this heading">#</a></h2>
-<p>To share your study on OSF:</p>
-<ol class="arabic simple">
-<li><p>Create a new project on <a class="reference external" href="https://osf.io">Open Science Framework</a></p></li>
-<li><dl class="simple">
-<dt>Upload your study data files and configuration file (<code class="docutils literal notranslate"><span class="pre">pypillometry_conf.py</span></code>) to the project</dt><dd><ul class="simple">
-<li><p>the data files must be arranged in a folder structure that matches the one specified in the <cite>raw_data</cite> dictionary of the configuration file</p></li>
-<li><p>NOTE: It is completely fine to upload the data files to an already existing OSF project (simply add a subfolder for the data/configuration file)</p></li>
-</ul>
-</dd>
-</dl>
 </li>
-<li><p>Note down your project’s OSF ID (found in the project URL)</p></li>
-</ol>
-<p>To load a shared study from OSF, use <a class="reference internal" href="../api/generated/pypillometry.load_study_osf.html#pypillometry.load_study_osf" title="pypillometry.load_study_osf"><code class="xref py py-func docutils literal notranslate"><span class="pre">load_study_osf()</span></code></a>:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pypillometry</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_study_osf</span>
-
-<span class="c1"># Load all subjects</span>
-<span class="n">study_data</span><span class="p">,</span> <span class="n">config</span> <span class="o">=</span> <span class="n">load_study_osf</span><span class="p">(</span>
-    <span class="n">osf_id</span><span class="o">=</span><span class="s2">"your_project_id"</span><span class="p">,</span>
-    <span class="n">path</span><span class="o">=</span><span class="s2">"local/cache/path"</span>
-<span class="p">)</span>
-
-<span class="c1"># Load specific subjects</span>
-<span class="n">study_data</span><span class="p">,</span> <span class="n">config</span> <span class="o">=</span> <span class="n">load_study_osf</span><span class="p">(</span>
-    <span class="n">osf_id</span><span class="o">=</span><span class="s2">"your_project_id"</span><span class="p">,</span>
-    <span class="n">path</span><span class="o">=</span><span class="s2">"local/cache/path"</span><span class="p">,</span>
-    <span class="n">subjects</span><span class="o">=</span><span class="p">[</span><span class="s2">"sub01"</span><span class="p">,</span> <span class="s2">"sub02"</span><span class="p">]</span>
-<span class="p">)</span>
-</pre></div>
-</div>
-<p>The function will:</p>
-<ol class="arabic simple">
-<li><p>Download the project’s configuration file</p></li>
-<li><p>Download the required data files for each subject</p></li>
-<li><p>Process the data using the configuration’s <code class="docutils literal notranslate"><span class="pre">read_subject()</span></code> function</p></li>
-<li><p>Return a dictionary mapping subject IDs to their processed data, and
-the configuration module</p></li>
-</ol>
-<p>Files are cached locally in the specified path to avoid repeated downloads.</p>
+<li><p><strong>tables</strong>: <code class="docutils literal notranslate"><span class="pre">tables</span> <span class="pre">=</span> <span class="pre">{&quot;demographics&quot;:</span> <span class="pre">{&quot;path&quot;:</span> <span class="pre">&quot;demographics.csv&quot;}}</span></code>
+(options for reading them and for the subject IDs: see <a class="reference internal" href="../api/generated/pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset" title="pypillometry.datasets.Dataset"><code class="xref py py-class docutils literal notranslate"><span class="pre">Dataset</span></code></a>);
+<code class="docutils literal notranslate"><span class="pre">participants_table</span></code> names the one for <a class="reference internal" href="../api/generated/pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.participants" title="pypillometry.datasets.Dataset.participants"><code class="xref py py-meth docutils literal notranslate"><span class="pre">participants()</span></code></a></p></li>
+<li><p><strong>trials</strong>: <code class="docutils literal notranslate"><span class="pre">trials_tables</span> <span class="pre">=</span> <span class="pre">{task:</span> <span class="pre">table</span> <span class="pre">name}</span></code>, or one file per
+subject: <code class="docutils literal notranslate"><span class="pre">{task:</span> <span class="pre">{&quot;pattern&quot;:</span> <span class="pre">&quot;beh/{subject}.csv&quot;}}</span></code></p></li>
+<li><p><strong>description</strong>: <code class="docutils literal notranslate"><span class="pre">title</span></code>, <code class="docutils literal notranslate"><span class="pre">tracker</span></code>, <code class="docutils literal notranslate"><span class="pre">citation</span></code>, <code class="docutils literal notranslate"><span class="pre">tasks</span></code> (task -&gt;
+description), …</p></li>
+<li><p><strong>exclusions</strong>: <code class="docutils literal notranslate"><span class="pre">exclusions</span> <span class="pre">=</span> <span class="pre">{&quot;07&quot;:</span> <span class="pre">&quot;eyetracker</span> <span class="pre">failed&quot;,</span> <span class="pre">(&quot;12&quot;,</span> <span class="pre">&quot;rl&quot;):</span>
+<span class="pre">&quot;fell</span> <span class="pre">asleep&quot;}</span></code> (subject: all tasks; <code class="docutils literal notranslate"><span class="pre">(subject,</span> <span class="pre">task)</span></code>: one recording)</p></li>
+<li><p><strong>preprocessing</strong>: a method <code class="docutils literal notranslate"><span class="pre">preprocess(self,</span> <span class="pre">d,</span> <span class="pre">**kwargs)</span></code> that returns
+the preprocessed recording (see <a class="reference internal" href="#datasets-preprocessing"><span class="std std-ref">Preprocessing</span></a>)</p></li>
+</ul>
+<p>If the data are on OSF (or figshare), set <code class="docutils literal notranslate"><span class="pre">source</span> <span class="pre">=</span> <span class="pre">&quot;osf:&lt;project</span> <span class="pre">id&gt;&quot;</span></code>
+(or <code class="docutils literal notranslate"><span class="pre">&quot;figshare:&lt;item</span> <span class="pre">id&gt;&quot;</span></code>) and a <code class="docutils literal notranslate"><span class="pre">name</span></code>: the files are then downloaded
+when needed into <code class="docutils literal notranslate"><span class="pre">path</span></code> (default <code class="docutils literal notranslate"><span class="pre">~/.cache/pypillometry/datasets/&lt;name&gt;</span></code>).</p>
 </section>
-<section id="example-configuration-file">
-<span id="example-config-file"></span><h2>Example configuration file<a class="headerlink" href="#example-configuration-file" title="Link to this heading">#</a></h2>
-<p>Here is an example configuration file (<code class="docutils literal notranslate"><span class="pre">pypillometry_conf.py</span></code>) that could be used to share a study:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="linenos">  1</span><span class="sd">"""</span>
-<span class="linenos">  2</span><span class="sd">Configuration file for the RLMW study.</span>
-<span class="linenos">  3</span><span class="sd">This file contains information about the raw data files and how to read them.</span>
-<span class="linenos">  4</span><span class="sd">"""</span>
-<span class="linenos">  5</span><span class="kn">import</span><span class="w"> </span><span class="nn">pypillometry</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pp</span>
-<span class="linenos">  6</span><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
-<span class="linenos">  7</span><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
-<span class="linenos">  8</span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
-<span class="linenos">  9</span>
-<span class="linenos"> 10</span>
-<span class="linenos"> 11</span><span class="c1"># Additional study metadata</span>
-<span class="linenos"> 12</span><span class="n">study_info</span> <span class="o">=</span> <span class="p">{</span>
-<span class="linenos"> 13</span>    <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"RLMW Study"</span><span class="p">,</span>
-<span class="linenos"> 14</span>    <span class="s2">"osf_id"</span><span class="p">:</span> <span class="s2">"ca95r"</span><span class="p">,</span>
-<span class="linenos"> 15</span>    <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"Reinforcement learning study with mind wandering probes"</span><span class="p">,</span>
-<span class="linenos"> 16</span>    <span class="s2">"author"</span><span class="p">:</span> <span class="s2">"Matthias Mittner"</span><span class="p">,</span>
-<span class="linenos"> 17</span>    <span class="s2">"doi"</span><span class="p">:</span> <span class="s2">""</span><span class="p">,</span>
-<span class="linenos"> 18</span>    <span class="s2">"date"</span><span class="p">:</span> <span class="s2">"2024-04-10"</span><span class="p">,</span>
-<span class="linenos"> 19</span>    <span class="s2">"sampling_rate"</span><span class="p">:</span> <span class="mf">1000.0</span><span class="p">,</span>  <span class="c1"># Hz</span>
-<span class="linenos"> 20</span>    <span class="s2">"time_unit"</span><span class="p">:</span> <span class="s2">"ms"</span><span class="p">,</span>
-<span class="linenos"> 21</span>    <span class="s2">"eye_to_screen_center"</span><span class="p">:</span> <span class="s2">"60 cm"</span><span class="p">,</span>  <span class="c1"># distance between screen and eye</span>
-<span class="linenos"> 22</span>    <span class="s2">"screen_resolution"</span><span class="p">:</span> <span class="p">(</span><span class="mi">1280</span><span class="p">,</span> <span class="mi">1024</span><span class="p">),</span>  <span class="c1"># pixels (width, height)</span>
-<span class="linenos"> 23</span>    <span class="s2">"physical_screen_size"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"30 cm"</span><span class="p">,</span> <span class="s2">"20 cm"</span><span class="p">)</span>  <span class="c1"># (width, height)</span>
-<span class="linenos"> 24</span><span class="p">}</span>
-<span class="linenos"> 25</span>
-<span class="linenos"> 26</span>
-<span class="linenos"> 27</span><span class="c1"># Dictionary of raw data files to be downloaded</span>
-<span class="linenos"> 28</span><span class="c1"># Keys are participant IDs, values are dictionaries containing paths to .asc files</span>
-<span class="linenos"> 29</span><span class="n">raw_data</span> <span class="o">=</span> <span class="p">{</span>
-<span class="linenos"> 30</span>    <span class="s2">"001"</span><span class="p">:</span> <span class="p">{</span>
-<span class="linenos"> 31</span>        <span class="s2">"events"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/001_rlmw_events.asc"</span><span class="p">,</span>
-<span class="linenos"> 32</span>        <span class="s2">"samples"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/001_rlmw_samples.asc"</span>
-<span class="linenos"> 33</span>    <span class="p">},</span>
-<span class="linenos"> 34</span>    <span class="s2">"002"</span><span class="p">:</span> <span class="p">{</span>
-<span class="linenos"> 35</span>        <span class="s2">"events"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/002_rlmw_events.asc"</span><span class="p">,</span>
-<span class="linenos"> 36</span>        <span class="s2">"samples"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/002_rlmw_samples.asc"</span>
-<span class="linenos"> 37</span>    <span class="p">},</span>
-<span class="linenos"> 38</span>    <span class="s2">"003"</span><span class="p">:</span> <span class="p">{</span>
-<span class="linenos"> 39</span>        <span class="s2">"events"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/003_rlmw_events.asc"</span><span class="p">,</span>
-<span class="linenos"> 40</span>        <span class="s2">"samples"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/003_rlmw_samples.asc"</span>
-<span class="linenos"> 41</span>    <span class="p">},</span>
-<span class="linenos"> 42</span>    <span class="s2">"004"</span><span class="p">:</span> <span class="p">{</span>
-<span class="linenos"> 43</span>        <span class="s2">"events"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/004_rlmw_events.asc"</span><span class="p">,</span>
-<span class="linenos"> 44</span>        <span class="s2">"samples"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/004_rlmw_samples.asc"</span>
-<span class="linenos"> 45</span>    <span class="p">},</span>
-<span class="linenos"> 46</span>    <span class="s2">"005"</span><span class="p">:</span> <span class="p">{</span>
-<span class="linenos"> 47</span>        <span class="s2">"events"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/005_rlmw_events.asc"</span><span class="p">,</span>
-<span class="linenos"> 48</span>        <span class="s2">"samples"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/005_rlmw_samples.asc"</span>
-<span class="linenos"> 49</span>    <span class="p">},</span>
-<span class="linenos"> 50</span>    <span class="s2">"006"</span><span class="p">:</span> <span class="p">{</span>
-<span class="linenos"> 51</span>        <span class="s2">"events"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/006_rlmw_events.asc"</span><span class="p">,</span>
-<span class="linenos"> 52</span>        <span class="s2">"samples"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/006_rlmw_samples.asc"</span>
-<span class="linenos"> 53</span>    <span class="p">},</span>
-<span class="linenos"> 54</span>    <span class="s2">"007"</span><span class="p">:</span> <span class="p">{</span>
-<span class="linenos"> 55</span>        <span class="s2">"events"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/007_rlmw_events.asc"</span><span class="p">,</span>
-<span class="linenos"> 56</span>        <span class="s2">"samples"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/007_rlmw_samples.asc"</span>
-<span class="linenos"> 57</span>    <span class="p">},</span>
-<span class="linenos"> 58</span>    <span class="s2">"008"</span><span class="p">:</span> <span class="p">{</span>
-<span class="linenos"> 59</span>        <span class="s2">"events"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/008_rlmw_events.asc"</span><span class="p">,</span>
-<span class="linenos"> 60</span>        <span class="s2">"samples"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/008_rlmw_samples.asc"</span>
-<span class="linenos"> 61</span>    <span class="p">},</span>
-<span class="linenos"> 62</span>    <span class="s2">"009"</span><span class="p">:</span> <span class="p">{</span>
-<span class="linenos"> 63</span>        <span class="s2">"events"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/009_rlmw_events.asc"</span><span class="p">,</span>
-<span class="linenos"> 64</span>        <span class="s2">"samples"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/009_rlmw_samples.asc"</span>
-<span class="linenos"> 65</span>    <span class="p">},</span>
-<span class="linenos"> 66</span>    <span class="s2">"010"</span><span class="p">:</span> <span class="p">{</span>
-<span class="linenos"> 67</span>        <span class="s2">"events"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/010_rlmw_events.asc"</span><span class="p">,</span>
-<span class="linenos"> 68</span>        <span class="s2">"samples"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/010_rlmw_samples.asc"</span>
-<span class="linenos"> 69</span>    <span class="p">},</span>
-<span class="linenos"> 70</span>    <span class="s2">"011"</span><span class="p">:</span> <span class="p">{</span>
-<span class="linenos"> 71</span>        <span class="s2">"events"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/011_rlmw_events.asc"</span><span class="p">,</span>
-<span class="linenos"> 72</span>        <span class="s2">"samples"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/011_rlmw_samples.asc"</span>
-<span class="linenos"> 73</span>    <span class="p">},</span>
-<span class="linenos"> 74</span>    <span class="s2">"012"</span><span class="p">:</span> <span class="p">{</span>
-<span class="linenos"> 75</span>        <span class="s2">"events"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/012_rlmw_events.asc"</span><span class="p">,</span>
-<span class="linenos"> 76</span>        <span class="s2">"samples"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/012_rlmw_samples.asc"</span>
-<span class="linenos"> 77</span>    <span class="p">},</span>
-<span class="linenos"> 78</span>    <span class="s2">"013"</span><span class="p">:</span> <span class="p">{</span>
-<span class="linenos"> 79</span>        <span class="s2">"events"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/013_rlmw_events.asc"</span><span class="p">,</span>
-<span class="linenos"> 80</span>        <span class="s2">"samples"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/013_rlmw_samples.asc"</span>
-<span class="linenos"> 81</span>    <span class="p">},</span>
-<span class="linenos"> 82</span>    <span class="s2">"014"</span><span class="p">:</span> <span class="p">{</span>
-<span class="linenos"> 83</span>        <span class="s2">"events"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/014_rlmw_events.asc"</span><span class="p">,</span>
-<span class="linenos"> 84</span>        <span class="s2">"samples"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/014_rlmw_samples.asc"</span>
-<span class="linenos"> 85</span>    <span class="p">},</span>
-<span class="linenos"> 86</span>    <span class="s2">"015"</span><span class="p">:</span> <span class="p">{</span>
-<span class="linenos"> 87</span>        <span class="s2">"events"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/015_rlmw_events.asc"</span><span class="p">,</span>
-<span class="linenos"> 88</span>        <span class="s2">"samples"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/015_rlmw_samples.asc"</span>
-<span class="linenos"> 89</span>    <span class="p">},</span>
-<span class="linenos"> 90</span>    <span class="s2">"016"</span><span class="p">:</span> <span class="p">{</span>
-<span class="linenos"> 91</span>        <span class="s2">"events"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/016_rlmw_events.asc"</span><span class="p">,</span>
-<span class="linenos"> 92</span>        <span class="s2">"samples"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/016_rlmw_samples.asc"</span>
-<span class="linenos"> 93</span>    <span class="p">},</span>
-<span class="linenos"> 94</span>    <span class="s2">"017"</span><span class="p">:</span> <span class="p">{</span>
-<span class="linenos"> 95</span>        <span class="s2">"events"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/017_rlmw_events.asc"</span><span class="p">,</span>
-<span class="linenos"> 96</span>        <span class="s2">"samples"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/017_rlmw_samples.asc"</span>
-<span class="linenos"> 97</span>    <span class="p">},</span>
-<span class="linenos"> 98</span>    <span class="s2">"018"</span><span class="p">:</span> <span class="p">{</span>
-<span class="linenos"> 99</span>        <span class="s2">"events"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/018_rlmw_events.asc"</span><span class="p">,</span>
-<span class="linenos">100</span>        <span class="s2">"samples"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/018_rlmw_samples.asc"</span>
-<span class="linenos">101</span>    <span class="p">},</span>
-<span class="linenos">102</span>    <span class="s2">"019"</span><span class="p">:</span> <span class="p">{</span>
-<span class="linenos">103</span>        <span class="s2">"events"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/019_rlmw_events.asc"</span><span class="p">,</span>
-<span class="linenos">104</span>        <span class="s2">"samples"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/019_rlmw_samples.asc"</span>
-<span class="linenos">105</span>    <span class="p">},</span>
-<span class="linenos">106</span>    <span class="s2">"020"</span><span class="p">:</span> <span class="p">{</span>
-<span class="linenos">107</span>        <span class="s2">"events"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/020_rlmw_events.asc"</span><span class="p">,</span>
-<span class="linenos">108</span>        <span class="s2">"samples"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/020_rlmw_samples.asc"</span>
-<span class="linenos">109</span>    <span class="p">},</span>
-<span class="linenos">110</span>    <span class="s2">"021"</span><span class="p">:</span> <span class="p">{</span>
-<span class="linenos">111</span>        <span class="s2">"events"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/021_rlmw_events.asc"</span><span class="p">,</span>
-<span class="linenos">112</span>        <span class="s2">"samples"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/021_rlmw_samples.asc"</span>
-<span class="linenos">113</span>    <span class="p">},</span>
-<span class="linenos">114</span>    <span class="s2">"022"</span><span class="p">:</span> <span class="p">{</span>
-<span class="linenos">115</span>        <span class="s2">"events"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/022_rlmw_events.asc"</span><span class="p">,</span>
-<span class="linenos">116</span>        <span class="s2">"samples"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/022_rlmw_samples.asc"</span>
-<span class="linenos">117</span>    <span class="p">},</span>
-<span class="linenos">118</span>    <span class="s2">"023"</span><span class="p">:</span> <span class="p">{</span>
-<span class="linenos">119</span>        <span class="s2">"events"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/023_rlmw_events.asc"</span><span class="p">,</span>
-<span class="linenos">120</span>        <span class="s2">"samples"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/023_rlmw_samples.asc"</span>
-<span class="linenos">121</span>    <span class="p">},</span>
-<span class="linenos">122</span>    <span class="s2">"024"</span><span class="p">:</span> <span class="p">{</span>
-<span class="linenos">123</span>        <span class="s2">"events"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/024_rlmw_events.asc"</span><span class="p">,</span>
-<span class="linenos">124</span>        <span class="s2">"samples"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/024_rlmw_samples.asc"</span>
-<span class="linenos">125</span>    <span class="p">},</span>
-<span class="linenos">126</span>    <span class="s2">"025"</span><span class="p">:</span> <span class="p">{</span>
-<span class="linenos">127</span>        <span class="s2">"events"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/025_rlmw_events.asc"</span><span class="p">,</span>
-<span class="linenos">128</span>        <span class="s2">"samples"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/025_rlmw_samples.asc"</span>
-<span class="linenos">129</span>    <span class="p">},</span>
-<span class="linenos">130</span>    <span class="s2">"026"</span><span class="p">:</span> <span class="p">{</span>
-<span class="linenos">131</span>        <span class="s2">"events"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/026_rlmw_events.asc"</span><span class="p">,</span>
-<span class="linenos">132</span>        <span class="s2">"samples"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/026_rlmw_samples.asc"</span>
-<span class="linenos">133</span>    <span class="p">},</span>
-<span class="linenos">134</span>    <span class="s2">"027"</span><span class="p">:</span> <span class="p">{</span>
-<span class="linenos">135</span>        <span class="s2">"events"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/027_rlmw_events.asc"</span><span class="p">,</span>
-<span class="linenos">136</span>        <span class="s2">"samples"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/027_rlmw_samples.asc"</span>
-<span class="linenos">137</span>    <span class="p">},</span>
-<span class="linenos">138</span>    <span class="s2">"028"</span><span class="p">:</span> <span class="p">{</span>
-<span class="linenos">139</span>        <span class="s2">"events"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/028_rlmw_events.asc"</span><span class="p">,</span>
-<span class="linenos">140</span>        <span class="s2">"samples"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/028_rlmw_samples.asc"</span>
-<span class="linenos">141</span>    <span class="p">},</span>
-<span class="linenos">142</span>    <span class="s2">"029"</span><span class="p">:</span> <span class="p">{</span>
-<span class="linenos">143</span>        <span class="s2">"events"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/029_rlmw_events.asc"</span><span class="p">,</span>
-<span class="linenos">144</span>        <span class="s2">"samples"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/029_rlmw_samples.asc"</span>
-<span class="linenos">145</span>    <span class="p">},</span>
-<span class="linenos">146</span>    <span class="s2">"030"</span><span class="p">:</span> <span class="p">{</span>
-<span class="linenos">147</span>        <span class="s2">"events"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/030_rlmw_events.asc"</span><span class="p">,</span>
-<span class="linenos">148</span>        <span class="s2">"samples"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/030_rlmw_samples.asc"</span>
-<span class="linenos">149</span>    <span class="p">},</span>
-<span class="linenos">150</span>    <span class="s2">"031"</span><span class="p">:</span> <span class="p">{</span>
-<span class="linenos">151</span>        <span class="s2">"events"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/031_rlmw_events.asc"</span><span class="p">,</span>
-<span class="linenos">152</span>        <span class="s2">"samples"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/031_rlmw_samples.asc"</span>
-<span class="linenos">153</span>    <span class="p">},</span>
-<span class="linenos">154</span>    <span class="s2">"032"</span><span class="p">:</span> <span class="p">{</span>
-<span class="linenos">155</span>        <span class="s2">"events"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/032_rlmw_events.asc"</span><span class="p">,</span>
-<span class="linenos">156</span>        <span class="s2">"samples"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/032_rlmw_samples.asc"</span>
-<span class="linenos">157</span>    <span class="p">},</span>
-<span class="linenos">158</span>    <span class="s2">"033"</span><span class="p">:</span> <span class="p">{</span>
-<span class="linenos">159</span>        <span class="s2">"events"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/033_rlmw_events.asc"</span><span class="p">,</span>
-<span class="linenos">160</span>        <span class="s2">"samples"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/033_rlmw_samples.asc"</span>
-<span class="linenos">161</span>    <span class="p">},</span>
-<span class="linenos">162</span>    <span class="s2">"034"</span><span class="p">:</span> <span class="p">{</span>
-<span class="linenos">163</span>        <span class="s2">"events"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/034_rlmw_events.asc"</span><span class="p">,</span>
-<span class="linenos">164</span>        <span class="s2">"samples"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/034_rlmw_samples.asc"</span>
-<span class="linenos">165</span>    <span class="p">},</span>
-<span class="linenos">166</span>    <span class="s2">"035"</span><span class="p">:</span> <span class="p">{</span>
-<span class="linenos">167</span>        <span class="s2">"events"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/035_rlmw_events.asc"</span><span class="p">,</span>
-<span class="linenos">168</span>        <span class="s2">"samples"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/035_rlmw_samples.asc"</span>
-<span class="linenos">169</span>    <span class="p">},</span>
-<span class="linenos">170</span>    <span class="s2">"036"</span><span class="p">:</span> <span class="p">{</span>
-<span class="linenos">171</span>        <span class="s2">"events"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/036_rlmw_events.asc"</span><span class="p">,</span>
-<span class="linenos">172</span>        <span class="s2">"samples"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/036_rlmw_samples.asc"</span>
-<span class="linenos">173</span>    <span class="p">},</span>
-<span class="linenos">174</span>    <span class="s2">"037"</span><span class="p">:</span> <span class="p">{</span>
-<span class="linenos">175</span>        <span class="s2">"events"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/037_rlmw_events.asc"</span><span class="p">,</span>
-<span class="linenos">176</span>        <span class="s2">"samples"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/037_rlmw_samples.asc"</span>
-<span class="linenos">177</span>    <span class="p">},</span>
-<span class="linenos">178</span>    <span class="s2">"038"</span><span class="p">:</span> <span class="p">{</span>
-<span class="linenos">179</span>        <span class="s2">"events"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/038_rlmw_events.asc"</span><span class="p">,</span>
-<span class="linenos">180</span>        <span class="s2">"samples"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/038_rlmw_samples.asc"</span>
-<span class="linenos">181</span>    <span class="p">},</span>
-<span class="linenos">182</span>    <span class="s2">"039"</span><span class="p">:</span> <span class="p">{</span>
-<span class="linenos">183</span>        <span class="s2">"events"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/039_rlmw_events.asc"</span><span class="p">,</span>
-<span class="linenos">184</span>        <span class="s2">"samples"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/039_rlmw_samples.asc"</span>
-<span class="linenos">185</span>    <span class="p">},</span>
-<span class="linenos">186</span>    <span class="s2">"040"</span><span class="p">:</span> <span class="p">{</span>
-<span class="linenos">187</span>        <span class="s2">"events"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/040_rlmw_events.asc"</span><span class="p">,</span>
-<span class="linenos">188</span>        <span class="s2">"samples"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/040_rlmw_samples.asc"</span>
-<span class="linenos">189</span>    <span class="p">},</span>
-<span class="linenos">190</span>    <span class="s2">"041"</span><span class="p">:</span> <span class="p">{</span>
-<span class="linenos">191</span>        <span class="s2">"events"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/041_rlmw_events.asc"</span><span class="p">,</span>
-<span class="linenos">192</span>        <span class="s2">"samples"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/041_rlmw_samples.asc"</span>
-<span class="linenos">193</span>    <span class="p">},</span>
-<span class="linenos">194</span>    <span class="s2">"042"</span><span class="p">:</span> <span class="p">{</span>
-<span class="linenos">195</span>        <span class="s2">"events"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/042_rlmw_events.asc"</span><span class="p">,</span>
-<span class="linenos">196</span>        <span class="s2">"samples"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/042_rlmw_samples.asc"</span>
-<span class="linenos">197</span>    <span class="p">},</span>
-<span class="linenos">198</span>    <span class="s2">"043"</span><span class="p">:</span> <span class="p">{</span>
-<span class="linenos">199</span>        <span class="s2">"events"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/043_rlmw_events.asc"</span><span class="p">,</span>
-<span class="linenos">200</span>        <span class="s2">"samples"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/043_rlmw_samples.asc"</span>
-<span class="linenos">201</span>    <span class="p">},</span>
-<span class="linenos">202</span>    <span class="s2">"044"</span><span class="p">:</span> <span class="p">{</span>
-<span class="linenos">203</span>        <span class="s2">"events"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/044_rlmw_events.asc"</span><span class="p">,</span>
-<span class="linenos">204</span>        <span class="s2">"samples"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/044_rlmw_samples.asc"</span>
-<span class="linenos">205</span>    <span class="p">},</span>
-<span class="linenos">206</span>    <span class="s2">"045"</span><span class="p">:</span> <span class="p">{</span>
-<span class="linenos">207</span>        <span class="s2">"events"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/045_rlmw_events.asc"</span><span class="p">,</span>
-<span class="linenos">208</span>        <span class="s2">"samples"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/045_rlmw_samples.asc"</span>
-<span class="linenos">209</span>    <span class="p">},</span>
-<span class="linenos">210</span>    <span class="s2">"046"</span><span class="p">:</span> <span class="p">{</span>
-<span class="linenos">211</span>        <span class="s2">"events"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/046_rlmw_events.asc"</span><span class="p">,</span>
-<span class="linenos">212</span>        <span class="s2">"samples"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/046_rlmw_samples.asc"</span>
-<span class="linenos">213</span>    <span class="p">},</span>
-<span class="linenos">214</span>    <span class="s2">"047"</span><span class="p">:</span> <span class="p">{</span>
-<span class="linenos">215</span>        <span class="s2">"events"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/047_rlmw_events.asc"</span><span class="p">,</span>
-<span class="linenos">216</span>        <span class="s2">"samples"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/047_rlmw_samples.asc"</span>
-<span class="linenos">217</span>    <span class="p">},</span>
-<span class="linenos">218</span>    <span class="s2">"048"</span><span class="p">:</span> <span class="p">{</span>
-<span class="linenos">219</span>        <span class="s2">"events"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/048_rlmw_events.asc"</span><span class="p">,</span>
-<span class="linenos">220</span>        <span class="s2">"samples"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/048_rlmw_samples.asc"</span>
-<span class="linenos">221</span>    <span class="p">},</span>
-<span class="linenos">222</span>    <span class="s2">"049"</span><span class="p">:</span> <span class="p">{</span>
-<span class="linenos">223</span>        <span class="s2">"events"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/049_rlmw_events.asc"</span><span class="p">,</span>
-<span class="linenos">224</span>        <span class="s2">"samples"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/049_rlmw_samples.asc"</span>
-<span class="linenos">225</span>    <span class="p">},</span>
-<span class="linenos">226</span>    <span class="s2">"050"</span><span class="p">:</span> <span class="p">{</span>
-<span class="linenos">227</span>        <span class="s2">"events"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/050_rlmw_events.asc"</span><span class="p">,</span>
-<span class="linenos">228</span>        <span class="s2">"samples"</span><span class="p">:</span> <span class="s2">"data/eyedata/asc/050_rlmw_samples.asc"</span>
-<span class="linenos">229</span>    <span class="p">}</span>
-<span class="linenos">230</span><span class="p">}</span>
-<span class="linenos">231</span>
-<span class="linenos">232</span>
-<span class="linenos">233</span><span class="c1"># write down info about each subject when going through the preprocs</span>
-<span class="linenos">234</span><span class="n">notes</span><span class="o">=</span><span class="p">{</span>
-<span class="linenos">235</span>    <span class="s2">"001"</span><span class="p">:</span><span class="s2">"good"</span><span class="p">,</span>
-<span class="linenos">236</span>    <span class="s2">"002"</span><span class="p">:</span><span class="s2">"good but many blinks"</span><span class="p">,</span>
-<span class="linenos">237</span>    <span class="s2">"003"</span><span class="p">:</span><span class="s2">"ok, but some segments with many blinks (min 8, 12, ...)"</span><span class="p">,</span>
-<span class="linenos">238</span>    <span class="s2">"004"</span><span class="p">:</span><span class="s2">"ok, beginning is crap, many 'double blinks', a few 'dip blinks' which don't go all the way to zero but filter is ok"</span><span class="p">,</span>
-<span class="linenos">239</span>    <span class="s2">"005"</span><span class="p">:</span><span class="s2">"ok, some pretty long blinks and some dips but recovery mostly ok"</span><span class="p">,</span>
-<span class="linenos">240</span>    <span class="s2">"006"</span><span class="p">:</span><span class="s2">"ok, near ideal in the beginning, more blinks later"</span><span class="p">,</span>
-<span class="linenos">241</span>    <span class="s2">"007"</span><span class="p">:</span><span class="s2">"ok"</span><span class="p">,</span>
-<span class="linenos">242</span>    <span class="s2">"008"</span><span class="p">:</span><span class="s2">"ok but problems around 8.7-14 mins"</span><span class="p">,</span>
-<span class="linenos">243</span>    <span class="s2">"009"</span><span class="p">:</span><span class="s2">"ok, many multi-blinks but good recovery"</span><span class="p">,</span>
-<span class="linenos">244</span>    <span class="s2">"010"</span><span class="p">:</span><span class="s2">"ok, very slow opening of eye, difficult to correct - used rather large margin"</span><span class="p">,</span>
-<span class="linenos">245</span>    <span class="s2">"011"</span><span class="p">:</span><span class="s2">"very nice and regular blinking"</span><span class="p">,</span>
-<span class="linenos">246</span>    <span class="s2">"012"</span><span class="p">:</span><span class="s2">"ok, there are some weird 'spikes' upwards in the data, saccades? filter seems ok"</span><span class="p">,</span>
-<span class="linenos">247</span>    <span class="s2">"013"</span><span class="p">:</span><span class="s2">"ok"</span><span class="p">,</span>
-<span class="linenos">248</span>    <span class="s2">"014"</span><span class="p">:</span><span class="s2">"nice and regular"</span><span class="p">,</span>
-<span class="linenos">249</span>    <span class="s2">"015"</span><span class="p">:</span><span class="s2">"ok but not great, especially later parts"</span><span class="p">,</span>
-<span class="linenos">250</span>    <span class="s2">"016"</span><span class="p">:</span><span class="s2">"ok but not great"</span><span class="p">,</span>
-<span class="linenos">251</span>    <span class="s2">"017"</span><span class="p">:</span><span class="s2">"ok"</span><span class="p">,</span>
-<span class="linenos">252</span>    <span class="s2">"018"</span><span class="p">:</span><span class="s2">"consider exclusion, another one with slow opening of eye, used large margin, lots of missings"</span><span class="p">,</span>
-<span class="linenos">253</span>    <span class="s2">"019"</span><span class="p">:</span><span class="s2">"amazing, almost no blinks. Some spikes but filtered out ok"</span><span class="p">,</span>
-<span class="linenos">254</span>    <span class="s2">"020"</span><span class="p">:</span><span class="s2">"ok"</span><span class="p">,</span>
-<span class="linenos">255</span>    <span class="s2">"021"</span><span class="p">:</span><span class="s2">"ok, somewhat more messy during second half"</span><span class="p">,</span>
-<span class="linenos">256</span>    <span class="s2">"022"</span><span class="p">:</span><span class="s2">"ok"</span><span class="p">,</span>
-<span class="linenos">257</span>    <span class="s2">"023"</span><span class="p">:</span><span class="s2">"ok"</span><span class="p">,</span>
-<span class="linenos">258</span>    <span class="s2">"024"</span><span class="p">:</span><span class="s2">"ok but not great, some double-blinks"</span><span class="p">,</span>   
-<span class="linenos">259</span>    <span class="s2">"025"</span><span class="p">:</span><span class="s2">"ok"</span><span class="p">,</span>
-<span class="linenos">260</span>    <span class="s2">"026"</span><span class="p">:</span><span class="s2">"ok"</span><span class="p">,</span>
-<span class="linenos">261</span>    <span class="s2">"027"</span><span class="p">:</span><span class="s2">"ok but data quality in last part is getting worse"</span><span class="p">,</span>
-<span class="linenos">262</span>    <span class="s2">"028"</span><span class="p">:</span><span class="s2">"ok"</span><span class="p">,</span>
-<span class="linenos">263</span>    <span class="s2">"029"</span><span class="p">:</span><span class="s2">"consider exclusion, pretty bad"</span><span class="p">,</span>
-<span class="linenos">264</span>    <span class="s2">"030"</span><span class="p">:</span><span class="s2">"ok"</span><span class="p">,</span>
-<span class="linenos">265</span>    <span class="s2">"031"</span><span class="p">:</span><span class="s2">"ok but not great"</span><span class="p">,</span>
-<span class="linenos">266</span>    <span class="s2">"032"</span><span class="p">:</span><span class="s2">"consider exclusion, but not super bad"</span><span class="p">,</span>
-<span class="linenos">267</span>    <span class="s2">"033"</span><span class="p">:</span><span class="s2">"ok"</span><span class="p">,</span>
-<span class="linenos">268</span>    <span class="s2">"034"</span><span class="p">:</span><span class="s2">"ok"</span><span class="p">,</span>
-<span class="linenos">269</span>    <span class="s2">"035"</span><span class="p">:</span><span class="s2">"ok but not great"</span><span class="p">,</span>
-<span class="linenos">270</span>    <span class="s2">"036"</span><span class="p">:</span><span class="s2">"ok; very many but very short blinks... signal looks ok, though"</span><span class="p">,</span>
-<span class="linenos">271</span>    <span class="s2">"037"</span><span class="p">:</span><span class="s2">"ok"</span><span class="p">,</span>
-<span class="linenos">272</span>    <span class="s2">"038"</span><span class="p">:</span><span class="s2">"ok"</span><span class="p">,</span>
-<span class="linenos">273</span>    <span class="s2">"039"</span><span class="p">:</span><span class="s2">"exclude: ok quality but saccades are super prominent in this subject"</span><span class="p">,</span>
-<span class="linenos">274</span>    <span class="s2">"040"</span><span class="p">:</span><span class="s2">"ok"</span><span class="p">,</span>
-<span class="linenos">275</span>    <span class="s2">"041"</span><span class="p">:</span><span class="s2">"ok"</span><span class="p">,</span>
-<span class="linenos">276</span>    <span class="s2">"042"</span><span class="p">:</span><span class="s2">"ok"</span><span class="p">,</span> 
-<span class="linenos">277</span>    <span class="s2">"043"</span><span class="p">:</span><span class="s2">"ok, many blinks but ok recovery"</span><span class="p">,</span>
-<span class="linenos">278</span>    <span class="s2">"044"</span><span class="p">:</span><span class="s2">"exclude: not great qual and saccades are prominent"</span><span class="p">,</span>
-<span class="linenos">279</span>    <span class="s2">"045"</span><span class="p">:</span><span class="s2">"ok"</span><span class="p">,</span>
-<span class="linenos">280</span>    <span class="s2">"046"</span><span class="p">:</span><span class="s2">"ok; qual not great but preproc seems to deal with it"</span><span class="p">,</span>
-<span class="linenos">281</span>    <span class="s2">"047"</span><span class="p">:</span><span class="s2">"exclude: getting a lot worse at the end"</span><span class="p">,</span>
-<span class="linenos">282</span>    <span class="s2">"048"</span><span class="p">:</span><span class="s2">"ok, slow opening of eye, used large margin, but signal looks ok"</span><span class="p">,</span>
-<span class="linenos">283</span>    <span class="s2">"049"</span><span class="p">:</span><span class="s2">"exclude: huge saccades"</span><span class="p">,</span>
-<span class="linenos">284</span>    <span class="s2">"050"</span><span class="p">:</span><span class="s2">"ok"</span>
-<span class="linenos">285</span><span class="p">}</span>
-<span class="linenos">286</span><span class="n">exclude</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"018"</span><span class="p">,</span> <span class="s2">"029"</span><span class="p">,</span> <span class="s2">"032"</span><span class="p">,</span> <span class="s2">"039"</span><span class="p">,</span> <span class="s2">"044"</span><span class="p">,</span> <span class="s2">"047"</span><span class="p">,</span> <span class="s2">"049"</span><span class="p">]</span>
-<span class="linenos">287</span>
-<span class="linenos">288</span><span class="c1"># Function to use for reading the data files</span>
-<span class="linenos">289</span><span class="c1"># This should be a string that can be evaluated to get the actual function</span>
-<span class="linenos">290</span><span class="k">def</span><span class="w"> </span><span class="nf">read_subject</span><span class="p">(</span><span class="n">info</span><span class="p">):</span>
-<span class="linenos">291</span><span class="w">    </span><span class="sd">"""</span>
-<span class="linenos">292</span><span class="sd">    Read the data for a single subject. Input is each element of `raw_data`.</span>
-<span class="linenos">293</span><span class="sd">    """</span>
-<span class="linenos">294</span>    <span class="c1">## loading the raw samples from the asc file</span>
-<span class="linenos">295</span>    <span class="n">fname_samples</span><span class="o">=</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">info</span><span class="p">[</span><span class="s2">"samples"</span><span class="p">])</span>
-<span class="linenos">296</span>    <span class="n">df</span><span class="o">=</span><span class="n">pd</span><span class="o">.</span><span class="n">read_table</span><span class="p">(</span><span class="n">fname_samples</span><span class="p">,</span> <span class="n">index_col</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-<span class="linenos">297</span>                    <span class="n">names</span><span class="o">=</span><span class="p">[</span><span class="s2">"time"</span><span class="p">,</span> <span class="s2">"left_x"</span><span class="p">,</span> <span class="s2">"left_y"</span><span class="p">,</span> <span class="s2">"left_p"</span><span class="p">,</span>
-<span class="linenos">298</span>                            <span class="s2">"right_x"</span><span class="p">,</span> <span class="s2">"right_y"</span><span class="p">,</span> <span class="s2">"right_p"</span><span class="p">])</span>
-<span class="linenos">299</span>
-<span class="linenos">300</span>    <span class="c1">## Eyelink tracker puts "   ." when no data is available for x/y coordinates</span>
-<span class="linenos">301</span>    <span class="n">left_x</span> <span class="o">=</span> <span class="n">df</span><span class="o">.</span><span class="n">left_x</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"   ."</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
-<span class="linenos">302</span>    <span class="n">left_y</span> <span class="o">=</span> <span class="n">df</span><span class="o">.</span><span class="n">left_y</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"   ."</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
-<span class="linenos">303</span>    <span class="n">right_x</span> <span class="o">=</span> <span class="n">df</span><span class="o">.</span><span class="n">right_x</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"   ."</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
-<span class="linenos">304</span>    <span class="n">right_y</span> <span class="o">=</span> <span class="n">df</span><span class="o">.</span><span class="n">right_y</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"   ."</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
-<span class="linenos">305</span>
-<span class="linenos">306</span>    <span class="c1">## Eyelink tracker codes missing pupil data (e.g., blinks) as 0</span>
-<span class="linenos">307</span>    <span class="n">left_p</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">df</span><span class="o">.</span><span class="n">left_p</span> <span class="o">==</span> <span class="mi">0</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span> <span class="n">df</span><span class="o">.</span><span class="n">left_p</span><span class="p">)</span>
-<span class="linenos">308</span>    <span class="n">right_p</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">df</span><span class="o">.</span><span class="n">right_p</span> <span class="o">==</span> <span class="mi">0</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span> <span class="n">df</span><span class="o">.</span><span class="n">right_p</span><span class="p">)</span>
-<span class="linenos">309</span>
-<span class="linenos">310</span>    <span class="c1">## Loading the events from the events file</span>
-<span class="linenos">311</span>    <span class="n">fname_events</span><span class="o">=</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">info</span><span class="p">[</span><span class="s2">"events"</span><span class="p">])</span>
-<span class="linenos">312</span>    <span class="c1"># read the whole file into variable `events` (list with one entry per line)</span>
-<span class="linenos">313</span>    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">fname_events</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
-<span class="linenos">314</span>        <span class="n">events</span><span class="o">=</span><span class="n">f</span><span class="o">.</span><span class="n">readlines</span><span class="p">()</span>
-<span class="linenos">315</span>
-<span class="linenos">316</span>    <span class="c1"># keep only lines starting with "MSG"</span>
-<span class="linenos">317</span>    <span class="n">events</span><span class="o">=</span><span class="p">[</span><span class="n">ev</span> <span class="k">for</span> <span class="n">ev</span> <span class="ow">in</span> <span class="n">events</span> <span class="k">if</span> <span class="n">ev</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"MSG"</span><span class="p">)]</span>
-<span class="linenos">318</span>    <span class="n">experiment_start_index</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">([</span><span class="s2">"experiment_start"</span> <span class="ow">in</span> <span class="n">ev</span> <span class="k">for</span> <span class="n">ev</span> <span class="ow">in</span> <span class="n">events</span><span class="p">])[</span><span class="mi">0</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
-<span class="linenos">319</span>    <span class="n">events</span><span class="o">=</span><span class="n">events</span><span class="p">[</span><span class="n">experiment_start_index</span><span class="o">+</span><span class="mi">1</span><span class="p">:]</span>
-<span class="linenos">320</span>    <span class="n">df_ev</span><span class="o">=</span><span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">([</span><span class="n">ev</span><span class="o">.</span><span class="n">split</span><span class="p">()</span> <span class="k">for</span> <span class="n">ev</span> <span class="ow">in</span> <span class="n">events</span><span class="p">])</span>
-<span class="linenos">321</span>    <span class="n">df_ev</span><span class="o">=</span><span class="n">df_ev</span><span class="p">[[</span><span class="mi">1</span><span class="p">,</span><span class="mi">2</span><span class="p">]]</span>
-<span class="linenos">322</span>    <span class="n">df_ev</span><span class="o">.</span><span class="n">columns</span><span class="o">=</span><span class="p">[</span><span class="s2">"time"</span><span class="p">,</span> <span class="s2">"event"</span><span class="p">]</span>
-<span class="linenos">323</span>
-<span class="linenos">324</span>    <span class="c1"># Creating EyeData object that contains both X-Y coordinates</span>
-<span class="linenos">325</span>    <span class="c1"># and pupil data</span>
-<span class="linenos">326</span>    <span class="n">setup</span> <span class="o">=</span> <span class="n">pp</span><span class="o">.</span><span class="n">ExperimentalSetup</span><span class="p">(</span>
-<span class="linenos">327</span>        <span class="n">screen_resolution</span><span class="o">=</span><span class="n">study_info</span><span class="p">[</span><span class="s2">"screen_resolution"</span><span class="p">],</span>
-<span class="linenos">328</span>        <span class="n">physical_screen_size</span><span class="o">=</span><span class="n">study_info</span><span class="p">[</span><span class="s2">"physical_screen_size"</span><span class="p">],</span>
-<span class="linenos">329</span>        <span class="n">eye_to_screen_center</span><span class="o">=</span><span class="n">study_info</span><span class="p">[</span><span class="s2">"eye_to_screen_center"</span><span class="p">]</span>
-<span class="linenos">330</span>    <span class="p">)</span>
-<span class="linenos">331</span>    <span class="n">d</span> <span class="o">=</span> <span class="n">pp</span><span class="o">.</span><span class="n">EyeData</span><span class="p">(</span><span class="n">time</span><span class="o">=</span><span class="n">df</span><span class="o">.</span><span class="n">time</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">info</span><span class="p">[</span><span class="s2">"subject"</span><span class="p">],</span>
-<span class="linenos">332</span>                <span class="n">experimental_setup</span><span class="o">=</span><span class="n">setup</span><span class="p">,</span>
-<span class="linenos">333</span>                <span class="n">left_x</span><span class="o">=</span><span class="n">left_x</span><span class="p">,</span> <span class="n">left_y</span><span class="o">=</span><span class="n">left_y</span><span class="p">,</span> <span class="n">left_pupil</span><span class="o">=</span><span class="n">left_p</span><span class="p">,</span>
-<span class="linenos">334</span>                <span class="n">right_x</span><span class="o">=</span><span class="n">right_x</span><span class="p">,</span> <span class="n">right_y</span><span class="o">=</span><span class="n">right_y</span><span class="p">,</span> <span class="n">right_pupil</span><span class="o">=</span><span class="n">right_p</span><span class="p">,</span>
-<span class="linenos">335</span>                <span class="n">event_onsets</span><span class="o">=</span><span class="n">df_ev</span><span class="o">.</span><span class="n">time</span><span class="p">,</span> <span class="n">event_labels</span><span class="o">=</span><span class="n">df_ev</span><span class="o">.</span><span class="n">event</span><span class="p">,</span> 
-<span class="linenos">336</span>                <span class="n">info</span><span class="o">=</span><span class="p">{</span><span class="o">**</span><span class="n">study_info</span><span class="p">,</span> <span class="s2">"notes"</span><span class="p">:</span> <span class="n">notes</span><span class="p">[</span><span class="n">info</span><span class="p">[</span><span class="s2">"subject"</span><span class="p">]]},</span>
-<span class="linenos">337</span>                <span class="n">keep_orig</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>\
-<span class="linenos">338</span>                <span class="o">.</span><span class="n">reset_time</span><span class="p">()</span>
-<span class="linenos">339</span>    <span class="k">return</span> <span class="n">d</span>    
+<section id="what-is-in-a-study">
+<h2>What is in a study<a class="headerlink" href="#what-is-in-a-study" title="Link to this heading">#</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">ds</span><span class="o">.</span><span class="n">tasks</span>                 <span class="c1"># task -&gt; description ({} if there are no tasks)</span>
+<span class="n">ds</span><span class="o">.</span><span class="n">subjects</span><span class="p">()</span>            <span class="c1"># subject IDs (strings), ds.subjects("rl") for one task</span>
+<span class="n">ds</span><span class="o">.</span><span class="n">recordings</span><span class="p">()</span>          <span class="c1"># one row per subject and task (files, size, downloaded?)</span>
+<span class="n">ds</span><span class="o">.</span><span class="n">participants</span><span class="p">()</span>        <span class="c1"># demographics, one row per subject</span>
+<span class="n">ds</span><span class="o">.</span><span class="n">tables</span>                <span class="c1"># the other tables of the study</span>
+<span class="n">ds</span><span class="o">.</span><span class="n">table</span><span class="p">(</span><span class="s2">"demographics"</span><span class="p">)</span> <span class="c1"># load one of them (a pandas.DataFrame)</span>
+<span class="n">ds</span><span class="o">.</span><span class="n">trials</span><span class="p">(</span><span class="s2">"rl"</span><span class="p">)</span>          <span class="c1"># behaviour in a task, one row per trial</span>
+<span class="n">ds</span><span class="o">.</span><span class="n">files</span><span class="p">()</span>               <span class="c1"># all files</span>
 </pre></div>
 </div>
-<p>This configuration file is a real study that was shared on OSF (&lt;<a class="reference external" href="https://osf.io/ca95r/">https://osf.io/ca95r/</a>&gt;) and you can download the corresponding data using the following code (note that the size of the dataset is 3GB or so):</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pypillometry</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_study_osf</span>
-<span class="n">study_data</span><span class="p">,</span> <span class="n">config</span> <span class="o">=</span> <span class="n">load_study_osf</span><span class="p">(</span><span class="s2">"ca95r"</span><span class="p">,</span> <span class="n">path</span><span class="o">=</span><span class="s2">"./data"</span><span class="p">)</span>
+<p>Subject IDs are strings; a number matches the subject with that number
+(<code class="docutils literal notranslate"><span class="pre">ds.load(2)</span></code> loads subject <code class="docutils literal notranslate"><span class="pre">&quot;002&quot;</span></code>).</p>
+</section>
+<section id="loading-recordings">
+<h2>Loading recordings<a class="headerlink" href="#loading-recordings" title="Link to this heading">#</a></h2>
+<p><a class="reference internal" href="../api/generated/pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.load" title="pypillometry.datasets.Dataset.load"><code class="xref py py-meth docutils literal notranslate"><span class="pre">load()</span></code></a> reads one recording into an
+<a class="reference internal" href="../api/generated/pypillometry.EyeData.html#pypillometry.EyeData" title="pypillometry.EyeData"><code class="xref py py-class docutils literal notranslate"><span class="pre">EyeData</span></code></a> object (downloading it first if the study is
+on OSF). The data are raw: nothing is preprocessed. <code class="docutils literal notranslate"><span class="pre">d.info</span></code> holds the
+dataset, subject and task. The task can be left out if a study has only
+one.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">d</span> <span class="o">=</span> <span class="n">ds</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="s2">"01"</span><span class="p">,</span> <span class="s2">"rl"</span><span class="p">)</span>
 </pre></div>
 </div>
-<p>The data will be downloaded and cached in the <code class="docutils literal notranslate"><span class="pre">./data</span></code> directory and <cite>study_data</cite> will be a dictionary mapping subject IDs to their data. The <cite>config</cite> object will be a module that contains the configuration file.</p>
+<p>For preprocessed recordings, see <a class="reference internal" href="#datasets-preprocessing"><span class="std std-ref">Preprocessing</span></a>.</p>
+<p>For many recordings, <a class="reference internal" href="../api/generated/pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.iterload" title="pypillometry.datasets.Dataset.iterload"><code class="xref py py-meth docutils literal notranslate"><span class="pre">iterload()</span></code></a> loads one at a time (so that
+not all of them are in memory) and <a class="reference internal" href="../api/generated/pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.load_all" title="pypillometry.datasets.Dataset.load_all"><code class="xref py py-meth docutils literal notranslate"><span class="pre">load_all()</span></code></a> all at once, as
+a dict <code class="docutils literal notranslate"><span class="pre">(subject,</span> <span class="pre">task)</span> <span class="pre">-&gt;</span> <span class="pre">EyeData</span></code> (<code class="docutils literal notranslate"><span class="pre">subject</span> <span class="pre">-&gt;</span> <span class="pre">EyeData</span></code> if the
+study has no tasks). With <code class="docutils literal notranslate"><span class="pre">on_error=&quot;skip&quot;</span></code>, recordings that cannot be
+read are skipped with a warning.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">means</span> <span class="o">=</span> <span class="p">{}</span>
+<span class="k">for</span> <span class="n">subject</span><span class="p">,</span> <span class="n">task</span><span class="p">,</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">ds</span><span class="o">.</span><span class="n">iterload</span><span class="p">(</span><span class="n">tasks</span><span class="o">=</span><span class="s2">"rl"</span><span class="p">,</span> <span class="n">on_error</span><span class="o">=</span><span class="s2">"skip"</span><span class="p">):</span>
+    <span class="n">means</span><span class="p">[</span><span class="n">subject</span><span class="p">]</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="s2">"left_pupil"</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
+</pre></div>
+</div>
+</section>
+<section id="excluding-recordings">
+<h2>Excluding recordings<a class="headerlink" href="#excluding-recordings" title="Link to this heading">#</a></h2>
+<p>Some recordings are not used in an analysis: the experimenter noted a
+problem, the eyetracker failed, a participant fell asleep.
+<a class="reference internal" href="../api/generated/pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.exclude" title="pypillometry.datasets.Dataset.exclude"><code class="xref py py-meth docutils literal notranslate"><span class="pre">exclude()</span></code></a> gives the dataset without them, each with a
+reason; <a class="reference internal" href="../api/generated/pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.select" title="pypillometry.datasets.Dataset.select"><code class="xref py py-meth docutils literal notranslate"><span class="pre">select()</span></code></a> keeps only some subjects or tasks (e.g., to
+try something on a few subjects first). Both return a new dataset and do
+not change the old one.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">ds2</span> <span class="o">=</span> <span class="n">ds</span><span class="o">.</span><span class="n">exclude</span><span class="p">([</span><span class="s2">"07"</span><span class="p">,</span> <span class="s2">"12"</span><span class="p">],</span> <span class="n">reason</span><span class="o">=</span><span class="s2">"eyetracker failed"</span><span class="p">)</span>
+<span class="n">ds2</span> <span class="o">=</span> <span class="n">ds2</span><span class="o">.</span><span class="n">exclude</span><span class="p">({(</span><span class="s2">"15"</span><span class="p">,</span> <span class="s2">"rl"</span><span class="p">):</span> <span class="s2">"fell asleep"</span><span class="p">})</span>   <span class="c1"># one recording</span>
+<span class="n">ds2</span><span class="o">.</span><span class="n">excluded</span><span class="p">()</span>        <span class="c1"># subject, task, reason, source</span>
+<span class="n">ds2</span><span class="o">.</span><span class="n">subjects</span><span class="p">()</span>        <span class="c1"># without 07 and 12</span>
+<span class="n">ds2</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="n">tasks</span><span class="o">=</span><span class="s2">"rl"</span><span class="p">,</span> <span class="n">subjects</span><span class="o">=</span><span class="p">[</span><span class="s2">"01"</span><span class="p">,</span> <span class="s2">"02"</span><span class="p">])</span>
+</pre></div>
+</div>
+<p>Excluded recordings are not listed, loaded, downloaded or converted, and the
+tables (<a class="reference internal" href="../api/generated/pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.participants" title="pypillometry.datasets.Dataset.participants"><code class="xref py py-meth docutils literal notranslate"><span class="pre">participants()</span></code></a>, <a class="reference internal" href="../api/generated/pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.trials" title="pypillometry.datasets.Dataset.trials"><code class="xref py py-meth docutils literal notranslate"><span class="pre">trials()</span></code></a>, …) leave
+out subjects without remaining recordings. Loading an excluded recording
+raises an error with the reason.</p>
+</section>
+<section id="preprocessing">
+<span id="datasets-preprocessing"></span><h2>Preprocessing<a class="headerlink" href="#preprocessing" title="Link to this heading">#</a></h2>
+<p>The preprocessing of a study is a method <code class="docutils literal notranslate"><span class="pre">preprocess(self,</span> <span class="pre">d,</span> <span class="pre">**kwargs)</span></code>
+of its class that returns the preprocessed recording. The subject and task
+are in <code class="docutils literal notranslate"><span class="pre">d.info</span></code>. It can treat subjects differently and exclude a
+recording by raising <a class="reference internal" href="../api/generated/pypillometry.datasets.Exclude.html#pypillometry.datasets.Exclude" title="pypillometry.datasets.Exclude"><code class="xref py py-class docutils literal notranslate"><span class="pre">Exclude</span></code></a> with the reason; keyword arguments
+make criteria adjustable:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">class</span><span class="w"> </span><span class="nc">MyStudy</span><span class="p">(</span><span class="n">pp</span><span class="o">.</span><span class="n">Dataset</span><span class="p">):</span>
+    <span class="o">...</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">preprocess</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">d</span><span class="p">,</span> <span class="n">max_missing</span><span class="o">=</span><span class="mi">50</span><span class="p">):</span>
+        <span class="n">margin</span> <span class="o">=</span> <span class="mi">100</span> <span class="k">if</span> <span class="n">d</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"subject"</span><span class="p">]</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"10"</span><span class="p">,</span> <span class="s2">"18"</span><span class="p">)</span> <span class="k">else</span> <span class="mi">50</span>   <span class="c1"># slow eye opening</span>
+        <span class="n">d</span> <span class="o">=</span> <span class="n">d</span> <span class="o">|</span> <span class="n">pp</span><span class="o">.</span><span class="n">pupil</span><span class="o">.</span><span class="n">blinks_detect</span><span class="p">(</span><span class="n">margin</span><span class="o">=</span><span class="n">margin</span><span class="p">)</span> <span class="o">|</span> <span class="n">pp</span><span class="o">.</span><span class="n">pupil</span><span class="o">.</span><span class="n">blinks_interpolate</span><span class="p">()</span>
+        <span class="n">missing</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">quality_report</span><span class="p">()[</span><span class="s2">"pupil"</span><span class="p">][</span><span class="s2">"left"</span><span class="p">][</span><span class="s2">"missing_pct"</span><span class="p">]</span><span class="o">.</span><span class="n">value</span>
+        <span class="k">if</span> <span class="n">missing</span> <span class="o">&gt;</span> <span class="n">max_missing</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">pp</span><span class="o">.</span><span class="n">Exclude</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">missing</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2">% missing"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">d</span>
+</pre></div>
+</div>
+<p>For a single recording: <code class="docutils literal notranslate"><span class="pre">ds.preprocess(ds.load(&quot;10&quot;))</span></code>.
+<a class="reference internal" href="../api/generated/pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.preprocessed" title="pypillometry.datasets.Dataset.preprocessed"><code class="xref py py-meth docutils literal notranslate"><span class="pre">preprocessed()</span></code></a> preprocesses all recordings and gives a
+dataset with the same methods whose <a class="reference internal" href="../api/generated/pypillometry.datasets.PreprocessedDataset.html#pypillometry.datasets.PreprocessedDataset.load" title="pypillometry.datasets.PreprocessedDataset.load"><code class="xref py py-meth docutils literal notranslate"><span class="pre">load()</span></code></a> gives
+preprocessed data:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">dsp</span> <span class="o">=</span> <span class="n">ds</span><span class="o">.</span><span class="n">preprocessed</span><span class="p">(</span><span class="n">cache</span><span class="o">=</span><span class="s2">"/data/mystudy_prep"</span><span class="p">,</span> <span class="n">max_missing</span><span class="o">=</span><span class="mi">30</span><span class="p">)</span>
+<span class="n">dsp</span><span class="o">.</span><span class="n">excluded</span><span class="p">()</span>                 <span class="c1"># also those excluded while preprocessing</span>
+<span class="n">d</span> <span class="o">=</span> <span class="n">dsp</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="s2">"01"</span><span class="p">,</span> <span class="s2">"rl"</span><span class="p">)</span>       <span class="c1"># preprocessed</span>
+<span class="k">for</span> <span class="n">subject</span><span class="p">,</span> <span class="n">task</span><span class="p">,</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">dsp</span><span class="o">.</span><span class="n">iterload</span><span class="p">():</span>
+    <span class="o">...</span>
+<span class="n">dsp</span><span class="o">.</span><span class="n">raw</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="s2">"01"</span><span class="p">,</span> <span class="s2">"rl"</span><span class="p">)</span>       <span class="c1"># the raw data</span>
+<span class="n">dsp</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="s2">"01"</span><span class="p">,</span> <span class="s2">"rl"</span><span class="p">)</span>           <span class="c1"># preprocessed with the raw data (viewer)</span>
+<span class="n">dsp</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="s2">"01"</span><span class="p">,</span> <span class="s2">"rl"</span><span class="p">,</span> <span class="n">excluded</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>   <span class="c1"># also if excluded</span>
+</pre></div>
+</div>
+<p><a class="reference internal" href="../api/generated/pypillometry.datasets.PreprocessedDataset.html#pypillometry.datasets.PreprocessedDataset.view" title="pypillometry.datasets.PreprocessedDataset.view"><code class="xref py py-meth docutils literal notranslate"><span class="pre">view()</span></code></a> and <a class="reference internal" href="../api/generated/pypillometry.datasets.PreprocessedDataset.html#pypillometry.datasets.PreprocessedDataset.plot" title="pypillometry.datasets.PreprocessedDataset.plot"><code class="xref py py-meth docutils literal notranslate"><span class="pre">plot()</span></code></a>
+show what the preprocessing did, with the raw data in gray.</p>
+<p>All recordings are preprocessed when <a class="reference internal" href="../api/generated/pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.preprocessed" title="pypillometry.datasets.Dataset.preprocessed"><code class="xref py py-meth docutils literal notranslate"><span class="pre">preprocessed()</span></code></a> is
+called, because the preprocessing can exclude recordings (e.g., if too much
+data are missing afterwards); then <a class="reference internal" href="../api/generated/pypillometry.datasets.PreprocessedDataset.html#pypillometry.datasets.PreprocessedDataset.subjects" title="pypillometry.datasets.PreprocessedDataset.subjects"><code class="xref py py-meth docutils literal notranslate"><span class="pre">subjects()</span></code></a>,
+<a class="reference internal" href="../api/generated/pypillometry.datasets.PreprocessedDataset.html#pypillometry.datasets.PreprocessedDataset.excluded" title="pypillometry.datasets.PreprocessedDataset.excluded"><code class="xref py py-meth docutils literal notranslate"><span class="pre">excluded()</span></code></a> and the tables are complete.
+Keyword arguments (<code class="docutils literal notranslate"><span class="pre">max_missing=30</span></code> above) are passed on to
+<code class="docutils literal notranslate"><span class="pre">preprocess()</span></code>. <code class="docutils literal notranslate"><span class="pre">n_jobs=4</span></code> preprocesses four recordings at the same
+time, <code class="docutils literal notranslate"><span class="pre">on_error=&quot;skip&quot;</span></code> excludes recordings that fail (reason
+<code class="docutils literal notranslate"><span class="pre">&quot;error:</span> <span class="pre">...&quot;</span></code>).</p>
+<p><strong>The cache folder.</strong> With <code class="docutils literal notranslate"><span class="pre">cache</span></code>, the preprocessed recordings are
+written to that folder, and calling <a class="reference internal" href="../api/generated/pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.preprocessed" title="pypillometry.datasets.Dataset.preprocessed"><code class="xref py py-meth docutils literal notranslate"><span class="pre">preprocessed()</span></code></a> again only
+preprocesses what is missing. The folder is not checked for being up to
+date: after changing the preprocessing, use a new folder or
+<code class="docutils literal notranslate"><span class="pre">overwrite=True</span></code>. Without <code class="docutils literal notranslate"><span class="pre">cache</span></code>, each
+<a class="reference internal" href="../api/generated/pypillometry.datasets.PreprocessedDataset.html#pypillometry.datasets.PreprocessedDataset.load" title="pypillometry.datasets.PreprocessedDataset.load"><code class="xref py py-meth docutils literal notranslate"><span class="pre">load()</span></code></a> preprocesses again.</p>
+<p><strong>Parameters of the preprocessing.</strong> What the preprocessing stores in
+<code class="docutils literal notranslate"><span class="pre">d.info[&quot;preprocess&quot;]</span></code> (a dict, e.g. tuned blink parameters or the
+missing data that an exclusion criterion uses) is collected for all
+recordings: <a class="reference internal" href="../api/generated/pypillometry.datasets.PreprocessedDataset.html#pypillometry.datasets.PreprocessedDataset.preprocess_info" title="pypillometry.datasets.PreprocessedDataset.preprocess_info"><code class="xref py py-meth docutils literal notranslate"><span class="pre">preprocess_info()</span></code></a> gives it as a
+table (one row per recording), without loading the recordings.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># in preprocess():</span>
+<span class="n">res</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">pupil</span><span class="o">.</span><span class="n">blinks_optimize_parameters</span><span class="p">()</span>
+<span class="n">d</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">pupil</span><span class="o">.</span><span class="n">blinks_interpolate</span><span class="p">(</span><span class="o">**</span><span class="n">res</span><span class="o">.</span><span class="n">params</span><span class="p">)</span>
+<span class="n">d</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"preprocess"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">res</span><span class="o">.</span><span class="n">params</span><span class="p">,</span> <span class="n">loss</span><span class="o">=</span><span class="n">res</span><span class="o">.</span><span class="n">loss</span><span class="p">)</span>
+
+<span class="n">dsp</span><span class="o">.</span><span class="n">preprocess_info</span><span class="p">()</span>          <span class="c1"># the tuned parameters of all recordings</span>
+</pre></div>
+</div>
+</section>
+<section id="event-related-analysis-across-recordings">
+<h2>Event-related analysis across recordings<a class="headerlink" href="#event-related-analysis-across-recordings" title="Link to this heading">#</a></h2>
+<p><a class="reference internal" href="../api/generated/pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.segments" title="pypillometry.datasets.Dataset.segments"><code class="xref py py-meth docutils literal notranslate"><span class="pre">segments()</span></code></a> cuts all recordings around events and stacks the
+segments into one <a class="reference internal" href="../api/generated/pypillometry.SegmentedEyeData.html#pypillometry.SegmentedEyeData" title="pypillometry.SegmentedEyeData"><code class="xref py py-class docutils literal notranslate"><span class="pre">SegmentedEyeData</span></code></a> with the metadata
+columns <code class="docutils literal notranslate"><span class="pre">subject</span></code> and <code class="docutils literal notranslate"><span class="pre">task</span></code>, so the group average is an average of the
+participants’ averages:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pypillometry</span><span class="w"> </span><span class="kn">import</span> <span class="n">u</span>
+
+<span class="n">seg</span> <span class="o">=</span> <span class="n">dsp</span><span class="o">.</span><span class="n">segments</span><span class="p">(</span><span class="s2">"stim"</span><span class="p">,</span> <span class="p">(</span><span class="o">-</span><span class="mi">500</span><span class="p">,</span> <span class="mi">2500</span><span class="p">)</span> <span class="o">*</span> <span class="n">u</span><span class="o">.</span><span class="n">ms</span><span class="p">,</span> <span class="n">variables</span><span class="o">=</span><span class="s2">"pupil"</span><span class="p">)</span>
+<span class="n">seg</span> <span class="o">=</span> <span class="n">seg</span><span class="o">.</span><span class="n">pupil</span><span class="o">.</span><span class="n">baseline_correct</span><span class="p">((</span><span class="o">-</span><span class="mi">200</span><span class="p">,</span> <span class="mi">0</span><span class="p">))</span>
+<span class="n">group</span> <span class="o">=</span> <span class="n">seg</span><span class="o">.</span><span class="n">average</span><span class="p">(</span><span class="n">by</span><span class="o">=</span><span class="p">[</span><span class="s2">"subject"</span><span class="p">,</span> <span class="s2">"cond"</span><span class="p">])</span><span class="o">.</span><span class="n">average</span><span class="p">(</span><span class="n">by</span><span class="o">=</span><span class="s2">"cond"</span><span class="p">)</span>
+<span class="n">group</span><span class="o">.</span><span class="n">pupil</span><span class="o">.</span><span class="n">plot</span><span class="p">()</span>
+</pre></div>
+</div>
+<p>For anything beyond the same events in all recordings (merging the trial
+table, rejecting trials), pass a function <code class="docutils literal notranslate"><span class="pre">fn(d)</span></code> that returns the epochs
+of one recording; see <a class="reference internal" href="../api/generated/pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.segments" title="pypillometry.datasets.Dataset.segments"><code class="xref py py-meth docutils literal notranslate"><span class="pre">segments()</span></code></a>.</p>
+</section>
+<section id="converting">
+<h2>Converting<a class="headerlink" href="#converting" title="Link to this heading">#</a></h2>
+<p><a class="reference internal" href="../api/generated/pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.convert" title="pypillometry.datasets.Dataset.convert"><code class="xref py py-meth docutils literal notranslate"><span class="pre">convert()</span></code></a> writes the recordings as pypillometry files
+(<code class="docutils literal notranslate"><span class="pre">sub-&lt;subject&gt;_task-&lt;task&gt;.pypil</span></code>) that load fast with
+<a class="reference internal" href="../api/generated/pypillometry.EyeData.html#pypillometry.EyeData.from_file" title="pypillometry.EyeData.from_file"><code class="xref py py-meth docutils literal notranslate"><span class="pre">EyeData.from_file</span></code></a>. Files that are
+already there are skipped.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">ds</span><span class="o">.</span><span class="n">convert</span><span class="p">(</span><span class="s2">"/data/mystudy_pypil"</span><span class="p">,</span> <span class="n">tasks</span><span class="o">=</span><span class="s2">"rl"</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>For a study on OSF, <a class="reference internal" href="../api/generated/pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.download" title="pypillometry.datasets.Dataset.download"><code class="xref py py-meth docutils literal notranslate"><span class="pre">download()</span></code></a> downloads the raw files
+beforehand (see <a class="reference internal" href="datasets.html#datasets-download"><span class="std std-ref">Downloading</span></a>).</p>
 </section>
 </section>
 
@@ -963,11 +718,11 @@ the configuration module</p></li>
       </div>
     </a>
     <a class="right-next"
-       href="settings.html"
+       href="datasets.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">Settings and logging</p>
+        <p class="prev-next-title">Open datasets</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>
@@ -990,9 +745,13 @@ the configuration module</p></li>
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#creating-a-configuration-file">Creating a configuration file</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#sharing-your-study-on-osf">Sharing Your Study on OSF</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#example-configuration-file">Example configuration file</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#describing-the-study">Describing the study</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#what-is-in-a-study">What is in a study</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#loading-recordings">Loading recordings</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#excluding-recordings">Excluding recordings</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#preprocessing">Preprocessing</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#event-related-analysis-across-recordings">Event-related analysis across recordings</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#converting">Converting</a></li>
 </ul>
   </nav></div>
 

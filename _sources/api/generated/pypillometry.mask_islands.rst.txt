@@ -1,0 +1,6 @@
+﻿mask\_islands
+=============
+
+.. currentmodule:: pypillometry
+
+.. autofunction:: mask_islands

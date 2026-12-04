@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>pypillometry.signal.autotune &#8212; pypillometry v2.3.1</title>
+    <title>pypillometry.signal.autotune &#8212; pypillometry v2.4.0</title>
   
   
   
@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../_static/documentation_options.js?v=9c04c56e"></script>
+    <script src="../../../_static/documentation_options.js?v=b627b0b9"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -414,7 +414,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v2.3.1" />
+  <meta name="docsearch:version" content="v2.4.0" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -809,7 +809,9 @@ window.runMermaid = runMermaid;</script>
 
 <span class="sd">All functions work on plain numpy arrays, in samples.</span>
 <span class="sd">"""</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">field</span><span class="p">,</span> <span class="n">replace</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">loguru</span><span class="w"> </span><span class="kn">import</span> <span class="n">logger</span>
@@ -821,9 +823,9 @@ window.runMermaid = runMermaid;</script>
 <span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"transplant_error_mahot"</span><span class="p">,</span> <span class="s2">"tune_blinks_mahot"</span><span class="p">,</span> <span class="s2">"transplant_error_kalman"</span><span class="p">,</span>
            <span class="s2">"tune_blinks_kalman"</span><span class="p">,</span> <span class="s2">"BlinkTuneResult"</span><span class="p">]</span>
 
-<span class="c1"># the tuned values: the parameters of interpolate_blinks_mahot(), with the</span>
-<span class="c1"># absolute value of vel_onset and both margins</span>
-<span class="n">_NAMES</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"smooth_winsize"</span><span class="p">,</span> <span class="s2">"vel_onset"</span><span class="p">,</span> <span class="s2">"vel_offset"</span><span class="p">,</span> <span class="s2">"margin_before"</span><span class="p">,</span> <span class="s2">"margin_after"</span><span class="p">,</span>
+<span class="c1"># the tuned values: the parameters of interpolate_blinks_mahot(), with both</span>
+<span class="c1"># margins</span>
+<span class="n">_NAMES</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"smooth_winsize"</span><span class="p">,</span> <span class="s2">"rate_onset"</span><span class="p">,</span> <span class="s2">"rate_offset"</span><span class="p">,</span> <span class="s2">"margin_before"</span><span class="p">,</span> <span class="s2">"margin_after"</span><span class="p">,</span>
           <span class="s2">"blinkwindow"</span><span class="p">)</span>
 <span class="c1"># maximum number of changes of a parameter per round of the search</span>
 <span class="n">_MAX_MOVES</span> <span class="o">=</span> <span class="mi">20</span>
@@ -831,30 +833,30 @@ window.runMermaid = runMermaid;</script>
 <span class="n">_LOG</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="kc">True</span><span class="p">,</span> <span class="kc">True</span><span class="p">,</span> <span class="kc">True</span><span class="p">,</span> <span class="kc">False</span><span class="p">,</span> <span class="kc">False</span><span class="p">,</span> <span class="kc">True</span><span class="p">])</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_as_list</span><span class="p">(</span><span class="n">transplants</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_as_list</span><span class="p">(</span><span class="n">transplants</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">BlinkTransplant</span><span class="p">]:</span>
     <span class="k">return</span> <span class="p">[</span><span class="n">transplants</span><span class="p">]</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">transplants</span><span class="p">,</span> <span class="n">BlinkTransplant</span><span class="p">)</span> <span class="k">else</span> <span class="nb">list</span><span class="p">(</span><span class="n">transplants</span><span class="p">)</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_to_vector</span><span class="p">(</span><span class="n">params</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_to_vector</span><span class="p">(</span><span class="n">params</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Values (see `_NAMES`) from parameters of interpolate_blinks_mahot()."""</span>
-    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">params</span><span class="p">[</span><span class="s2">"smooth_winsize"</span><span class="p">],</span> <span class="nb">abs</span><span class="p">(</span><span class="n">params</span><span class="p">[</span><span class="s2">"vel_onset"</span><span class="p">]),</span> <span class="nb">abs</span><span class="p">(</span><span class="n">params</span><span class="p">[</span><span class="s2">"vel_offset"</span><span class="p">]),</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">params</span><span class="p">[</span><span class="s2">"smooth_winsize"</span><span class="p">],</span> <span class="nb">abs</span><span class="p">(</span><span class="n">params</span><span class="p">[</span><span class="s2">"rate_onset"</span><span class="p">]),</span> <span class="nb">abs</span><span class="p">(</span><span class="n">params</span><span class="p">[</span><span class="s2">"rate_offset"</span><span class="p">]),</span>
                      <span class="n">params</span><span class="p">[</span><span class="s2">"margin"</span><span class="p">][</span><span class="mi">0</span><span class="p">],</span> <span class="n">params</span><span class="p">[</span><span class="s2">"margin"</span><span class="p">][</span><span class="mi">1</span><span class="p">],</span> <span class="n">params</span><span class="p">[</span><span class="s2">"blinkwindow"</span><span class="p">]],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_to_params</span><span class="p">(</span><span class="n">x</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_to_params</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""Valid parameters of interpolate_blinks_mahot() from values (see `_NAMES`)."""</span>
     <span class="n">winsize</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="nb">round</span><span class="p">(</span><span class="n">x</span><span class="p">[</span><span class="mi">0</span><span class="p">])))</span>
     <span class="k">return</span> <span class="nb">dict</span><span class="p">(</span><span class="n">smooth_winsize</span><span class="o">=</span><span class="n">winsize</span> <span class="o">+</span> <span class="p">(</span><span class="n">winsize</span> <span class="o">%</span> <span class="mi">2</span> <span class="o">==</span> <span class="mi">0</span><span class="p">),</span>
-                <span class="n">vel_onset</span><span class="o">=-</span><span class="nb">float</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">x</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">:</span><span class="s2">.4g</span><span class="si">}</span><span class="s2">"</span><span class="p">),</span> <span class="n">vel_offset</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">x</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="si">:</span><span class="s2">.4g</span><span class="si">}</span><span class="s2">"</span><span class="p">),</span>
+                <span class="n">rate_onset</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">x</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">:</span><span class="s2">.4g</span><span class="si">}</span><span class="s2">"</span><span class="p">),</span> <span class="n">rate_offset</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">x</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="si">:</span><span class="s2">.4g</span><span class="si">}</span><span class="s2">"</span><span class="p">),</span>
                 <span class="n">margin</span><span class="o">=</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="nb">round</span><span class="p">(</span><span class="n">x</span><span class="p">[</span><span class="mi">3</span><span class="p">]))),</span> <span class="nb">max</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="nb">round</span><span class="p">(</span><span class="n">x</span><span class="p">[</span><span class="mi">4</span><span class="p">])))),</span>
                 <span class="n">blinkwindow</span><span class="o">=</span><span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="nb">round</span><span class="p">(</span><span class="n">x</span><span class="p">[</span><span class="mi">5</span><span class="p">]))))</span>
 
 
 <div class="viewcode-block" id="transplant_error_mahot">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.signal.transplant_error_mahot.html#pypillometry.signal.transplant_error_mahot">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">transplant_error_mahot</span><span class="p">(</span><span class="n">transplants</span><span class="p">,</span> <span class="n">smooth_winsize</span><span class="p">,</span> <span class="n">vel_onset</span><span class="p">,</span> <span class="n">vel_offset</span><span class="p">,</span> <span class="n">margin</span><span class="p">,</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">transplant_error_mahot</span><span class="p">(</span><span class="n">transplants</span><span class="p">,</span> <span class="n">smooth_winsize</span><span class="p">,</span> <span class="n">rate_onset</span><span class="p">,</span> <span class="n">rate_offset</span><span class="p">,</span> <span class="n">margin</span><span class="p">,</span>
                            <span class="n">blinkwindow</span><span class="p">,</span> <span class="n">interp_type</span><span class="o">=</span><span class="s2">"cubic"</span><span class="p">,</span> <span class="n">max_duration</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-                           <span class="n">per_blink</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+                           <span class="n">per_blink</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span> <span class="o">|</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Error of the Mahot interpolation of transplanted blinks.</span>
 
@@ -878,7 +880,7 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    transplants : BlinkTransplant or list of BlinkTransplant</span>
 <span class="sd">        signal(s) with transplanted blinks (e.g., one per eye), see</span>
 <span class="sd">        :func:`~pypillometry.signal.transplant.transplant_blinks`</span>
-<span class="sd">    smooth_winsize, vel_onset, vel_offset, margin, blinkwindow, interp_type, max_duration</span>
+<span class="sd">    smooth_winsize, rate_onset, rate_offset, margin, blinkwindow, interp_type, max_duration</span>
 <span class="sd">        parameters of the interpolation (in samples, and units per sample);</span>
 <span class="sd">        a transplanted blink that is skipped (e.g., longer than</span>
 <span class="sd">        `max_duration` after merging) is not replaced and has a large error</span>
@@ -894,7 +896,7 @@ window.runMermaid = runMermaid;</script>
     <span class="k">for</span> <span class="n">tr</span> <span class="ow">in</span> <span class="n">_as_list</span><span class="p">(</span><span class="n">transplants</span><span class="p">):</span>
         <span class="n">filled</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">interpolate_blinks_mahot</span><span class="p">(</span><span class="n">tr</span><span class="o">.</span><span class="n">signal</span><span class="p">,</span> <span class="n">_all_blinks</span><span class="p">(</span><span class="n">tr</span><span class="p">,</span> <span class="n">max_duration</span><span class="p">),</span>
                                                 <span class="n">smooth_winsize</span><span class="p">,</span>
-                                                <span class="n">vel_onset</span><span class="p">,</span> <span class="n">vel_offset</span><span class="p">,</span> <span class="n">margin</span><span class="p">,</span> <span class="n">blinkwindow</span><span class="p">,</span>
+                                                <span class="n">rate_onset</span><span class="p">,</span> <span class="n">rate_offset</span><span class="p">,</span> <span class="n">margin</span><span class="p">,</span> <span class="n">blinkwindow</span><span class="p">,</span>
                                                 <span class="n">interp_type</span><span class="p">,</span> <span class="n">max_duration</span><span class="o">=</span><span class="n">max_duration</span><span class="p">)</span>
         <span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">tr</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">filled</span><span class="p">,</span> <span class="n">per_site</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
     <span class="n">errors</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">(</span><span class="n">errors</span><span class="p">)</span> <span class="k">if</span> <span class="n">errors</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
@@ -904,7 +906,7 @@ window.runMermaid = runMermaid;</script>
 
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_all_blinks</span><span class="p">(</span><span class="n">tr</span><span class="p">,</span> <span class="n">max_len</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_all_blinks</span><span class="p">(</span><span class="n">tr</span><span class="p">,</span> <span class="n">max_len</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""The transplanted blinks of `tr` and the other runs of missing</span>
 <span class="sd">    samples of its signal (n x 2, sorted); without the runs longer than</span>
 <span class="sd">    `max_len` (they are not blinks, e.g. breaks)."""</span>
@@ -922,7 +924,7 @@ window.runMermaid = runMermaid;</script>
     <span class="k">return</span> <span class="n">blinks</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="n">blinks</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">],</span> <span class="n">kind</span><span class="o">=</span><span class="s2">"stable"</span><span class="p">)]</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_context</span><span class="p">(</span><span class="n">transplants</span><span class="p">,</span> <span class="n">hi</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_context</span><span class="p">(</span><span class="n">transplants</span><span class="p">,</span> <span class="n">hi</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Number of samples around the sites of transplanted blinks that the</span>
 <span class="sd">    Mahot interpolation can use with parameters up to `hi` (see `_NAMES`):</span>
 <span class="sd">    the search for the on-/offsets (`blinkwindow` and the margins), the</span>
@@ -935,7 +937,7 @@ window.runMermaid = runMermaid;</script>
     <span class="k">return</span> <span class="n">blinkwindow</span> <span class="o">+</span> <span class="nb">max</span><span class="p">(</span><span class="n">before</span><span class="p">,</span> <span class="n">after</span><span class="p">)</span> <span class="o">+</span> <span class="n">stretch</span> <span class="o">+</span> <span class="n">winsize</span> <span class="o">+</span> <span class="mi">10</span>   <span class="c1"># + rounding</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_crop</span><span class="p">(</span><span class="n">tr</span><span class="p">,</span> <span class="n">context</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_crop</span><span class="p">(</span><span class="n">tr</span><span class="p">,</span> <span class="n">context</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">BlinkTransplant</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""The transplant `tr` with only the samples within `context` of its</span>
 <span class="sd">    sites. The interpolation of the transplanted blinks and its error do not</span>
 <span class="sd">    change if `context` covers all samples it uses (see `_context`), and</span>
@@ -956,7 +958,7 @@ window.runMermaid = runMermaid;</script>
     <span class="n">starts</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">a</span> <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">keep</span><span class="p">])</span>
     <span class="n">shift</span> <span class="o">=</span> <span class="n">starts</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">r_</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">cumsum</span><span class="p">([</span><span class="n">b</span> <span class="o">-</span> <span class="n">a</span> <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">keep</span><span class="p">])[:</span><span class="o">-</span><span class="mi">1</span><span class="p">]]</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">move</span><span class="p">(</span><span class="n">iv</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">move</span><span class="p">(</span><span class="n">iv</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
         <span class="n">k</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">searchsorted</span><span class="p">(</span><span class="n">starts</span><span class="p">,</span> <span class="n">iv</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">],</span> <span class="n">side</span><span class="o">=</span><span class="s2">"right"</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span>
         <span class="k">return</span> <span class="n">iv</span> <span class="o">-</span> <span class="n">shift</span><span class="p">[</span><span class="n">k</span><span class="p">][:,</span> <span class="kc">None</span><span class="p">]</span>
     <span class="n">take</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">)</span> <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">keep</span><span class="p">])</span>
@@ -964,7 +966,7 @@ window.runMermaid = runMermaid;</script>
                    <span class="n">windows</span><span class="o">=</span><span class="n">move</span><span class="p">(</span><span class="n">tr</span><span class="o">.</span><span class="n">windows</span><span class="p">),</span> <span class="n">sites</span><span class="o">=</span><span class="n">move</span><span class="p">(</span><span class="n">tr</span><span class="o">.</span><span class="n">sites</span><span class="p">))</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_default_bounds</span><span class="p">(</span><span class="n">transplants</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_default_bounds</span><span class="p">(</span><span class="n">transplants</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]]:</span>
 <span class="w">    </span><span class="sd">"""Search ranges (lower, upper) of the values (see `_NAMES`) from the</span>
 <span class="sd">    windows of the transplanted blinks and the velocities in them."""</span>
     <span class="n">pre</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">tr</span><span class="o">.</span><span class="n">window</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">tr</span> <span class="ow">in</span> <span class="n">transplants</span><span class="p">)</span>
@@ -984,7 +986,7 @@ window.runMermaid = runMermaid;</script>
     <span class="n">vel</span> <span class="o">=</span> <span class="p">(</span><span class="mf">0.1</span> <span class="o">*</span> <span class="n">noise</span><span class="p">,</span> <span class="nb">max</span><span class="p">(</span><span class="n">fastest</span><span class="p">,</span> <span class="n">noise</span><span class="p">))</span>
     <span class="n">winmax</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span> <span class="n">pre</span> <span class="o">//</span> <span class="mi">2</span><span class="p">)</span>
     <span class="k">return</span> <span class="p">{</span><span class="s2">"smooth_winsize"</span><span class="p">:</span> <span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="n">winmax</span> <span class="o">+</span> <span class="p">(</span><span class="n">winmax</span> <span class="o">%</span> <span class="mi">2</span> <span class="o">==</span> <span class="mi">0</span><span class="p">)),</span>
-            <span class="s2">"vel_onset"</span><span class="p">:</span> <span class="n">vel</span><span class="p">,</span> <span class="s2">"vel_offset"</span><span class="p">:</span> <span class="n">vel</span><span class="p">,</span>
+            <span class="s2">"rate_onset"</span><span class="p">:</span> <span class="n">vel</span><span class="p">,</span> <span class="s2">"rate_offset"</span><span class="p">:</span> <span class="n">vel</span><span class="p">,</span>
             <span class="s2">"margin_before"</span><span class="p">:</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">pre</span><span class="p">)),</span> <span class="s2">"margin_after"</span><span class="p">:</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">post</span><span class="p">)),</span>
             <span class="s2">"blinkwindow"</span><span class="p">:</span> <span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">pre</span> <span class="o">//</span> <span class="mi">20</span><span class="p">),</span> <span class="n">pre</span> <span class="o">+</span> <span class="n">post</span><span class="p">)}</span>
 
@@ -1019,7 +1021,7 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        the search range `(lower, upper)` of each value</span>
 <span class="sd">    history : dict</span>
 <span class="sd">        all evaluated parameters: one array per value (``"smooth_winsize"``,</span>
-<span class="sd">        ``"vel_onset"``, ``"vel_offset"``, ``"margin_before"``,</span>
+<span class="sd">        ``"rate_onset"``, ``"rate_offset"``, ``"margin_before"``,</span>
 <span class="sd">        ``"margin_after"``, ``"blinkwindow"``), their ``"loss"`` and the</span>
 <span class="sd">        ``"stage"`` (1: search on a set of `train`, 2: choice and</span>
 <span class="sd">        refinement; the losses are on different blinks) and the</span>
@@ -1034,24 +1036,24 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        ``"samples"``, or ``"ms"`` (as the arguments of</span>
 <span class="sd">        :meth:`~pypillometry.eyedata.pupil.PupilNamespace.blinks_interpolate`)</span>
 <span class="sd">    """</span>
-    <span class="n">params</span><span class="p">:</span> <span class="nb">dict</span>
-    <span class="n">tuned</span><span class="p">:</span> <span class="nb">dict</span>
-    <span class="n">start</span><span class="p">:</span> <span class="nb">dict</span>
+    <span class="n">params</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span>
+    <span class="n">tuned</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span>
+    <span class="n">start</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span>
     <span class="n">loss</span><span class="p">:</span> <span class="nb">float</span>
     <span class="n">loss_start</span><span class="p">:</span> <span class="nb">float</span>
     <span class="n">test_loss</span><span class="p">:</span> <span class="nb">float</span>
     <span class="n">test_loss_start</span><span class="p">:</span> <span class="nb">float</span>
     <span class="n">success</span><span class="p">:</span> <span class="nb">bool</span>
-    <span class="n">bounds</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="nb">repr</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
-    <span class="n">history</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="nb">repr</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="n">bounds</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="nb">repr</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="n">history</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="nb">repr</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
     <span class="n">n_blinks</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
     <span class="n">n_refine</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
     <span class="n">n_test</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
     <span class="n">n_searches</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span>
     <span class="n">units</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"samples"</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-        <span class="k">def</span><span class="w"> </span><span class="nf">fmt</span><span class="p">(</span><span class="n">p</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="nf">fmt</span><span class="p">(</span><span class="n">p</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
             <span class="k">if</span> <span class="n">p</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="k">return</span> <span class="s2">"-"</span>
             <span class="k">return</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">k</span><span class="si">}</span><span class="s2">="</span> <span class="o">+</span> <span class="p">(</span><span class="n">v</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">else</span> <span class="s2">"(</span><span class="si">%.4g</span><span class="s2">, </span><span class="si">%.4g</span><span class="s2">)"</span> <span class="o">%</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">v</span><span class="p">)</span>
@@ -1072,7 +1074,8 @@ window.runMermaid = runMermaid;</script>
 
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_coordinate_search</span><span class="p">(</span><span class="n">loss</span><span class="p">,</span> <span class="n">u</span><span class="p">,</span> <span class="n">best</span><span class="p">,</span> <span class="n">free</span><span class="p">,</span> <span class="n">width</span><span class="p">,</span> <span class="n">n_grid</span><span class="p">,</span> <span class="n">rounds</span><span class="p">,</span> <span class="n">tol</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_coordinate_search</span><span class="p">(</span><span class="n">loss</span><span class="p">,</span> <span class="n">u</span><span class="p">,</span> <span class="n">best</span><span class="p">,</span> <span class="n">free</span><span class="p">,</span> <span class="n">width</span><span class="p">,</span> <span class="n">n_grid</span><span class="p">,</span> <span class="n">rounds</span><span class="p">,</span> <span class="n">tol</span>
+                       <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""From `u` (with error `best`), make the best change of one parameter</span>
 <span class="sd">    at a time on a grid of `n_grid` values within `width` around it, until</span>
 <span class="sd">    no change reduces the error by more than `tol`; `rounds` times, halving</span>
@@ -1100,7 +1103,7 @@ window.runMermaid = runMermaid;</script>
 <a class="viewcode-back" href="../../../api/generated/pypillometry.signal.tune_blinks_mahot.html#pypillometry.signal.tune_blinks_mahot">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">tune_blinks_mahot</span><span class="p">(</span><span class="n">train</span><span class="p">,</span> <span class="n">test</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">refine</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">start</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">bounds</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">fixed</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
                       <span class="n">n_init</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">n_grid</span><span class="o">=</span><span class="mi">9</span><span class="p">,</span> <span class="n">sweeps</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">tol</span><span class="o">=</span><span class="mf">0.01</span><span class="p">,</span> <span class="n">max_duration</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-                      <span class="n">seed</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+                      <span class="n">seed</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">BlinkTuneResult</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Tune the parameters of the Mahot interpolation on transplanted blinks.</span>
 
@@ -1150,16 +1153,16 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        signal(s) with further transplanted blinks, to choose the best of</span>
 <span class="sd">        the searches and refine it on (together with its `train` set)</span>
 <span class="sd">    start : dict, optional</span>
-<span class="sd">        starting parameters: `smooth_winsize`, `vel_onset`, `vel_offset`,</span>
+<span class="sd">        starting parameters: `smooth_winsize`, `rate_onset`, `rate_offset`,</span>
 <span class="sd">        `margin` and `blinkwindow` (in samples, and units per sample)</span>
 <span class="sd">    bounds : dict, optional</span>
 <span class="sd">        search range `(lower, upper)` for ``"smooth_winsize"``,</span>
-<span class="sd">        ``"vel_onset"``, ``"vel_offset"`` (absolute values),</span>
+<span class="sd">        ``"rate_onset"``, ``"rate_offset"`` (absolute values),</span>
 <span class="sd">        ``"margin_before"``, ``"margin_after"`` or ``"blinkwindow"``.</span>
 <span class="sd">        Default: from the data. The windows of the transplanted blinks</span>
 <span class="sd">        `(before, after)` limit the margins (up to the window), the</span>
 <span class="sd">        smoothing window (3 samples to half of `before`) and `blinkwindow`</span>
-<span class="sd">        (up to the whole window); the velocity thresholds are between a</span>
+<span class="sd">        (up to the whole window); the rates are between a</span>
 <span class="sd">        tenth of the noise of the clean signal (the robust standard</span>
 <span class="sd">        deviation of its sample-to-sample changes) and the fastest changes</span>
 <span class="sd">        in the artifacts.</span>
@@ -1231,7 +1234,7 @@ window.runMermaid = runMermaid;</script>
     <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">fixed</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
         <span class="k">if</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">ranges</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"unknown parameter </span><span class="si">{</span><span class="n">name</span><span class="si">!r}</span><span class="s2"> in fixed; use "</span>
-                             <span class="s2">"smooth_winsize, vel_onset, vel_offset, margin, blinkwindow"</span><span class="p">)</span>
+                             <span class="s2">"smooth_winsize, rate_onset, rate_offset, margin, blinkwindow"</span><span class="p">)</span>
         <span class="n">ranges</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">value</span><span class="p">),</span> <span class="nb">abs</span><span class="p">(</span><span class="n">value</span><span class="p">))</span>
     <span class="n">lo</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">ranges</span><span class="p">[</span><span class="n">name</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">_NAMES</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
     <span class="n">hi</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">ranges</span><span class="p">[</span><span class="n">name</span><span class="p">][</span><span class="mi">1</span><span class="p">]</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">_NAMES</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
@@ -1247,13 +1250,13 @@ window.runMermaid = runMermaid;</script>
                           <span class="p">[</span><span class="n">_crop</span><span class="p">(</span><span class="n">tr</span><span class="p">,</span> <span class="n">context</span><span class="p">)</span> <span class="k">for</span> <span class="n">tr</span> <span class="ow">in</span> <span class="n">test</span><span class="p">],</span>
                           <span class="p">[</span><span class="n">_crop</span><span class="p">(</span><span class="n">tr</span><span class="p">,</span> <span class="n">context</span><span class="p">)</span> <span class="k">for</span> <span class="n">tr</span> <span class="ow">in</span> <span class="n">refine</span><span class="p">])</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">to_x</span><span class="p">(</span><span class="n">u</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">to_x</span><span class="p">(</span><span class="n">u</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""values from the unit cube"""</span>
         <span class="k">with</span> <span class="n">np</span><span class="o">.</span><span class="n">errstate</span><span class="p">(</span><span class="n">invalid</span><span class="o">=</span><span class="s2">"ignore"</span><span class="p">,</span> <span class="n">divide</span><span class="o">=</span><span class="s2">"ignore"</span><span class="p">):</span>
             <span class="n">log</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">lo_log</span><span class="p">)</span> <span class="o">+</span> <span class="n">u</span> <span class="o">*</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">hi_log</span><span class="p">)</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">lo_log</span><span class="p">)))</span>
         <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">_LOG</span><span class="p">,</span> <span class="n">log</span><span class="p">,</span> <span class="n">lo</span> <span class="o">+</span> <span class="n">u</span> <span class="o">*</span> <span class="p">(</span><span class="n">hi</span> <span class="o">-</span> <span class="n">lo</span><span class="p">))</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">to_u</span><span class="p">(</span><span class="n">x</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">to_u</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
         <span class="n">x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">lo_log</span><span class="p">,</span> <span class="n">hi_log</span><span class="p">)</span>
         <span class="k">with</span> <span class="n">np</span><span class="o">.</span><span class="n">errstate</span><span class="p">(</span><span class="n">invalid</span><span class="o">=</span><span class="s2">"ignore"</span><span class="p">,</span> <span class="n">divide</span><span class="o">=</span><span class="s2">"ignore"</span><span class="p">):</span>
             <span class="n">u</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">_LOG</span><span class="p">,</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">lo_log</span><span class="p">))</span> <span class="o">/</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">hi_log</span><span class="p">)</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">lo_log</span><span class="p">)),</span>
@@ -1266,13 +1269,13 @@ window.runMermaid = runMermaid;</script>
     <span class="n">bar</span> <span class="o">=</span> <span class="n">tqdm</span><span class="p">(</span><span class="n">total</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">sets</span><span class="p">)</span> <span class="o">+</span> <span class="n">stage2</span> <span class="o">+</span> <span class="nb">bool</span><span class="p">(</span><span class="n">n_test</span><span class="p">),</span> <span class="n">desc</span><span class="o">=</span><span class="s2">"Tuning blink interpolation"</span><span class="p">,</span>
                <span class="n">unit</span><span class="o">=</span><span class="s2">"step"</span><span class="p">,</span> <span class="n">disable</span><span class="o">=</span><span class="ow">not</span> <span class="n">_show_progress</span><span class="p">())</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">make_loss</span><span class="p">(</span><span class="n">transplants</span><span class="p">,</span> <span class="n">stage</span><span class="p">,</span> <span class="n">search</span><span class="o">=-</span><span class="mi">1</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">make_loss</span><span class="p">(</span><span class="n">transplants</span><span class="p">,</span> <span class="n">stage</span><span class="p">,</span> <span class="n">search</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">],</span> <span class="nb">float</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""error on `transplants` of the parameters at a point of the unit cube"""</span>
         <span class="n">cache</span> <span class="o">=</span> <span class="p">{}</span>
 
-        <span class="k">def</span><span class="w"> </span><span class="nf">loss</span><span class="p">(</span><span class="n">u</span><span class="p">):</span>
+        <span class="k">def</span><span class="w"> </span><span class="nf">loss</span><span class="p">(</span><span class="n">u</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
             <span class="n">params</span> <span class="o">=</span> <span class="n">_to_params</span><span class="p">(</span><span class="n">to_x</span><span class="p">(</span><span class="n">u</span><span class="p">))</span>
-            <span class="n">key</span> <span class="o">=</span> <span class="p">(</span><span class="n">params</span><span class="p">[</span><span class="s2">"smooth_winsize"</span><span class="p">],</span> <span class="n">params</span><span class="p">[</span><span class="s2">"vel_onset"</span><span class="p">],</span> <span class="n">params</span><span class="p">[</span><span class="s2">"vel_offset"</span><span class="p">],</span>
+            <span class="n">key</span> <span class="o">=</span> <span class="p">(</span><span class="n">params</span><span class="p">[</span><span class="s2">"smooth_winsize"</span><span class="p">],</span> <span class="n">params</span><span class="p">[</span><span class="s2">"rate_onset"</span><span class="p">],</span> <span class="n">params</span><span class="p">[</span><span class="s2">"rate_offset"</span><span class="p">],</span>
                    <span class="n">params</span><span class="p">[</span><span class="s2">"margin"</span><span class="p">],</span> <span class="n">params</span><span class="p">[</span><span class="s2">"blinkwindow"</span><span class="p">])</span>
             <span class="k">if</span> <span class="n">key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">cache</span><span class="p">:</span>
                 <span class="n">cache</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">transplant_error_mahot</span><span class="p">(</span><span class="n">transplants</span><span class="p">,</span> <span class="n">max_duration</span><span class="o">=</span><span class="n">max_duration</span><span class="p">,</span>
@@ -1343,12 +1346,10 @@ window.runMermaid = runMermaid;</script>
                        <span class="sa">f</span><span class="s2">"the blinks that were not used for tuning (error </span><span class="si">{</span><span class="n">test_loss</span><span class="si">:</span><span class="s2">.4g</span><span class="si">}</span><span class="s2"> vs. "</span>
                        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">test_loss_start</span><span class="si">:</span><span class="s2">.4g</span><span class="si">}</span><span class="s2">): keeping the starting parameters"</span><span class="p">)</span>
     <span class="n">hist</span> <span class="o">=</span> <span class="p">{</span><span class="n">name</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">h</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">h</span> <span class="ow">in</span> <span class="n">history</span><span class="p">])</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">name</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">_NAMES</span><span class="p">)}</span>
-    <span class="n">hist</span><span class="p">[</span><span class="s2">"vel_onset"</span><span class="p">]</span> <span class="o">=</span> <span class="o">-</span><span class="n">hist</span><span class="p">[</span><span class="s2">"vel_onset"</span><span class="p">]</span>
     <span class="n">hist</span><span class="p">[</span><span class="s2">"loss"</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">h</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="k">for</span> <span class="n">h</span> <span class="ow">in</span> <span class="n">history</span><span class="p">])</span>
     <span class="n">hist</span><span class="p">[</span><span class="s2">"stage"</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">h</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="k">for</span> <span class="n">h</span> <span class="ow">in</span> <span class="n">history</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span>
     <span class="n">hist</span><span class="p">[</span><span class="s2">"search"</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">h</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span> <span class="k">for</span> <span class="n">h</span> <span class="ow">in</span> <span class="n">history</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span>
     <span class="n">out_bounds</span> <span class="o">=</span> <span class="p">{</span><span class="n">name</span><span class="p">:</span> <span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">lo</span><span class="p">[</span><span class="n">i</span><span class="p">]),</span> <span class="nb">float</span><span class="p">(</span><span class="n">hi</span><span class="p">[</span><span class="n">i</span><span class="p">]))</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">name</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">_NAMES</span><span class="p">)}</span>
-    <span class="n">out_bounds</span><span class="p">[</span><span class="s2">"vel_onset"</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="o">-</span><span class="n">out_bounds</span><span class="p">[</span><span class="s2">"vel_onset"</span><span class="p">][</span><span class="mi">1</span><span class="p">],</span> <span class="o">-</span><span class="n">out_bounds</span><span class="p">[</span><span class="s2">"vel_onset"</span><span class="p">][</span><span class="mi">0</span><span class="p">])</span>
     <span class="k">return</span> <span class="n">BlinkTuneResult</span><span class="p">(</span><span class="n">params</span><span class="o">=</span><span class="nb">dict</span><span class="p">(</span><span class="n">tuned</span> <span class="k">if</span> <span class="n">success</span> <span class="k">else</span> <span class="n">start</span><span class="p">),</span> <span class="n">tuned</span><span class="o">=</span><span class="n">tuned</span><span class="p">,</span> <span class="n">start</span><span class="o">=</span><span class="n">start</span><span class="p">,</span>
                            <span class="n">loss</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">best</span><span class="p">),</span> <span class="n">loss_start</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">loss_start</span><span class="p">),</span>
                            <span class="n">test_loss</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">test_loss</span><span class="p">),</span> <span class="n">test_loss_start</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">test_loss_start</span><span class="p">),</span>
@@ -1360,7 +1361,7 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="transplant_error_kalman">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.signal.transplant_error_kalman.html#pypillometry.signal.transplant_error_kalman">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">transplant_error_kalman</span><span class="p">(</span><span class="n">transplants</span><span class="p">,</span> <span class="n">margin</span><span class="p">,</span> <span class="n">fs</span><span class="p">,</span> <span class="n">window</span><span class="p">,</span> <span class="n">per_blink</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">transplant_error_kalman</span><span class="p">(</span><span class="n">transplants</span><span class="p">,</span> <span class="n">margin</span><span class="p">,</span> <span class="n">fs</span><span class="p">,</span> <span class="n">window</span><span class="p">,</span> <span class="n">per_blink</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span> <span class="o">|</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Error of the Kalman interpolation of transplanted blinks.</span>
 
@@ -1405,7 +1406,7 @@ window.runMermaid = runMermaid;</script>
 <div class="viewcode-block" id="tune_blinks_kalman">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.signal.tune_blinks_kalman.html#pypillometry.signal.tune_blinks_kalman">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">tune_blinks_kalman</span><span class="p">(</span><span class="n">train</span><span class="p">,</span> <span class="n">fs</span><span class="p">,</span> <span class="n">window</span><span class="p">,</span> <span class="n">test</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">refine</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">start</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">bounds</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-                       <span class="n">n_grid</span><span class="o">=</span><span class="mi">6</span><span class="p">,</span> <span class="n">n_fine</span><span class="o">=</span><span class="mi">5</span><span class="p">):</span>
+                       <span class="n">n_grid</span><span class="o">=</span><span class="mi">6</span><span class="p">,</span> <span class="n">n_fine</span><span class="o">=</span><span class="mi">5</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">BlinkTuneResult</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Tune the margins of the Kalman interpolation on transplanted blinks.</span>
 
@@ -1468,10 +1469,10 @@ window.runMermaid = runMermaid;</script>
     <span class="n">bar</span> <span class="o">=</span> <span class="n">tqdm</span><span class="p">(</span><span class="n">total</span><span class="o">=</span><span class="n">n_grid</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">+</span> <span class="n">n_fine</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">+</span> <span class="mi">2</span> <span class="o">*</span> <span class="nb">bool</span><span class="p">(</span><span class="n">n_test</span><span class="p">),</span> <span class="n">unit</span><span class="o">=</span><span class="s2">"evaluation"</span><span class="p">,</span>
                <span class="n">desc</span><span class="o">=</span><span class="s2">"Tuning Kalman margins"</span><span class="p">,</span> <span class="n">disable</span><span class="o">=</span><span class="ow">not</span> <span class="n">_show_progress</span><span class="p">())</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">make_loss</span><span class="p">(</span><span class="n">transplants</span><span class="p">,</span> <span class="n">stage</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">make_loss</span><span class="p">(</span><span class="n">transplants</span><span class="p">,</span> <span class="n">stage</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]],</span> <span class="nb">float</span><span class="p">]:</span>
         <span class="n">cache</span> <span class="o">=</span> <span class="p">{}</span>
 
-        <span class="k">def</span><span class="w"> </span><span class="nf">loss</span><span class="p">(</span><span class="n">m</span><span class="p">):</span>
+        <span class="k">def</span><span class="w"> </span><span class="nf">loss</span><span class="p">(</span><span class="n">m</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
             <span class="n">m</span> <span class="o">=</span> <span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">m</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span> <span class="nb">int</span><span class="p">(</span><span class="n">m</span><span class="p">[</span><span class="mi">1</span><span class="p">]))</span>
             <span class="k">if</span> <span class="n">m</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">cache</span><span class="p">:</span>
                 <span class="n">cache</span><span class="p">[</span><span class="n">m</span><span class="p">]</span> <span class="o">=</span> <span class="n">transplant_error_kalman</span><span class="p">(</span><span class="n">transplants</span><span class="p">,</span> <span class="n">m</span><span class="p">,</span> <span class="n">fs</span><span class="p">,</span> <span class="n">window</span><span class="p">)</span>
@@ -1481,7 +1482,7 @@ window.runMermaid = runMermaid;</script>
             <span class="k">return</span> <span class="n">cache</span><span class="p">[</span><span class="n">m</span><span class="p">]</span>
         <span class="k">return</span> <span class="n">loss</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">grid</span><span class="p">(</span><span class="n">lo</span><span class="p">,</span> <span class="n">hi</span><span class="p">,</span> <span class="n">n</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">grid</span><span class="p">(</span><span class="n">lo</span><span class="p">,</span> <span class="n">hi</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="n">lo</span><span class="p">,</span> <span class="n">hi</span><span class="p">,</span> <span class="n">n</span><span class="p">))</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">int</span><span class="p">))</span>
 
     <span class="c1"># coarse grid on `train`</span>

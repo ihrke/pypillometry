@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>pypillometry.datasets &#8212; pypillometry v2.3.1</title>
+    <title>pypillometry.datasets &#8212; pypillometry v2.4.0</title>
   
   
   
@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../_static/documentation_options.js?v=9c04c56e"></script>
+    <script src="../../_static/documentation_options.js?v=b627b0b9"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -414,7 +414,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v2.3.1" />
+  <meta name="docsearch:version" content="v2.4.0" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -815,6 +815,8 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    d = ds.load("1727", "pvt")                # one recording (raw)</span>
 <span class="sd">    ds.download(tasks="pxb")                  # all files of a task</span>
 <span class="sd">    ds.convert("pypil_files", tasks="pxb")    # as pypillometry files</span>
+<span class="sd">    ds2 = ds.exclude(["1727"], reason="...")  # leave out subjects/recordings</span>
+<span class="sd">    dsp = ds.preprocessed(cache="prep")       # all recordings preprocessed</span>
 
 <span class="sd">The data are not part of pypillometry: they are downloaded from the</span>
 <span class="sd">repository of each study (OSF, figshare, ...) when they are needed and</span>
@@ -830,17 +832,24 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">study, a subclass in your own code is enough (see :class:`Dataset`).</span>
 <span class="sd">"""</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">._base</span><span class="w"> </span><span class="kn">import</span> <span class="n">Dataset</span><span class="p">,</span> <span class="n">default_cache_dir</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">._base</span><span class="w"> </span><span class="kn">import</span> <span class="n">Dataset</span><span class="p">,</span> <span class="n">Exclude</span><span class="p">,</span> <span class="n">default_cache_dir</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">._preprocessed</span><span class="w"> </span><span class="kn">import</span> <span class="n">PreprocessedDataset</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">._manifest</span><span class="w"> </span><span class="kn">import</span> <span class="n">make_manifest</span><span class="p">,</span> <span class="n">read_manifest</span>
 
 <span class="c1"># the datasets that come with pypillometry</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.robison2022</span><span class="w"> </span><span class="kn">import</span> <span class="n">RobisonBrewer2022</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.rlmw</span><span class="w"> </span><span class="kn">import</span> <span class="n">RLMW</span>
 
+<span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">..table</span><span class="w"> </span><span class="kn">import</span> <span class="n">RecordDict</span>
+
 <span class="n">_REGISTRY</span> <span class="o">=</span> <span class="p">{</span><span class="bp">cls</span><span class="o">.</span><span class="n">name</span><span class="p">:</span> <span class="bp">cls</span> <span class="k">for</span> <span class="bp">cls</span> <span class="ow">in</span> <span class="p">(</span><span class="n">RobisonBrewer2022</span><span class="p">,</span> <span class="n">RLMW</span><span class="p">)}</span>
 
 <span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span>
-    <span class="s2">"list_datasets"</span><span class="p">,</span> <span class="s2">"get"</span><span class="p">,</span> <span class="s2">"Dataset"</span><span class="p">,</span> <span class="s2">"default_cache_dir"</span><span class="p">,</span>
+    <span class="s2">"list_datasets"</span><span class="p">,</span> <span class="s2">"get"</span><span class="p">,</span> <span class="s2">"Dataset"</span><span class="p">,</span> <span class="s2">"PreprocessedDataset"</span><span class="p">,</span> <span class="s2">"Exclude"</span><span class="p">,</span>
+    <span class="s2">"default_cache_dir"</span><span class="p">,</span>
     <span class="s2">"make_manifest"</span><span class="p">,</span> <span class="s2">"read_manifest"</span><span class="p">,</span>
     <span class="s2">"RobisonBrewer2022"</span><span class="p">,</span> <span class="s2">"RLMW"</span><span class="p">,</span>
 <span class="p">]</span>
@@ -848,7 +857,7 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="list_datasets">
 <a class="viewcode-back" href="../../api/generated/pypillometry.datasets.list_datasets.html#pypillometry.datasets.list_datasets">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">list_datasets</span><span class="p">():</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">list_datasets</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="s2">"RecordDict"</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""The available datasets.</span>
 
 <span class="sd">    Returns</span>

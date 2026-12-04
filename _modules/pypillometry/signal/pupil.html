@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>pypillometry.signal.pupil &#8212; pypillometry v2.3.1</title>
+    <title>pypillometry.signal.pupil &#8212; pypillometry v2.4.0</title>
   
   
   
@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../_static/documentation_options.js?v=9c04c56e"></script>
+    <script src="../../../_static/documentation_options.js?v=b627b0b9"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -414,7 +414,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v2.3.1" />
+  <meta name="docsearch:version" content="v2.4.0" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -805,8 +805,13 @@ window.runMermaid = runMermaid;</script>
 
 <span class="sd">functions related to pupillary responses.</span>
 <span class="sd">"""</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span>
+
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">loguru</span><span class="w"> </span><span class="kn">import</span> <span class="n">logger</span>
+
+<span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">matplotlib.axes</span><span class="w"> </span><span class="kn">import</span> <span class="n">Axes</span>
 
 <span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span>
     <span class="s2">"lowpass_filter_iterative"</span><span class="p">,</span> <span class="s2">"pupil_signal_quality"</span><span class="p">,</span> <span class="s2">"pupil_kernel_t"</span><span class="p">,</span>
@@ -817,7 +822,7 @@ window.runMermaid = runMermaid;</script>
 <span class="p">]</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_bridge_gaps</span><span class="p">(</span><span class="n">signal</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_bridge_gaps</span><span class="p">(</span><span class="n">signal</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Copy of `signal` with the NaN values replaced by a linear bridge</span>
 <span class="sd">    between the neighbouring valid samples (before the first and after</span>
@@ -835,7 +840,7 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="lowpass_filter_iterative">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.signal.lowpass_filter_iterative.html#pypillometry.signal.lowpass_filter_iterative">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">lowpass_filter_iterative</span><span class="p">(</span><span class="n">signal</span><span class="p">,</span> <span class="n">cutoff</span><span class="p">,</span> <span class="n">fs</span><span class="p">,</span> <span class="n">order</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">max_iter</span><span class="o">=</span><span class="mi">5</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">lowpass_filter_iterative</span><span class="p">(</span><span class="n">signal</span><span class="p">,</span> <span class="n">cutoff</span><span class="p">,</span> <span class="n">fs</span><span class="p">,</span> <span class="n">order</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">max_iter</span><span class="o">=</span><span class="mi">5</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Lowpass filter that handles NaN values via iterative interpolation.</span>
 <span class="sd">    </span>
@@ -914,7 +919,7 @@ window.runMermaid = runMermaid;</script>
 <div class="viewcode-block" id="pupil_signal_quality">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.signal.pupil_signal_quality.html#pypillometry.signal.pupil_signal_quality">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">pupil_signal_quality</span><span class="p">(</span><span class="n">signal</span><span class="p">,</span> <span class="n">fs</span><span class="p">,</span> <span class="n">mask</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">lowpass_cutoff</span><span class="o">=</span><span class="mf">4.0</span><span class="p">,</span> 
-                         <span class="n">window_size_ms</span><span class="o">=</span><span class="mi">500</span><span class="p">,</span> <span class="n">metric</span><span class="o">=</span><span class="s2">"snr"</span><span class="p">):</span>
+                         <span class="n">window_size_ms</span><span class="o">=</span><span class="mi">500</span><span class="p">,</span> <span class="n">metric</span><span class="o">=</span><span class="s2">"snr"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ma</span><span class="o">.</span><span class="n">MaskedArray</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Compute local signal quality metric for pupil signal.</span>
 <span class="sd">    </span>
@@ -1060,7 +1065,7 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="pupil_kernel_t">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.signal.pupil_kernel_t.html#pypillometry.signal.pupil_kernel_t">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">pupil_kernel_t</span><span class="p">(</span><span class="n">t</span><span class="p">,</span><span class="n">npar</span><span class="p">,</span><span class="n">tmax</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">pupil_kernel_t</span><span class="p">(</span><span class="n">t</span><span class="p">,</span><span class="n">npar</span><span class="p">,</span><span class="n">tmax</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">    </span><span class="sa">r</span><span class="sd">"""</span>
 <span class="sd">    According to Hoeks and Levelt (1993,</span>
 <span class="sd">    https://link.springer.com/content/pdf/10.3758%2FBF03204445.pdf),</span>
@@ -1099,7 +1104,7 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="pupil_get_max_duration">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.signal.pupil_get_max_duration.html#pypillometry.signal.pupil_get_max_duration">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">pupil_get_max_duration</span><span class="p">(</span><span class="n">npar</span><span class="p">,</span><span class="n">tmax</span><span class="p">,</span><span class="n">thr</span><span class="o">=</span><span class="mf">1e-8</span><span class="p">,</span><span class="n">stepsize</span><span class="o">=</span><span class="mf">1.</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">pupil_get_max_duration</span><span class="p">(</span><span class="n">npar</span><span class="p">,</span><span class="n">tmax</span><span class="p">,</span><span class="n">thr</span><span class="o">=</span><span class="mf">1e-8</span><span class="p">,</span><span class="n">stepsize</span><span class="o">=</span><span class="mf">1.</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Get the time when the PRF with parameters $n$ and $t_{max}$ is decayed to</span>
 <span class="sd">    `thr`. This gives an indication of how long the `duration` parameter</span>
@@ -1131,7 +1136,7 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="pupil_kernel">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.signal.pupil_kernel.html#pypillometry.signal.pupil_kernel">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">pupil_kernel</span><span class="p">(</span><span class="n">duration</span><span class="o">=</span><span class="mi">4000</span><span class="p">,</span> <span class="n">fs</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span> <span class="n">npar</span><span class="o">=</span><span class="mf">10.1</span><span class="p">,</span> <span class="n">tmax</span><span class="o">=</span><span class="mf">930.0</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">pupil_kernel</span><span class="p">(</span><span class="n">duration</span><span class="o">=</span><span class="mi">4000</span><span class="p">,</span> <span class="n">fs</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span> <span class="n">npar</span><span class="o">=</span><span class="mf">10.1</span><span class="p">,</span> <span class="n">tmax</span><span class="o">=</span><span class="mf">930.0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">    </span><span class="sa">r</span><span class="sd">"""</span>
 <span class="sd">    According to Hoeks and Levelt (1993,</span>
 <span class="sd">    https://link.springer.com/content/pdf/10.3758%2FBF03204445.pdf),</span>
@@ -1170,7 +1175,8 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="plot_prf">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.signal.plot_prf.html#pypillometry.signal.plot_prf">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">plot_prf</span><span class="p">(</span><span class="n">npar</span><span class="o">=</span><span class="mf">10.1</span><span class="p">,</span><span class="n">tmax</span><span class="o">=</span><span class="mi">930</span><span class="p">,</span><span class="n">max_duration</span><span class="o">=</span><span class="s2">"estimate"</span><span class="p">,</span><span class="n">fs</span><span class="o">=</span><span class="mi">500</span><span class="p">,</span><span class="n">title</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span><span class="n">ax</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span><span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">plot_prf</span><span class="p">(</span><span class="n">npar</span><span class="o">=</span><span class="mf">10.1</span><span class="p">,</span><span class="n">tmax</span><span class="o">=</span><span class="mi">930</span><span class="p">,</span><span class="n">max_duration</span><span class="o">=</span><span class="s2">"estimate"</span><span class="p">,</span><span class="n">fs</span><span class="o">=</span><span class="mi">500</span><span class="p">,</span><span class="n">title</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span><span class="n">ax</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+             <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"Axes"</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Plot profile of the pupil-response function (PRF) with</span>
 <span class="sd">    parameters `npar` and `tmax`.</span>
@@ -1228,7 +1234,7 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="pupil_build_design_matrix">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.signal.pupil_build_design_matrix.html#pypillometry.signal.pupil_build_design_matrix">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">pupil_build_design_matrix</span><span class="p">(</span><span class="n">tx</span><span class="p">,</span><span class="n">event_onsets</span><span class="p">,</span><span class="n">fs</span><span class="p">,</span><span class="n">npar</span><span class="p">,</span><span class="n">tmax</span><span class="p">,</span><span class="n">max_duration</span><span class="o">=</span><span class="s2">"estimate"</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">pupil_build_design_matrix</span><span class="p">(</span><span class="n">tx</span><span class="p">,</span><span class="n">event_onsets</span><span class="p">,</span><span class="n">fs</span><span class="p">,</span><span class="n">npar</span><span class="p">,</span><span class="n">tmax</span><span class="p">,</span><span class="n">max_duration</span><span class="o">=</span><span class="s2">"estimate"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Construct design matrix (nevents x n).</span>
 <span class="sd">    Each row has a single pupil-kernel with parameters `npar`, `tmax` starting at</span>
@@ -1293,7 +1299,7 @@ window.runMermaid = runMermaid;</script>
     <span class="k">return</span> <span class="n">x1</span></div>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_nnls_gram</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_nnls_gram</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Non-negative least squares ``min ||x.T @ c - y||`` with ``c &gt;= 0``.</span>
 
@@ -1337,7 +1343,8 @@ window.runMermaid = runMermaid;</script>
 <a class="viewcode-back" href="../../../api/generated/pypillometry.signal.pupil_response.html#pypillometry.signal.pupil_response">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">pupil_response</span><span class="p">(</span><span class="n">tx</span><span class="p">,</span> <span class="n">sy</span><span class="p">,</span> <span class="n">event_onsets</span><span class="p">,</span> <span class="n">fs</span><span class="p">,</span> <span class="n">npar</span><span class="o">=</span><span class="s2">"free"</span><span class="p">,</span> <span class="n">tmax</span><span class="o">=</span><span class="s2">"free"</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> 
                    <span class="n">bounds</span><span class="o">=</span><span class="p">{</span><span class="s2">"npar"</span><span class="p">:(</span><span class="mi">1</span><span class="p">,</span><span class="mi">20</span><span class="p">),</span> <span class="s2">"tmax"</span><span class="p">:(</span><span class="mi">100</span><span class="p">,</span><span class="mi">2000</span><span class="p">)},</span> <span class="n">display_progress</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-                   <span class="n">valid</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">min_valid</span><span class="o">=</span><span class="mi">0</span><span class="p">):</span>
+                   <span class="n">valid</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">min_valid</span><span class="o">=</span><span class="mi">0</span>
+                   <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Estimate pupil-response based on event-onsets.</span>
 
@@ -1407,7 +1414,7 @@ window.runMermaid = runMermaid;</script>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"no valid samples to estimate the response"</span><span class="p">)</span>
     <span class="n">syv</span> <span class="o">=</span> <span class="n">sy</span><span class="p">[</span><span class="n">valid</span><span class="p">]</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">fit</span><span class="p">(</span><span class="n">npar</span><span class="p">,</span> <span class="n">tmax</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">fit</span><span class="p">(</span><span class="n">npar</span><span class="p">,</span> <span class="n">tmax</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""Design matrix, coefficients and sum of squared residuals."""</span>
         <span class="n">maxdur</span><span class="o">=</span><span class="n">pupil_get_max_duration</span><span class="p">(</span><span class="n">npar</span><span class="p">,</span><span class="n">tmax</span><span class="p">)</span>
         <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"npar,tmax,maxdur=(</span><span class="si">%.2f</span><span class="s2">,</span><span class="si">%.2f</span><span class="s2">,</span><span class="si">%i</span><span class="s2">)"</span><span class="o">%</span><span class="p">(</span><span class="n">npar</span><span class="p">,</span><span class="n">tmax</span><span class="p">,</span><span class="n">maxdur</span><span class="p">))</span>
@@ -1421,7 +1428,7 @@ window.runMermaid = runMermaid;</script>
     <span class="k">if</span> <span class="n">npar</span><span class="o">==</span><span class="s2">"free"</span> <span class="ow">and</span> <span class="n">tmax</span><span class="o">==</span><span class="s2">"free"</span><span class="p">:</span>
         <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"optimizing both npar and tmax, might take a while..."</span><span class="p">)</span>
         <span class="c1"># L-BFGS-B has no `disp` option (in recent scipy): log iterations instead</span>
-        <span class="k">def</span><span class="w"> </span><span class="nf">log_progress</span><span class="p">(</span><span class="n">xk</span><span class="p">):</span>
+        <span class="k">def</span><span class="w"> </span><span class="nf">log_progress</span><span class="p">(</span><span class="n">xk</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"npar=</span><span class="si">%.2f</span><span class="s2">, tmax=</span><span class="si">%.2f</span><span class="s2">"</span> <span class="o">%</span> <span class="p">(</span><span class="n">xk</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">xk</span><span class="p">[</span><span class="mi">1</span><span class="p">]))</span>
         <span class="n">r</span><span class="o">=</span><span class="n">scipy</span><span class="o">.</span><span class="n">optimize</span><span class="o">.</span><span class="n">minimize</span><span class="p">(</span><span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="n">fit</span><span class="p">(</span><span class="n">x</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">x</span><span class="p">[</span><span class="mi">1</span><span class="p">])[</span><span class="mi">2</span><span class="p">],</span> <span class="p">(</span><span class="mi">10</span><span class="p">,</span><span class="mi">900</span><span class="p">),</span>
                                   <span class="n">bounds</span><span class="o">=</span><span class="p">[</span><span class="n">bounds</span><span class="p">[</span><span class="s2">"npar"</span><span class="p">],</span><span class="n">bounds</span><span class="p">[</span><span class="s2">"tmax"</span><span class="p">]],</span>
@@ -1447,7 +1454,7 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="pupil_response_coverage">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.signal.pupil_response_coverage.html#pypillometry.signal.pupil_response_coverage">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">pupil_response_coverage</span><span class="p">(</span><span class="n">x1</span><span class="p">,</span> <span class="n">valid</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">pupil_response_coverage</span><span class="p">(</span><span class="n">x1</span><span class="p">,</span> <span class="n">valid</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Share of each event's response that falls on valid samples.</span>
 
@@ -1479,7 +1486,8 @@ window.runMermaid = runMermaid;</script>
      
 <div class="viewcode-block" id="pupilresponse_nnls">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.signal.pupilresponse_nnls.html#pypillometry.signal.pupilresponse_nnls">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">pupilresponse_nnls</span><span class="p">(</span><span class="n">tx</span><span class="p">,</span> <span class="n">sy</span><span class="p">,</span> <span class="n">event_onsets</span><span class="p">,</span> <span class="n">fs</span><span class="p">,</span> <span class="n">npar</span><span class="o">=</span><span class="mf">10.1</span><span class="p">,</span> <span class="n">tmax</span><span class="o">=</span><span class="mi">930</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">pupilresponse_nnls</span><span class="p">(</span><span class="n">tx</span><span class="p">,</span> <span class="n">sy</span><span class="p">,</span> <span class="n">event_onsets</span><span class="p">,</span> <span class="n">fs</span><span class="p">,</span> <span class="n">npar</span><span class="o">=</span><span class="mf">10.1</span><span class="p">,</span> <span class="n">tmax</span><span class="o">=</span><span class="mi">930</span>
+                       <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Estimate single-event pupil responses based on canonical PRF (`pupil_kernel()`)</span>
 <span class="sd">    using non-negative least-squares (NNLS).</span>
@@ -1522,7 +1530,7 @@ window.runMermaid = runMermaid;</script>
 <div class="viewcode-block" id="pupil_eye_offset">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.signal.pupil_eye_offset.html#pypillometry.signal.pupil_eye_offset">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">pupil_eye_offset</span><span class="p">(</span><span class="n">left</span><span class="p">,</span> <span class="n">right</span><span class="p">,</span> <span class="n">fs</span><span class="p">,</span> <span class="n">left_mask</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">right_mask</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> 
-                     <span class="n">lowpass_cutoff</span><span class="o">=</span><span class="mf">0.2</span><span class="p">,</span> <span class="n">max_iter</span><span class="o">=</span><span class="mi">10</span><span class="p">):</span>
+                     <span class="n">lowpass_cutoff</span><span class="o">=</span><span class="mf">0.2</span><span class="p">,</span> <span class="n">max_iter</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Compute a slowly-varying offset between left and right pupil signals.</span>
 <span class="sd">    </span>

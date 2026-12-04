@@ -1,0 +1,17 @@
+﻿Exclude
+=======
+
+.. currentmodule:: pypillometry.datasets
+
+.. autoclass:: Exclude
+   :members:
+   :inherited-members:
+   :show-inheritance:
+
+   
+   
+   
+   
+
+
+   .. rubric:: Details

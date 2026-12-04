@@ -1,0 +1,6 @@
+﻿detect\_transients
+==================
+
+.. currentmodule:: pypillometry.signal
+
+.. autofunction:: detect_transients

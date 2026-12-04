@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Blink preprocessing &#8212; pypillometry v2.3.1</title>
+    <title>Blink preprocessing &#8212; pypillometry v2.4.0</title>
   
   
   
@@ -43,7 +43,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../_static/documentation_options.js?v=9c04c56e"></script>
+    <script src="../_static/documentation_options.js?v=b627b0b9"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -62,7 +62,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v2.3.1" />
+  <meta name="docsearch:version" content="v2.4.0" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -437,7 +437,6 @@
 <ul class="nav bd-sidenav">
 <li class="toctree-l1"><a class="reference internal" href="modeling.html">Modeling the pupillometric signal</a></li>
 <li class="toctree-l1"><a class="reference internal" href="simulation.html">Simulated data</a></li>
-<li class="toctree-l1"><a class="reference internal" href="preproc_example_pavlov.html">Example: Preprocessing of a full dataset with multiple subjects</a></li>
 <li class="toctree-l1"><a class="reference internal" href="case_study_nback.html">Case study: an N-back task</a></li>
 </ul>
 </div>
@@ -547,22 +546,17 @@
 </div>
 </div>
 <p>Detected blinks are marked in red in the plot. In this case, the blink detection did a reasonable job with the default settings, but <code class="docutils literal notranslate"><span class="pre">pupil.blinks_detect()</span></code> has many parameters that can be tweaked.</p>
-<p>The function looks for blinks using two strategies (argument <code class="docutils literal notranslate"><span class="pre">strategies</span></code>):</p>
-<ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">&quot;zero&quot;</span></code>: blinks are runs of missing data, i.e., <code class="docutils literal notranslate"><span class="pre">NaN</span></code> or another placeholder value for missing data (argument <code class="docutils literal notranslate"><span class="pre">blink_val</span></code>, default <code class="docutils literal notranslate"><span class="pre">0</span></code>)</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">&quot;velocity&quot;</span></code>: blinks are everything between a fast drop and a fast rise of the pupil signal, based on its velocity profile</p></li>
-</ul>
-<p>The blinks found with both strategies are merged, and only blinks that are at least <code class="docutils literal notranslate"><span class="pre">min_duration</span></code> long are kept.</p>
+<p>A blink is a run of missing data (<code class="docutils literal notranslate"><span class="pre">NaN</span></code> or <code class="docutils literal notranslate"><span class="pre">0</span></code>) with the marks of the lid next to it: the lid covering the pupil makes the signal fall fast before the dropout, and the reopening makes it rise fast after it. A flank is a change that is faster than the pupil itself can manage (<code class="docutils literal notranslate"><span class="pre">flank_rate</span></code>, by default 0.1 % of the pupil size per ms). By default, one of the two flanks is enough (<code class="docutils literal notranslate"><span class="pre">require=&quot;either&quot;</span></code>; <code class="docutils literal notranslate"><span class="pre">&quot;both&quot;</span></code> needs both, <code class="docutils literal notranslate"><span class="pre">&quot;none&quot;</span></code> takes every dropout as a blink). Dropouts without these
+marks (e.g., loss of tracking) stay missing, but are not blinks. A fast drop followed by a fast rise without missing data (a partial blink) is found by <code class="docutils literal notranslate"><span class="pre">pupil.blinks_detect_partial()</span></code> (see below). Only blinks that are at least <code class="docutils literal notranslate"><span class="pre">min_duration</span></code> long are kept.</p>
 <p>As a consequence, there are several parameters that can be adjusted (see the <a class="reference internal" href="../api/index.html"><span class="doc">API docs</span></a> for details). The most important ones are the following (durations are in ms or can be given with units, e.g., <code class="docutils literal notranslate"><span class="pre">20</span> <span class="pre">*</span> <span class="pre">u.ms</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;20</span> <span class="pre">ms&quot;</span></code>):</p>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">min_duration</span></code>: minimum duration for a blink</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">vel_onset</span></code>: negative velocity (in pupil units per ms) that needs to be crossed at the blink onset; can also be given as a percentile of the velocity distribution (e.g., <code class="docutils literal notranslate"><span class="pre">&quot;5%&quot;</span></code>)</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">vel_offset</span></code>: same, but positive, for the offset of the blink</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">vel_onset_min_duration</span></code>: how long the velocity has to stay below <code class="docutils literal notranslate"><span class="pre">vel_onset</span></code> to count as an onset (avoids noise-induced detections)</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">vel_offset_min_duration</span></code>: same for the offset</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">margin</span></code>: time by which each detected blink is extended on both sides, e.g. to include the slow parts of the transient around the blink (default 0)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">min_duration</span></code>: minimum duration for a blink (with its flanks)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">flank_rate</span></code>: the largest rate of change the pupil itself can reach, as a percentage of the pupil size per ms (<code class="docutils literal notranslate"><span class="pre">&quot;0.1%/ms&quot;</span></code>, default) or in pupil units per ms; a flank (the closing before or the reopening after the dropout) is faster</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">z</span></code>: how clearly a flank has to exceed it, in units of the noise (default 4)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">require</span></code>: which flanks a dropout needs (<code class="docutils literal notranslate"><span class="pre">&quot;either&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;both&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;none&quot;</span></code>)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">margin</span></code>: time by which each detected blink is extended on both sides (default 0; the flanks are already part of the blink)</p></li>
 </ul>
-<p>In practice, it often makes sense to start with a default set of parameters and adjust them for each subject by visually inspecting the results (see <a class="reference internal" href="preproc_example_pavlov.html"><span class="doc">this notebook for a fully worked example</span></a>).</p>
+<p>In practice, it often makes sense to start with a default set of parameters and adjust them for each subject by visually inspecting the results.</p>
 <p>In the next example, we look at what happens when these parameters are changed. Here, we detect the blinks on a copy (<code class="docutils literal notranslate"><span class="pre">d</span> <span class="pre">|</span> <span class="pre">pp.pupil.blinks_detect()</span></code> returns a processed copy) and get them with <code class="docutils literal notranslate"><span class="pre">get_blinks()</span></code>, without changing the data:</p>
 <div class="nbinput docutils container">
 <div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[3]:
@@ -580,7 +574,7 @@
 </div>
 <div class="output_area docutils container">
 <div class="highlight"><pre>
-{&#39;left_pupil&#39;: Intervals &#39;left_pupil_blinks&#39; | 26 intervals (total duration: 4212.00 ms), 162.00 ms +/- 61.23 ms, [30.00 ms, 292.00 ms]}
+{&#39;left_pupil&#39;: Intervals &#39;left_pupil_blinks&#39; | 31 intervals (total duration: 6094.00 ms), 196.58 ms +/- 94.17 ms, [52.00 ms, 466.00 ms]}
 </pre></div></div>
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">get_blinks()</span></code> returns one <code class="docutils literal notranslate"><span class="pre">Intervals</span></code> object per channel (in ms). The detection stores the blinks in the object, where they mask the data. Above and below, we detect on a copy (<code class="docutils literal notranslate"><span class="pre">d</span> <span class="pre">|</span> <span class="pre">pp.pupil.blinks_detect()</span></code> leaves <code class="docutils literal notranslate"><span class="pre">d</span></code> unchanged) to be able to try different settings on the same data:</p>
@@ -600,50 +594,70 @@
 <img alt="../_images/notebooks_blinks_7_0.png" src="../_images/notebooks_blinks_7_0.png" />
 </div>
 </div>
-<p>With the default settings, only the real blinks are marked here. Eye movements, however, can produce brief downward changes in the pupil signal that resemble the onset of a blink (e.g., because the apparent pupil size depends on the gaze position). These changes are briefer than the closing of the eye, so the velocity has to stay beyond <code class="docutils literal notranslate"><span class="pre">vel_onset</span></code> for at least <code class="docutils literal notranslate"><span class="pre">vel_onset_min_duration</span></code> (and beyond <code class="docutils literal notranslate"><span class="pre">vel_offset</span></code> for <code class="docutils literal notranslate"><span class="pre">vel_offset_min_duration</span></code>), 10 ms by default. With shorter durations,
-several periods of seemingly valid pupil data (e.g., around 4.09 and 4.14 min) are marked as blinks:</p>
+<p>With the default settings, only the real blinks are marked here. Two settings decide how much evidence a dropout needs. A stricter flank threshold (e.g., <code class="docutils literal notranslate"><span class="pre">z=8</span></code>) or <code class="docutils literal notranslate"><span class="pre">require=&quot;both&quot;</span></code> (a closing before <em>and</em> a reopening after the dropout) leaves out dropouts whose flanks are weak; <code class="docutils literal notranslate"><span class="pre">require=&quot;none&quot;</span></code> takes every dropout as a blink, also those without any flank (e.g., loss of tracking):</p>
 <div class="nbinput docutils container">
 <div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[5]:
 </pre></div>
 </div>
-<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">plt</span><span class="o">.</span><span class="n">figure</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">18</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
-<span class="n">d1</span> <span class="o">=</span> <span class="n">d</span> <span class="o">|</span> <span class="n">pp</span><span class="o">.</span><span class="n">pupil</span><span class="o">.</span><span class="n">blinks_detect</span><span class="p">(</span><span class="n">vel_onset_min_duration</span><span class="o">=</span><span class="mi">5</span> <span class="o">*</span> <span class="n">u</span><span class="o">.</span><span class="n">ms</span><span class="p">,</span> <span class="n">vel_offset_min_duration</span><span class="o">=</span><span class="mi">5</span> <span class="o">*</span> <span class="n">u</span><span class="o">.</span><span class="n">ms</span><span class="p">)</span>
-<span class="n">d1</span><span class="o">.</span><span class="n">plot</span><span class="o">.</span><span class="n">plot_pupil</span><span class="p">(</span><span class="n">plot_range</span><span class="o">=</span><span class="p">(</span><span class="mi">4</span><span class="p">,</span> <span class="mf">4.3</span><span class="p">)</span> <span class="o">*</span> <span class="n">u</span><span class="o">.</span><span class="n">min</span><span class="p">,</span> <span class="n">units</span><span class="o">=</span><span class="s2">"min"</span><span class="p">,</span> <span class="n">show_events</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
-<span class="n">plt</span><span class="o">.</span><span class="n">title</span><span class="p">(</span><span class="s2">"vel_onset_min_duration=vel_offset_min_duration=5 ms"</span><span class="p">);</span>
-</pre></div>
-</div>
-</div>
-<div class="nboutput nblast docutils container">
-<div class="prompt empty docutils container">
-</div>
-<div class="output_area docutils container">
-<img alt="../_images/notebooks_blinks_9_0.png" src="../_images/notebooks_blinks_9_0.png" />
-</div>
-</div>
-<p>If such false positives occur with the defaults, they can be removed by requiring a longer transient (e.g., <code class="docutils literal notranslate"><span class="pre">vel_onset_min_duration=30</span> <span class="pre">*</span> <span class="pre">u.ms</span></code>) or by a stricter velocity threshold (e.g., <code class="docutils literal notranslate"><span class="pre">vel_onset=-15</span></code>). Stricter settings can miss parts of real blinks, though. With <code class="docutils literal notranslate"><span class="pre">vel_onset=-15</span></code>, the short drop-outs around 4.023 min are no longer detected (top) because, without the velocity strategy, they are shorter than the minimum blink duration (20 ms). We can decrease <code class="docutils literal notranslate"><span class="pre">min_duration</span></code> (bottom):</p>
-<div class="nbinput docutils container">
-<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[6]:
-</pre></div>
-</div>
-<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">plt</span><span class="o">.</span><span class="n">figure</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">18</span><span class="p">,</span> <span class="mi">8</span><span class="p">))</span>
-<span class="n">plt</span><span class="o">.</span><span class="n">subplot</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
-<span class="p">(</span><span class="n">d</span> <span class="o">|</span> <span class="n">pp</span><span class="o">.</span><span class="n">pupil</span><span class="o">.</span><span class="n">blinks_detect</span><span class="p">(</span><span class="n">vel_onset</span><span class="o">=-</span><span class="mi">15</span><span class="p">))</span><span class="o">.</span><span class="n">plot</span><span class="o">.</span><span class="n">plot_pupil</span><span class="p">(</span>
-    <span class="n">plot_range</span><span class="o">=</span><span class="p">(</span><span class="mi">4</span><span class="p">,</span> <span class="mf">4.05</span><span class="p">)</span> <span class="o">*</span> <span class="n">u</span><span class="o">.</span><span class="n">min</span><span class="p">,</span> <span class="n">units</span><span class="o">=</span><span class="s2">"min"</span><span class="p">,</span> <span class="n">show_events</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
-<span class="n">plt</span><span class="o">.</span><span class="n">title</span><span class="p">(</span><span class="s2">"vel_onset=-15"</span><span class="p">)</span>
-
-<span class="n">d</span><span class="o">.</span><span class="n">pupil</span><span class="o">.</span><span class="n">blinks_detect</span><span class="p">(</span><span class="n">vel_onset</span><span class="o">=-</span><span class="mi">15</span><span class="p">,</span> <span class="n">min_duration</span><span class="o">=</span><span class="mi">5</span> <span class="o">*</span> <span class="n">u</span><span class="o">.</span><span class="n">ms</span><span class="p">)</span>
-<span class="n">plt</span><span class="o">.</span><span class="n">subplot</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
-<span class="n">d</span><span class="o">.</span><span class="n">plot</span><span class="o">.</span><span class="n">plot_pupil</span><span class="p">(</span><span class="n">plot_range</span><span class="o">=</span><span class="p">(</span><span class="mi">4</span><span class="p">,</span> <span class="mf">4.05</span><span class="p">)</span> <span class="o">*</span> <span class="n">u</span><span class="o">.</span><span class="n">min</span><span class="p">,</span> <span class="n">units</span><span class="o">=</span><span class="s2">"min"</span><span class="p">,</span> <span class="n">show_events</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
-<span class="n">plt</span><span class="o">.</span><span class="n">title</span><span class="p">(</span><span class="s2">"vel_onset=-15, min_duration=5 ms"</span><span class="p">)</span>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">fig</span><span class="p">,</span> <span class="n">axs</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">18</span><span class="p">,</span> <span class="mi">8</span><span class="p">),</span> <span class="n">sharex</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="p">(</span><span class="n">d</span> <span class="o">|</span> <span class="n">pp</span><span class="o">.</span><span class="n">pupil</span><span class="o">.</span><span class="n">blinks_detect</span><span class="p">(</span><span class="n">require</span><span class="o">=</span><span class="s2">"both"</span><span class="p">))</span><span class="o">.</span><span class="n">plot</span><span class="o">.</span><span class="n">plot_pupil</span><span class="p">(</span>
+    <span class="n">plot_range</span><span class="o">=</span><span class="p">(</span><span class="mi">4</span><span class="p">,</span> <span class="mf">4.3</span><span class="p">)</span> <span class="o">*</span> <span class="n">u</span><span class="o">.</span><span class="n">min</span><span class="p">,</span> <span class="n">units</span><span class="o">=</span><span class="s2">"min"</span><span class="p">,</span> <span class="n">show_events</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="n">axs</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">title</span><span class="o">=</span><span class="s1">'require="both"'</span><span class="p">)</span>
+<span class="p">(</span><span class="n">d</span> <span class="o">|</span> <span class="n">pp</span><span class="o">.</span><span class="n">pupil</span><span class="o">.</span><span class="n">blinks_detect</span><span class="p">(</span><span class="n">require</span><span class="o">=</span><span class="s2">"none"</span><span class="p">))</span><span class="o">.</span><span class="n">plot</span><span class="o">.</span><span class="n">plot_pupil</span><span class="p">(</span>
+    <span class="n">plot_range</span><span class="o">=</span><span class="p">(</span><span class="mi">4</span><span class="p">,</span> <span class="mf">4.3</span><span class="p">)</span> <span class="o">*</span> <span class="n">u</span><span class="o">.</span><span class="n">min</span><span class="p">,</span> <span class="n">units</span><span class="o">=</span><span class="s2">"min"</span><span class="p">,</span> <span class="n">show_events</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="n">axs</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">title</span><span class="o">=</span><span class="s1">'require="none"'</span><span class="p">)</span>
 <span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">();</span>
 </pre></div>
 </div>
 </div>
+<div class="nboutput docutils container">
+<div class="prompt empty docutils container">
+</div>
+<div class="output_area stderr docutils container">
+<div class="highlight"><pre>
+<span class="ansi-green-fg">pp: 12:17:53</span> | <span class="ansi-bold">INFO    </span> | <span class="ansi-cyan-fg">blinks_detect</span>:<span class="ansi-cyan-fg">796</span> | <span class="ansi-bold">left_pupil: 5 dropouts are not blinks (no closing or reopening next to them, or too long); they stay missing</span>
+</pre></div></div>
+</div>
 <div class="nboutput nblast docutils container">
 <div class="prompt empty docutils container">
 </div>
 <div class="output_area docutils container">
-<img alt="../_images/notebooks_blinks_11_0.png" src="../_images/notebooks_blinks_11_0.png" />
+<img alt="../_images/notebooks_blinks_9_1.png" src="../_images/notebooks_blinks_9_1.png" />
+</div>
+</div>
+<p>Partial blinks (the lid covers part of the pupil, but the tracker does not lose it) are found by <code class="docutils literal notranslate"><span class="pre">pupil.blinks_detect_partial()</span></code> and interpolated with <code class="docutils literal notranslate"><span class="pre">blinks_interpolate(partial=True)</span></code>:</p>
+<div class="nbinput docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[6]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">plt</span><span class="o">.</span><span class="n">figure</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">18</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
+<span class="n">d</span><span class="o">.</span><span class="n">pupil</span><span class="o">.</span><span class="n">blinks_detect</span><span class="p">()</span><span class="o">.</span><span class="n">pupil</span><span class="o">.</span><span class="n">blinks_detect_partial</span><span class="p">()</span>
+<span class="n">d</span><span class="o">.</span><span class="n">plot</span><span class="o">.</span><span class="n">plot_pupil</span><span class="p">(</span><span class="n">plot_range</span><span class="o">=</span><span class="p">(</span><span class="mi">4</span><span class="p">,</span> <span class="mf">4.05</span><span class="p">)</span> <span class="o">*</span> <span class="n">u</span><span class="o">.</span><span class="n">min</span><span class="p">,</span> <span class="n">units</span><span class="o">=</span><span class="s2">"min"</span><span class="p">,</span> <span class="n">show_events</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">title</span><span class="p">(</span><span class="s1">'with partial blinks'</span><span class="p">)</span>
+<span class="n">d</span><span class="o">.</span><span class="n">get_layer_intervals</span><span class="p">(</span><span class="s2">"partial_blink"</span><span class="p">,</span> <span class="n">variables</span><span class="o">=</span><span class="s2">"pupil"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="nboutput docutils container">
+<div class="prompt empty docutils container">
+</div>
+<div class="output_area stderr docutils container">
+<div class="highlight"><pre>
+<span class="ansi-green-fg">pp: 12:17:54</span> | <span class="ansi-bold">INFO    </span> | <span class="ansi-cyan-fg">blinks_detect_partial</span>:<span class="ansi-cyan-fg">928</span> | <span class="ansi-bold">left_pupil: 0 partial blinks</span>
+</pre></div></div>
+</div>
+<div class="nboutput docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[6]:
+</pre></div>
+</div>
+<div class="output_area docutils container">
+<div class="highlight"><pre>
+{&#39;left_pupil&#39;: Intervals &#39;left_pupil_partial_blink&#39; | 0 intervals}
+</pre></div></div>
+</div>
+<div class="nboutput nblast docutils container">
+<div class="prompt empty docutils container">
+</div>
+<div class="output_area docutils container">
+<img alt="../_images/notebooks_blinks_11_2.png" src="../_images/notebooks_blinks_11_2.png" />
 </div>
 </div>
 <p>To check all detected blinks at once, <code class="docutils literal notranslate"><span class="pre">plot_blinks()</span></code> plots each blink in its own panel (it can also write the plots to a PDF file with <code class="docutils literal notranslate"><span class="pre">pdf_file=</span></code>). The number in each panel is the index of the blink, which helps to find individual blinks in the data:</p>
@@ -811,7 +825,7 @@ the data.</p>
 <div class="output_area docutils container">
 <div class="highlight"><pre>
 masked samples: 0
-masked samples (strict policy): 4966
+masked samples (strict policy): 4964
 </pre></div></div>
 </div>
 <div class="nboutput nblast docutils container">
@@ -820,9 +834,9 @@ masked samples (strict policy): 4966
 </div>
 <div class="output_area docutils container">
 <div class="highlight"><pre>
-{&#39;left_pupil&#39;: Intervals &#39;left_pupil_interpolated&#39; | 9 intervals (total duration: 9932.00 ms), 1103.56 ms +/- 920.65 ms, [394.00 ms, 3454.00 ms],
- &#39;left_interp&#39;: Intervals &#39;left_interp_interpolated&#39; | 9 intervals (total duration: 8492.00 ms), 943.56 ms +/- 920.65 ms, [234.00 ms, 3294.00 ms],
- &#39;left_interp2&#39;: Intervals &#39;left_interp2_interpolated&#39; | 9 intervals (total duration: 9932.00 ms), 1103.56 ms +/- 920.65 ms, [394.00 ms, 3454.00 ms]}
+{&#39;left_pupil&#39;: Intervals &#39;left_pupil_interpolated&#39; | 12 intervals (total duration: 9928.00 ms), 827.33 ms +/- 370.97 ms, [412.00 ms, 1472.00 ms],
+ &#39;left_interp&#39;: Intervals &#39;left_interp_interpolated&#39; | 14 intervals (total duration: 7786.00 ms), 556.14 ms +/- 328.39 ms, [252.00 ms, 1312.00 ms],
+ &#39;left_interp2&#39;: Intervals &#39;left_interp2_interpolated&#39; | 12 intervals (total duration: 9928.00 ms), 827.33 ms +/- 370.97 ms, [412.00 ms, 1472.00 ms]}
 </pre></div></div>
 </div>
 </section>

@@ -19,6 +19,8 @@
       ~Dataset.cite
       ~Dataset.convert
       ~Dataset.download
+      ~Dataset.exclude
+      ~Dataset.excluded
       ~Dataset.fetch
       ~Dataset.files
       ~Dataset.info
@@ -27,10 +29,15 @@
       ~Dataset.load_all
       ~Dataset.local_path
       ~Dataset.participants
-      ~Dataset.preprocessing
+      ~Dataset.preprocess
+      ~Dataset.preprocessed
+      ~Dataset.quality_report
+      ~Dataset.read
       ~Dataset.read_recording
       ~Dataset.recordings
       ~Dataset.refresh
+      ~Dataset.segments
+      ~Dataset.select
       ~Dataset.subjects
       ~Dataset.table
       ~Dataset.trials

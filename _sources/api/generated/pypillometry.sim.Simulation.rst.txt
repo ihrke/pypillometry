@@ -18,6 +18,7 @@
    
       ~Simulation.add
       ~Simulation.blinks
+      ~Simulation.comb
       ~Simulation.foreshortening
       ~Simulation.gaze
       ~Simulation.loss

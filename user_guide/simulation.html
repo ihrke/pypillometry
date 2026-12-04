@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Simulated data &#8212; pypillometry v2.3.1</title>
+    <title>Simulated data &#8212; pypillometry v2.4.0</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../_static/documentation_options.js?v=9c04c56e"></script>
+    <script src="../_static/documentation_options.js?v=b627b0b9"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -56,12 +56,12 @@
     <link rel="icon" href="../_static/pypillometry_logo_200x200.png"/>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="Datasets and studies" href="datasets.html" />
+    <link rel="next" title="Analysing a study" href="studies.html" />
     <link rel="prev" title="Modeling the pupil signal" href="modeling.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v2.3.1" />
+  <meta name="docsearch:version" content="v2.4.0" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -423,7 +423,8 @@
 </details></li>
 <li class="toctree-l1"><a class="reference internal" href="modeling.html">Modeling the pupil signal</a></li>
 <li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">Simulated data</a></li>
-<li class="toctree-l1"><a class="reference internal" href="datasets.html">Datasets and studies</a></li>
+<li class="toctree-l1"><a class="reference internal" href="studies.html">Analysing a study</a></li>
+<li class="toctree-l1"><a class="reference internal" href="datasets.html">Open datasets</a></li>
 <li class="toctree-l1"><a class="reference internal" href="settings.html">Settings and logging</a></li>
 </ul>
 </div>
@@ -568,10 +569,15 @@ of it is covered</p></td>
 <td><p>short losses of the pupil without transient; then all samples
 without pupil are set missing (also in the gaze)</p></td>
 </tr>
+<tr class="row-odd"><td><p>missing</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">.comb()</span></code> (<a class="reference internal" href="../api/generated/pypillometry.sim.Comb.html#pypillometry.sim.Comb" title="pypillometry.sim.Comb"><code class="xref py py-class docutils literal notranslate"><span class="pre">Comb</span></code></a>)</p></td>
+<td><p>comb artifacts: bursts of short dropouts with lowered samples at
+their edges (or short drops)</p></td>
+</tr>
 </tbody>
 </table>
 </div>
-<p>The parameters of <a class="reference internal" href="../api/generated/pypillometry.sim.TimescalePupil.html#pypillometry.sim.TimescalePupil" title="pypillometry.sim.TimescalePupil"><code class="xref py py-class docutils literal notranslate"><span class="pre">TimescalePupil</span></code></a> are those of
+<p>The parameters of <a class="reference internal" href="../api/generated/pypillometry.sim.TimescalePupil.html#pypillometry.sim.TimescalePupil" title="pypillometry.sim.TimescalePupil"><code class="xref py py-class docutils literal notranslate"><span class="pre">TimescalePupil</span></code></a> are those of one eye in
 <a class="reference internal" href="../api/generated/pypillometry.TimescaleModel.html#pypillometry.TimescaleModel.params" title="pypillometry.TimescaleModel.params"><code class="xref py py-attr docutils literal notranslate"><span class="pre">TimescaleModel.params</span></code></a>;
 parameters that are not given are the centre of the general prior,
 i.e. typical values from real recordings.</p>
@@ -792,11 +798,11 @@ recipe.</p>
       </div>
     </a>
     <a class="right-next"
-       href="datasets.html"
+       href="studies.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">Datasets and studies</p>
+        <p class="prev-next-title">Analysing a study</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>

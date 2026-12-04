@@ -1,0 +1,6 @@
+﻿flank\_run
+==========
+
+.. currentmodule:: pypillometry.signal
+
+.. autofunction:: flank_run

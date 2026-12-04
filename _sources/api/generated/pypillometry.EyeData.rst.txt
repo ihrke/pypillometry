@@ -21,6 +21,7 @@
       ~EyeData.blink_stats
       ~EyeData.clear_layer
       ~EyeData.copy
+      ~EyeData.copy_variable
       ~EyeData.crop
       ~EyeData.downsample
       ~EyeData.drop_data
@@ -45,9 +46,11 @@
       ~EyeData.interpolate_intervals
       ~EyeData.keep_intervals
       ~EyeData.layer_stats
+      ~EyeData.local_level
       ~EyeData.mask
       ~EyeData.mask_as_intervals
       ~EyeData.mask_intervals
+      ~EyeData.mask_islands
       ~EyeData.mask_signal
       ~EyeData.merge_eyes
       ~EyeData.merge_masks
@@ -55,6 +58,7 @@
       ~EyeData.print_history
       ~EyeData.quality_report
       ~EyeData.remove_intervals
+      ~EyeData.rename_variable
       ~EyeData.reset_time
       ~EyeData.scale
       ~EyeData.set_blinks

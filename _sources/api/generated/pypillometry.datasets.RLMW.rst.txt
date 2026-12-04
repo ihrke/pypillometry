@@ -19,6 +19,8 @@
       ~RLMW.cite
       ~RLMW.convert
       ~RLMW.download
+      ~RLMW.exclude
+      ~RLMW.excluded
       ~RLMW.fetch
       ~RLMW.files
       ~RLMW.info
@@ -27,10 +29,15 @@
       ~RLMW.load_all
       ~RLMW.local_path
       ~RLMW.participants
-      ~RLMW.preprocessing
+      ~RLMW.preprocess
+      ~RLMW.preprocessed
+      ~RLMW.quality_report
+      ~RLMW.read
       ~RLMW.read_recording
       ~RLMW.recordings
       ~RLMW.refresh
+      ~RLMW.segments
+      ~RLMW.select
       ~RLMW.subjects
       ~RLMW.table
       ~RLMW.trials

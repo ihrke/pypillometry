@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Missing data &#8212; pypillometry v2.3.1</title>
+    <title>Missing data &#8212; pypillometry v2.4.0</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../_static/documentation_options.js?v=9c04c56e"></script>
+    <script src="../_static/documentation_options.js?v=b627b0b9"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -59,7 +59,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v2.3.1" />
+  <meta name="docsearch:version" content="v2.4.0" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -421,7 +421,8 @@
 </details></li>
 <li class="toctree-l1"><a class="reference internal" href="modeling.html">Modeling the pupil signal</a></li>
 <li class="toctree-l1"><a class="reference internal" href="simulation.html">Simulated data</a></li>
-<li class="toctree-l1"><a class="reference internal" href="datasets.html">Datasets and studies</a></li>
+<li class="toctree-l1"><a class="reference internal" href="studies.html">Analysing a study</a></li>
+<li class="toctree-l1"><a class="reference internal" href="datasets.html">Open datasets</a></li>
 <li class="toctree-l1"><a class="reference internal" href="settings.html">Settings and logging</a></li>
 </ul>
 </div>
@@ -548,6 +549,24 @@ exists on the channels the method checks.</p>
 <td><p><a class="reference internal" href="../api/generated/pypillometry.eyedata.pupil.PupilNamespace.html#pypillometry.eyedata.pupil.PupilNamespace.blinks_detect" title="pypillometry.eyedata.pupil.PupilNamespace.blinks_detect"><code class="xref py py-meth docutils literal notranslate"><span class="pre">blinks_detect()</span></code></a>,
 <a class="reference internal" href="../api/generated/pypillometry.eyedata.pupil.PupilNamespace.html#pypillometry.eyedata.pupil.PupilNamespace.blinks_merge_close" title="pypillometry.eyedata.pupil.PupilNamespace.blinks_merge_close"><code class="xref py py-meth docutils literal notranslate"><span class="pre">blinks_merge_close()</span></code></a>,
 <a class="reference internal" href="../api/generated/pypillometry.EyeData.html#pypillometry.EyeData.set_blinks" title="pypillometry.EyeData.set_blinks"><code class="xref py py-meth docutils literal notranslate"><span class="pre">set_blinks()</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;partial_blink&quot;</span></code></p></td>
+<td><p>a fast fall and rise of the pupil without missing samples</p></td>
+<td><p><a class="reference internal" href="../api/generated/pypillometry.eyedata.pupil.PupilNamespace.html#pypillometry.eyedata.pupil.PupilNamespace.blinks_detect_partial" title="pypillometry.eyedata.pupil.PupilNamespace.blinks_detect_partial"><code class="xref py py-meth docutils literal notranslate"><span class="pre">blinks_detect_partial()</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;transient&quot;</span></code></p></td>
+<td><p>a fast change of the pupil that is an artifact (e.g., next to a
+dropout)</p></td>
+<td><p><a class="reference internal" href="../api/generated/pypillometry.eyedata.pupil.PupilNamespace.html#pypillometry.eyedata.pupil.PupilNamespace.mask_transients" title="pypillometry.eyedata.pupil.PupilNamespace.mask_transients"><code class="xref py py-meth docutils literal notranslate"><span class="pre">mask_transients()</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;comb&quot;</span></code></p></td>
+<td><p>short drops of the pupil that come back up within a few ms, often
+many in a row (a comb)</p></td>
+<td><p><a class="reference internal" href="../api/generated/pypillometry.eyedata.pupil.PupilNamespace.html#pypillometry.eyedata.pupil.PupilNamespace.mask_comb" title="pypillometry.eyedata.pupil.PupilNamespace.mask_comb"><code class="xref py py-meth docutils literal notranslate"><span class="pre">mask_comb()</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;island&quot;</span></code></p></td>
+<td><p>a short stretch of data between unusable ones</p></td>
+<td><p><a class="reference internal" href="../api/generated/pypillometry.EyeData.html#pypillometry.EyeData.mask_islands" title="pypillometry.EyeData.mask_islands"><code class="xref py py-meth docutils literal notranslate"><span class="pre">mask_islands()</span></code></a></p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;offscreen&quot;</span></code></p></td>
 <td><p>the gaze (x, y) is outside the screen</p></td>
@@ -753,11 +772,10 @@ samples. You rarely need it for a standard analysis.</p>
 <section id="detecting-and-interpolating">
 <h3>Detecting and interpolating<a class="headerlink" href="#detecting-and-interpolating" title="Link to this heading">#</a></h3>
 <ul class="simple">
-<li><p><a class="reference internal" href="../api/generated/pypillometry.eyedata.pupil.PupilNamespace.html#pypillometry.eyedata.pupil.PupilNamespace.blinks_detect" title="pypillometry.eyedata.pupil.PupilNamespace.blinks_detect"><code class="xref py py-meth docutils literal notranslate"><span class="pre">blinks_detect()</span></code></a> looks for runs of NaN (and
-<code class="docutils literal notranslate"><span class="pre">blink_val</span></code>) in the stored values and for blinks in the velocity
-profile of the recorded samples, so it can find blinks where no sample
-is NaN. Blinks are cut at excluded periods (a break without data is not
-a blink).</p></li>
+<li><p><a class="reference internal" href="../api/generated/pypillometry.eyedata.pupil.PupilNamespace.html#pypillometry.eyedata.pupil.PupilNamespace.blinks_detect" title="pypillometry.eyedata.pupil.PupilNamespace.blinks_detect"><code class="xref py py-meth docutils literal notranslate"><span class="pre">blinks_detect()</span></code></a> looks for runs of NaN (or 0) in
+the stored values with a closing or reopening of the lid next to them.
+Blinks are cut at excluded periods (a break without data is not a
+blink).</p></li>
 <li><p><a class="reference internal" href="../api/generated/pypillometry.eyedata.pupil.PupilNamespace.html#pypillometry.eyedata.pupil.PupilNamespace.blinks_interpolate" title="pypillometry.eyedata.pupil.PupilNamespace.blinks_interpolate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">blinks_interpolate()</span></code></a> replaces the pupil values in
 each blink (extended by a margin) and sets the <code class="docutils literal notranslate"><span class="pre">&quot;interpolated&quot;</span></code> layer
 there; the <code class="docutils literal notranslate"><span class="pre">&quot;blink&quot;</span></code> layer stays, so recorded and reconstructed

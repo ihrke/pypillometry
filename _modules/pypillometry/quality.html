@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>pypillometry.quality &#8212; pypillometry v2.3.1</title>
+    <title>pypillometry.quality &#8212; pypillometry v2.4.0</title>
   
   
   
@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../_static/documentation_options.js?v=9c04c56e"></script>
+    <script src="../../_static/documentation_options.js?v=b627b0b9"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -414,7 +414,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v2.3.1" />
+  <meta name="docsearch:version" content="v2.4.0" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -829,11 +829,14 @@ window.runMermaid = runMermaid;</script>
 <span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">textwrap</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Union</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span><span class="p">,</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Iterator</span><span class="p">,</span> <span class="n">KeysView</span><span class="p">,</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Union</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">.templates</span><span class="w"> </span><span class="kn">import</span> <span class="n">render</span>
+
+<span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
 
 <span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"QualityReport"</span><span class="p">,</span> <span class="s2">"QualityMetric"</span><span class="p">]</span>
 
@@ -878,10 +881,14 @@ window.runMermaid = runMermaid;</script>
     <span class="s2">"blinks.mean_duration"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
     <span class="s2">"blinks.time_pct"</span><span class="p">:</span> <span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">20</span><span class="p">,</span> <span class="mi">35</span><span class="p">),</span>
     <span class="s2">"blinks.n_long"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="s2">"blinks.n_partial"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="s2">"blinks.partial_time_pct"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
     <span class="c1"># masks and interpolation (after preprocessing)</span>
     <span class="s2">"artifacts.pupil_masked_pct"</span><span class="p">:</span> <span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">20</span><span class="p">,</span> <span class="mi">35</span><span class="p">),</span>
     <span class="s2">"artifacts.gaze_masked_pct"</span><span class="p">:</span> <span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">20</span><span class="p">,</span> <span class="mi">35</span><span class="p">),</span>
     <span class="s2">"artifacts.interpolated_pct"</span><span class="p">:</span> <span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">20</span><span class="p">,</span> <span class="mi">30</span><span class="p">),</span>
+    <span class="s2">"artifacts.transient_pct"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="s2">"artifacts.island_pct"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
     <span class="s2">"artifacts.offscreen_pct"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
     <span class="s2">"artifacts.divergence_pct"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
     <span class="s2">"artifacts.user_pct"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
@@ -1035,7 +1042,7 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="QualityMetric.to_dict">
 <a class="viewcode-back" href="../../api/generated/pypillometry.QualityMetric.html#pypillometry.QualityMetric.to_dict">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">to_dict</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">to_dict</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""Return the metric as a dict (value, unit, label, description)."""</span>
         <span class="n">v</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">value</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">floating</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">integer</span><span class="p">)):</span>
@@ -1085,22 +1092,22 @@ window.runMermaid = runMermaid;</script>
         <span class="bp">self</span><span class="o">.</span><span class="n">sections</span> <span class="o">=</span> <span class="n">sections</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">thresholds</span> <span class="o">=</span> <span class="n">thresholds</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="fm">__getitem__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">section</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__getitem__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">section</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">QualityMetric</span><span class="p">]]:</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">sections</span><span class="p">[</span><span class="n">section</span><span class="p">]</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="fm">__contains__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">section</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__contains__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">section</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">section</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">sections</span>
 
 <div class="viewcode-block" id="QualityReport.keys">
 <a class="viewcode-back" href="../../api/generated/pypillometry.QualityReport.html#pypillometry.QualityReport.keys">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">keys</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">keys</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">KeysView</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""Return the available sections."""</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">sections</span><span class="o">.</span><span class="n">keys</span><span class="p">()</span></div>
 
 
 <div class="viewcode-block" id="QualityReport.metrics">
 <a class="viewcode-back" href="../../api/generated/pypillometry.QualityReport.html#pypillometry.QualityReport.metrics">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">metrics</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">metrics</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">,</span> <span class="n">QualityMetric</span><span class="p">]]:</span>
 <span class="w">        </span><span class="sd">"""Iterate over all measures as ``(section, group, QualityMetric)``."""</span>
         <span class="k">for</span> <span class="n">section</span><span class="p">,</span> <span class="n">groups</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">sections</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
             <span class="k">for</span> <span class="n">group</span><span class="p">,</span> <span class="n">metrics</span> <span class="ow">in</span> <span class="n">groups</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
@@ -1115,7 +1122,7 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="QualityReport.labels">
 <a class="viewcode-back" href="../../api/generated/pypillometry.QualityReport.html#pypillometry.QualityReport.labels">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">labels</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">labels</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Return the worst label for each section and group.</span>
 
@@ -1136,7 +1143,7 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="QualityReport.issues">
 <a class="viewcode-back" href="../../api/generated/pypillometry.QualityReport.html#pypillometry.QualityReport.issues">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">issues</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">min_label</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"poor"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">issues</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">min_label</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"poor"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">,</span> <span class="n">QualityMetric</span><span class="p">]]:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Return the measures with a label of `min_label` or worse.</span>
 
@@ -1160,7 +1167,7 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="QualityReport.to_dict">
 <a class="viewcode-back" href="../../api/generated/pypillometry.QualityReport.html#pypillometry.QualityReport.to_dict">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">to_dict</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">flat</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">to_dict</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">flat</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Return the report as a dictionary.</span>
 
@@ -1223,7 +1230,7 @@ window.runMermaid = runMermaid;</script>
         <span class="k">if</span> <span class="n">color</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">color</span> <span class="o">=</span> <span class="n">_supports_color</span><span class="p">()</span>
 
-        <span class="k">def</span><span class="w"> </span><span class="nf">lab</span><span class="p">(</span><span class="n">label</span><span class="p">,</span> <span class="n">width</span><span class="o">=</span><span class="mi">0</span><span class="p">):</span>
+        <span class="k">def</span><span class="w"> </span><span class="nf">lab</span><span class="p">(</span><span class="n">label</span><span class="p">,</span> <span class="n">width</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">_ansi_label</span><span class="p">(</span><span class="n">label</span><span class="p">,</span> <span class="n">width</span><span class="p">,</span> <span class="n">color</span><span class="p">)</span>
 
         <span class="n">overall</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">overall</span>
@@ -1283,7 +1290,7 @@ window.runMermaid = runMermaid;</script>
     <span class="c1"># ------------------------------------------------------------------</span>
     <span class="c1"># HTML representation</span>
     <span class="c1"># ------------------------------------------------------------------</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_tables</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_tables</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Return the sections as tables (shared by the text and HTML output).</span>
 
@@ -1307,7 +1314,7 @@ window.runMermaid = runMermaid;</script>
                                <span class="n">groups</span><span class="o">=</span><span class="n">group_names</span><span class="p">,</span> <span class="n">rows</span><span class="o">=</span><span class="n">rows</span><span class="p">))</span>
         <span class="k">return</span> <span class="n">tables</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">_html_context</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_html_context</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""Context for templates/quality_report.html."""</span>
         <span class="k">return</span> <span class="nb">dict</span><span class="p">(</span><span class="n">report</span><span class="o">=</span><span class="bp">self</span><span class="p">,</span> <span class="n">tables</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_tables</span><span class="p">(),</span> <span class="n">issues</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">issues</span><span class="p">())</span>
 
@@ -1320,7 +1327,139 @@ window.runMermaid = runMermaid;</script>
 <span class="c1"># ----------------------------------------------------------------------</span>
 <span class="c1"># Summary of several reports</span>
 <span class="c1"># ----------------------------------------------------------------------</span>
-<span class="k">def</span><span class="w"> </span><span class="nf">_summary_rows</span><span class="p">(</span><span class="n">reports</span><span class="p">):</span>
+<div class="viewcode-block" id="QualityReports">
+<a class="viewcode-back" href="../../api/generated/pypillometry.QualityReports.html#pypillometry.QualityReports">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">QualityReports</span><span class="p">(</span><span class="nb">dict</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Quality reports of several recordings (e.g., of a dataset).</span>
+
+<span class="sd">    A dict ``key -&gt; QualityReport``, made by</span>
+<span class="sd">    :meth:`Dataset.quality_report &lt;pypillometry.datasets.Dataset.quality_report&gt;`</span>
+<span class="sd">    (key: ``(subject, task)``, or the subject if the dataset has no tasks).</span>
+<span class="sd">    It is shown as a summary table, one row per recording, with the overall</span>
+<span class="sd">    label and the worst label of each section; the individual reports are</span>
+<span class="sd">    its values (``reports["002"]``).</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    data : dict, optional</span>
+<span class="sd">        key -&gt; QualityReport</span>
+<span class="sd">    headers : dict, optional</span>
+<span class="sd">        key -&gt; header shown above the report in :meth:`to_text` and</span>
+<span class="sd">        :meth:`to_html` (default: the name of the row)</span>
+<span class="sd">    tooltips : dict, optional</span>
+<span class="sd">        key -&gt; text shown when hovering over the row in :meth:`to_html`</span>
+<span class="sd">    item : str, optional</span>
+<span class="sd">        what a row is, in the summary table (default ``"recording"``)</span>
+<span class="sd">    """</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">headers</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">tooltips</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">item</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"recording"</span><span class="p">):</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">data</span> <span class="ow">or</span> <span class="p">{})</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">item</span> <span class="o">=</span> <span class="n">item</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">headers</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">headers</span> <span class="ow">or</span> <span class="p">{})</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">tooltips</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">tooltips</span> <span class="ow">or</span> <span class="p">{})</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_headers</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+        <span class="k">return</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">headers</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">k</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">n</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_names</span><span class="p">())]</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_names</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+        <span class="k">return</span> <span class="p">[</span><span class="s2">"/"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">k</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">key</span> <span class="k">if</span> <span class="n">k</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">)</span>
+                <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">)</span> <span class="k">else</span> <span class="nb">str</span><span class="p">(</span><span class="n">key</span><span class="p">)</span> <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="bp">self</span><span class="p">]</span>
+
+<div class="viewcode-block" id="QualityReports.to_pandas">
+<a class="viewcode-back" href="../../api/generated/pypillometry.QualityReports.html#pypillometry.QualityReports.to_pandas">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">to_pandas</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">long</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"pd.DataFrame"</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        All measures as a :class:`pandas.DataFrame`.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        long : bool, optional</span>
+<span class="sd">            If False (default), one row per recording, with columns as in</span>
+<span class="sd">            :meth:`QualityReport.to_dict` with ``flat=True`` (e.g.,</span>
+<span class="sd">            ``"pupil.left.missing_pct"`` and its label). If True, one row</span>
+<span class="sd">            per measure and recording, with columns ``subject`` (and</span>
+<span class="sd">            ``task``), ``section``, ``group`` (the eye, or ``"all"``),</span>
+<span class="sd">            ``measure``, ``value``, ``unit`` and ``label``; e.g.</span>
+<span class="sd">            ``df.query("section == 'calibration'")``.</span>
+<span class="sd">        """</span>
+        <span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+        <span class="n">keys</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
+        <span class="n">tasks</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">keys</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">all</span><span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">k</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">keys</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">long</span><span class="p">:</span>
+            <span class="n">ids</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"subject"</span><span class="p">,</span> <span class="s2">"task"</span><span class="p">]</span> <span class="k">if</span> <span class="n">tasks</span> <span class="k">else</span> <span class="p">[</span><span class="s2">"subject"</span><span class="p">]</span>
+            <span class="n">rows</span> <span class="o">=</span> <span class="p">[(</span><span class="o">*</span><span class="p">(</span><span class="n">k</span> <span class="k">if</span> <span class="n">tasks</span> <span class="k">else</span> <span class="p">(</span><span class="n">k</span><span class="p">,)),</span> <span class="n">section</span><span class="p">,</span> <span class="n">group</span><span class="p">,</span> <span class="n">m</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
+                     <span class="n">m</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()[</span><span class="s2">"value"</span><span class="p">],</span> <span class="n">m</span><span class="o">.</span><span class="n">unit</span><span class="p">,</span> <span class="n">m</span><span class="o">.</span><span class="n">label</span><span class="p">)</span>
+                    <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">r</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">for</span> <span class="n">section</span><span class="p">,</span> <span class="n">group</span><span class="p">,</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">r</span><span class="o">.</span><span class="n">metrics</span><span class="p">()]</span>
+            <span class="k">return</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="n">columns</span><span class="o">=</span><span class="n">ids</span> <span class="o">+</span> <span class="p">[</span><span class="s2">"section"</span><span class="p">,</span> <span class="s2">"group"</span><span class="p">,</span> <span class="s2">"measure"</span><span class="p">,</span>
+                                                     <span class="s2">"value"</span><span class="p">,</span> <span class="s2">"unit"</span><span class="p">,</span> <span class="s2">"label"</span><span class="p">])</span>
+        <span class="n">rows</span> <span class="o">=</span> <span class="p">[</span><span class="n">r</span><span class="o">.</span><span class="n">to_dict</span><span class="p">(</span><span class="n">flat</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">values</span><span class="p">()]</span>
+        <span class="k">if</span> <span class="n">tasks</span><span class="p">:</span>
+            <span class="n">index</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">MultiIndex</span><span class="o">.</span><span class="n">from_tuples</span><span class="p">(</span><span class="n">keys</span><span class="p">,</span> <span class="n">names</span><span class="o">=</span><span class="p">[</span><span class="s2">"subject"</span><span class="p">,</span> <span class="s2">"task"</span><span class="p">])</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">index</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">Index</span><span class="p">(</span><span class="n">keys</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"subject"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="n">index</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="QualityReports.to_html">
+<a class="viewcode-back" href="../../api/generated/pypillometry.QualityReports.html#pypillometry.QualityReports.to_html">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">to_html</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">fname</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Write the reports to an HTML page: the summary table, linked to the</span>
+<span class="sd">        individual reports below it (as ``pypilinfo --html``).</span>
+<span class="sd">        """</span>
+        <span class="n">tooltips</span> <span class="o">=</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">tooltips</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">k</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="bp">self</span><span class="p">]</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">tooltips</span> <span class="k">else</span> <span class="kc">None</span>
+        <span class="n">page</span> <span class="o">=</span> <span class="n">_html_page</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_headers</span><span class="p">(),</span> <span class="bp">self</span><span class="o">.</span><span class="n">values</span><span class="p">())),</span>
+                          <span class="n">names</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_names</span><span class="p">(),</span> <span class="n">tooltips</span><span class="o">=</span><span class="n">tooltips</span><span class="p">,</span> <span class="n">item</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">item</span><span class="p">)</span>
+        <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">fname</span><span class="p">,</span> <span class="s2">"w"</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+            <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">page</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="QualityReports.to_text">
+<a class="viewcode-back" href="../../api/generated/pypillometry.QualityReports.html#pypillometry.QualityReports.to_text">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">to_text</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">reports</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span> <span class="n">color</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">bool</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+                <span class="n">descriptions</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        The summary table (for more than one report) and the reports as text.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        reports : bool</span>
+<span class="sd">            also the individual reports, each below its header (default</span>
+<span class="sd">            True); else only the summary table</span>
+<span class="sd">        color, descriptions</span>
+<span class="sd">            see :meth:`QualityReport.to_text`</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="p">:</span>
+            <span class="k">return</span> <span class="s2">"QualityReports (no reports)"</span>
+        <span class="n">parts</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">reports</span><span class="p">:</span>
+            <span class="n">parts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">_summary_text</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_names</span><span class="p">(),</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">values</span><span class="p">()),</span> <span class="n">color</span><span class="o">=</span><span class="n">color</span><span class="p">,</span>
+                                       <span class="n">item</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">item</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">reports</span><span class="p">:</span>
+            <span class="n">parts</span> <span class="o">+=</span> <span class="p">[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">header</span><span class="si">}</span><span class="se">\n</span><span class="s2">"</span> <span class="o">+</span> <span class="n">r</span><span class="o">.</span><span class="n">to_text</span><span class="p">(</span><span class="n">color</span><span class="o">=</span><span class="n">color</span><span class="p">,</span> <span class="n">descriptions</span><span class="o">=</span><span class="n">descriptions</span><span class="p">)</span>
+                      <span class="k">for</span> <span class="n">header</span><span class="p">,</span> <span class="n">r</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_headers</span><span class="p">(),</span> <span class="bp">self</span><span class="o">.</span><span class="n">values</span><span class="p">())]</span>
+        <span class="k">return</span> <span class="s2">"</span><span class="se">\n\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">parts</span><span class="p">)</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">to_text</span><span class="p">(</span><span class="n">reports</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_repr_html_</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">.templates</span><span class="w"> </span><span class="kn">import</span> <span class="n">render</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="p">:</span>
+            <span class="k">return</span> <span class="s2">"&lt;p&gt;QualityReports (no reports)&lt;/p&gt;"</span>
+        <span class="n">reports</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">values</span><span class="p">())</span>
+        <span class="n">sections</span><span class="p">,</span> <span class="n">rows</span> <span class="o">=</span> <span class="n">_summary_rows</span><span class="p">(</span><span class="n">reports</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">row</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_names</span><span class="p">(),</span> <span class="n">rows</span><span class="p">):</span>
+            <span class="n">row</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span> <span class="n">anchor</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">tooltip</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                       <span class="n">labels</span><span class="o">=</span><span class="p">[</span><span class="n">row</span><span class="p">[</span><span class="s2">"overall"</span><span class="p">]]</span> <span class="o">+</span> <span class="p">[</span><span class="n">row</span><span class="p">[</span><span class="s2">"sections"</span><span class="p">][</span><span class="n">s</span><span class="p">]</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">sections</span><span class="p">])</span>
+        <span class="k">return</span> <span class="n">render</span><span class="p">(</span><span class="s2">"quality_summary.html"</span><span class="p">,</span> <span class="n">rows</span><span class="o">=</span><span class="n">rows</span><span class="p">,</span> <span class="n">item</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">item</span><span class="p">,</span>
+                      <span class="n">sections</span><span class="o">=</span><span class="p">[</span><span class="n">SECTION_TITLES</span><span class="p">[</span><span class="n">s</span><span class="p">]</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">sections</span><span class="p">])</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_summary_rows</span><span class="p">(</span><span class="n">reports</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]]:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Return the columns and rows of a summary table for several reports.</span>
 
@@ -1342,17 +1481,18 @@ window.runMermaid = runMermaid;</script>
     <span class="k">return</span> <span class="n">sections</span><span class="p">,</span> <span class="n">rows</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_summary_text</span><span class="p">(</span><span class="n">names</span><span class="p">,</span> <span class="n">reports</span><span class="p">,</span> <span class="n">color</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">bool</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Summary table of several reports as text (one row per report)."""</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_summary_text</span><span class="p">(</span><span class="n">names</span><span class="p">,</span> <span class="n">reports</span><span class="p">,</span> <span class="n">color</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">bool</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">item</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"file"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Summary table of several reports as text (one row per report; `item`:</span>
+<span class="sd">    what a row is, e.g. "file" or "recording")."""</span>
     <span class="k">if</span> <span class="n">color</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">color</span> <span class="o">=</span> <span class="n">_supports_color</span><span class="p">()</span>
     <span class="n">sections</span><span class="p">,</span> <span class="n">rows</span> <span class="o">=</span> <span class="n">_summary_rows</span><span class="p">(</span><span class="n">reports</span><span class="p">)</span>
     <span class="n">titles</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"Duration"</span><span class="p">,</span> <span class="s2">"Overall"</span><span class="p">]</span> <span class="o">+</span> <span class="p">[</span><span class="n">SECTION_TITLES</span><span class="p">[</span><span class="n">s</span><span class="p">]</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">sections</span><span class="p">]</span> <span class="o">+</span> <span class="p">[</span><span class="s2">"Issues"</span><span class="p">]</span>
-    <span class="n">name_w</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">n</span><span class="p">)</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="nb">list</span><span class="p">(</span><span class="n">names</span><span class="p">)</span> <span class="o">+</span> <span class="p">[</span><span class="s2">"File"</span><span class="p">])</span>
+    <span class="n">name_w</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">n</span><span class="p">)</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="nb">list</span><span class="p">(</span><span class="n">names</span><span class="p">)</span> <span class="o">+</span> <span class="p">[</span><span class="n">item</span><span class="o">.</span><span class="n">capitalize</span><span class="p">()])</span>
     <span class="n">dur_w</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="s2">"duration"</span><span class="p">])</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">rows</span> <span class="o">+</span> <span class="p">[</span><span class="nb">dict</span><span class="p">(</span><span class="n">duration</span><span class="o">=</span><span class="s2">"duration"</span><span class="p">)])</span>
     <span class="n">widths</span> <span class="o">=</span> <span class="p">[</span><span class="n">dur_w</span><span class="p">]</span> <span class="o">+</span> <span class="p">[</span><span class="nb">max</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">t</span><span class="p">),</span> <span class="mi">4</span><span class="p">)</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">titles</span><span class="p">[</span><span class="mi">1</span><span class="p">:]]</span>
-    <span class="n">lines</span> <span class="o">=</span> <span class="p">[</span><span class="sa">f</span><span class="s2">"Summary of </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">reports</span><span class="p">)</span><span class="si">}</span><span class="s2"> files"</span><span class="p">,</span>
-             <span class="s2">"  "</span><span class="o">.</span><span class="n">join</span><span class="p">([</span><span class="s2">"File"</span><span class="o">.</span><span class="n">ljust</span><span class="p">(</span><span class="n">name_w</span><span class="p">)]</span> <span class="o">+</span> <span class="p">[</span><span class="n">t</span><span class="o">.</span><span class="n">ljust</span><span class="p">(</span><span class="n">w</span><span class="p">)</span> <span class="k">for</span> <span class="n">t</span><span class="p">,</span> <span class="n">w</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">titles</span><span class="p">,</span> <span class="n">widths</span><span class="p">)])</span><span class="o">.</span><span class="n">rstrip</span><span class="p">()]</span>
+    <span class="n">lines</span> <span class="o">=</span> <span class="p">[</span><span class="sa">f</span><span class="s2">"Summary of </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">reports</span><span class="p">)</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">item</span><span class="si">}</span><span class="s2">s"</span><span class="p">,</span>
+             <span class="s2">"  "</span><span class="o">.</span><span class="n">join</span><span class="p">([</span><span class="n">item</span><span class="o">.</span><span class="n">capitalize</span><span class="p">()</span><span class="o">.</span><span class="n">ljust</span><span class="p">(</span><span class="n">name_w</span><span class="p">)]</span> <span class="o">+</span> <span class="p">[</span><span class="n">t</span><span class="o">.</span><span class="n">ljust</span><span class="p">(</span><span class="n">w</span><span class="p">)</span> <span class="k">for</span> <span class="n">t</span><span class="p">,</span> <span class="n">w</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">titles</span><span class="p">,</span> <span class="n">widths</span><span class="p">)])</span><span class="o">.</span><span class="n">rstrip</span><span class="p">()]</span>
     <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">row</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">names</span><span class="p">,</span> <span class="n">rows</span><span class="p">):</span>
         <span class="n">labs</span> <span class="o">=</span> <span class="p">[</span><span class="n">row</span><span class="p">[</span><span class="s2">"overall"</span><span class="p">]]</span> <span class="o">+</span> <span class="p">[</span><span class="n">row</span><span class="p">[</span><span class="s2">"sections"</span><span class="p">][</span><span class="n">s</span><span class="p">]</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">sections</span><span class="p">]</span>
         <span class="n">cells</span> <span class="o">=</span> <span class="p">[</span><span class="n">name</span><span class="o">.</span><span class="n">ljust</span><span class="p">(</span><span class="n">name_w</span><span class="p">),</span> <span class="n">row</span><span class="p">[</span><span class="s2">"duration"</span><span class="p">]</span><span class="o">.</span><span class="n">rjust</span><span class="p">(</span><span class="n">dur_w</span><span class="p">)]</span>
@@ -1363,7 +1503,7 @@ window.runMermaid = runMermaid;</script>
     <span class="k">return</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_html_page</span><span class="p">(</span><span class="n">entries</span><span class="p">,</span> <span class="n">names</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">tooltips</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_html_page</span><span class="p">(</span><span class="n">entries</span><span class="p">,</span> <span class="n">names</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">tooltips</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">item</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"file"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Return a full HTML page with several quality reports.</span>
 
@@ -1390,14 +1530,15 @@ window.runMermaid = runMermaid;</script>
             <span class="n">row</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">names</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">anchor</span><span class="o">=</span><span class="sa">f</span><span class="s2">"report-</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
                        <span class="n">tooltip</span><span class="o">=</span><span class="n">tooltips</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">if</span> <span class="n">tooltips</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
                        <span class="n">labels</span><span class="o">=</span><span class="p">[</span><span class="n">row</span><span class="p">[</span><span class="s2">"overall"</span><span class="p">]]</span> <span class="o">+</span> <span class="p">[</span><span class="n">row</span><span class="p">[</span><span class="s2">"sections"</span><span class="p">][</span><span class="n">s</span><span class="p">]</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">sections</span><span class="p">])</span>
-        <span class="n">context</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">rows</span><span class="o">=</span><span class="n">rows</span><span class="p">,</span> <span class="n">sections</span><span class="o">=</span><span class="p">[</span><span class="n">SECTION_TITLES</span><span class="p">[</span><span class="n">s</span><span class="p">]</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">sections</span><span class="p">])</span>
+        <span class="n">context</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">rows</span><span class="o">=</span><span class="n">rows</span><span class="p">,</span> <span class="n">sections</span><span class="o">=</span><span class="p">[</span><span class="n">SECTION_TITLES</span><span class="p">[</span><span class="n">s</span><span class="p">]</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">sections</span><span class="p">],</span>
+                       <span class="n">item</span><span class="o">=</span><span class="n">item</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">render</span><span class="p">(</span><span class="s2">"quality_page.html"</span><span class="p">,</span> <span class="o">**</span><span class="n">context</span><span class="p">)</span>
 
 
 <span class="c1"># ----------------------------------------------------------------------</span>
 <span class="c1"># Computation</span>
 <span class="c1"># ----------------------------------------------------------------------</span>
-<span class="k">def</span><span class="w"> </span><span class="nf">_merge_thresholds</span><span class="p">(</span><span class="n">thresholds</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">dict</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_merge_thresholds</span><span class="p">(</span><span class="n">thresholds</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">dict</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">tuple</span><span class="p">]]:</span>
 <span class="w">    </span><span class="sd">"""Merge user thresholds into the defaults (and check them)."""</span>
     <span class="n">res</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">DEFAULT_QUALITY_THRESHOLDS</span><span class="p">)</span>
     <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">bounds</span> <span class="ow">in</span> <span class="p">(</span><span class="n">thresholds</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
@@ -1473,7 +1614,7 @@ window.runMermaid = runMermaid;</script>
         <span class="bp">self</span><span class="o">.</span><span class="n">thresholds</span> <span class="o">=</span> <span class="n">thresholds</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">sections</span> <span class="o">=</span> <span class="p">{}</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">add</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">section</span><span class="p">,</span> <span class="n">group</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">title</span><span class="p">,</span> <span class="n">value</span><span class="p">,</span> <span class="n">unit</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span> <span class="n">description</span><span class="o">=</span><span class="s2">""</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">add</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">section</span><span class="p">,</span> <span class="n">group</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">title</span><span class="p">,</span> <span class="n">value</span><span class="p">,</span> <span class="n">unit</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span> <span class="n">description</span><span class="o">=</span><span class="s2">""</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">bounds</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">thresholds</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">section</span><span class="si">}</span><span class="s2">.</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
         <span class="n">m</span> <span class="o">=</span> <span class="n">QualityMetric</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="n">title</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="n">value</span><span class="p">,</span> <span class="n">unit</span><span class="o">=</span><span class="n">unit</span><span class="p">,</span>
                           <span class="n">label</span><span class="o">=</span><span class="n">_label</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">bounds</span><span class="p">),</span> <span class="n">description</span><span class="o">=</span><span class="n">description</span><span class="p">,</span>
@@ -1513,7 +1654,7 @@ window.runMermaid = runMermaid;</script>
     <span class="n">n</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">inc</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span>
     <span class="n">dur_min</span> <span class="o">=</span> <span class="n">n</span> <span class="o">/</span> <span class="n">fs</span> <span class="o">/</span> <span class="mf">60.0</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">included</span><span class="p">(</span><span class="n">v</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">included</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">inc</span><span class="p">,</span> <span class="n">v</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
 
     <span class="n">raw</span> <span class="o">=</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">included</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
@@ -1546,7 +1687,7 @@ window.runMermaid = runMermaid;</script>
               <span class="s2">"number of gaps in the time vector, where the eye tracker stored no "</span>
               <span class="s2">"samples (filled with missing data when the data were read)"</span><span class="p">)</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">dropouts</span><span class="p">(</span><span class="n">section</span><span class="p">,</span> <span class="n">eye</span><span class="p">,</span> <span class="n">missing</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">dropouts</span><span class="p">(</span><span class="n">section</span><span class="p">,</span> <span class="n">eye</span><span class="p">,</span> <span class="n">missing</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="c1"># `missing` is False in excluded periods, so dropouts end there</span>
         <span class="n">runs</span> <span class="o">=</span> <span class="n">_run_lengths</span><span class="p">(</span><span class="n">missing</span><span class="p">)</span>
         <span class="n">b</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">section</span><span class="p">,</span> <span class="n">eye</span><span class="p">,</span> <span class="s2">"dropout_rate"</span><span class="p">,</span> <span class="s2">"dropouts"</span><span class="p">,</span>
@@ -1646,7 +1787,8 @@ window.runMermaid = runMermaid;</script>
     <span class="n">blinks_mask</span> <span class="o">=</span> <span class="p">{}</span>
     <span class="k">for</span> <span class="n">eye</span> <span class="ow">in</span> <span class="nb">list</span><span class="p">(</span><span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="n">pupil_eyes</span> <span class="o">+</span> <span class="n">gaze_eyes</span><span class="p">)):</span>
         <span class="n">var</span> <span class="o">=</span> <span class="s2">"pupil"</span> <span class="k">if</span> <span class="n">eye</span> <span class="ow">in</span> <span class="n">pupil_eyes</span> <span class="k">else</span> <span class="s2">"x"</span>
-        <span class="k">if</span> <span class="s2">"blink"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">layer_names</span><span class="p">:</span>  <span class="c1"># no blink detection</span>
+        <span class="n">partial</span> <span class="o">=</span> <span class="s2">"partial_blink"</span> <span class="ow">in</span> <span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">layer_names</span> <span class="ow">and</span> <span class="n">var</span> <span class="o">==</span> <span class="s2">"pupil"</span>
+        <span class="k">if</span> <span class="s2">"blink"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">layer_names</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">partial</span><span class="p">:</span>  <span class="c1"># no blink detection</span>
             <span class="k">continue</span>
         <span class="n">bl</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">get_blinks</span><span class="p">(</span><span class="n">eye</span><span class="p">,</span> <span class="n">var</span><span class="p">,</span> <span class="n">units</span><span class="o">=</span><span class="s2">"samples"</span><span class="p">)[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">eye</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">var</span><span class="si">}</span><span class="s2">"</span><span class="p">]</span>
         <span class="n">blinks_mask</span><span class="p">[</span><span class="n">eye</span><span class="p">]</span> <span class="o">=</span> <span class="n">bl</span><span class="o">.</span><span class="n">to_mask</span><span class="p">(</span><span class="n">obj</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">bool</span><span class="p">)</span> <span class="o">&amp;</span> <span class="n">inc</span>
@@ -1666,23 +1808,33 @@ window.runMermaid = runMermaid;</script>
               <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">dur_ms</span> <span class="o">&gt;</span> <span class="n">LONG_BLINK_MS</span><span class="p">)),</span> <span class="s2">""</span><span class="p">,</span>
               <span class="sa">f</span><span class="s2">"number of blinks longer than </span><span class="si">{</span><span class="n">LONG_BLINK_MS</span><span class="si">}</span><span class="s2"> ms (may be eye "</span>
               <span class="s2">"closures or tracking losses rather than blinks)"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">partial</span><span class="p">:</span>
+            <span class="n">pmask</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get_layer</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">eye</span><span class="si">}</span><span class="s2">_pupil"</span><span class="p">,</span> <span class="s2">"partial_blink"</span><span class="p">)</span> <span class="o">&amp;</span> <span class="n">inc</span>
+            <span class="kn">from</span><span class="w"> </span><span class="nn">.intervals</span><span class="w"> </span><span class="kn">import</span> <span class="n">Intervals</span>
+            <span class="n">n_partial</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">Intervals</span><span class="o">.</span><span class="n">from_mask</span><span class="p">(</span><span class="n">pmask</span><span class="p">))</span>
+            <span class="n">b</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="s2">"blinks"</span><span class="p">,</span> <span class="n">eye</span><span class="p">,</span> <span class="s2">"n_partial"</span><span class="p">,</span> <span class="s2">"partial blinks"</span><span class="p">,</span> <span class="n">n_partial</span><span class="p">,</span> <span class="s2">""</span><span class="p">,</span>
+                  <span class="s2">"number of partial blinks (a fast fall and rise of the pupil without "</span>
+                  <span class="s2">"missing samples, see d.pupil.blinks_detect_partial)"</span><span class="p">)</span>
+            <span class="n">b</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="s2">"blinks"</span><span class="p">,</span> <span class="n">eye</span><span class="p">,</span> <span class="s2">"partial_time_pct"</span><span class="p">,</span> <span class="s2">"time in partial blinks"</span><span class="p">,</span>
+                  <span class="n">_pct</span><span class="p">(</span><span class="n">pmask</span><span class="o">.</span><span class="n">sum</span><span class="p">(),</span> <span class="n">n</span><span class="p">),</span> <span class="s2">"%"</span><span class="p">,</span>
+                  <span class="s2">"percentage of the recording covered by partial blinks"</span><span class="p">)</span>
 
     <span class="c1"># --- artifacts (only if data was masked/interpolated) ---------------</span>
     <span class="c1"># percentages of the layers per channel (of the included samples), as</span>
     <span class="c1"># in d.layer_stats()</span>
     <span class="n">stats</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">layer_stats</span><span class="p">(</span><span class="n">policy</span><span class="o">=</span><span class="n">policy</span><span class="p">)</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">channel_pct</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">name</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">channel_pct</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Percentage of `key` in layer `name` (0 if the layer is not set there)."""</span>
         <span class="k">if</span> <span class="n">n</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span>
         <span class="k">return</span> <span class="n">stats</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"percent"</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">layer</span><span class="p">(</span><span class="n">keys</span><span class="p">,</span> <span class="n">name</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">layer</span><span class="p">(</span><span class="n">keys</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Included samples where layer `name` is set for one of `keys`."""</span>
         <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">logical_or</span><span class="o">.</span><span class="n">reduce</span><span class="p">([</span><span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get_layer</span><span class="p">(</span><span class="n">k</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">keys</span><span class="p">])</span> <span class="o">&amp;</span> <span class="n">inc</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">missing</span><span class="p">(</span><span class="n">keys</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">missing</span><span class="p">(</span><span class="n">keys</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Included samples that are NaN in one of `keys`."""</span>
         <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">logical_or</span><span class="o">.</span><span class="n">reduce</span><span class="p">([</span><span class="o">~</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">raw</span><span class="p">[</span><span class="n">k</span><span class="p">])</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">keys</span><span class="p">])</span> <span class="o">&amp;</span> <span class="n">inc</span>
 
@@ -1715,6 +1867,25 @@ window.runMermaid = runMermaid;</script>
                             <span class="s2">"policy)"</span><span class="p">))</span>
             <span class="k">if</span> <span class="n">eye</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">pupil_eyes</span><span class="p">:</span>
                 <span class="n">keys</span><span class="p">,</span> <span class="n">m</span><span class="p">,</span> <span class="n">nan</span> <span class="o">=</span> <span class="n">gkeys</span><span class="p">,</span> <span class="n">gm</span><span class="p">,</span> <span class="n">gnan</span>
+        <span class="k">if</span> <span class="n">eye</span> <span class="ow">in</span> <span class="n">pupil_eyes</span> <span class="ow">and</span> <span class="s2">"transient"</span> <span class="ow">in</span> <span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">layer_names</span><span class="p">:</span>
+            <span class="n">processed</span> <span class="o">=</span> <span class="kc">True</span>
+            <span class="n">metrics</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="s2">"transient_pct"</span><span class="p">,</span> <span class="s2">"masked transients"</span><span class="p">,</span>
+                            <span class="n">channel_pct</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">eye</span><span class="si">}</span><span class="s2">_pupil"</span><span class="p">,</span> <span class="s2">"transient"</span><span class="p">),</span>
+                            <span class="s2">"percentage of pupil samples masked as transients (fast "</span>
+                            <span class="s2">"changes that are artifacts, see d.pupil.mask_transients)"</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">eye</span> <span class="ow">in</span> <span class="n">pupil_eyes</span> <span class="ow">and</span> <span class="s2">"comb"</span> <span class="ow">in</span> <span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">layer_names</span><span class="p">:</span>
+            <span class="n">processed</span> <span class="o">=</span> <span class="kc">True</span>
+            <span class="n">metrics</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="s2">"comb_pct"</span><span class="p">,</span> <span class="s2">"masked comb artifacts"</span><span class="p">,</span>
+                            <span class="n">channel_pct</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">eye</span><span class="si">}</span><span class="s2">_pupil"</span><span class="p">,</span> <span class="s2">"comb"</span><span class="p">),</span>
+                            <span class="s2">"percentage of pupil samples masked as comb artifacts (short "</span>
+                            <span class="s2">"drops that come back up within a few ms, see "</span>
+                            <span class="s2">"d.pupil.mask_comb)"</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">eye</span> <span class="ow">in</span> <span class="n">pupil_eyes</span> <span class="ow">and</span> <span class="s2">"island"</span> <span class="ow">in</span> <span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">layer_names</span><span class="p">:</span>
+            <span class="n">processed</span> <span class="o">=</span> <span class="kc">True</span>
+            <span class="n">metrics</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="s2">"island_pct"</span><span class="p">,</span> <span class="s2">"masked islands"</span><span class="p">,</span>
+                            <span class="n">channel_pct</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">eye</span><span class="si">}</span><span class="s2">_pupil"</span><span class="p">,</span> <span class="s2">"island"</span><span class="p">),</span>
+                            <span class="s2">"percentage of pupil samples masked as islands (short "</span>
+                            <span class="s2">"stretches of data between masked ones, see d.mask_islands)"</span><span class="p">))</span>
         <span class="c1"># masked time split by layer (any variable of the eye)</span>
         <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">title</span><span class="p">,</span> <span class="n">desc</span> <span class="ow">in</span> <span class="p">(</span>
                 <span class="p">(</span><span class="s2">"offscreen"</span><span class="p">,</span> <span class="s2">"masked off-screen"</span><span class="p">,</span> <span class="s2">"gaze off the screen "</span>
@@ -1745,10 +1916,12 @@ window.runMermaid = runMermaid;</script>
             <span class="k">continue</span>
         <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">title</span><span class="p">,</span> <span class="n">value</span><span class="p">,</span> <span class="n">desc</span> <span class="ow">in</span> <span class="n">metrics</span><span class="p">:</span>
             <span class="n">b</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="s2">"artifacts"</span><span class="p">,</span> <span class="n">eye</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">title</span><span class="p">,</span> <span class="n">value</span><span class="p">,</span> <span class="s2">"%"</span><span class="p">,</span> <span class="n">desc</span><span class="p">)</span>
-        <span class="n">other</span> <span class="o">=</span> <span class="n">m</span> <span class="o">&amp;</span> <span class="o">~</span><span class="n">nan</span> <span class="o">&amp;</span> <span class="o">~</span><span class="n">layer</span><span class="p">(</span><span class="n">keys</span><span class="p">,</span> <span class="s2">"blink"</span><span class="p">)</span> <span class="o">&amp;</span> <span class="o">~</span><span class="n">layer</span><span class="p">(</span><span class="n">keys</span><span class="p">,</span> <span class="s2">"interpolated"</span><span class="p">)</span>
+        <span class="n">other</span> <span class="o">=</span> <span class="p">(</span><span class="n">m</span> <span class="o">&amp;</span> <span class="o">~</span><span class="n">nan</span> <span class="o">&amp;</span> <span class="o">~</span><span class="n">layer</span><span class="p">(</span><span class="n">keys</span><span class="p">,</span> <span class="s2">"blink"</span><span class="p">)</span> <span class="o">&amp;</span> <span class="o">~</span><span class="n">layer</span><span class="p">(</span><span class="n">keys</span><span class="p">,</span> <span class="s2">"partial_blink"</span><span class="p">)</span>
+                 <span class="o">&amp;</span> <span class="o">~</span><span class="n">layer</span><span class="p">(</span><span class="n">keys</span><span class="p">,</span> <span class="s2">"interpolated"</span><span class="p">))</span>
         <span class="n">b</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="s2">"artifacts"</span><span class="p">,</span> <span class="n">eye</span><span class="p">,</span> <span class="s2">"other_pct"</span><span class="p">,</span> <span class="s2">"other artifacts"</span><span class="p">,</span> <span class="n">_pct</span><span class="p">(</span><span class="n">other</span><span class="o">.</span><span class="n">sum</span><span class="p">(),</span> <span class="n">n</span><span class="p">),</span> <span class="s2">"%"</span><span class="p">,</span>
               <span class="s2">"percentage of samples masked for other reasons than missing data, blinks "</span>
-              <span class="s2">"or interpolation (e.g., off-screen gaze, eye divergence, user masks, "</span>
+              <span class="s2">"(also partial ones) or interpolation (e.g., off-screen gaze, eye "</span>
+              <span class="s2">"divergence, user masks, "</span>
               <span class="s2">"layers of your own)"</span><span class="p">)</span>
 
     <span class="c1"># --- calibration ----------------------------------------------------</span>

@@ -1,0 +1,6 @@
+﻿detect\_comb
+============
+
+.. currentmodule:: pypillometry.signal
+
+.. autofunction:: detect_comb

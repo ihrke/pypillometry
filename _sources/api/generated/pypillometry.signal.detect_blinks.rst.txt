@@ -1,0 +1,6 @@
+﻿detect\_blinks
+==============
+
+.. currentmodule:: pypillometry.signal
+
+.. autofunction:: detect_blinks

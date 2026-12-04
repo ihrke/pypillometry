@@ -81,6 +81,11 @@ Channels in ``eyedata.aux`` (see :attr:`EyeData.aux <pypillometry.EyeData.aux>`)
 
 Names that are neither a variable of the eyes nor in ``aux`` are skipped with a warning.
 
+A variable with an uncertainty band (``V_lower`` and ``V_upper``, e.g. from
+:meth:`TimescaleModel.store(interval=...) <pypillometry.TimescaleModel.store>`)
+is drawn with the band; ``B`` shows or hides it. ``plot_timeseries()`` and
+``plot_pupil()`` draw the bands as well.
+
 
 Adding Overlays
 ---------------
@@ -116,6 +121,15 @@ with their name and the eye:
                                                                      inplace=False)
     kalman.name = "kalman"
     pp.view(mahot, overlay=kalman, variables=["pupil"])
+
+``colors`` sets the colors of single traces by their name (see
+:func:`view`), e.g. the raw signal in light gray below a smoothed
+one:
+
+.. code-block:: python
+
+    pp.view(eyedata, variables=["pupil"], overlay={"smoothed": smoothed["left_pupil"]},
+            colors={"left_pupil": "lightgray", "smoothed": "black"})
 
 
 Extra Subplots

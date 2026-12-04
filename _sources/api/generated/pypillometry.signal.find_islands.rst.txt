@@ -1,0 +1,6 @@
+﻿find\_islands
+=============
+
+.. currentmodule:: pypillometry.signal
+
+.. autofunction:: find_islands

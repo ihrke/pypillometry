@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>pypillometry.datasets.robison2022 &#8212; pypillometry v2.3.1</title>
+    <title>pypillometry.datasets.robison2022 &#8212; pypillometry v2.4.0</title>
   
   
   
@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../_static/documentation_options.js?v=9c04c56e"></script>
+    <script src="../../../_static/documentation_options.js?v=b627b0b9"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -414,7 +414,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v2.3.1" />
+  <meta name="docsearch:version" content="v2.4.0" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -895,7 +895,7 @@ window.runMermaid = runMermaid;</script>
         <span class="s2">"pvt"</span><span class="p">:</span> <span class="s2">"psychomotor vigilance task"</span><span class="p">,</span>
         <span class="s2">"cd"</span><span class="p">:</span> <span class="s2">"colour change detection"</span><span class="p">,</span>
     <span class="p">}</span>
-    <span class="n">recording_pattern</span> <span class="o">=</span> <span class="p">(</span><span class="sa">r</span><span class="s2">"Data/Eye data/(?P&lt;task&gt;pxb|pvt|cd)/raw/"</span>
+    <span class="n">pattern</span> <span class="o">=</span> <span class="p">(</span><span class="sa">r</span><span class="s2">"Data/Eye data/(?P&lt;task&gt;pxb|pvt|cd)/raw/"</span>
                          <span class="sa">r</span><span class="s2">"(?P=task)(?:_eye)?_(?P&lt;subject&gt;\d+)\.tsv"</span><span class="p">)</span>
     <span class="n">tables</span> <span class="o">=</span> <span class="p">{</span>
         <span class="s2">"demographics"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"path"</span><span class="p">:</span> <span class="s2">"Data/demographics.txt"</span><span class="p">,</span>
@@ -929,7 +929,7 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="RobisonBrewer2022.read_recording">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.datasets.RobisonBrewer2022.html#pypillometry.datasets.RobisonBrewer2022.read_recording">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">read_recording</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">files</span><span class="p">,</span> <span class="n">subject</span><span class="p">,</span> <span class="n">task</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">read_recording</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">files</span><span class="p">,</span> <span class="n">subject</span><span class="p">,</span> <span class="n">task</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">EyeData</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">EyeData</span><span class="o">.</span><span class="n">from_gazepoint</span><span class="p">(</span><span class="n">files</span><span class="p">[</span><span class="s2">"recording"</span><span class="p">],</span> <span class="n">gaze</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
                                       <span class="n">label_prefix</span><span class="o">=</span><span class="s2">"VAR "</span><span class="p">)</span></div>
 </div>

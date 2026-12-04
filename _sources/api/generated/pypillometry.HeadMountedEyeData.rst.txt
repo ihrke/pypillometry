@@ -21,6 +21,7 @@
       ~HeadMountedEyeData.blink_stats
       ~HeadMountedEyeData.clear_layer
       ~HeadMountedEyeData.copy
+      ~HeadMountedEyeData.copy_variable
       ~HeadMountedEyeData.crop
       ~HeadMountedEyeData.downsample
       ~HeadMountedEyeData.drop_data
@@ -46,9 +47,11 @@
       ~HeadMountedEyeData.interpolate_intervals
       ~HeadMountedEyeData.keep_intervals
       ~HeadMountedEyeData.layer_stats
+      ~HeadMountedEyeData.local_level
       ~HeadMountedEyeData.mask
       ~HeadMountedEyeData.mask_as_intervals
       ~HeadMountedEyeData.mask_intervals
+      ~HeadMountedEyeData.mask_islands
       ~HeadMountedEyeData.mask_signal
       ~HeadMountedEyeData.merge_eyes
       ~HeadMountedEyeData.merge_masks
@@ -56,6 +59,7 @@
       ~HeadMountedEyeData.print_history
       ~HeadMountedEyeData.quality_report
       ~HeadMountedEyeData.remove_intervals
+      ~HeadMountedEyeData.rename_variable
       ~HeadMountedEyeData.reset_time
       ~HeadMountedEyeData.scale
       ~HeadMountedEyeData.set_blinks

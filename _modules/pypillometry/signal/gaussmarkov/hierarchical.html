@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>pypillometry.signal.gaussmarkov.hierarchical &#8212; pypillometry v2.3.1</title>
+    <title>pypillometry.signal.gaussmarkov.hierarchical &#8212; pypillometry v2.4.0</title>
   
   
   
@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../../_static/documentation_options.js?v=9c04c56e"></script>
+    <script src="../../../../_static/documentation_options.js?v=b627b0b9"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -414,7 +414,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v2.3.1" />
+  <meta name="docsearch:version" content="v2.4.0" />
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -838,14 +838,14 @@ window.runMermaid = runMermaid;</script>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">loguru</span><span class="w"> </span><span class="kn">import</span> <span class="n">logger</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">.bank</span><span class="w"> </span><span class="kn">import</span> <span class="n">GaussianPrior</span><span class="p">,</span> <span class="n">fit_bank</span><span class="p">,</span> <span class="n">_as_prior</span><span class="p">,</span> <span class="n">_psd</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.bank</span><span class="w"> </span><span class="kn">import</span> <span class="n">BankFit</span><span class="p">,</span> <span class="n">GaussianPrior</span><span class="p">,</span> <span class="n">TimescaleBank</span><span class="p">,</span> <span class="n">fit_bank</span><span class="p">,</span> <span class="n">_as_prior</span><span class="p">,</span> <span class="n">_psd</span>
 
 <span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"GroupFit"</span><span class="p">,</span> <span class="s2">"fit_group"</span><span class="p">,</span> <span class="s2">"reference_prior"</span><span class="p">]</span>
 
 
 <div class="viewcode-block" id="reference_prior">
 <a class="viewcode-back" href="../../../../api/generated/pypillometry.signal.gaussmarkov.reference_prior.html#pypillometry.signal.gaussmarkov.reference_prior">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">reference_prior</span><span class="p">(</span><span class="n">bank</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">reference_prior</span><span class="p">(</span><span class="n">bank</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">GaussianPrior</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Wide prior for fits of single recordings without pooling (signals in</span>
 <span class="sd">    log-%): it only keeps parameters that the data do not determine from</span>
@@ -903,21 +903,21 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        whether the group mean changed by less than the tolerance in the</span>
 <span class="sd">        last iteration</span>
 <span class="sd">    """</span>
-    <span class="n">bank</span><span class="p">:</span> <span class="nb">object</span>
+    <span class="n">bank</span><span class="p">:</span> <span class="n">TimescaleBank</span>
     <span class="n">mu</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
     <span class="n">Sigma</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
-    <span class="n">fits</span><span class="p">:</span> <span class="nb">list</span>
-    <span class="n">individual</span><span class="p">:</span> <span class="nb">list</span>
-    <span class="n">history</span><span class="p">:</span> <span class="nb">list</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span>
+    <span class="n">fits</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">BankFit</span><span class="p">]</span>
+    <span class="n">individual</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">BankFit</span><span class="p">]</span>
+    <span class="n">history</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span>
     <span class="n">converged</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
 
     <span class="nd">@property</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">sd</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">sd</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""standard deviations of the parameters between the recordings"""</span>
         <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">Sigma</span><span class="p">))</span>
 
     <span class="nd">@property</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">prior</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">prior</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">GaussianPrior</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        The group distribution as a prior (:class:`GaussianPrior`), e.g.</span>
 <span class="sd">        for the fit of a new recording of the same kind.</span>
@@ -926,30 +926,30 @@ window.runMermaid = runMermaid;</script>
                              <span class="sa">f</span><span class="s2">"group of </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">fits</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 
     <span class="nd">@property</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">thetas</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">thetas</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""(N, p) array of the shrunk estimates"""</span>
         <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">f</span><span class="o">.</span><span class="n">theta</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">fits</span><span class="p">])</span></div>
 
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_fit_job</span><span class="p">(</span><span class="n">args</span><span class="p">):</span>
-    <span class="n">bank</span><span class="p">,</span> <span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">fs</span><span class="p">,</span> <span class="n">segments</span><span class="p">),</span> <span class="n">prior</span><span class="p">,</span> <span class="n">theta0</span> <span class="o">=</span> <span class="n">args</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_fit_job</span><span class="p">(</span><span class="n">shared</span><span class="p">,</span> <span class="n">job</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">BankFit</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""the fit of one recording: `shared` is (bank, prior), `job` is</span>
+<span class="sd">    ((y, fs, segments), theta0)"""</span>
+    <span class="n">bank</span><span class="p">,</span> <span class="n">prior</span> <span class="o">=</span> <span class="n">shared</span>
+    <span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">fs</span><span class="p">,</span> <span class="n">segments</span><span class="p">),</span> <span class="n">theta0</span> <span class="o">=</span> <span class="n">job</span>
     <span class="k">return</span> <span class="n">fit_bank</span><span class="p">(</span><span class="n">bank</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">fs</span><span class="p">,</span> <span class="n">segments</span><span class="o">=</span><span class="n">segments</span><span class="p">,</span> <span class="n">prior</span><span class="o">=</span><span class="n">prior</span><span class="p">,</span> <span class="n">theta0</span><span class="o">=</span><span class="n">theta0</span><span class="p">)</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_map</span><span class="p">(</span><span class="n">fct</span><span class="p">,</span> <span class="n">jobs</span><span class="p">,</span> <span class="n">n_jobs</span><span class="p">,</span> <span class="n">what</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""results of fct for the jobs, in parallel processes if n_jobs != 1"""</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_map</span><span class="p">(</span><span class="n">shared</span><span class="p">,</span> <span class="n">jobs</span><span class="p">,</span> <span class="n">n_jobs</span><span class="p">,</span> <span class="n">what</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">BankFit</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""the fits of the jobs, in parallel processes if n_jobs != 1 (the</span>
+<span class="sd">    model is sent once per process; see :func:`pypillometry._parallel.process_map`)"""</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">..._parallel</span><span class="w"> </span><span class="kn">import</span> <span class="n">process_map</span>
     <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">"fit_group: </span><span class="si">{</span><span class="n">what</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">jobs</span><span class="p">)</span><span class="si">}</span><span class="s2"> recordings)"</span><span class="p">)</span>
-    <span class="k">if</span> <span class="n">n_jobs</span> <span class="o">==</span> <span class="mi">1</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">jobs</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
-        <span class="k">return</span> <span class="p">[</span><span class="n">fct</span><span class="p">(</span><span class="n">j</span><span class="p">)</span> <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="n">jobs</span><span class="p">]</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">concurrent.futures</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProcessPoolExecutor</span>
-    <span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
-    <span class="n">workers</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">n_jobs</span> <span class="ow">or</span> <span class="nb">max</span><span class="p">((</span><span class="n">os</span><span class="o">.</span><span class="n">cpu_count</span><span class="p">()</span> <span class="ow">or</span> <span class="mi">2</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="nb">len</span><span class="p">(</span><span class="n">jobs</span><span class="p">))</span>
-    <span class="k">with</span> <span class="n">ProcessPoolExecutor</span><span class="p">(</span><span class="n">max_workers</span><span class="o">=</span><span class="n">workers</span><span class="p">)</span> <span class="k">as</span> <span class="n">ex</span><span class="p">:</span>
-        <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="n">ex</span><span class="o">.</span><span class="n">map</span><span class="p">(</span><span class="n">fct</span><span class="p">,</span> <span class="n">jobs</span><span class="p">))</span>
+    <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="n">process_map</span><span class="p">(</span><span class="n">_fit_job</span><span class="p">,</span> <span class="n">shared</span><span class="p">,</span> <span class="n">jobs</span><span class="p">,</span> <span class="n">n_jobs</span><span class="p">,</span> <span class="n">what</span><span class="o">=</span><span class="s2">"the model"</span><span class="p">,</span>
+                            <span class="n">ordered</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_post_cov</span><span class="p">(</span><span class="n">fit</span><span class="p">,</span> <span class="n">precision</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_post_cov</span><span class="p">(</span><span class="n">fit</span><span class="p">,</span> <span class="n">precision</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Laplace covariance of a fit under a prior with the given precision"""</span>
     <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">inv</span><span class="p">(</span><span class="n">_psd</span><span class="p">(</span><span class="n">fit</span><span class="o">.</span><span class="n">hessian</span><span class="p">)</span> <span class="o">+</span> <span class="n">precision</span><span class="p">)</span>
 
@@ -957,7 +957,7 @@ window.runMermaid = runMermaid;</script>
 <div class="viewcode-block" id="fit_group">
 <a class="viewcode-back" href="../../../../api/generated/pypillometry.signal.gaussmarkov.fit_group.html#pypillometry.signal.gaussmarkov.fit_group">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">fit_group</span><span class="p">(</span><span class="n">bank</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">n_iter</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">tol</span><span class="o">=</span><span class="mf">0.01</span><span class="p">,</span> <span class="n">cov</span><span class="o">=</span><span class="s2">"diag"</span><span class="p">,</span> <span class="n">prior0</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">individual</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-              <span class="n">n_jobs</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+              <span class="n">n_jobs</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">GroupFit</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Empirical-Bayes fit of a group of recordings (see</span>
 <span class="sd">    :mod:`~pypillometry.signal.gaussmarkov.hierarchical`).</span>
@@ -985,8 +985,9 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        fits without pooling from an earlier run (with Hessians), to skip</span>
 <span class="sd">        the first step</span>
 <span class="sd">    n_jobs : int, optional</span>
-<span class="sd">        number of processes (default: one per core but one; 1: no</span>
-<span class="sd">        parallel processes)</span>
+<span class="sd">        number of processes (at most one per recording); None (default):</span>
+<span class="sd">        all cores but one; 1: no parallel processes; negative as in joblib</span>
+<span class="sd">        (-1: all cores). Inside a parallel process, "all cores" is its share.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
@@ -1000,7 +1001,7 @@ window.runMermaid = runMermaid;</script>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"a group needs at least two recordings"</span><span class="p">)</span>
     <span class="n">prior0</span> <span class="o">=</span> <span class="n">reference_prior</span><span class="p">(</span><span class="n">bank</span><span class="p">)</span> <span class="k">if</span> <span class="n">prior0</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">_as_prior</span><span class="p">(</span><span class="n">prior0</span><span class="p">,</span> <span class="n">bank</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">individual</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">individual</span> <span class="o">=</span> <span class="n">_map</span><span class="p">(</span><span class="n">_fit_job</span><span class="p">,</span> <span class="p">[(</span><span class="n">bank</span><span class="p">,</span> <span class="n">d</span><span class="p">,</span> <span class="n">prior0</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">data</span><span class="p">],</span> <span class="n">n_jobs</span><span class="p">,</span>
+        <span class="n">individual</span> <span class="o">=</span> <span class="n">_map</span><span class="p">((</span><span class="n">bank</span><span class="p">,</span> <span class="n">prior0</span><span class="p">),</span> <span class="p">[(</span><span class="n">d</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">data</span><span class="p">],</span> <span class="n">n_jobs</span><span class="p">,</span>
                           <span class="s2">"individual fits"</span><span class="p">)</span>
     <span class="k">elif</span> <span class="nb">len</span><span class="p">(</span><span class="n">individual</span><span class="p">)</span> <span class="o">!=</span> <span class="n">N</span> <span class="ow">or</span> <span class="nb">any</span><span class="p">(</span><span class="n">f</span><span class="o">.</span><span class="n">hessian</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">individual</span><span class="p">):</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"individual must hold one fit with a Hessian per recording"</span><span class="p">)</span>
@@ -1020,7 +1021,7 @@ window.runMermaid = runMermaid;</script>
     <span class="n">fits</span><span class="p">,</span> <span class="n">converged</span> <span class="o">=</span> <span class="n">individual</span><span class="p">,</span> <span class="kc">False</span>
     <span class="k">for</span> <span class="n">it</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_iter</span><span class="p">):</span>
         <span class="n">prior</span> <span class="o">=</span> <span class="n">GaussianPrior</span><span class="p">(</span><span class="n">mu</span><span class="o">.</span><span class="n">copy</span><span class="p">(),</span> <span class="n">Sigma</span><span class="o">.</span><span class="n">copy</span><span class="p">(),</span> <span class="nb">list</span><span class="p">(</span><span class="n">bank</span><span class="o">.</span><span class="n">names</span><span class="p">),</span> <span class="s2">"group"</span><span class="p">)</span>
-        <span class="n">fits</span> <span class="o">=</span> <span class="n">_map</span><span class="p">(</span><span class="n">_fit_job</span><span class="p">,</span> <span class="p">[(</span><span class="n">bank</span><span class="p">,</span> <span class="n">d</span><span class="p">,</span> <span class="n">prior</span><span class="p">,</span> <span class="n">f</span><span class="o">.</span><span class="n">theta</span><span class="p">)</span> <span class="k">for</span> <span class="n">d</span><span class="p">,</span> <span class="n">f</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">fits</span><span class="p">)],</span>
+        <span class="n">fits</span> <span class="o">=</span> <span class="n">_map</span><span class="p">((</span><span class="n">bank</span><span class="p">,</span> <span class="n">prior</span><span class="p">),</span> <span class="p">[(</span><span class="n">d</span><span class="p">,</span> <span class="n">f</span><span class="o">.</span><span class="n">theta</span><span class="p">)</span> <span class="k">for</span> <span class="n">d</span><span class="p">,</span> <span class="n">f</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">fits</span><span class="p">)],</span>
                     <span class="n">n_jobs</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"EM iteration </span><span class="si">{</span><span class="n">it</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
         <span class="n">TH</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">f</span><span class="o">.</span><span class="n">theta</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">fits</span><span class="p">])</span>
         <span class="n">prec</span> <span class="o">=</span> <span class="n">prior</span><span class="o">.</span><span class="n">precision</span>

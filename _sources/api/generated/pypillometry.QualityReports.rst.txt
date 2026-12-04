@@ -1,0 +1,37 @@
+﻿QualityReports
+==============
+
+.. currentmodule:: pypillometry
+
+.. autoclass:: QualityReports
+   :members:
+   :inherited-members:
+   :show-inheritance:
+
+   
+   
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+      :nosignatures:
+   
+      ~QualityReports.clear
+      ~QualityReports.copy
+      ~QualityReports.fromkeys
+      ~QualityReports.get
+      ~QualityReports.items
+      ~QualityReports.keys
+      ~QualityReports.pop
+      ~QualityReports.popitem
+      ~QualityReports.setdefault
+      ~QualityReports.to_html
+      ~QualityReports.to_pandas
+      ~QualityReports.to_text
+      ~QualityReports.update
+      ~QualityReports.values
+   
+   
+
+
+   .. rubric:: Details

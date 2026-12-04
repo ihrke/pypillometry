@@ -1,0 +1,28 @@
+﻿Comb
+====
+
+.. currentmodule:: pypillometry.sim
+
+.. autoclass:: Comb
+   :members:
+   :inherited-members:
+   :show-inheritance:
+
+   
+   
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+      :nosignatures:
+   
+      ~Comb.apply
+      ~Comb.eyes_in
+      ~Comb.from_dict
+      ~Comb.generate
+      ~Comb.to_dict
+   
+   
+
+
+   .. rubric:: Details

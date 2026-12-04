@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Datasets and studies &#8212; pypillometry v2.3.1</title>
+    <title>Open datasets &#8212; pypillometry v2.4.0</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../_static/documentation_options.js?v=9c04c56e"></script>
+    <script src="../_static/documentation_options.js?v=b627b0b9"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -55,11 +55,11 @@
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="Settings and logging" href="settings.html" />
-    <link rel="prev" title="Simulated data" href="simulation.html" />
+    <link rel="prev" title="Analysing a study" href="studies.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v2.3.1" />
+  <meta name="docsearch:version" content="v2.4.0" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -421,7 +421,8 @@
 </details></li>
 <li class="toctree-l1"><a class="reference internal" href="modeling.html">Modeling the pupil signal</a></li>
 <li class="toctree-l1"><a class="reference internal" href="simulation.html">Simulated data</a></li>
-<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">Datasets and studies</a></li>
+<li class="toctree-l1"><a class="reference internal" href="studies.html">Analysing a study</a></li>
+<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">Open datasets</a></li>
 <li class="toctree-l1"><a class="reference internal" href="settings.html">Settings and logging</a></li>
 </ul>
 </div>
@@ -466,7 +467,7 @@
     
     <li class="breadcrumb-item"><a href="index.html" class="nav-link">User guide</a></li>
     
-    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Datasets and studies</span></li>
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Open datasets</span></li>
   </ul>
 </nav>
 </div>
@@ -483,30 +484,22 @@
 <div id="searchbox"></div>
                 <article class="bd-article">
                   
-  <section id="datasets-and-studies">
-<h1>Datasets and studies<a class="headerlink" href="#datasets-and-studies" title="Link to this heading">#</a></h1>
-<p><code class="xref py py-mod docutils literal notranslate"><span class="pre">pp.datasets</span></code> works with whole studies: many
-recordings (subjects, tasks) together with tables such as demographics and
-behaviour. Every dataset has the same methods, whether it is</p>
-<ul class="simple">
-<li><p>one of the <strong>open datasets</strong> that come with pypillometry: their data are
-on OSF or figshare and are downloaded when you need them, or</p></li>
-<li><p><strong>your own study</strong> in a local folder (or on OSF), described by a small
-class (see <a class="reference internal" href="#own-study"><span class="std std-ref">Your own study</span></a>).</p></li>
-</ul>
+  <section id="open-datasets">
+<h1>Open datasets<a class="headerlink" href="#open-datasets" title="Link to this heading">#</a></h1>
+<p>pypillometry comes with a few open datasets: whole studies whose data are
+on OSF or figshare. The data are not part of pypillometry; they are
+downloaded when you first need them and kept in a folder (see
+<a class="reference internal" href="#datasets-storage"><span class="std std-ref">Where the data are stored</span></a>). Please cite the study (<code class="docutils literal notranslate"><span class="pre">ds.cite()</span></code>) when you use
+its data.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">pypillometry</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pp</span>
 
 <span class="n">pp</span><span class="o">.</span><span class="n">datasets</span><span class="o">.</span><span class="n">list_datasets</span><span class="p">()</span>        <span class="c1"># name, tracker, tasks, subjects, size</span>
 <span class="n">ds</span> <span class="o">=</span> <span class="n">pp</span><span class="o">.</span><span class="n">datasets</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"robison2022"</span><span class="p">)</span>
 <span class="n">ds</span>                                 <span class="c1"># summary of the dataset</span>
+<span class="n">ds</span><span class="o">.</span><span class="n">cite</span><span class="p">()</span>
+<span class="n">d</span> <span class="o">=</span> <span class="n">ds</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="s2">"1727"</span><span class="p">,</span> <span class="s2">"pvt"</span><span class="p">)</span>         <span class="c1"># downloads the recording if needed</span>
 </pre></div>
 </div>
-<section id="open-datasets">
-<h2>Open datasets<a class="headerlink" href="#open-datasets" title="Link to this heading">#</a></h2>
-<p>The data are not part of pypillometry. They are downloaded from the study’s
-repository when you first need them and kept in a folder (see
-<a class="reference internal" href="#datasets-storage"><span class="std std-ref">Where the data are stored</span></a>). Please cite the study (<code class="docutils literal notranslate"><span class="pre">ds.cite()</span></code>) when you use
-its data.</p>
 <div class="pst-scrollable-table-container"><table class="table">
 <colgroup>
 <col style="width: 20.0%" />
@@ -532,55 +525,16 @@ behaviour of each trial and questionnaires (2 GB; not published yet)</p></td>
 </tbody>
 </table>
 </div>
-</section>
-<section id="what-is-in-a-dataset">
-<h2>What is in a dataset<a class="headerlink" href="#what-is-in-a-dataset" title="Link to this heading">#</a></h2>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">ds</span><span class="o">.</span><span class="n">tasks</span>                 <span class="c1"># task -&gt; description ({} if there are no tasks)</span>
-<span class="n">ds</span><span class="o">.</span><span class="n">subjects</span><span class="p">()</span>            <span class="c1"># subject IDs (strings), ds.subjects("pvt") for one task</span>
-<span class="n">ds</span><span class="o">.</span><span class="n">recordings</span><span class="p">()</span>          <span class="c1"># one row per subject and task (files, size, downloaded?)</span>
-<span class="n">ds</span><span class="o">.</span><span class="n">participants</span><span class="p">()</span>        <span class="c1"># demographics, one row per subject</span>
-<span class="n">ds</span><span class="o">.</span><span class="n">tables</span>                <span class="c1"># the other tables of the study</span>
-<span class="n">ds</span><span class="o">.</span><span class="n">table</span><span class="p">(</span><span class="s2">"raven"</span><span class="p">)</span>        <span class="c1"># load one of them (a pandas.DataFrame)</span>
-<span class="n">ds</span><span class="o">.</span><span class="n">trials</span><span class="p">(</span><span class="s2">"pvt"</span><span class="p">)</span>         <span class="c1"># behaviour in a task, one row per trial</span>
-<span class="n">ds</span><span class="o">.</span><span class="n">files</span><span class="p">()</span>               <span class="c1"># all files</span>
-</pre></div>
-</div>
-<p>Subject IDs are strings; a number matches the subject with that number
-(<code class="docutils literal notranslate"><span class="pre">ds.load(2)</span></code> loads subject <code class="docutils literal notranslate"><span class="pre">&quot;002&quot;</span></code>).</p>
-</section>
-<section id="loading-recordings">
-<h2>Loading recordings<a class="headerlink" href="#loading-recordings" title="Link to this heading">#</a></h2>
-<p><a class="reference internal" href="../api/generated/pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.load" title="pypillometry.datasets.Dataset.load"><code class="xref py py-meth docutils literal notranslate"><span class="pre">load()</span></code></a> downloads one recording (if needed) and reads it into
-an <a class="reference internal" href="../api/generated/pypillometry.EyeData.html#pypillometry.EyeData" title="pypillometry.EyeData"><code class="xref py py-class docutils literal notranslate"><span class="pre">EyeData</span></code></a> object. The data are raw: nothing is
-preprocessed. <code class="docutils literal notranslate"><span class="pre">d.info</span></code> holds the dataset, subject and task. The task can
-be left out if a dataset has only one.</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">d</span> <span class="o">=</span> <span class="n">ds</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="s2">"1727"</span><span class="p">,</span> <span class="s2">"pvt"</span><span class="p">)</span>
-</pre></div>
-</div>
-<p>A dataset can suggest a preprocessing, as a <a class="reference internal" href="../api/generated/pypillometry.Pipeline.html#pypillometry.Pipeline" title="pypillometry.Pipeline"><code class="xref py py-class docutils literal notranslate"><span class="pre">Pipeline</span></code></a>
-that you apply yourself (<code class="docutils literal notranslate"><span class="pre">d</span> <span class="pre">|</span> <span class="pre">ds.preprocessing()</span></code>); none of the current
-datasets has one yet.</p>
-<p>For many recordings, <a class="reference internal" href="../api/generated/pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.iterload" title="pypillometry.datasets.Dataset.iterload"><code class="xref py py-meth docutils literal notranslate"><span class="pre">iterload()</span></code></a> loads one at a time (so that
-not all of them are in memory) and <a class="reference internal" href="../api/generated/pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.load_all" title="pypillometry.datasets.Dataset.load_all"><code class="xref py py-meth docutils literal notranslate"><span class="pre">load_all()</span></code></a> all at once, as
-a dict <code class="docutils literal notranslate"><span class="pre">(subject,</span> <span class="pre">task)</span> <span class="pre">-&gt;</span> <span class="pre">EyeData</span></code> (<code class="docutils literal notranslate"><span class="pre">subject</span> <span class="pre">-&gt;</span> <span class="pre">EyeData</span></code> if the
-dataset has no tasks). With <code class="docutils literal notranslate"><span class="pre">on_error=&quot;skip&quot;</span></code>, recordings that cannot be
-read are skipped with a warning.</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">means</span> <span class="o">=</span> <span class="p">{}</span>
-<span class="k">for</span> <span class="n">subject</span><span class="p">,</span> <span class="n">task</span><span class="p">,</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">ds</span><span class="o">.</span><span class="n">iterload</span><span class="p">(</span><span class="n">tasks</span><span class="o">=</span><span class="s2">"pxb"</span><span class="p">,</span> <span class="n">on_error</span><span class="o">=</span><span class="s2">"skip"</span><span class="p">):</span>
-    <span class="n">means</span><span class="p">[</span><span class="n">subject</span><span class="p">]</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="s2">"left_pupil"</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
-</pre></div>
-</div>
-</section>
-<section id="downloading-and-converting">
-<h2>Downloading and converting<a class="headerlink" href="#downloading-and-converting" title="Link to this heading">#</a></h2>
-<p><a class="reference internal" href="../api/generated/pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.download" title="pypillometry.datasets.Dataset.download"><code class="xref py py-meth docutils literal notranslate"><span class="pre">download()</span></code></a> downloads the raw files of a dataset (several at a
-time), <a class="reference internal" href="../api/generated/pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.convert" title="pypillometry.datasets.Dataset.convert"><code class="xref py py-meth docutils literal notranslate"><span class="pre">convert()</span></code></a> writes the recordings as pypillometry files
-(<code class="docutils literal notranslate"><span class="pre">sub-&lt;subject&gt;_task-&lt;task&gt;.pypil</span></code>) that load fast with
-<a class="reference internal" href="../api/generated/pypillometry.EyeData.html#pypillometry.EyeData.from_file" title="pypillometry.EyeData.from_file"><code class="xref py py-meth docutils literal notranslate"><span class="pre">EyeData.from_file</span></code></a>. Files that are
+<p>An open dataset has the same methods as your own study (tables, loading,
+excluding, preprocessing, segments); see <a class="reference internal" href="studies.html"><span class="doc">Analysing a study</span></a>.</p>
+<section id="downloading">
+<span id="datasets-download"></span><h2>Downloading<a class="headerlink" href="#downloading" title="Link to this heading">#</a></h2>
+<p><a class="reference internal" href="../api/generated/pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.load" title="pypillometry.datasets.Dataset.load"><code class="xref py py-meth docutils literal notranslate"><span class="pre">load()</span></code></a> downloads the files of one recording when they are
+needed. <a class="reference internal" href="../api/generated/pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.download" title="pypillometry.datasets.Dataset.download"><code class="xref py py-meth docutils literal notranslate"><span class="pre">download()</span></code></a> downloads the raw files of the whole
+dataset or of some subjects and tasks (several at a time); files that are
 already there are skipped.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">ds</span><span class="o">.</span><span class="n">download</span><span class="p">()</span>                              <span class="c1"># everything (see ds.info()["size"])</span>
 <span class="n">ds</span><span class="o">.</span><span class="n">download</span><span class="p">(</span><span class="n">subjects</span><span class="o">=</span><span class="p">[</span><span class="s2">"1545"</span><span class="p">,</span> <span class="s2">"1727"</span><span class="p">])</span>     <span class="c1"># some subjects, all tasks</span>
-<span class="n">ds</span><span class="o">.</span><span class="n">convert</span><span class="p">(</span><span class="s2">"robison_pypil"</span><span class="p">,</span> <span class="n">tasks</span><span class="o">=</span><span class="s2">"pxb"</span><span class="p">)</span>   <span class="c1"># raw, as .pypil files</span>
 </pre></div>
 </div>
 <p>Each file is checked against the checksum in the dataset’s manifest (the
@@ -598,77 +552,6 @@ give a folder for one dataset:</p>
 </pre></div>
 </div>
 </section>
-<section id="your-own-study">
-<span id="own-study"></span><h2>Your own study<a class="headerlink" href="#your-own-study" title="Link to this heading">#</a></h2>
-<p>For your own data, write a small subclass of <a class="reference internal" href="../api/generated/pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset" title="pypillometry.datasets.Dataset"><code class="xref py py-class docutils literal notranslate"><span class="pre">Dataset</span></code></a>: a regular
-expression that finds the recordings and a method that reads one. Then all
-the methods above work for your study, too.</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">pypillometry</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pp</span>
-
-<span class="k">class</span><span class="w"> </span><span class="nc">MyStudy</span><span class="p">(</span><span class="n">pp</span><span class="o">.</span><span class="n">datasets</span><span class="o">.</span><span class="n">Dataset</span><span class="p">):</span>
-    <span class="c1"># paths relative to the folder, with "/"; groups subject and task</span>
-    <span class="n">recording_pattern</span> <span class="o">=</span> <span class="sa">r</span><span class="s2">"sub-(?P&lt;subject&gt;\d+)/(?P&lt;task&gt;\w+)\.edf"</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">read_recording</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">files</span><span class="p">,</span> <span class="n">subject</span><span class="p">,</span> <span class="n">task</span><span class="p">):</span>
-        <span class="k">return</span> <span class="n">pp</span><span class="o">.</span><span class="n">EyeData</span><span class="o">.</span><span class="n">from_eyelink</span><span class="p">(</span><span class="n">files</span><span class="p">[</span><span class="s2">"recording"</span><span class="p">])</span>
-
-<span class="n">ds</span> <span class="o">=</span> <span class="n">MyStudy</span><span class="p">(</span><span class="s2">"/data/mystudy"</span><span class="p">)</span>      <span class="c1"># the folder with the files</span>
-<span class="n">ds</span><span class="o">.</span><span class="n">subjects</span><span class="p">()</span>
-<span class="n">d</span> <span class="o">=</span> <span class="n">ds</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="s2">"01"</span><span class="p">,</span> <span class="s2">"rl"</span><span class="p">)</span>
-<span class="n">ds</span><span class="o">.</span><span class="n">convert</span><span class="p">(</span><span class="s2">"/data/mystudy_pypil"</span><span class="p">)</span>
-</pre></div>
-</div>
-<p><code class="docutils literal notranslate"><span class="pre">read_recording()</span></code> gets the local files as a dict: <code class="docutils literal notranslate"><span class="pre">files[&quot;recording&quot;]</span></code>
-for a single pattern. Keep the class in your analysis code (e.g., a
-<code class="docutils literal notranslate"><span class="pre">mystudy.py</span></code> next to your scripts) and import it where you need it.</p>
-<p>Options (all optional, as class attributes; see <a class="reference internal" href="../api/generated/pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset" title="pypillometry.datasets.Dataset"><code class="xref py py-class docutils literal notranslate"><span class="pre">Dataset</span></code></a>):</p>
-<ul>
-<li><p><strong>no tasks</strong>: without a <code class="docutils literal notranslate"><span class="pre">task</span></code> group in the pattern, the study has one
-task (None), and <code class="docutils literal notranslate"><span class="pre">ds.load(subject)</span></code> needs no task</p></li>
-<li><p><strong>several files per recording</strong>: a dict of patterns with the same groups;
-<code class="docutils literal notranslate"><span class="pre">read_recording()</span></code> gets one file per pattern. Recordings that miss a
-file are skipped.</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">recording_pattern</span> <span class="o">=</span> <span class="p">{</span>
-    <span class="s2">"samples"</span><span class="p">:</span> <span class="sa">r</span><span class="s2">"asc/(?P&lt;subject&gt;\d+)_samples\.asc"</span><span class="p">,</span>
-    <span class="s2">"events"</span><span class="p">:</span> <span class="sa">r</span><span class="s2">"asc/(?P&lt;subject&gt;\d+)_events\.asc"</span><span class="p">,</span>
-<span class="p">}</span>
-</pre></div>
-</div>
-</li>
-<li><p><strong>tables</strong>: <code class="docutils literal notranslate"><span class="pre">tables</span> <span class="pre">=</span> <span class="pre">{&quot;demographics&quot;:</span> <span class="pre">{&quot;path&quot;:</span> <span class="pre">&quot;demographics.csv&quot;}}</span></code>,
-with <code class="docutils literal notranslate"><span class="pre">read</span></code> (arguments for <a class="reference external" href="https://pandas.pydata.org/docs/reference/api/pandas.read_csv.html#pandas.read_csv" title="(in pandas v3.1)"><code class="xref py py-func docutils literal notranslate"><span class="pre">pandas.read_csv()</span></code></a>, or
-<a class="reference external" href="https://pandas.pydata.org/docs/reference/api/pandas.read_excel.html#pandas.read_excel" title="(in pandas v3.1)"><code class="xref py py-func docutils literal notranslate"><span class="pre">pandas.read_excel()</span></code></a> for <code class="docutils literal notranslate"><span class="pre">.xlsx</span></code>), <code class="docutils literal notranslate"><span class="pre">subject_column</span></code> and
-<code class="docutils literal notranslate"><span class="pre">subject_digits</span></code> (zero-pad subject IDs: 1 -&gt; <code class="docutils literal notranslate"><span class="pre">&quot;001&quot;</span></code>);
-<code class="docutils literal notranslate"><span class="pre">participants_table</span></code> names the one for <a class="reference internal" href="../api/generated/pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.participants" title="pypillometry.datasets.Dataset.participants"><code class="xref py py-meth docutils literal notranslate"><span class="pre">participants()</span></code></a></p></li>
-<li><p><strong>trials</strong>: <code class="docutils literal notranslate"><span class="pre">trials_tables</span> <span class="pre">=</span> <span class="pre">{task:</span> <span class="pre">table</span> <span class="pre">name}</span></code>, or one file per
-subject: <code class="docutils literal notranslate"><span class="pre">{task:</span> <span class="pre">{&quot;pattern&quot;:</span> <span class="pre">r&quot;beh/(?P&lt;subject&gt;\d+)\.csv&quot;}}</span></code></p></li>
-<li><p><strong>description</strong>: <code class="docutils literal notranslate"><span class="pre">title</span></code>, <code class="docutils literal notranslate"><span class="pre">tracker</span></code>, <code class="docutils literal notranslate"><span class="pre">citation</span></code>, <code class="docutils literal notranslate"><span class="pre">tasks</span></code> (task -&gt;
-description), …</p></li>
-<li><p><strong>suggested preprocessing</strong>: a method <code class="docutils literal notranslate"><span class="pre">preprocessing(self,</span> <span class="pre">task=None)</span></code>
-that returns a <a class="reference internal" href="../api/generated/pypillometry.Pipeline.html#pypillometry.Pipeline" title="pypillometry.Pipeline"><code class="xref py py-class docutils literal notranslate"><span class="pre">Pipeline</span></code></a></p></li>
-</ul>
-<p>If the data are on OSF (or figshare), set <code class="docutils literal notranslate"><span class="pre">source</span> <span class="pre">=</span> <span class="pre">&quot;osf:&lt;project</span> <span class="pre">id&gt;&quot;</span></code>
-(or <code class="docutils literal notranslate"><span class="pre">&quot;figshare:&lt;item</span> <span class="pre">id&gt;&quot;</span></code>) and a <code class="docutils literal notranslate"><span class="pre">name</span></code>: the files are then downloaded
-when needed into <code class="docutils literal notranslate"><span class="pre">path</span></code> (default <code class="docutils literal notranslate"><span class="pre">~/.cache/pypillometry/datasets/&lt;name&gt;</span></code>).
-The list of the project’s files is fetched once and kept in that folder;
-<a class="reference internal" href="../api/generated/pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.refresh" title="pypillometry.datasets.Dataset.refresh"><code class="xref py py-meth docutils literal notranslate"><span class="pre">refresh()</span></code></a> fetches it again (for a local study, it scans the
-folder again).</p>
-</section>
-<section id="adding-a-dataset-to-pypillometry">
-<h2>Adding a dataset to pypillometry<a class="headerlink" href="#adding-a-dataset-to-pypillometry" title="Link to this heading">#</a></h2>
-<p>An open dataset in pypillometry is a module in <code class="docutils literal notranslate"><span class="pre">pypillometry/datasets</span></code>
-with a subclass of <a class="reference internal" href="../api/generated/pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset" title="pypillometry.datasets.Dataset"><code class="xref py py-class docutils literal notranslate"><span class="pre">Dataset</span></code></a> (see
-<code class="docutils literal notranslate"><span class="pre">pypillometry/datasets/robison2022.py</span></code> or <code class="docutils literal notranslate"><span class="pre">rlmw.py</span></code>):</p>
-<ol class="arabic simple">
-<li><p>make the manifest with <a class="reference internal" href="../api/generated/pypillometry.datasets.make_manifest.html#pypillometry.datasets.make_manifest" title="pypillometry.datasets.make_manifest"><code class="xref py py-func docutils literal notranslate"><span class="pre">make_manifest()</span></code></a>, e.g.
-<code class="docutils literal notranslate"><span class="pre">make_manifest(&quot;osf:db8qh&quot;,</span> <span class="pre">&quot;pypillometry/datasets/manifests/robison2022.tsv&quot;)</span></code></p></li>
-<li><p>write the class as above, with <code class="docutils literal notranslate"><span class="pre">name</span></code>, <code class="docutils literal notranslate"><span class="pre">source</span></code> and the description
-of the study (<code class="docutils literal notranslate"><span class="pre">title</span></code>, <code class="docutils literal notranslate"><span class="pre">citation</span></code>, <code class="docutils literal notranslate"><span class="pre">doi</span></code>, <code class="docutils literal notranslate"><span class="pre">url</span></code>, <code class="docutils literal notranslate"><span class="pre">license</span></code>,
-<code class="docutils literal notranslate"><span class="pre">tracker</span></code>, <code class="docutils literal notranslate"><span class="pre">sampling_rate</span></code>, <code class="docutils literal notranslate"><span class="pre">tasks</span></code>)</p></li>
-<li><p>add it to the list in <code class="docutils literal notranslate"><span class="pre">pypillometry/datasets/__init__.py</span></code> and to the
-table above</p></li>
-</ol>
-</section>
 </section>
 
 
@@ -682,12 +565,12 @@ table above</p></li>
                   
 <div class="prev-next-area">
     <a class="left-prev"
-       href="simulation.html"
+       href="studies.html"
        title="previous page">
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title">Simulated data</p>
+        <p class="prev-next-title">Analysing a study</p>
       </div>
     </a>
     <a class="right-next"
@@ -718,13 +601,8 @@ table above</p></li>
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#open-datasets">Open datasets</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#what-is-in-a-dataset">What is in a dataset</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#loading-recordings">Loading recordings</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#downloading-and-converting">Downloading and converting</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#downloading">Downloading</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#where-the-data-are-stored">Where the data are stored</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#your-own-study">Your own study</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#adding-a-dataset-to-pypillometry">Adding a dataset to pypillometry</a></li>
 </ul>
   </nav></div>
 
