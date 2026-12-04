@@ -460,3 +460,31 @@ def test_truth_events_inside_the_recording():
         on = d.truth_events.onsets
         assert on.min() >= 0 and on.max() <= d.tx[-1]
         assert np.all(d.truth_events.meta["duration"][d.truth_events.labels == "loss"] > 0)
+
+
+def test_comb():
+    from pypillometry.sim import Comb
+    sim = Simulation("5 min", fs=1000, eyes=["left", "right"], seed=4).pupil().units()
+    d = sim.comb(rate="20/min").run()
+    te = d.truth_events
+    assert set(te.labels) == {"comb"} and 50 < (te.meta["eye"] == "left").sum() < 150
+    drop = d.truth["left", "comb"]
+    nan = np.isnan(d.data["left_pupil"])
+    assert nan.any() and drop.any() and not drop[nan].any()
+    assert 0.02 < np.median(drop[drop > 0]) < 0.07
+    # the lowered samples are next to the dropouts
+    edges = np.zeros_like(nan)
+    edges[:-1] |= nan[1:] & ~nan[:-1]
+    edges[1:] |= nan[:-1] & ~nan[1:]
+    assert np.all(edges[drop > 0])
+    # mask_comb() finds the lowered samples next to short dropouts
+    found = d.pupil.mask_comb(inplace=False).data.get_layer("left_pupil", "comb")
+    assert (found & (drop > 0)).sum() > 0.6 * (drop > 0).sum()
+    # without dropouts; binocular: the same teeth in both eyes
+    pure = sim.comb(missing=0, binocular=True).run()
+    assert not np.isnan(pure.data["left_pupil"]).any()
+    np.testing.assert_array_equal(pure.truth["left", "comb"] > 0,
+                                  pure.truth["right", "comb"] > 0)
+    assert Comb.from_dict(Comb(rate="3/min").to_dict()) == Comb(rate="3/min")
+    with pytest.raises(ValueError, match="missing"):
+        Comb(missing=2)

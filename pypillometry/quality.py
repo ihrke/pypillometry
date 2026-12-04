@@ -1030,6 +1030,13 @@ def _compute_quality_report(obj, thresholds: Optional[dict] = None, eyes=[],
                             channel_pct(f"{eye}_pupil", "transient"),
                             "percentage of pupil samples masked as transients (fast "
                             "changes that are artifacts, see d.pupil.mask_transients)"))
+        if eye in pupil_eyes and "comb" in obj.data.layer_names:
+            processed = True
+            metrics.append(("comb_pct", "masked comb artifacts",
+                            channel_pct(f"{eye}_pupil", "comb"),
+                            "percentage of pupil samples masked as comb artifacts (short "
+                            "drops that come back up within a few ms, see "
+                            "d.pupil.mask_comb)"))
         if eye in pupil_eyes and "island" in obj.data.layer_names:
             processed = True
             metrics.append(("island_pct", "masked islands",

@@ -80,6 +80,10 @@ added. The signal is in log-% (:math:`100 \log(\text{size} /
      - ``.loss()`` (:class:`TrackerLoss`)
      - short losses of the pupil without transient; then all samples
        without pupil are set missing (also in the gaze)
+   * - missing
+     - ``.comb()`` (:class:`Comb`)
+     - comb artifacts: bursts of short dropouts with lowered samples at
+       their edges (or short drops)
 
 The parameters of :class:`TimescalePupil` are those of one eye in
 :attr:`TimescaleModel.params <pypillometry.TimescaleModel.params>`;

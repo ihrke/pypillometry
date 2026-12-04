@@ -9,7 +9,7 @@ import numpy as np
 from ..eyedata.eyedatadict import EyeDataDict
 from ..state import Stateful
 from ..units import parse_time
-from .steps import (STAGE_KEYS, STAGES, Blinks, Fixations, Foreshortening, SimStep,
+from .steps import (STAGE_KEYS, STAGES, Blinks, Comb, Fixations, Foreshortening, SimStep,
                     TimescalePupil, TrackerLoss, Units, WhiteNoise)
 from .task import Task
 
@@ -218,6 +218,19 @@ class Simulation(Stateful):
         Simulation
         """
         return self.add(step if step is not None else TrackerLoss(**kwargs))
+
+    def comb(self, step=None, **kwargs) -> Self:
+        """
+        Add comb artifacts (bursts of short dropouts with lowered samples
+        at their edges, or of short drops): `step`, or
+        :class:`~pypillometry.sim.steps.Comb` with the keyword arguments
+        (e.g., ``rate="5/min"``, ``missing=0.5``).
+
+        Returns
+        -------
+        Simulation
+        """
+        return self.add(step if step is not None else Comb(**kwargs))
 
     def gaze(self, step=None, **kwargs) -> Self:
         """

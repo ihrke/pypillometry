@@ -16,7 +16,8 @@ stages, whatever the order in which they were added:
 7. ``"noise"``: measurement noise (:class:`WhiteNoise`)
 8. ``"missing"``: losses of the pupil by the tracker (:class:`TrackerLoss`);
    then the samples without pupil (in blinks and losses) are set missing,
-   in the pupil and the gaze
+   in the pupil and the gaze; comb artifacts (:class:`Comb`) are also in
+   this stage
 
 Each step draws from its own random stream (derived from the seed of the
 simulation, its stage and its position in the stage), so that changing one
@@ -33,7 +34,7 @@ if TYPE_CHECKING:
     from ..signal.gaussmarkov import TimescaleBank
 
 __all__ = ["TimescalePupil", "Fixations", "Foreshortening", "Units", "WhiteNoise", "Blinks",
-           "TrackerLoss"]
+           "TrackerLoss", "Comb"]
 
 #: order in which the stages are run
 STAGES = ("events", "pupil", "gaze", "foreshortening", "units", "occlusion", "noise",
@@ -103,7 +104,8 @@ class SimStep:
         """the step from :meth:`to_dict`"""
         from .task import Task
         cls = {c.__name__: c for c in (TimescalePupil, Fixations, Foreshortening, Units,
-                                       WhiteNoise, Task, Blinks, TrackerLoss)}.get(d["step"])
+                                       WhiteNoise, Task, Blinks, TrackerLoss,
+                                       Comb)}.get(d["step"])
         if cls is None:
             raise ValueError(f"unknown simulation step {d['step']!r}")
         return cls(**d["params"])
@@ -573,3 +575,117 @@ class TrackerLoss(SimStep):
                     run.lost(e, mask)
                     run.truth_events.append(dict(onset=a * dt, label="loss", eye=e,
                                                  duration=(b - a) * dt))
+
+
+@dataclass(repr=False)
+class Comb(SimStep):
+    """
+    Comb artifacts: bursts of teeth, short dropouts of the pupil with a
+    too-small value on each side, or short drops without missing samples,
+    so that the signal looks like a comb.
+
+    The bursts come at random times (`rate`); in a burst, a tooth starts
+    every `interval` until the end of the burst (`duration`). With
+    probability `missing`, the tracker loses the pupil for `gap`, and the
+    sample before and the one after the dropout are lowered by `depth` (a
+    fraction of the pupil); otherwise, the samples of the `gap` are lowered
+    by `depth` and are not missing.
+    :meth:`d.pupil.mask_comb() <pypillometry.eyedata.pupil.PupilNamespace.mask_comb>`
+    finds the lowered samples. The defaults are close to the comb of an
+    EyeLink recording (1000 Hz).
+
+    Parameters
+    ----------
+    rate : str or float
+        mean rate of the bursts (``"15/min"``; plain numbers per minute)
+    duration : float, str or distribution
+        duration of a burst (from the start of its first tooth to the start
+        of its last one)
+    interval : float, str or distribution
+        time from the start of one tooth to the start of the next (at least
+        one sample)
+    gap : float, str or distribution
+        duration of the dropout of a tooth (or of the drop, without missing
+        samples; at least one sample)
+    depth : float or distribution
+        how much a lowered sample is lowered, as a fraction of the pupil
+        (drawn for each lowered sample)
+    missing : float
+        share of the teeth with a dropout (default 1); 0: all teeth are
+        drops without missing samples
+    binocular : bool
+        if True, the bursts and teeth are the same in all eyes (the depths
+        are drawn for each eye); if False (default), each eye has its own
+    eyes : str or list, optional
+        eyes (default: all eyes of the simulation)
+
+    Notes
+    -----
+    Ground truth: ``comb`` per eye (the fraction by which each sample was
+    lowered, 0 elsewhere), and one true event ``"comb"`` per burst and eye
+    in ``d.truth_events`` (with the metadata ``eye``, ``duration`` and
+    ``teeth``, the number of teeth).
+    """
+    rate: str = "15/min"
+    duration: str = "lognormal(70 ms, 80 ms)"
+    interval: str = "lognormal(12 ms, 6 ms)"
+    gap: str = "lognormal(7 ms, 6 ms)"
+    depth: str = "normal(0.045, 0.01)"
+    missing: float = 1.0
+    binocular: bool = False
+    eyes: tuple = None
+    stage = "missing"
+
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        from .dist import parse_dist, parse_rate
+        parse_rate(self.rate)
+        for spec in (self.duration, self.interval, self.gap, self.depth):
+            parse_dist(spec)
+        if not 0 <= self.missing <= 1:
+            raise ValueError("missing must be between 0 and 1")
+
+    def apply(self, run, rng) -> None:
+        from .dist import parse_dist, parse_rate
+        eyes = self.eyes_in(run)
+        n, dt = run.n, 1000.0 / run.fs
+        D = {k: parse_dist(getattr(self, k)) for k in ("duration", "interval", "gap", "depth")}
+        drop = {e: np.zeros(n) for e in eyes}
+        lost = {e: np.zeros(n, dtype=bool) for e in eyes}
+
+        def lower(e, ix):
+            d = min(max(float(D["depth"].sample(rng)), 0.0), 1.0)
+            drop[e][ix] = np.maximum(drop[e][ix], d)
+
+        groups = [eyes] if self.binocular else [(e,) for e in eyes]
+        for group in groups:
+            for t0 in _event_times(parse_rate(self.rate), 0.0, n * dt, rng):
+                end = t0 + max(float(D["duration"].sample(rng)), 0.0)
+                teeth, t = 0, t0
+                while t <= end:
+                    a = int(np.ceil(t / dt))
+                    b = min(int(np.ceil((t + max(float(D["gap"].sample(rng)), dt)) / dt)), n)
+                    t += max(float(D["interval"].sample(rng)), dt)
+                    if a >= n:
+                        break
+                    if b <= a:
+                        continue
+                    teeth += 1
+                    if rng.random() < self.missing:
+                        for e in group:
+                            lost[e][a:b] = True
+                            for ix in (a - 1, b):
+                                if 0 <= ix < n:
+                                    lower(e, ix)
+                    else:
+                        for e in group:
+                            for ix in range(a, b):
+                                lower(e, ix)
+                for e in group:
+                    run.truth_events.append(dict(onset=t0, label="comb", eye=e,
+                                                 duration=end - t0, teeth=teeth))
+        for e in eyes:
+            drop[e][lost[e]] = 0.0              # missing: not lowered
+            run.pupil[e] = run.pupil[e] * (1 - drop[e])
+            run.truth[e, "comb"] = drop[e]
+            run.lost(e, lost[e])

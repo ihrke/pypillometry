@@ -1168,6 +1168,107 @@ class PupilNamespace(Namespace["EyeData"]):
                         "samples)")
         return obj
 
+    def _comb_depth(self, key, pupil_data, depth) -> float:
+        """The depth of :meth:`mask_comb` in units of the data: ``"<p>%"`` of
+        the median pupil size (of the unscaled data if they were scaled), or a
+        number."""
+        if isinstance(depth, str):
+            text = depth.strip().replace(" ", "")
+            if not text.endswith("%"):
+                raise ValueError(f"depth={depth!r}: give a percentage of the pupil size "
+                                 "(e.g. '3%') or a number (units of the data)")
+            pct = abs(float(text[:-1]))
+            x = np.asarray(pupil_data, dtype=float)
+            usable = np.isfinite(x) & (x != 0)
+            scale, center = self._d._unscale_params(key)
+            med = float(np.median(x[usable] * scale + center)) if usable.any() else np.nan
+            if not np.isfinite(med) or med <= 0:
+                raise ValueError(f"{key}: depth in % needs the pupil size, but the median "
+                                 f"is {med:.3g} (e.g., baseline-corrected data); give the "
+                                 "depth in units of the data")
+            return pct / 100 * med / scale
+        return abs(float(depth))
+
+    @step
+    @keephistory
+    def mask_comb(self, eyes=[], width: float=15, depth="3%", margin=2,
+                  policy="default", inplace=None) -> "EyeData":
+        """
+        Mask comb artifacts: short drops of the pupil that come back up within
+        a few milliseconds, often many in a row, so that the signal looks like
+        a comb.
+
+        The upper envelope of the pupil is its grey closing over `width` (a
+        running maximum followed by a running minimum), which fills in the
+        teeth of the comb; samples more than `depth` below it are masked (see
+        :func:`~pypillometry.signal.preproc.detect_comb`), with `margin`
+        before and after each tooth.
+
+        The teeth are stored as the ``"comb"`` layer of the pupil (read them
+        with ``get_layer_intervals("comb")``, remove them with
+        ``clear_layer("comb")``); they replace the ones masked before. Eyes
+        whose pupil has interpolated samples are skipped with a warning.
+
+        Parameters
+        ----------
+        eyes : str or list
+            eyes to process; if empty, all eyes with pupil data
+        width : float, str or Quantity
+            size of the closing (in ms, or with units; default 15 ms); teeth
+            narrower than this are found
+        depth : float or str
+            how far below the envelope a sample has to lie: ``"<p>%"`` of the
+            median pupil size (default ``"3%"``; of the unscaled pupil if the
+            data were scaled with :meth:`~pypillometry.EyeData.scale`), or a
+            number in units of the data
+        margin : float, str, Quantity or tuple
+            time masked before and after each tooth (plain numbers in ms; a
+            tuple ``(before, after)`` for different margins); default 2 ms
+        policy : str or MaskPolicy
+            samples unusable under this policy (default ``"default"``; the
+            ``"comb"`` layer itself does not count) are not used, neither for
+            the envelope nor for the median pupil size
+        inplace : bool or None
+            if `True`, make change in-place and return the object;
+            if `False`, make and return copy before making changes;
+            if `None`, use the object-level setting
+
+        Returns
+        -------
+        :class:`~pypillometry.EyeData`
+            the object with the teeth masked (`self` or a copy, depending on
+            `inplace`)
+
+        Examples
+        --------
+        >>> import pypillometry as pp
+        >>> d = pp.get_example_data("rlmw_002_short")
+        >>> d = d.pupil.mask_comb()
+        >>> iv = d.get_layer_intervals("comb", "left", "pupil")["left_pupil"]
+        """
+        self._d._require("pupil")
+        obj = self._d._get_inplace(inplace)
+        eyes = self._d._eyes_with(eyes, "pupil")
+        width_ix = max(1, self._d._samples(width, rounding="nearest"))
+        before, after = self._d._margin_samples(margin)
+        policy = _without_layer(policy, "comb")
+        from .eyedata import _dilate_mask
+        for eye in eyes:
+            key = f"{eye}_pupil"
+            if obj.data.get_layer(key, "interpolated").any():
+                logger.warning(f"{key} has interpolated samples; masking of comb artifacts "
+                               "skipped (mask them before interpolating)")
+                continue
+            pupil_data = obj.get_values(eye, "pupil", policy)
+            depth_units = self._comb_depth(key, pupil_data, depth)
+            teeth = preproc.detect_comb(pupil_data, width_ix, depth_units)
+            n_teeth = len(Intervals.from_mask(teeth))
+            mask = _dilate_mask(teeth, before, after) & ~obj._excluded_mask()
+            obj.data.set_layer(key, "comb", mask, replace=True)
+            logger.info(f"{key}: {n_teeth} comb teeth ({100 * mask.mean():.2f}% of the "
+                        "samples)")
+        return obj
+
     @step
     @keephistory
     def blinks_merge_close(

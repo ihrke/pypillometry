@@ -198,6 +198,7 @@ class TestNamespaceInplace:
         "pupil": {"lowpass_filter": dict(cutoff=5), "smooth_window": {},
                   "merge_eyes": dict(method="offset"), "blinks_detect": {},
                   "blinks_detect_partial": {}, "mask_transients": {},
+                  "mask_comb": {},
                   "blinks_merge_close": {}, "blinks_interpolate": {},
                   "estimate_baseline": {}, "estimate_response": {},
                   "correct_foreshortening": {}},

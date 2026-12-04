@@ -227,9 +227,9 @@ class SimEyeData(EyeData):
       components of the latent signal in log-% (``"log_size"``,
       ``"log_fast"``, ``"log_slow"``, ...).
     - `truth_events`: an :class:`~pypillometry.Events` object (or None)
-      with the true artifacts, e.g. ``"blink"`` and ``"loss"`` with their
-      parameters as metadata (see :class:`~pypillometry.sim.Blinks`,
-      :class:`~pypillometry.sim.TrackerLoss`); they follow cropping and
+      with the true artifacts, e.g. ``"blink"``, ``"loss"`` and ``"comb"``
+      with their parameters as metadata (see :class:`~pypillometry.sim.Blinks`,
+      :class:`~pypillometry.sim.TrackerLoss`, :class:`~pypillometry.sim.Comb`); they follow cropping and
       the removal of periods with the data
     - `simulation`: the :class:`~pypillometry.sim.Simulation` that made the
       data, with its seed (``d.simulation.run()`` makes the same data
