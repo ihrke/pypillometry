@@ -5,6 +5,7 @@
 ### Added
 
 - `d.pupil.mask_comb()`: masks comb artifacts (short drops of the pupil that come back up within a few ms, often many in a row) as layer `"comb"`, from the grey closing of the pupil (`width`, 15 ms) and a `depth` below it (3% of the median pupil size); `pp.signal.detect_comb()`
+- simulation of comb artifacts: `Simulation.comb()`, `pp.sim.Comb` (bursts of short dropouts with lowered samples at their edges, or of short drops without missing samples, `missing=`), with the lowered fractions in `d.truth` (`comb`) and true events `"comb"`
 - `TimescaleModel(d, params=...)`: the model with the parameters of an earlier one (its `params`, e.g. stored in `d.info`), usable without `fit()` (components, plots, simulation, `store()`); `fit()` starts from them
 - binocular `TimescaleModel`: the merged eye `"mean"` in `predict()`, `store()` and `components()` (e.g. `store("signal", eyes="mean")`), the average of the eyes on the log scale without the difference between them, from the data of both eyes and with the uncertainty where one eye is missing
 - uncertainty of reconstructed samples in segments: `TimescaleModel.interpolate(sd=True)` and `store()` (by default, `sd=True`; for parts with the mean) store the posterior standard deviation (`<variable>_sd`); `get_segments()` keeps it as the standard error of the values (`seg.se`); `average()`, `plot()`, `group_segments()` include it in the error of the mean (`weighting="precision"` for precision-weighted means), `baseline_correct()` passes it on; files of segments: format version 5
