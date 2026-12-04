@@ -705,6 +705,13 @@ class Dataset:
                 os.remove(self.local_path(p))
             except FileNotFoundError:
                 pass
+            folder = os.path.dirname(self.local_path(p))
+            while folder != self.path and folder.startswith(self.path):
+                try:
+                    os.rmdir(folder)            # only if empty
+                except OSError:
+                    break
+                folder = os.path.dirname(folder)
 
     def _fetch_and_convert(self, recs: list, n_jobs: int, overwrite: bool,
                            on_error: str) -> list[str]:
