@@ -12,6 +12,7 @@
 ### Fixed
 
 - `pp.view()`: time axis did not match the plots (ticks off by several seconds after the layout)
+- binocular `TimescaleModel`: SD of the merged eye `"mean"` grew without limit in long gaps of one eye (now at most that of the other eye), and was absurd in segments without data of one eye (merged eye is then the other eye)
 
 ## 2.4.0 (2026-12-04)
 
