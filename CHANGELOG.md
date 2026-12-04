@@ -4,8 +4,8 @@
 
 ### Added
 
-- binocular `TimescaleModel`: the merged eye `"mean"` in `predict()`, `store()` and `components()` (e.g. `store("signal", eyes="mean", sd=True)`), the average of the eyes on the log scale without the difference between them, from the data of both eyes and with the uncertainty where one eye is missing
-- uncertainty of reconstructed samples in segments: `TimescaleModel.interpolate(sd=True)` and `store(sd=True)` store the posterior standard deviation (`<variable>_sd`); `get_segments()` keeps it as the standard error of the values (`seg.se`); `average()`, `plot()`, `group_segments()` include it in the error of the mean (`weighting="precision"` for precision-weighted means), `baseline_correct()` passes it on; files of segments: format version 5
+- binocular `TimescaleModel`: the merged eye `"mean"` in `predict()`, `store()` and `components()` (e.g. `store("signal", eyes="mean")`), the average of the eyes on the log scale without the difference between them, from the data of both eyes and with the uncertainty where one eye is missing
+- uncertainty of reconstructed samples in segments: `TimescaleModel.interpolate(sd=True)` and `store()` (by default, `sd=True`; for parts with the mean) store the posterior standard deviation (`<variable>_sd`); `get_segments()` keeps it as the standard error of the values (`seg.se`); `average()`, `plot()`, `group_segments()` include it in the error of the mean (`weighting="precision"` for precision-weighted means), `baseline_correct()` passes it on; files of segments: format version 5
 - `pp.datasets`: exclusions with reasons (`ds.exclude()`, `ds.excluded()`, a dataset's `exclusions`) and `ds.select()`
 - `ds.preprocessed()`: all recordings preprocessed (with an optional cache folder), recordings can be excluded while preprocessing (`pp.datasets.Exclude`)
 - `dsp.preprocess_info()`: what the preprocessing stored in `d.info["preprocess"]` (e.g. tuned parameters), for all recordings
