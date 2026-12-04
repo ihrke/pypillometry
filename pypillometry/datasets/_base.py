@@ -440,8 +440,9 @@ class Dataset:
             all again
         n_jobs : int, optional
             number of recordings preprocessed at the same time (in separate
-            processes; the dataset class must then be importable, i.e. not
-            defined in a notebook or script)
+            processes; also with a dataset class defined in a notebook, but
+            the dataset must not hold objects that cannot be copied, such as
+            open files)
         on_error : str, optional
             ``"raise"`` (default) or ``"skip"``: a recording that cannot be
             read or preprocessed is excluded (reason ``"error: ..."``)

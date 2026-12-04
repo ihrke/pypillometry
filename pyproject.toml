@@ -30,6 +30,7 @@ dependencies = [
     "jinja2",
     "requests",
     "pooch",
+    "cloudpickle",    # parallel jobs with code from a notebook
     "loguru",
     "tqdm",
     "numba",

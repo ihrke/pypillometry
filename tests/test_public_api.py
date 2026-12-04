@@ -37,6 +37,7 @@ INTERNAL = {
     "pypillometry.eyedata.pipes": {"step", "generic_step"},
     "pypillometry.intervals": {"stat_event_interval"},
     "pypillometry.io": {"is_ssh_url"},
+    "pypillometry._parallel": {"process_map", "WorkerTraceback"},
     "pypillometry.plot": {"PlotNamespace", "HeadMountedPlotNamespace"},
     "pypillometry.segmented": {"SegmentedPupilNamespace", "SegmentedGazeNamespace", "sem"},
     "pypillometry.plot.generic": {"GenericPlots"},

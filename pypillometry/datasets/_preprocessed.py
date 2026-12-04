@@ -106,10 +106,14 @@ def _preprocess_one(ds, subject, task, kwargs, fname):
     return d, None, info
 
 
-def _job(args):
+def _job(shared, job):
     """One recording of :meth:`PreprocessedDataset._run` -> (subject, task,
-    exclusion or None, info or None); errors as exclusions if `skip`."""
-    ds, subject, task, kwargs, fname, skip = args
+    exclusion or None, info or None); errors as exclusions if `skip`.
+
+    `shared` is ``(dataset, kwargs, skip)`` (the same for all recordings),
+    `job` is ``(subject, task, fname)``."""
+    ds, kwargs, skip = shared
+    subject, task, fname = job
     try:
         _, hit, info = _preprocess_one(ds, subject, task, kwargs, fname)
         return subject, task, hit, info
@@ -268,14 +272,14 @@ class PreprocessedDataset:
             info = self._read_info()
         new, new_info = {}, {}
         try:
-            jobs = [(dataset, s, t, self.kwargs, self._file(s, t), skip)
-                    for s, t in remaining]
+            shared = (dataset, self.kwargs, skip)
+            jobs = [(s, t, self._file(s, t)) for s, t in remaining]
             # download first (one progress bar), then preprocess
             dataset._download_files([p for s, t in remaining
                                      for p in dataset._recording_files(s, t).values()])
             with tqdm(total=len(jobs), desc=f"Preprocessing {dataset.name}",
                       unit="recording", disable=not _show_progress() or not jobs) as pbar:
-                for s, t, hit, rec_info in self._map(dataset, jobs, n_jobs):
+                for s, t, hit, rec_info in self._map(shared, jobs, n_jobs):
                     if rec_info is not None:
                         new_info[(s, t)] = rec_info
                     if hit is not None:
@@ -297,21 +301,18 @@ class PreprocessedDataset:
         out._extra_exclusions = excluded
         return out
 
-    def _map(self, dataset, jobs, n_jobs
+    def _map(self, shared, jobs, n_jobs
              ) -> Iterator[tuple[str, str | None, tuple[str, str] | None, dict | None]]:
-        """The results of _job, in separate processes if n_jobs > 1."""
+        """The results of _job, in separate processes if n_jobs > 1 (also
+        with a dataset class defined in a notebook: see
+        :func:`~pypillometry._parallel.process_map`)."""
         if n_jobs == 1 or len(jobs) <= 1:
             for j in jobs:
-                yield _job(j)
+                yield _job(shared, j)
             return
-        from concurrent.futures import as_completed
-        # not `from concurrent.futures import ...`: a lazy import there, which
-        # PySide6's import hook leaves unresolved (Python 3.15)
-        from concurrent.futures.process import ProcessPoolExecutor
-        workers = min(n_jobs if n_jobs > 0 else (os.cpu_count() or 1), len(jobs))
-        with ProcessPoolExecutor(max_workers=workers) as pool:
-            for fut in as_completed([pool.submit(_job, j) for j in jobs]):
-                yield fut.result()
+        from .._parallel import process_map
+        yield from process_map(_job, shared, jobs, n_jobs,
+                               what=f"the dataset '{shared[0].name}'")
 
     # ------------------------------------------------------------------
     # recordings

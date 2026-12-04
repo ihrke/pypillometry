@@ -409,6 +409,71 @@ class TestPreprocessed:
         assert np.all(dsp.load(2, "b").data["left_pupil"] == 102)
 
 
+# a notebook cell: the class is defined in __main__, which the worker
+# processes cannot import (run with `python -c`); the lines of the cell are
+# in linecache (as IPython does), so the traceback of a worker can show them
+CELL = '''
+OFFSET = 100
+def helper(d):
+    if d.info["subject"] == FAIL:
+        raise ValueError("boom")  # marker-line
+    d.data["left_pupil"] = d.data["left_pupil"] + OFFSET
+    return d
+
+class Cell(pp.Dataset):
+    pattern = "rec/{task}/sub-{subject}.pypil"
+    def read(self, fname):
+        return pp.EyeData.from_file(fname)
+    def preprocess(self, d):
+        return helper(d)
+
+dsp = Cell(PATH).preprocessed(n_jobs=2)
+print("result", dsp.subjects(), dsp.load(2, "b").data["left_pupil"][0])
+'''
+
+NOTEBOOK = '''
+import linecache, sys
+sys.path.insert(0, ROOT)
+import pypillometry as pp
+linecache.cache["<cell-1>"] = (len(CELL), None, CELL.splitlines(True), "<cell-1>")
+exec(compile(CELL, "<cell-1>", "exec"), globals())
+'''
+
+
+class TestParallel:
+    """preprocessed(n_jobs > 1) with a dataset class defined in a notebook."""
+
+    def _run(self, tmp_path, fail):
+        import subprocess
+        import sys
+        _make_repo(tmp_path / "data")
+        root = os.path.dirname(os.path.dirname(os.path.abspath(pp.__file__)))
+        code = (f"ROOT, PATH, FAIL = {root!r}, {str(tmp_path / 'data')!r}, {fail!r}\n"
+                f"CELL = {CELL!r}\n" + NOTEBOOK)
+        return subprocess.run([sys.executable, "-c", code], capture_output=True,
+                              text=True, cwd=tmp_path, timeout=300)
+
+    def test_class_in_notebook(self, tmp_path):
+        out = self._run(tmp_path, None)
+        assert out.returncode == 0, out.stderr
+        assert "result ['1', '2', '10'] 102.0" in out.stdout
+
+    def test_traceback_of_worker(self, tmp_path):
+        out = self._run(tmp_path, "2")
+        assert out.returncode != 0
+        assert "Traceback in the worker process" in out.stderr
+        assert 'raise ValueError("boom")  # marker-line' in out.stderr
+        assert out.stderr.rstrip().endswith("ValueError: boom")
+
+    def test_cannot_be_sent(self, tmp_path):
+        import threading
+        _make_repo(tmp_path / "data")
+        ds = LocalPrep(str(tmp_path / "data"))
+        ds.lock = threading.Lock()
+        with pytest.raises(TypeError, match="cannot be sent to the worker"):
+            ds.preprocessed(n_jobs=2)
+
+
 class TestRawAndPreprocessed:
     """dsp.view(), dsp.plot(): the preprocessed recording with the raw data"""
 
