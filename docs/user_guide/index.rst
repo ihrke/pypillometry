@@ -103,12 +103,19 @@ If you have not used the package before, start with the
       Simulate recordings step by step and keep the ground truth with
       the data.
 
-   .. grid-item-card:: :fas:`database` Datasets and studies
+   .. grid-item-card:: :fas:`folder-tree` Analysing a study
+      :link: studies
+      :link-type: doc
+
+      Describe your study with a small class; then load, exclude,
+      preprocess and segment all recordings at once.
+
+   .. grid-item-card:: :fas:`database` Open datasets
       :link: datasets
       :link-type: doc
 
-      Whole studies: open datasets that are downloaded when needed, and
-      your own study, with the same functions for each.
+      Open studies that come with pypillometry and are downloaded when
+      needed.
 
    .. grid-item-card:: :fas:`sliders` Settings and logging
       :link: settings
@@ -134,5 +141,6 @@ If you have not used the package before, start with the
    interactive
    modeling
    simulation
+   studies
    datasets
    settings

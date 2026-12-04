@@ -187,6 +187,24 @@ Files written before the state was versioned (pypillometry 2.0) count as
 version 0.
 
 
+Adding an open dataset
+----------------------
+
+An open dataset in pypillometry is a module in ``pypillometry/datasets``
+with a subclass of :class:`~pypillometry.datasets.Dataset` (see
+``pypillometry/datasets/robison2022.py`` or ``rlmw.py``, and
+:doc:`/user_guide/studies` for the class):
+
+1. make the manifest with :func:`~pypillometry.datasets.make_manifest`,
+   e.g. ``make_manifest("osf:db8qh",
+   "pypillometry/datasets/manifests/robison2022.tsv")``
+2. write the class, with ``name``, ``source`` and the description of the
+   study (``title``, ``citation``, ``doi``, ``url``, ``license``,
+   ``tracker``, ``sampling_rate``, ``tasks``)
+3. add it to the list in ``pypillometry/datasets/__init__.py`` and to the
+   table in :doc:`/user_guide/datasets`
+
+
 Documenting code
 ----------------
 
