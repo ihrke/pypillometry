@@ -7,7 +7,7 @@ from typing import List, Dict, Optional
 
 from .visuals import (LODLine, LODBand, DynamicMaskRegions, DynamicEventMarkers, SelectionRegion,
                       HighlightRegion, LayerLanes, OverviewBand, OverviewFrame,
-                      _RowTicker, _bars, mark_lanes,
+                      _RowTicker, _bars, mark_lanes, MARK_FONT_SIZE,
                       _share_fonts, layer_lane_colors)
 from .navigation import NavigationHandler
 from . import _qt
@@ -473,25 +473,36 @@ class ViewerCanvas(SceneCanvas):
         return out
 
     #: height of a lane of the marks strip, and the gap between lanes (pixels)
-    MARK_LANE, MARK_GAP = 4., 2.
+    MARK_LANE, MARK_GAP = 4., 5.
 
     def _create_marks_strip(self) -> None:
         """The strip with the lanes of the marks above the plots (grid row
         0); its x-range follows the plots (`_update_lod_visuals`)."""
         n = len(self.marks)
-        lanes = mark_lanes(n, 1., self.MARK_LANE, self.MARK_GAP)
-        height = lanes[0][1] + 1.
-        view = self.grid.add_view(row=0, col=1)
+        lanes = mark_lanes(n, 2., self.MARK_LANE, self.MARK_GAP)
+        height = lanes[0][1] + 5.
+        # the view in a widget that does not clip its children: the names
+        # are left of it, in the column of the y-axes (a widget in that
+        # column of the grid upsets the layout of the plots)
+        box = scene.Widget()
+        box.height_min = box.height_max = height
+        box.stretch = (1, 0.0001)
+        self.grid.add_widget(box, row=0, col=1)
+        view = scene.ViewBox()
         view.camera = scene.PanZoomCamera(aspect=None)
         view.camera.interactive = False
-        view.height_min = view.height_max = height
-        view.stretch = (1, 0.0001)
+        box.add_widget(view)
         for (_, spans, color), (y0, y1) in zip(self.marks, lanes):
             if spans:
                 x0, x1 = np.array(spans, dtype=np.float64).T
                 _bars(np.minimum(x0, x1), np.maximum(x0, x1), y0, y1, color,
                       view.scene, 100)
         self._marks_view = (view, height)
+        for (name, _, color), (y0, y1) in zip(self.marks, lanes):
+            # widget coordinates: y downwards from the top
+            scene.Text(name, pos=(-6., height - (y0 + y1) / 2), color=color,
+                       font_size=MARK_FONT_SIZE, anchor_x='right', anchor_y='center',
+                       parent=box)
 
     def _add_subplot(self, row: int, label: str,
                      var_type: str) -> tuple[scene.AxisWidget, scene.ViewBox]:
@@ -1233,6 +1244,8 @@ class ViewerCanvas(SceneCanvas):
             view, self.time_seconds, traces, bad=bad, event_times=events,
             highlight=hl.intervals if hl is not None else None,
             highlight_color=self.highlight_color, marks=self.marks)
+        frame.set_labels([(name, color, (y0 + y1) / 2) for (name, _, color), (y0, y1)
+                          in zip(self.marks, self.overview.lanes)])
         # band, padding and margin
         frame.height_min = frame.height_max = self.overview.height + 24
         self._overview_view = view

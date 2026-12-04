@@ -3,6 +3,7 @@
 import numpy as np
 from vispy import scene
 from vispy.color import Color
+from vispy.geometry import Rect
 from vispy.visuals.text.text import TextVisual, FontManager
 from typing import Iterator, List, Tuple, Dict
 import numpy.ma as ma
@@ -846,9 +847,19 @@ def mark_lanes(n: int, bottom: float, lane: float = 5., gap: float = 2.
             for i in range(n)]
 
 
+#: font size of the names of the marks
+MARK_FONT_SIZE = 6
+
+
+def _label_width(names) -> float:
+    """Width (pixels) of a column with the names of the marks."""
+    return min(150., 8. + 5.5 * max((len(n) for n in names), default=0)) if names else 0.
+
+
 class OverviewFrame(scene.Widget):
     """A rounded box around the view of the overview band (which fills
-    the box inside its padding)."""
+    the box inside its padding, right of a column with the names of the
+    marks; see `set_labels`)."""
 
     def __init__(self, view: scene.ViewBox, color: str = '#ececec',
                  border_color: str = '#c8c8c8', radius: float = 8.,
@@ -861,14 +872,40 @@ class OverviewFrame(scene.Widget):
                                    color=color, border_color=border_color,
                                    parent=self)
         self.box.order = -10
+        self.view = view
+        self.labels: List[Tuple[scene.Text, float]] = []
+        self.label_width = 0.
         self.add_widget(view)
         self.freeze()
+        self._update_child_widgets()
+
+    def set_labels(self, labels) -> None:
+        """Names next to the lanes: `labels` a list of (text, color, y),
+        `y` in the coordinates of the band (pixels from its bottom)."""
+        for text, _ in self.labels:
+            text.parent = None
+        self.label_width = _label_width([t for t, _, _ in labels])
+        self.labels = []
+        for t, color, y in labels:
+            text = scene.Text(t, color=color, font_size=MARK_FONT_SIZE, anchor_x='right',
+                              anchor_y='center', parent=self)
+            text.order = 10
+            self.labels.append((text, y))
         self._update_child_widgets()
 
     def _update_child_widgets(self) -> None:
         super()._update_child_widgets()
         if getattr(self, 'box', None) is None:
             return
+        if self.label_width:
+            r = self.rect.padded(self.padding + self.margin)
+            self.view.rect = Rect((r.pos[0] + self.label_width, r.pos[1]),
+                                  (max(r.width - self.label_width, 1.), r.height))
+        vx, vy = self.view.pos
+        vh = self.view.size[1]
+        for text, y in self.labels:
+            # widget coordinates: y downwards from the top
+            text.pos = (vx - 4., vy + vh - y)
         w, h = self.size
         m = self.margin
         if w - 2 * m < 2 or h - 2 * m < 2:
@@ -899,6 +936,8 @@ class OverviewBand:
     MARKS = 17.
     #: height of the signal
     SIGNAL_HEIGHT = 32.
+    #: height of a lane of the marks and gap between the lanes
+    MARK_LANE, MARK_GAP = 5., 4.
     #: maximum number of points of a line
     MAX_POINTS = 4000
     #: opacity of the lines of the signal
@@ -926,8 +965,10 @@ class OverviewBand:
             sets of marks, `spans` a list of (start, end); one lane each
         """
         marks = list(marks or [])
-        lanes = mark_lanes(len(marks), self.MARKS)
-        top = lanes[0][1] if lanes else self.MARKS - 2.
+        lanes = mark_lanes(len(marks), self.MARKS, self.MARK_LANE, self.MARK_GAP)
+        #: y-ranges of the lanes of the marks
+        self.lanes = lanes
+        top = lanes[0][1] if lanes else self.MARKS - self.MARK_GAP
         self.signal = (top + 3., top + 3. + self.SIGNAL_HEIGHT)
         #: height of the band (pixels)
         self.height = self.signal[1] + 2.

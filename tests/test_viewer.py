@@ -823,7 +823,8 @@ class TestOverviewBand(unittest.TestCase):
         self.assertEqual(mark_lanes(2, 10.), [(17., 22.), (10., 15.)])
         h0 = self.band().height
         band = self.band(marks=[("a", [(1., 2.)], "red"), ("b", [], "blue")])
-        self.assertEqual(band.height, h0 + 2 * 7)
+        self.assertEqual(band.height, h0 + 2 * (band.MARK_LANE + band.MARK_GAP))
+        self.assertEqual(len(band.lanes), 2)
         meshes = [c for c in band.viewbox.scene.children
                   if isinstance(c, scene.Mesh) and c.order == 250]
         self.assertEqual(len(meshes), 1)
@@ -891,3 +892,20 @@ class TestMarks(unittest.TestCase):
         self.assertEqual([c for _, _, c in out][1:], OVERLAY_COLORS[:2])
         canvas.layer_keys = ["left_pupil"]
         np.testing.assert_allclose(ViewerCanvas._mark_spans(canvas)[0][1], [(1., 2.)])
+
+    def test_mark_labels(self):
+        """names left of the band, next to their lanes"""
+        from vispy import scene
+        from vispy.geometry import Rect
+        from pypillometry.viewer.visuals import OverviewFrame
+        view = scene.ViewBox()
+        frame = OverviewFrame(view, margin=6, padding=6)
+        frame.rect = Rect(0, 0, 500, 92)
+        frame.set_labels([("abc", "red", 10.)])
+        self.assertEqual(tuple(view.pos), (12 + frame.label_width, 12))
+        self.assertEqual(view.size[0], 476 - frame.label_width)
+        text, _ = frame.labels[0]
+        np.testing.assert_allclose(text.pos[0, :2], (12 + frame.label_width - 4, 12 + 68 - 10))
+        frame.set_labels([])
+        self.assertEqual(tuple(view.pos), (12, 12))
+        self.assertIsNone(text.parent)
