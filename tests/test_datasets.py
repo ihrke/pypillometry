@@ -594,8 +594,8 @@ class TestLocal:
             trials_tables = {"b": {"pattern": "beh/b_{subject}.csv",
                                    "read": {"comment": "#"}}}
 
-            def read_recording(self, files, subject, task):
-                return pp.EyeData.from_file(files["recording"])
+            def read(self, fname):
+                return pp.EyeData.from_file(fname)
 
         ds = Templated(str(tmp_path))
         assert ds.has_tasks and list(ds.tasks) == ["a", "b"]
@@ -619,6 +619,25 @@ class TestLocal:
         assert _base._to_regex(r"(?P<subject>\d{3})") == r"(?P<subject>\d{3})"
         with pytest.raises(ValueError, match="Unknown field"):
             _base._to_regex("{session}/{subject}.edf")
+
+    def test_read_several_files(self, tmp_path):
+        (tmp_path / "1_samples.txt").write_text("")
+        (tmp_path / "1_events.txt").write_text("")
+
+        class TwoFiles(Dataset):
+            pattern = {"samples": "{subject}_samples.txt",
+                       "events": "{subject}_events.txt"}
+
+            def read(self, fname):
+                return pp.EyeData(sampling_rate=10, left_pupil=np.ones(5))
+
+        class NoRead(Dataset):
+            pattern = "{subject}_samples.txt"
+
+        with pytest.raises(NotImplementedError, match="implement read_recording"):
+            TwoFiles(str(tmp_path)).load(1)
+        with pytest.raises(NotImplementedError, match=r"implement read\(self"):
+            NoRead(str(tmp_path)).load(1)
 
     def test_pattern_errors(self, tmp_path):
         class NoSubject(Dataset):

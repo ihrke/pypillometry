@@ -177,14 +177,14 @@ class Dataset:
 
     The datasets that come with pypillometry are listed by
     :func:`~pypillometry.datasets.list_datasets`. For your own study, write
-    a small subclass: a regular expression for the recordings and a method
-    that reads one::
+    a small subclass: a pattern for the recordings and a method that reads
+    one::
 
         class MyStudy(pp.datasets.Dataset):
-            recording_pattern = r"sub-(?P<subject>\\d+)/(?P<task>\\w+)\\.edf"
+            pattern = "sub-{subject}/{task}.edf"
 
-            def read_recording(self, files, subject, task):
-                return pp.EyeData.from_eyelink(files["recording"])
+            def read(self, fname):
+                return pp.EyeData.from_eyelink(fname)
 
         ds = MyStudy("/data/mystudy")
 
@@ -231,8 +231,9 @@ class Dataset:
         ``subject`` and ``task``: ``r"sub-(?P<subject>\\d+)/(?P<task>\\w+)\\.edf"``.
         For recordings made of several files, a dict ``name -> pattern``
         with the same fields in each; a recording is complete if each
-        pattern has a match. :meth:`read_recording` gets the local files as
-        a dict (``{"recording": fname}`` for a single pattern).
+        pattern has a match. :meth:`read` gets the local file;
+        :meth:`read_recording` the local files as a dict (``{"recording":
+        fname}`` for a single pattern).
     recording_pattern : str or dict
         the older name of `pattern`
     tasks : dict
@@ -302,11 +303,34 @@ class Dataset:
     # ------------------------------------------------------------------
     # to be implemented by each dataset
 
+    def read(self, fname: str) -> "EyeData":
+        """Read one recording (one file) into an EyeData object.
+
+        Implemented by each dataset whose recordings are single files, e.g.
+        ``return pp.EyeData.from_eyelink(fname)``. For recordings made of
+        several files, or to read them differently by subject or task,
+        implement :meth:`read_recording` instead. The subject and task are
+        added to ``d.info`` afterwards (see :meth:`load`).
+
+        Parameters
+        ----------
+        fname : str
+            the local file (already downloaded)
+
+        Returns
+        -------
+        EyeData
+        """
+        raise NotImplementedError(f"{type(self).__name__} does not implement "
+                                  "read(self, fname)")
+
     def read_recording(self, files: dict, subject: str,
                        task: Optional[str]) -> "EyeData":
         """Read one recording into an EyeData object.
 
-        Implemented by each dataset.
+        By default :meth:`read` of the file; implemented by datasets with
+        several files per recording or that need the subject or task to
+        read a recording.
 
         Parameters
         ----------
@@ -323,8 +347,12 @@ class Dataset:
         -------
         EyeData
         """
-        raise NotImplementedError(f"{type(self).__name__} does not implement "
-                                  "read_recording()")
+        if len(files) > 1:
+            raise NotImplementedError(
+                f"{type(self).__name__} has several files per recording "
+                f"({', '.join(files)}): implement read_recording(self, files, "
+                "subject, task)")
+        return self.read(next(iter(files.values())))
 
     def preprocess(self, d, **kwargs) -> "EyeData":
         """Preprocess one recording.
