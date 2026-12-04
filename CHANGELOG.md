@@ -6,6 +6,7 @@
 
 - `pp.view()`: overview band at the bottom (whole recording, current view; click to go there; `V` key, `show_overview=`)
 - `pp.view(marks=...)`: layers, intervals or boolean arrays as lanes above the plots and in the overview band; `K` selects a set, `N`/`P` go to the next/previous mark
+- `pp.view()`: robust y-limits (local level ± 4 robust SDs; `Y` key)
 
 ## 2.4.0 (2026-12-04)
 

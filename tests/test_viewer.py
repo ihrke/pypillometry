@@ -980,3 +980,74 @@ class TestMarkKeys(unittest.TestCase):
             ViewerCanvas.on_key_press(canvas, SimpleNamespace(key=keys.Key(key),
                                                               text=key.lower(), modifiers=[]))
             getattr(canvas, method).assert_called_once_with(*args)
+
+
+class TestRobustYLim(unittest.TestCase):
+    """Y key: y-limits from the local level +- 4 robust SDs"""
+
+    def canvas(self, arrays, time=None):
+        from types import SimpleNamespace
+        from pypillometry.viewer.canvas import ViewerCanvas
+        n = len(arrays[0])
+        c = SimpleNamespace(mode="arrays", plot_spec={"a": arrays},
+                            time_seconds=np.arange(n) / 100. if time is None else time,
+                            sample_index=False, _robust_cache={},
+                            ROBUST_K=4., ROBUST_SCALES=ViewerCanvas.ROBUST_SCALES,
+                            ROBUST_MIN_SAMPLES=50, _robust_sd=ViewerCanvas._robust_sd)
+        for name in ("_panel_arrays", "_robust_stats", "_robust_y_range"):
+            setattr(c, name, getattr(ViewerCanvas, name).__get__(c))
+        return c
+
+    def test_outliers_ignored(self):
+        rng = np.random.default_rng(1)
+        x = 100. + rng.normal(0, 1, 20000)
+        x[::500] = -1000.         # spikes
+        c = self.canvas([x])
+        lo, hi = c._robust_y_range("a", 0, 20000)
+        self.assertAlmostEqual(lo, 96., delta=0.5)
+        self.assertAlmostEqual(hi, 104., delta=0.5)
+        self.assertEqual(len(c._robust_cache), 1)   # cached
+
+    def test_masked_and_union(self):
+        """masked samples are not used; the range covers all arrays"""
+        x = np.ma.masked_array(np.full(1000, 5.), mask=np.zeros(1000, bool))
+        x.data[:100] = 1e6
+        x.mask[:100] = True
+        y = np.full(1000, 10.)
+        c = self.canvas([x, y])
+        lo, hi = c._robust_y_range("a", 0, 1000)
+        self.assertEqual((lo, hi), (5., 10.))
+
+    def test_no_data(self):
+        c = self.canvas([np.full(100, np.nan)])
+        self.assertIsNone(c._robust_y_range("a", 0, 100))
+        c = self.canvas([np.ones(100)])
+        self.assertEqual(c._robust_y_range("a", 0, 100), (0.5, 1.5))
+
+    def test_eyedata_policy(self):
+        """channels: the samples unusable under the default policy are
+        left out; overlays count too"""
+        from types import SimpleNamespace
+        import pypillometry as pp
+        from pypillometry.viewer.canvas import ViewerCanvas
+        x = np.full(1000, 5.)
+        x[100:200] = 1e6
+        d = pp.EyeData(left_pupil=x, sampling_rate=100)
+        d.mask_intervals(pp.Intervals([(100, 200)], "samples"), eyes="left")
+        c = SimpleNamespace(mode="eyedata", eyedata=d, time_seconds=d.tx / 1000.,
+                            available_modalities={"pupil": ["left_pupil"]},
+                            overlays={"pupil": {"o": np.full(1000, 7.)}})
+        arrays = ViewerCanvas._panel_arrays(c, "pupil")
+        self.assertEqual([k for k, _, _ in arrays], ["left_pupil", ("pupil", "overlay", "o")])
+        self.assertFalse(arrays[0][2][100:200].any())
+        self.assertTrue(arrays[0][2][:100].all())
+
+    def test_key(self):
+        from unittest import mock
+        from types import SimpleNamespace
+        from vispy.util import keys
+        from pypillometry.viewer.canvas import ViewerCanvas
+        canvas = mock.Mock()
+        ViewerCanvas.on_key_press(canvas, SimpleNamespace(key=keys.Key("Y"), text="y",
+                                                          modifiers=[]))
+        canvas._toggle_ylim.assert_called_once_with()

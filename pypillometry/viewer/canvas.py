@@ -236,6 +236,9 @@ class ViewerCanvas(SceneCanvas):
         
         # Y-axis zoom state
         self.manual_y_ranges: Dict[int, tuple] = {}  # {vb_idx: (y_min, y_max)} for manual Y ranges
+        # robust y-limits (Y key): local level +- ROBUST_K robust SDs
+        self.ylim_robust = False
+        self._robust_cache: Dict[tuple, tuple] = {}
         self._mouse_pos = None  # Track last mouse position for Y-axis zoom
         
         # Storage for visuals
@@ -991,6 +994,10 @@ class ViewerCanvas(SceneCanvas):
         time = self.time_seconds
         start_idx = np.searchsorted(time, x_min, side='left')
         end_idx = np.searchsorted(time, x_max, side='right')
+        if self.ylim_robust:
+            robust = self._robust_y_range(var_type, start_idx, end_idx)
+            if robust is not None:
+                return robust
         
         y_min, y_max = float('inf'), float('-inf')
         
@@ -1018,6 +1025,114 @@ class ViewerCanvas(SceneCanvas):
         padding = data_range * 0.1
         return (y_min - padding, y_max + padding)
     
+    #: robust y-limits: number of robust SDs around the local level
+    ROBUST_K = 4.
+    #: robust y-limits: scales of the local level (s; the x-axis is time)
+    ROBUST_SCALES = (30., 60., 120., 240.)
+    #: robust y-limits: minimum number of usable samples in the view for
+    #: its own SD (else that of the whole array)
+    ROBUST_MIN_SAMPLES = 50
+
+    def _panel_arrays(self, var_type: str) -> List[tuple]:
+        """The arrays of the plot `var_type` (data and overlays) as
+        ``[(key, values, usable)]``: values as floats, usable the finite
+        samples that are not masked (under the default mask policy for
+        the channels of an EyeData object)."""
+        def entry(key, arr, masked=None):
+            if isinstance(arr, np.ma.MaskedArray):
+                if arr.mask is not np.ma.nomask:
+                    masked = np.asarray(arr.mask, dtype=bool)
+                arr = arr.data
+            x = np.asarray(arr, dtype=float)
+            usable = np.isfinite(x)
+            if masked is not None:
+                usable &= ~masked
+            return (key, x, usable)
+
+        n = len(self.time_seconds)
+        if self.mode != 'eyedata':
+            return [entry((var_type, i), a) for i, a in enumerate(self.plot_spec.get(var_type, []))]
+        if var_type.startswith('extra_'):
+            arrays = self.extra_plots.get(var_type[len('extra_'):], [])
+            return [entry((var_type, i), a) for i, a in enumerate(arrays)]
+        dd = self.eyedata.data
+        out = [entry(k, dd[k], np.asarray(dd.get_policy_mask(k, "default"), dtype=bool))
+               for k in self.available_modalities.get(var_type, [])]
+        for label, spec in self.overlays.get(var_type, {}).items():
+            if isinstance(spec, str):
+                if spec not in dd:
+                    continue
+                arr = dd[spec]
+            else:
+                arr = spec
+            if len(arr) == n:
+                out.append(entry((var_type, 'overlay', label), arr))
+        return out
+
+    def _robust_stats(self, key, x, usable) -> tuple:
+        """(level, residuals, sd) of an array (cached by `key`): its local
+        level (:func:`~pypillometry.signal.preproc.local_level` with
+        `ROBUST_SCALES`), the residuals of the usable samples (else NaN) and
+        their robust SD (1.4826 MAD)."""
+        if key not in self._robust_cache:
+            from ..signal.preproc import local_level
+            time = self.time_seconds
+            if self.sample_index or len(time) < 2:
+                n = len(x)        # no time: windows of 1/8 to 1/64 of the data
+                scales = [max(3, n // d) for d in (64, 32, 16, 8)]
+            else:
+                fs = 1. / np.median(np.diff(time))
+                scales = [max(3, int(round(w * fs))) for w in self.ROBUST_SCALES]
+            level, _ = local_level(x, scales, usable)
+            resid = np.where(usable, x - level, np.nan)
+            self._robust_cache[key] = (level, resid, self._robust_sd(resid))
+        return self._robust_cache[key]
+
+    @staticmethod
+    def _robust_sd(resid) -> float:
+        """1.4826 times the median absolute deviation of the finite values
+        (NaN if there are none)."""
+        v = resid[np.isfinite(resid)]
+        if not len(v):
+            return np.nan
+        return float(1.4826 * np.median(np.abs(v - np.median(v))))
+
+    def _robust_y_range(self, var_type: str, start_idx: int,
+                        end_idx: int) -> Optional[tuple[float, float]]:
+        """Robust y-limits of the plot `var_type` for the samples
+        `start_idx` to `end_idx`: over its arrays (data and overlays), the
+        lowest local level minus `ROBUST_K` robust SDs to the highest plus
+        `ROBUST_K` SDs. The SD is that of the residuals in the view (that of
+        the whole array if fewer than `ROBUST_MIN_SAMPLES` are usable there).
+        None if no array has a level in the view."""
+        y_min, y_max = np.inf, -np.inf
+        for key, x, usable in self._panel_arrays(var_type):
+            level, resid, sd_all = self._robust_stats(key, x, usable)
+            lev = level[start_idx:end_idx]
+            lev = lev[np.isfinite(lev)]
+            if not len(lev):
+                continue
+            r = resid[start_idx:end_idx]
+            sd = self._robust_sd(r) if np.isfinite(r).sum() >= self.ROBUST_MIN_SAMPLES \
+                else sd_all
+            if not np.isfinite(sd):
+                sd = 0.
+            y_min = min(y_min, float(lev.min()) - self.ROBUST_K * sd)
+            y_max = max(y_max, float(lev.max()) + self.ROBUST_K * sd)
+        if not np.isfinite(y_min):
+            return None
+        if y_max - y_min < 1e-10:
+            center = (y_min + y_max) / 2
+            return (center - 0.5, center + 0.5)
+        return (y_min, y_max)
+
+    def _toggle_ylim(self) -> None:
+        """Switch between y-limits from the minimum and maximum of the
+        data in the view and robust ones (`_robust_y_range`); plots with a
+        y-range set by hand keep it."""
+        self.ylim_robust = not self.ylim_robust
+        self._apply_x_range(*self._last_x_range)
+
     def _get_y_range_eyedata(self, var_type: str, start_idx: int, end_idx: int, 
                               y_min: float, y_max: float) -> tuple[float, float]:
         """Get y-range for EyeData mode."""
@@ -1872,6 +1987,7 @@ class ViewerCanvas(SceneCanvas):
 <tr><td><b>Shift + ↑/↓</b></td><td>Zoom Y-axis in/out</td></tr>
 <tr><td><b>Shift + Wheel</b></td><td>Zoom Y-axis (centered on mouse)</td></tr>
 <tr><td><b>Shift + Space</b></td><td>Reset Y-axis to auto-fit</td></tr>
+<tr><td><b>Y</b></td><td>Y-limits: min/max of the data or robust (local level ± 4 robust SDs)</td></tr>
 </table>
 
 <h3>Display</h3>
@@ -1941,6 +2057,11 @@ class ViewerCanvas(SceneCanvas):
         # Toggle the overview band with 'v'
         if key in ['v', 'V']:
             self._toggle_overview()
+            return
+
+        # y-limits: min/max or robust (y)
+        if key in ['y', 'Y']:
+            self._toggle_ylim()
             return
 
         # marks: the active set (k), next and previous mark (n, p)

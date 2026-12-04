@@ -347,6 +347,11 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
     - Shift + Up/Down, Shift + mouse wheel: Zoom Y-axis of the plot under
       the mouse
     - Shift + Space: Reset Y-axis of the plot under the mouse
+    - Y: Y-limits from the minimum and maximum of the data in the view
+      (start) or robust ones: per array (data and overlays), the local
+      level (:func:`~pypillometry.signal.preproc.local_level`, scales
+      30-240 s, from the usable samples) in the view +- 4 robust SDs of
+      the residuals in the view
     - M: Toggle mask regions (EyeData only)
     - L: Show/hide the panel with the mask layers (EyeData only)
     - B: Show/hide the uncertainty bands (EyeData only)
