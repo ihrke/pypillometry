@@ -80,10 +80,11 @@ def _read_file(source, keep_triggers=False):
 
 def _format_size(nbytes) -> str:
     """Human-readable file size."""
-    for unit in ("B", "KB", "MB", "GB"):
-        if nbytes < 1024 or unit == "GB":
+    for unit in ("B", "KB", "MB"):
+        if nbytes < 1024:
             return f"{nbytes:.0f} {unit}" if unit == "B" else f"{nbytes:.1f} {unit}"
         nbytes /= 1024
+    return f"{nbytes:.1f} GB"
 
 
 def _pypilview_parser() -> argparse.ArgumentParser:

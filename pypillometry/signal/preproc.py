@@ -108,7 +108,7 @@ def smooth_window(x, window_len=11, window='hanning', direction='center') -> np.
         y = np.convolve(w, padded, mode='valid')
         return y
     
-    elif direction == 'forward':
+    else:
         # Forward-looking: y[i] depends on x[i:i+window_len] (current and future)
         # This causes a phase lead, which is intentional for offset detection
         padded = np.r_[x, np.full(window_len-1, x[-1])]
@@ -1536,7 +1536,7 @@ def _blink_groups(blinks, window, n) -> list[tuple[int, int, list[tuple[int, int
             groups[-1][2].append((start, end))
         else:
             groups.append([ws, we, [(start, end)]])
-    return [tuple(g) for g in groups]
+    return [(g[0], g[1], g[2]) for g in groups]
 
 
 def _local_trend(y, valid, gap_start, gap_end) -> np.ndarray:

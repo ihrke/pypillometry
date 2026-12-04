@@ -79,7 +79,8 @@ def _excess_settings(d, smooth, scales) -> tuple[int, int, int]:
     """`smooth` and the two `scales` of the excess test in samples (at
     least 1)."""
     lo, hi = scales
-    return tuple(max(1, d._samples(v, rounding="nearest")) for v in (smooth, lo, hi))
+    smooth, lo, hi = (max(1, d._samples(v, rounding="nearest")) for v in (smooth, lo, hi))
+    return smooth, lo, hi
 
 
 def _interp_params(method, kwargs) -> dict:
