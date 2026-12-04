@@ -822,6 +822,30 @@ def _rect_mesh(x0, x1, y0, y1, color, parent, order) -> scene.Mesh:
     return mesh
 
 
+def _bars(x0, x1, y0, y1, color, parent, order) -> List[scene.Node]:
+    """Bars from `x0` to `x1` (arrays) and `y0` to `y1` (scalars): a mesh
+    and, so that bars narrower than a pixel do not disappear, a vertical
+    line of one pixel in the middle of each."""
+    if not len(x0):
+        return []
+    x0, x1 = np.asarray(x0, dtype=np.float32), np.asarray(x1, dtype=np.float32)
+    mesh = _rect_mesh(x0, x1, y0, y1, color, parent, order)
+    pos = np.empty((2 * len(x0), 2), dtype=np.float32)
+    pos[0::2, 0] = pos[1::2, 0] = (x0 + x1) / 2
+    pos[0::2, 1], pos[1::2, 1] = y0, y1
+    line = scene.Line(pos=pos, color=color, width=1, connect='segments', parent=parent)
+    line.order = order
+    return [mesh, line]
+
+
+def mark_lanes(n: int, bottom: float, lane: float = 5., gap: float = 2.
+               ) -> List[Tuple[float, float]]:
+    """y-ranges of `n` lanes of marks from `bottom` upwards, the first mark
+    on top."""
+    return [(bottom + (n - 1 - i) * (lane + gap), bottom + (n - 1 - i) * (lane + gap) + lane)
+            for i in range(n)]
+
+
 class OverviewFrame(scene.Widget):
     """A rounded box around the view of the overview band (which fills
     the box inside its padding)."""
@@ -859,17 +883,22 @@ class OverviewBand:
     """The overview band of the viewer: the whole recording at a glance.
 
     From bottom to top: a bar with the unusable samples, ticks at the
-    events and the signal of the first plot (one line per array, scaled to
-    the band); highlighted regions are shaded and the current view is a
-    framed rectangle. Everything except the view rectangle is static.
+    events, one lane per set of marks and the signal of the first plot (one
+    line per array, scaled to the band); highlighted regions are shaded and
+    the current view is a framed rectangle. Everything except the view
+    rectangle is static.
 
-    The y-coordinates of the band run from 0 (bottom) to 1 (top).
+    The y-coordinates of the band are pixels from 0 (bottom) to `height`
+    (top).
     """
 
-    #: y-ranges of the parts of the band
-    BAD = (0.02, 0.16)
-    EVENTS = (0.18, 0.26)
-    SIGNAL = (0.3, 0.98)
+    #: y-ranges of the parts of the band (pixels)
+    BAD = (2., 8.)
+    EVENTS = (10., 14.)
+    #: bottom of the lanes of the marks
+    MARKS = 17.
+    #: height of the signal
+    SIGNAL_HEIGHT = 32.
     #: maximum number of points of a line
     MAX_POINTS = 4000
     #: opacity of the lines of the signal
@@ -877,7 +906,7 @@ class OverviewBand:
 
     def __init__(self, viewbox: scene.ViewBox, time: np.ndarray, traces,
                  bad=None, event_times=None, highlight=None,
-                 highlight_color: str = 'lightblue') -> None:
+                 highlight_color: str = 'lightblue', marks=None) -> None:
         """
         Parameters
         ----------
@@ -893,7 +922,15 @@ class OverviewBand:
             x-values of the events
         highlight : list of (start, end), optional
             highlighted regions
+        marks : list of (name, spans, color), optional
+            sets of marks, `spans` a list of (start, end); one lane each
         """
+        marks = list(marks or [])
+        lanes = mark_lanes(len(marks), self.MARKS)
+        top = lanes[0][1] if lanes else self.MARKS - 2.
+        self.signal = (top + 3., top + 3. + self.SIGNAL_HEIGHT)
+        #: height of the band (pixels)
+        self.height = self.signal[1] + 2.
         self.viewbox = viewbox
         self.x_range = (float(time[0]), float(time[-1]))
         time = np.asarray(time, dtype=np.float32)
@@ -905,14 +942,19 @@ class OverviewBand:
             starts, ends = zip(*[(min(s, e), max(s, e)) for s, e in highlight])
             c = list(Color(highlight_color).rgba)
             c[3] = 0.5
-            _rect_mesh(starts, ends, 0., 1., c, parent, 100)
+            _rect_mesh(starts, ends, 0., self.height, c, parent, 100)
 
         if bad is not None and np.any(bad):
             from ..plot._layers import runs_of
             step = time[-1] - time[-2] if len(time) > 1 else 1.
             edges = np.append(time, time[-1] + step)
             starts, ends = runs_of(bad)
-            _rect_mesh(edges[starts], edges[ends], *self.BAD, '#444444', parent, 200)
+            _bars(edges[starts], edges[ends], *self.BAD, '#444444', parent, 200)
+
+        for (_, spans, color), (y0, y1) in zip(marks, lanes):
+            if spans:
+                x0, x1 = np.array(spans, dtype=np.float32).T
+                _bars(np.minimum(x0, x1), np.maximum(x0, x1), y0, y1, color, parent, 250)
 
         if event_times is not None and len(event_times):
             ev = np.asarray(event_times, dtype=np.float32)
@@ -925,13 +967,14 @@ class OverviewBand:
 
         self._add_traces(time, traces, parent)
 
-        self.view_fill = _rect_mesh([0.], [1.], 0., 1., (0.2, 0.2, 0.2, 0.15), parent, 1000)
+        self.view_fill = _rect_mesh([0.], [1.], 0., self.height, (0.2, 0.2, 0.2, 0.15),
+                                    parent, 1000)
         self.view_frame = scene.Line(pos=np.zeros((5, 2), dtype=np.float32),
                                      color='#222222', width=1.5, parent=parent)
         self.view_frame.order = 1001
 
     def _add_traces(self, time, traces, parent) -> None:
-        """The lines of the signal, downsampled and scaled into `SIGNAL`
+        """The lines of the signal, downsampled and scaled into `signal`
         (the range of the valid values without the extreme 0.5% on
         either side)."""
         lines = []
@@ -955,7 +998,7 @@ class OverviewBand:
         lo, hi = np.percentile(ys, [0.5, 99.5])
         if hi - lo < 1e-10:
             lo, hi = lo - 0.5, hi + 0.5
-        b, t = self.SIGNAL
+        b, t = self.signal
         for pos, color in lines:
             color = list(Color(color).rgba)
             color[3] = self.TRACE_ALPHA
@@ -968,7 +1011,7 @@ class OverviewBand:
 
     def set_view(self, x_min: float, x_max: float) -> None:
         """Show the current view from `x_min` to `x_max`."""
-        y0, y1 = 0.01, 0.99
+        y0, y1 = 0.5, self.height - 0.5
         self.view_fill.set_data(
             vertices=np.array([[x_min, y0], [x_max, y0], [x_max, y1], [x_min, y1]],
                               dtype=np.float32),
