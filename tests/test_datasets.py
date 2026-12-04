@@ -1034,6 +1034,37 @@ class TestPrivateSource:
         local.mkdir()
         assert self.Study(str(local))._token is None
 
+    def test_token_file(self, tmp_path, monkeypatch):
+        monkeypatch.setenv("PYPILLOMETRY_FIGSHARE_TOKEN", "envtoken")
+        fname = tmp_path / "token"
+        fname.write_text("filetoken\n")
+        fname.chmod(0o600)
+
+        class Private(self.Study):
+            source = "figshare:123"
+            token_file = str(fname)
+
+        assert Private(str(tmp_path))._token == "filetoken"     # before env
+        assert Private(str(tmp_path), token="t")._token == "t"  # argument first
+        Private.token_file = str(tmp_path / "missing")
+        with pytest.raises(FileNotFoundError, match="missing"):
+            Private(str(tmp_path))
+
+    def test_token_file_permissions(self, tmp_path):
+        fname = tmp_path / "token"
+        fname.write_text("abc")
+        fname.chmod(0o644)
+        messages = []
+        handler = _base.logger.add(messages.append, level="WARNING")
+        try:
+            assert _manifest.read_token_file(str(fname)) == "abc"
+        finally:
+            _base.logger.remove(handler)
+        assert any("other users" in m for m in messages)
+        fname.write_text("\n")
+        with pytest.raises(ValueError, match="empty"):
+            _manifest.read_token_file(str(fname))
+
     def test_other_source_lists_again(self, tmp_path, monkeypatch):
         """A cached listing of another source is not used."""
         monkeypatch.delenv("PYPILLOMETRY_FIGSHARE_TOKEN", raising=False)

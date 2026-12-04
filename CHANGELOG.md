@@ -9,7 +9,7 @@
 - `pp.view()`: robust y-limits (local level ± 4 robust SDs downwards/upwards, within the data; `Y` key)
 - `d.pupil.blinks_extend_adaptive()`: extends blinks over slow openings of the lid, with margins tuned on transplanted blinks that can change over the recording (`pp.signal.tune_post_margins()`)
 - `pp.Dataset(cache=...)`: local studies load converted recordings from pypillometry files (`ds.convert()` without a folder fills it)
-- `pp.Dataset(source=..., token=...)`: private OSF projects and figshare items (token also from `PYPILLOMETRY_OSF_TOKEN` / `PYPILLOMETRY_FIGSHARE_TOKEN`); `token=` also in `get_figshare_files()`, `fetch_figshare_file()` and `make_manifest()`
+- `pp.Dataset(source=..., token=...)`: private OSF projects and figshare items (token also from a file, class attribute `token_file`, or from `PYPILLOMETRY_OSF_TOKEN` / `PYPILLOMETRY_FIGSHARE_TOKEN`); `token=` also in `get_figshare_files()`, `fetch_figshare_file()` and `make_manifest()`
 
 ### Changed behaviour
 

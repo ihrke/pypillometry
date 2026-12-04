@@ -205,10 +205,12 @@ class Dataset:
     **Private data.** A private OSF project or figshare item (e.g., data
     that are not published yet) is read with a personal token: give the
     `source` and the `token` when creating the dataset, e.g.
-    ``MyStudy(source="osf:abcde", token=...)``, or set the environment
-    variable ``PYPILLOMETRY_OSF_TOKEN`` or ``PYPILLOMETRY_FIGSHARE_TOKEN``.
-    The token is used for listing and downloading the files and is not
-    written anywhere (keep it out of your code, e.g. read it from a file).
+    ``MyStudy(source="osf:abcde", token=...)``, or keep the token in a
+    file and set the attribute `token_file` (in the class, so that
+    ``MyStudy()`` needs no argument), or set the environment variable
+    ``PYPILLOMETRY_OSF_TOKEN`` or ``PYPILLOMETRY_FIGSHARE_TOKEN``. The
+    token is used for listing and downloading the files and is not written
+    anywhere (keep it out of your code).
     Without a version (``"figshare:<item>"``), a figshare item is listed as
     it is in your account, including changes that are not published.
 
@@ -250,8 +252,9 @@ class Dataset:
         published yet, or a local study whose files are also on OSF)
     token : str, optional
         personal token of OSF or figshare, for a private `source`; default
-        the environment variable ``PYPILLOMETRY_OSF_TOKEN`` or
-        ``PYPILLOMETRY_FIGSHARE_TOKEN`` (if set)
+        the token in `token_file` (attribute), else the environment
+        variable ``PYPILLOMETRY_OSF_TOKEN`` or ``PYPILLOMETRY_FIGSHARE_TOKEN``
+        (if set)
 
     Attributes
     ----------
@@ -313,6 +316,10 @@ class Dataset:
     cache_recordings : bool
         keep the recordings as pypillometry files in `cache` (default
         True; False for raw files that load about as fast)
+    token_file : str
+        a file with the personal token for a private `source` (its first
+        line; e.g. ``"~/.config/figshare/token"``, readable only by you);
+        used if no `token` is given
     """
 
     name: str = ""
@@ -335,6 +342,7 @@ class Dataset:
     manifest_file: Optional[str] = None
     exclusions: dict = {}
     cache_recordings: bool = True
+    token_file: Optional[str] = None
 
     def __init__(self, path: Optional[str] = None, cache: Optional[str] = None,
                  keep_raw: bool = False, source: Optional[str] = None,
@@ -358,7 +366,8 @@ class Dataset:
             if cache is not None else None
         self.keep_raw = keep_raw
         # personal token for a private source (not saved, not shown)
-        self._token = None if self.is_local else resolve_token(self.source, token)
+        self._token = None if self.is_local else resolve_token(
+            self.source, token, self.token_file)
         self._downloader = None     # pooch downloader (None: by URL)
         self._user_exclusions = {}  # (subject, task or None) -> reason
         self._selection = (None, None)   # subjects, tasks (None: all)

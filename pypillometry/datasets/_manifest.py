@@ -31,12 +31,35 @@ def _source_kind(source: str) -> str:
     return kind
 
 
-def resolve_token(source: str, token: Optional[str] = None) -> Optional[str]:
-    """The token for `source`: `token`, else the environment variable.
+def read_token_file(fname: str) -> str:
+    """The token in a file (its first line; ``~`` is expanded).
 
-    ``PYPILLOMETRY_OSF_TOKEN`` for OSF, ``PYPILLOMETRY_FIGSHARE_TOKEN`` for
-    figshare; None if neither is set.
+    A warning is logged if the file can be read by other users.
     """
+    from loguru import logger
+    fname = os.path.expanduser(fname)
+    if not os.path.isfile(fname):
+        raise FileNotFoundError(f"Token file '{fname}' does not exist")
+    if os.name == "posix" and os.stat(fname).st_mode & 0o077:
+        logger.warning(f"Token file '{fname}' can be read by other users "
+                       f"(chmod 600 '{fname}')")
+    with open(fname, encoding="utf-8") as f:
+        token = f.readline().strip()
+    if not token:
+        raise ValueError(f"Token file '{fname}' is empty")
+    return token
+
+
+def resolve_token(source: str, token: Optional[str] = None,
+                  token_file: Optional[str] = None) -> Optional[str]:
+    """The token for `source`.
+
+    In this order: `token`, the first line of `token_file`, the environment
+    variable (``PYPILLOMETRY_OSF_TOKEN`` for OSF,
+    ``PYPILLOMETRY_FIGSHARE_TOKEN`` for figshare); None if there is none.
+    """
+    if not token and token_file:
+        return read_token_file(token_file)
     token = token or os.environ.get(TOKEN_ENV[_source_kind(source)]) or None
     return token.strip() if token else None
 
