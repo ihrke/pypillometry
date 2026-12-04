@@ -237,43 +237,46 @@ give a folder for one dataset:
 Your own study
 --------------
 
-For your own data, write a small subclass of :class:`Dataset`: a regular
-expression that finds the recordings and a method that reads one. Then all
+For your own data, write a small subclass of :class:`Dataset`: the folder,
+a pattern that finds the recordings and a method that reads one. Then all
 the methods above work for your study, too.
 
 .. code-block:: python
 
     import pypillometry as pp
 
-    class MyStudy(pp.datasets.Dataset):
-        # paths relative to the folder, with "/"; groups subject and task
-        recording_pattern = r"sub-(?P<subject>\d+)/(?P<task>\w+)\.edf"
+    class MyStudy(pp.Dataset):
+        path = "/data/mystudy"                 # the folder with the files
+        pattern = "sub-{subject}/{task}.edf"   # paths in the folder, with "/"
 
-        def read_recording(self, files, subject, task):
-            return pp.EyeData.from_eyelink(files["recording"])
+        def read(self, fname):
+            return pp.EyeData.from_eyelink(fname)
 
-    ds = MyStudy("/data/mystudy")      # the folder with the files
+    ds = MyStudy()
     ds.subjects()
     d = ds.load("01", "rl")
     ds.convert("/data/mystudy_pypil")
 
-``read_recording()`` gets the local files as a dict: ``files["recording"]``
-for a single pattern. Keep the class in your analysis code (e.g., a
-``mystudy.py`` next to your scripts) and import it where you need it.
+``*`` in the pattern stands for any characters within a name (e.g.,
+``"sub-{subject}/{task}_*.edf"``); a regular expression with the groups
+``subject`` and ``task`` works too (see :class:`Dataset`). The class can be
+in a notebook or in your analysis code (e.g., a ``mystudy.py`` next to your
+scripts).
 
 Options (all optional, as class attributes; see :class:`Dataset`):
 
-- **no tasks**: without a ``task`` group in the pattern, the study has one
-  task (None), and ``ds.load(subject)`` needs no task
-- **several files per recording**: a dict of patterns with the same groups;
-  ``read_recording()`` gets one file per pattern. Recordings that miss a
+- **no tasks**: without ``{task}`` in the pattern, the study has one task
+  (None), and ``ds.load(subject)`` needs no task
+- **several files per recording**: a dict of patterns with the same fields,
+  read by a method ``read_recording(self, files, subject, task)`` instead of
+  ``read()``; ``files`` has one file per pattern. Recordings that miss a
   file are skipped.
 
   .. code-block:: python
 
-      recording_pattern = {
-          "samples": r"asc/(?P<subject>\d+)_samples\.asc",
-          "events": r"asc/(?P<subject>\d+)_events\.asc",
+      pattern = {
+          "samples": "asc/{subject}_samples.asc",
+          "events": "asc/{subject}_events.asc",
       }
 
 - **tables**: ``tables = {"demographics": {"path": "demographics.csv"}}``,
@@ -282,7 +285,7 @@ Options (all optional, as class attributes; see :class:`Dataset`):
   ``subject_digits`` (zero-pad subject IDs: 1 -> ``"001"``);
   ``participants_table`` names the one for :meth:`~Dataset.participants`
 - **trials**: ``trials_tables = {task: table name}``, or one file per
-  subject: ``{task: {"pattern": r"beh/(?P<subject>\d+)\.csv"}}``
+  subject: ``{task: {"pattern": "beh/{subject}.csv"}}``
 - **description**: ``title``, ``tracker``, ``citation``, ``tasks`` (task ->
   description), ...
 - **exclusions**: ``exclusions = {"07": "eyetracker failed", ("12", "rl"):
@@ -301,7 +304,7 @@ Options (all optional, as class attributes; see :class:`Dataset`):
           d = d | pp.pupil.blinks_detect(margin=margin) | pp.pupil.blinks_interpolate()
           missing = d.quality_report()["pupil"]["left"]["missing_pct"].value
           if missing > max_missing:
-              raise pp.datasets.Exclude(f"{missing:.0f}% missing")
+              raise pp.Exclude(f"{missing:.0f}% missing")
           return d
 
 If the data are on OSF (or figshare), set ``source = "osf:<project id>"``

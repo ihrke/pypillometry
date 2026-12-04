@@ -8,6 +8,8 @@
 - uncertainty of reconstructed samples in segments: `TimescaleModel.interpolate(sd=True)` and `store()` (by default, `sd=True`; for parts with the mean) store the posterior standard deviation (`<variable>_sd`); `get_segments()` keeps it as the standard error of the values (`seg.se`); `average()`, `plot()`, `group_segments()` include it in the error of the mean (`weighting="precision"` for precision-weighted means), `baseline_correct()` passes it on; files of segments: format version 5
 - `pp.datasets`: exclusions with reasons (`ds.exclude()`, `ds.excluded()`, a dataset's `exclusions`) and `ds.select()`
 - `ds.preprocessed()`: all recordings preprocessed (with an optional cache folder), recordings can be excluded while preprocessing (`pp.datasets.Exclude`)
+- simpler subclasses of `pp.Dataset` for your own study: `pattern` with `{subject}`, `{task}` and `*` instead of a regular expression (`recording_pattern` still works), `read(self, fname)` instead of `read_recording()` for recordings of one file, `path` as a class attribute; `pp.Dataset` and `pp.Exclude` at the top level
+- `ds.preprocessed(n_jobs=...)` also with a dataset class defined in a notebook; errors in the worker processes show their traceback (new dependency: `cloudpickle`)
 - `dsp.preprocess_info()`: what the preprocessing stored in `d.info["preprocess"]` (e.g. tuned parameters), for all recordings
 - `pp.__version__` and `--version` for the command-line tools
 - rates (thresholds of the speed of the pupil) of the blink and transient functions and of the Mahot interpolation also in percent of the local pupil size per ms (`"0.3%/ms"`, also on scaled data), besides `"<k>sd"` and units per ms; relative rates also for `fixed` in `blinks_optimize_parameters()`
