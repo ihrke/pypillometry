@@ -53,6 +53,8 @@ Each of these makes a step from the method of the same name
    drop_data
    rename_variable
    copy_variable
+   rename_eye
+   copy_eye
    drop_original
    fill_time_discontinuities
 

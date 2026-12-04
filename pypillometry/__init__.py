@@ -81,7 +81,7 @@ from .eyedata.steps import (
     keep_intervals,
     remove_intervals, merge_masks, clear_layer, set_blinks, set_events,
     add_events, set_experimental_setup, drop_data, drop_original,
-    fill_time_discontinuities, rename_variable, copy_variable,
+    fill_time_discontinuities, rename_variable, copy_variable, rename_eye, copy_eye,
 )
 from .segmented import (
     SegmentedEyeData, concat_segments, group_segments,
@@ -149,7 +149,7 @@ __all__ = [
     "exclude_intervals", "keep_intervals", "remove_intervals", "merge_masks", "clear_layer",
     "set_blinks", "set_events", "add_events", "set_experimental_setup",
     "drop_data", "drop_original", "fill_time_discontinuities",
-    "rename_variable", "copy_variable",
+    "rename_variable", "copy_variable", "rename_eye", "copy_eye",
     "SegmentedEyeData", "concat_segments", "group_segments",
     "Events", "ClockSync", "sync_clocks",
     "Intervals", "concat_intervals", "Epochs", "Table", "RecordDict",

@@ -28,7 +28,7 @@ __all__ = ["pupil", "gaze", "scene",
            "keep_intervals", "remove_intervals", "merge_masks", "clear_layer",
            "set_blinks", "set_events", "add_events", "set_experimental_setup",
            "drop_data", "drop_original", "fill_time_discontinuities",
-           "rename_variable", "copy_variable"]
+           "rename_variable", "copy_variable", "rename_eye", "copy_eye"]
 
 #: pipeline steps for pupil data (``d | pp.pupil.blinks_detect()``)
 pupil = PupilNamespace()
@@ -61,3 +61,5 @@ drop_original = generic_step(EyeData.drop_original)
 fill_time_discontinuities = generic_step(EyeData.fill_time_discontinuities)
 rename_variable = generic_step(EyeData.rename_variable)
 copy_variable = generic_step(EyeData.copy_variable)
+rename_eye = generic_step(EyeData.rename_eye)
+copy_eye = generic_step(EyeData.copy_eye)
