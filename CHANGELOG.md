@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.4.0 (2026-12-04)
 
 Mostly changes to improve preprocessing. Improved `Dataset` to handle full studies.
 
