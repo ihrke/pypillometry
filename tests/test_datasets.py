@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 
 import pypillometry as pp
-from pypillometry.datasets import Dataset, _base
+from pypillometry.datasets import Dataset, _base, _manifest
 from pypillometry.datasets._manifest import make_manifest, read_manifest
 
 
@@ -206,6 +206,7 @@ class TestConverted:
         fname = os.path.join(ds.path, "pypil", "sub-2_task-a.pypil")
         assert os.path.isfile(fname)
         assert not os.path.exists(ds.local_path("rec/a/sub-2.dat"))   # raw deleted
+        assert not os.path.exists(ds.local_path("rec"))             # empty folders too
         assert not ds.files("sub-2.dat").cached.any()
         assert ds.recordings(2, "a").cached.all() and ds.info()["downloaded"] == 1
         with mock.patch.object(ds, "read_recording", side_effect=AssertionError):
@@ -1091,6 +1092,39 @@ class TestManifest:
         assert read_manifest(fname)["x.pypil"]["hash"] == "md5:abc"
         with pytest.raises(ValueError, match="source must be"):
             make_manifest("zenodo:1", fname)
+
+    def test_figshare_token(self, tmp_path):
+        listing = {"x.pypil": {"id": 1, "download_url": "https://f/1", "size": 9,
+                               "md5": "abc"}}
+        fname = str(tmp_path / "m.tsv")
+        with mock.patch("pypillometry.io.get_figshare_files",
+                        return_value=listing) as get:
+            make_manifest("figshare:123", fname, token="secret")
+        get.assert_called_once_with("123", None, token="secret")
+        assert "secret" not in open(fname).read()
+        assert _manifest.manifest_source(fname) == "figshare:123"
+
+    def test_osf_token(self, tmp_path):
+        listing = {"a.txt": {"id": "osfstorage/abc", "size": 5, "md5": "m", "sha256": ""}}
+        fname = str(tmp_path / "m.tsv")
+        with mock.patch("pypillometry.io.get_osf_project_files",
+                        return_value=listing) as get:
+            make_manifest("osf:xyz", fname, token="secret")
+        session = get.call_args.kwargs["session"]
+        assert session.headers["Authorization"] == "Bearer secret"
+        assert read_manifest(fname)["a.txt"]["url"] == \
+            "https://files.osf.io/v1/resources/xyz/providers/osfstorage/abc"
+        assert "secret" not in open(fname).read()
+
+    def test_tokens(self, monkeypatch):
+        monkeypatch.delenv("PYPILLOMETRY_OSF_TOKEN", raising=False)
+        monkeypatch.setenv("PYPILLOMETRY_FIGSHARE_TOKEN", " env ")
+        assert _manifest.resolve_token("osf:x") is None
+        assert _manifest.resolve_token("osf:x", "t") == "t"
+        assert _manifest.resolve_token("figshare:1") == "env"
+        assert _manifest.auth_headers("osf:x", "t") == {"Authorization": "Bearer t"}
+        assert _manifest.auth_headers("figshare:1", "t") == {"Authorization": "token t"}
+        assert _manifest.auth_headers("figshare:1", None) == {}
 
 
 class TestShippedDatasets:
