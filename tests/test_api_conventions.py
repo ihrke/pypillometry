@@ -200,6 +200,7 @@ class TestNamespaceInplace:
                   "blinks_detect_partial": {}, "mask_transients": {},
                   "mask_comb": {},
                   "blinks_merge_close": {}, "blinks_interpolate": {},
+                  "blinks_extend_adaptive": dict(kernel=None, sites=3, clearance=0, seed=1),
                   "estimate_baseline": {}, "estimate_response": {},
                   "correct_foreshortening": {}},
         "gaze": {"mask_divergences": {}, "mask_offscreen": {}},
