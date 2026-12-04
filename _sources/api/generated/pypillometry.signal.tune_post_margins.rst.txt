@@ -1,0 +1,6 @@
+﻿tune\_post\_margins
+===================
+
+.. currentmodule:: pypillometry.signal
+
+.. autofunction:: tune_post_margins

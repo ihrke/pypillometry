@@ -449,6 +449,8 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.drop_data.html">drop_data</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.rename_variable.html">rename_variable</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.copy_variable.html">copy_variable</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.rename_eye.html">rename_eye</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.copy_eye.html">copy_eye</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.drop_original.html">drop_original</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.fill_time_discontinuities.html">fill_time_discontinuities</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.Step.html">Step</a></li>
@@ -486,6 +488,7 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.osf_authenticate.html">osf_authenticate</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.get_figshare_files.html">get_figshare_files</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.fetch_figshare_file.html">fetch_figshare_file</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.figshare_session.html">figshare_session</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.list_datasets.html">list_datasets</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.get.html">get</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.default_cache_dir.html">default_cache_dir</a></li>
@@ -547,7 +550,9 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.transplant_error_mahot.html">transplant_error_mahot</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.tune_blinks_kalman.html">tune_blinks_kalman</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.transplant_error_kalman.html">transplant_error_kalman</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.tune_post_margins.html">tune_post_margins</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.BlinkTuneResult.html">BlinkTuneResult</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.PostMarginResult.html">PostMarginResult</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.pupil_kernel.html">pupil_kernel</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.pupil_kernel_t.html">pupil_kernel_t</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.pupil_get_max_duration.html">pupil_get_max_duration</a></li>
@@ -717,7 +722,7 @@
 <h1>view<a class="headerlink" href="#view" title="Link to this heading">#</a></h1>
 <dl class="py function">
 <dt class="sig sig-object py" id="pypillometry.view">
-<span class="sig-prename descclassname"><span class="pre">pypillometry.</span></span><span class="sig-name descname"><span class="pre">view</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">variables</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eyes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">time</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">overlay</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">overlay_pupil</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">overlay_x</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">overlay_y</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">extra_plots</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">colors</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">highlight</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">highlight_color</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'lightblue'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">show_layers</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">layers_kw</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">show_bands</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">overlay_behind</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/viewer.html#view"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.view" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">pypillometry.</span></span><span class="sig-name descname"><span class="pre">view</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">variables</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eyes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">time</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">overlay</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">overlay_pupil</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">overlay_x</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">overlay_y</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">extra_plots</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">colors</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">highlight</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">highlight_color</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'lightblue'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">show_layers</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">layers_kw</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">show_bands</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">overlay_behind</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">show_overview</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">marks</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/viewer.html#view"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.view" title="Link to this definition">#</a></dt>
 <dd><p>View eye-tracking data or numpy arrays with GPU-accelerated rendering.</p>
 <p>Opens an interactive viewer window using VisPy for fast GPU-based
 rendering. Suitable for long recordings (60+ minutes at 1000 Hz).</p>
@@ -857,6 +862,35 @@ own. Overlays have bands too: the variables <code class="docutils literal notran
 <code class="docutils literal notranslate"><span class="pre">&lt;key&gt;_upper</span></code> of a dict, or <code class="docutils literal notranslate"><span class="pre">&lt;key&gt;_lower</span></code> and <code class="docutils literal notranslate"><span class="pre">&lt;key&gt;_upper</span></code>
 in the data for a key in <cite>overlay_pupil</cite> etc. The <code class="docutils literal notranslate"><span class="pre">B</span></code> key shows
 or hides the bands. Default True.</p></li>
+<li><p><strong>show_overview</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>optional</em>) – start with the overview band at the bottom of the window: the whole
+recording with the signal of the first plot (all its arrays, each
+scaled into the band), a bar with the unusable samples (EyeData:
+under the default mask policy in any of the shown channels; arrays:
+the masked samples), ticks at the events, the highlighted regions
+of the first plot and the current view as a framed rectangle. A
+click into the band centers the view there (same width). The <code class="docutils literal notranslate"><span class="pre">V</span></code>
+key shows or hides the band. Default True.</p></li>
+<li><p><strong>marks</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><a class="reference internal" href="pypillometry.Intervals.html#pypillometry.Intervals" title="pypillometry.Intervals"><em>Intervals</em></a><em>, </em><em>array</em><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><em>dict</em></a><em>, </em><em>optional</em>) – <p>things to find in the recording, e.g. the output of an artifact
+detection: each set of marks is a thin lane in a strip above the
+plots and in the overview band, and an entry in the legend. A set
+is</p>
+<ul>
+<li><p>the name of a mask layer (EyeData only, e.g. <code class="docutils literal notranslate"><span class="pre">&quot;blink&quot;</span></code>): where
+it is set in any of the shown channels (pupil, x, y and the
+variables in <cite>variables</cite>; recording-wide layers such as
+<code class="docutils literal notranslate"><span class="pre">&quot;excluded&quot;</span></code> everywhere)</p></li>
+<li><p>an <a class="reference internal" href="pypillometry.Intervals.html#pypillometry.Intervals" title="pypillometry.Intervals"><code class="xref py py-class docutils literal notranslate"><span class="pre">Intervals</span></code></a> object (placed as in
+<cite>highlight</cite>)</p></li>
+<li><p>a boolean array with one value per sample</p></li>
+</ul>
+<p>A dict <code class="docutils literal notranslate"><span class="pre">{name:</span> <span class="pre">set}</span></code> gives several sets (e.g. the dict of
+<a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData.get_blinks" title="pypillometry.EyeData.get_blinks"><code class="xref py py-meth docutils literal notranslate"><span class="pre">get_blinks()</span></code></a>); a single set is named
+after the layer, the label of the Intervals or <code class="docutils literal notranslate"><span class="pre">&quot;marks&quot;</span></code>. The
+colors are those of the layers or in turn from a palette; <cite>colors</cite>
+can give them by name. The <code class="docutils literal notranslate"><span class="pre">K</span></code> key makes the next set the active
+one (its name is framed), <code class="docutils literal notranslate"><span class="pre">N</span></code> and <code class="docutils literal notranslate"><span class="pre">P</span></code> center the next and
+previous mark of the active set (same width of the view).</p>
+</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
@@ -888,12 +922,23 @@ if no selections were made.</p>
 <li><p>+/-: Zoom in/out</p></li>
 <li><p>Mouse wheel: Zoom X-axis around the mouse position</p></li>
 <li><p>Shift + Up/Down, Shift + mouse wheel: Zoom Y-axis of the plot under
-the mouse</p></li>
+the mouse (with robust y-limits, Shift + Up/Down divides/multiplies
+the number of SDs of that plot by 1.25, within 1-20)</p></li>
 <li><p>Shift + Space: Reset Y-axis of the plot under the mouse</p></li>
+<li><p>Y: Y-limits from the minimum and maximum of the data in the view
+(start) or robust ones: per array (data and overlays), the local
+level of the view (<a class="reference internal" href="pypillometry.signal.local_level.html#pypillometry.signal.local_level" title="pypillometry.signal.local_level"><code class="xref py py-func docutils literal notranslate"><span class="pre">local_level()</span></code></a>
+with windows of 1/64 to 1/8 of the view, from the usable samples,
+at most 5000 of them) minus 4 robust SDs of
+the residuals below their median, plus 4 of those above (both in the
+view), but not beyond the minimum and maximum of the data in the
+view; 5% padding</p></li>
 <li><p>M: Toggle mask regions (EyeData only)</p></li>
 <li><p>L: Show/hide the panel with the mask layers (EyeData only)</p></li>
 <li><p>B: Show/hide the uncertainty bands (EyeData only)</p></li>
 <li><p>O: Toggle event markers (EyeData only)</p></li>
+<li><p>V: Show/hide the overview band (click into it to go there)</p></li>
+<li><p>K: Next set of marks; N/P: center the next/previous mark of the set</p></li>
 <li><p>S: Enter/exit selection mode (drag to mark a region)</p></li>
 <li><p>D/Backspace: Remove last selection</p></li>
 <li><p>H/?: Show help</p></li>

@@ -71,6 +71,10 @@ Options (all optional, as class attributes; see :class:`Dataset`):
 If the data are on OSF (or figshare), set ``source = "osf:<project id>"``
 (or ``"figshare:<item id>"``) and a ``name``: the files are then downloaded
 when needed into ``path`` (default ``~/.cache/pypillometry/datasets/<name>``).
+Private projects and items (e.g., data not yet published) are read with a
+personal token: ``MyStudy(source="osf:abcde", token=...)``, or a file with
+the token in the attribute ``token_file`` (see
+:class:`~pypillometry.datasets.Dataset`).
 
 What is in a study
 ------------------
@@ -246,5 +250,8 @@ already there are skipped.
 
     ds.convert("/data/mystudy_pypil", tasks="rl")
 
-For a study on OSF, :meth:`~Dataset.download` downloads the raw files
-beforehand (see :ref:`datasets-download`).
+With a ``cache`` folder (``MyStudy(cache="/data/mystudy_pypil")``), the
+dataset itself loads each recording from its pypillometry file once it is
+converted (by :meth:`~Dataset.convert` without a folder, or at its first
+:meth:`~Dataset.load`). A study on OSF always keeps its recordings this way
+(see :ref:`datasets-download`).

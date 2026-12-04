@@ -96,6 +96,7 @@ transplanted blinks (see
    transplant_error_mahot
    tune_blinks_kalman
    transplant_error_kalman
+   tune_post_margins
 
 .. autosummary::
    :toctree: generated
@@ -103,6 +104,7 @@ transplanted blinks (see
    :nosignatures:
 
    BlinkTuneResult
+   PostMarginResult
 
 Pupil response
 --------------

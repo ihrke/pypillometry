@@ -21,6 +21,7 @@
       ~EyeData.blink_stats
       ~EyeData.clear_layer
       ~EyeData.copy
+      ~EyeData.copy_eye
       ~EyeData.copy_variable
       ~EyeData.crop
       ~EyeData.downsample
@@ -58,6 +59,7 @@
       ~EyeData.print_history
       ~EyeData.quality_report
       ~EyeData.remove_intervals
+      ~EyeData.rename_eye
       ~EyeData.rename_variable
       ~EyeData.reset_time
       ~EyeData.scale

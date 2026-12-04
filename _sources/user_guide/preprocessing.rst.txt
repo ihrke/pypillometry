@@ -41,6 +41,7 @@ distorted as the eyelid covers the pupil.
    EyeData.pupil.blinks_merge_close
    EyeData.pupil.blinks_interpolate
    EyeData.pupil.blinks_optimize_parameters
+   EyeData.pupil.blinks_extend_adaptive
    EyeData.get_blinks
    EyeData.get_interpolated
    EyeData.blink_stats
@@ -93,6 +94,11 @@ method:
 
     res = d.pupil.blinks_optimize_parameters(method="kalman")
     d = d.pupil.blinks_interpolate(**res.params)
+
+When the lid opens slowly after blinks (the signal climbs back over a few
+hundred ms after the dropout),
+:meth:`~EyeData.pupil.blinks_extend_adaptive` extends the blinks by a margin
+that is tuned on transplanted blinks and can change over the recording.
 
 Blinks differ a lot between participants, and checking the result for
 each participant is worth the effort. The tutorial :doc:`/notebooks/blinks`
@@ -283,6 +289,8 @@ Selecting and cleaning up data
    EyeData.drop_data
    EyeData.rename_variable
    EyeData.copy_variable
+   EyeData.rename_eye
+   EyeData.copy_eye
    EyeData.drop_original
    EyeData.fill_time_discontinuities
    EyeData.copy
@@ -301,7 +309,8 @@ all transforming methods, it works in place unless ``inplace=False`` is
 given (or set as the default, see :doc:`settings`).
 :meth:`~EyeData.copy_variable` keeps a variable under a new name before a
 step replaces it (e.g., ``d.copy_variable("pupil", "pupilraw")``);
-:meth:`~EyeData.rename_variable` moves it.
+:meth:`~EyeData.rename_variable` moves it. :meth:`~EyeData.copy_eye` and
+:meth:`~EyeData.rename_eye` do the same for a whole eye.
 
 
 References

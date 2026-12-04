@@ -449,6 +449,8 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.drop_data.html">drop_data</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.rename_variable.html">rename_variable</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.copy_variable.html">copy_variable</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.rename_eye.html">rename_eye</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.copy_eye.html">copy_eye</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.drop_original.html">drop_original</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.fill_time_discontinuities.html">fill_time_discontinuities</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.Step.html">Step</a></li>
@@ -486,6 +488,7 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.osf_authenticate.html">osf_authenticate</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.get_figshare_files.html">get_figshare_files</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.fetch_figshare_file.html">fetch_figshare_file</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.figshare_session.html">figshare_session</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.list_datasets.html">list_datasets</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.get.html">get</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.default_cache_dir.html">default_cache_dir</a></li>
@@ -547,7 +550,9 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.transplant_error_mahot.html">transplant_error_mahot</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.tune_blinks_kalman.html">tune_blinks_kalman</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.transplant_error_kalman.html">transplant_error_kalman</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.tune_post_margins.html">tune_post_margins</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.BlinkTuneResult.html">BlinkTuneResult</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.PostMarginResult.html">PostMarginResult</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.pupil_kernel.html">pupil_kernel</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.pupil_kernel_t.html">pupil_kernel_t</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.pupil_get_max_duration.html">pupil_get_max_duration</a></li>
@@ -717,7 +722,7 @@
 <h1>make_manifest<a class="headerlink" href="#make-manifest" title="Link to this heading">#</a></h1>
 <dl class="py function">
 <dt class="sig sig-object py" id="pypillometry.datasets.make_manifest">
-<span class="sig-prename descclassname"><span class="pre">pypillometry.datasets.</span></span><span class="sig-name descname"><span class="pre">make_manifest</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">source</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fname</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/datasets/_manifest.html#make_manifest"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.datasets.make_manifest" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">pypillometry.datasets.</span></span><span class="sig-name descname"><span class="pre">make_manifest</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">source</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fname</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">token</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/datasets/_manifest.html#make_manifest"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.datasets.make_manifest" title="Link to this definition">#</a></dt>
 <dd><p>Write the manifest of a dataset (for adding a new dataset).</p>
 <p>Lists all files of an OSF project or a figshare item, with their size,
 checksum and download URL, and writes them to <cite>fname</cite> (a TSV file).
@@ -729,6 +734,8 @@ Datasets in pypillometry keep their manifest in
 <li><p><strong>source</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – <code class="docutils literal notranslate"><span class="pre">&quot;osf:&lt;project</span> <span class="pre">id&gt;&quot;</span></code> (e.g., <code class="docutils literal notranslate"><span class="pre">&quot;osf:db8qh&quot;</span></code>) or
 <code class="docutils literal notranslate"><span class="pre">&quot;figshare:&lt;item</span> <span class="pre">id&gt;[/&lt;version&gt;]&quot;</span></code> (e.g., <code class="docutils literal notranslate"><span class="pre">&quot;figshare:28776617/1&quot;</span></code>)</p></li>
 <li><p><strong>fname</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – the TSV file to write</p></li>
+<li><p><strong>token</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span>) – personal token for a private OSF project or figshare item (not
+written to the manifest); default: none (public)</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>

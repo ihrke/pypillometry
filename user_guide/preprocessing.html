@@ -523,19 +523,22 @@ distorted as the eyelid covers the pupil.</p>
 <tr class="row-even"><td><p><a class="reference internal" href="../api/generated/pypillometry.eyedata.pupil.PupilNamespace.html#pypillometry.eyedata.pupil.PupilNamespace.blinks_optimize_parameters" title="pypillometry.eyedata.pupil.PupilNamespace.blinks_optimize_parameters"><code class="xref py py-obj docutils literal notranslate"><span class="pre">EyeData.pupil.blinks_optimize_parameters</span></code></a></p></td>
 <td><p>Tune the parameters of <code class="xref py py-meth docutils literal notranslate"><span class="pre">blinks_interpolate()</span></code> for this recording.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../api/generated/pypillometry.EyeData.html#pypillometry.EyeData.get_blinks" title="pypillometry.EyeData.get_blinks"><code class="xref py py-obj docutils literal notranslate"><span class="pre">EyeData.get_blinks</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="../api/generated/pypillometry.eyedata.pupil.PupilNamespace.html#pypillometry.eyedata.pupil.PupilNamespace.blinks_extend_adaptive" title="pypillometry.eyedata.pupil.PupilNamespace.blinks_extend_adaptive"><code class="xref py py-obj docutils literal notranslate"><span class="pre">EyeData.pupil.blinks_extend_adaptive</span></code></a></p></td>
+<td><p>Extend the blinks to cover slow openings of the lid, with a margin tuned for each part of the recording.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="../api/generated/pypillometry.EyeData.html#pypillometry.EyeData.get_blinks" title="pypillometry.EyeData.get_blinks"><code class="xref py py-obj docutils literal notranslate"><span class="pre">EyeData.get_blinks</span></code></a></p></td>
 <td><p>Get blinks as a dict of Intervals (one per eye/variable).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="../api/generated/pypillometry.EyeData.html#pypillometry.EyeData.get_interpolated" title="pypillometry.EyeData.get_interpolated"><code class="xref py py-obj docutils literal notranslate"><span class="pre">EyeData.get_interpolated</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="../api/generated/pypillometry.EyeData.html#pypillometry.EyeData.get_interpolated" title="pypillometry.EyeData.get_interpolated"><code class="xref py py-obj docutils literal notranslate"><span class="pre">EyeData.get_interpolated</span></code></a></p></td>
 <td><p>Get the interpolated stretches as a dict of Intervals (one per eye/variable).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../api/generated/pypillometry.EyeData.html#pypillometry.EyeData.blink_stats" title="pypillometry.EyeData.blink_stats"><code class="xref py py-obj docutils literal notranslate"><span class="pre">EyeData.blink_stats</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="../api/generated/pypillometry.EyeData.html#pypillometry.EyeData.blink_stats" title="pypillometry.EyeData.blink_stats"><code class="xref py py-obj docutils literal notranslate"><span class="pre">EyeData.blink_stats</span></code></a></p></td>
 <td><p>Return statistics on blink durations.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="../api/plotting.html#pypillometry.plot.PlotNamespace.plot_blinks" title="pypillometry.plot.PlotNamespace.plot_blinks"><code class="xref py py-obj docutils literal notranslate"><span class="pre">EyeData.plot.plot_blinks</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="../api/plotting.html#pypillometry.plot.PlotNamespace.plot_blinks" title="pypillometry.plot.PlotNamespace.plot_blinks"><code class="xref py py-obj docutils literal notranslate"><span class="pre">EyeData.plot.plot_blinks</span></code></a></p></td>
 <td><p>Plot detected blinks in separate subplots.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../api/plotting.html#pypillometry.plot.PlotNamespace.plot_blink_clusters" title="pypillometry.plot.PlotNamespace.plot_blink_clusters"><code class="xref py py-obj docutils literal notranslate"><span class="pre">EyeData.plot.plot_blink_clusters</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="../api/plotting.html#pypillometry.plot.PlotNamespace.plot_blink_clusters" title="pypillometry.plot.PlotNamespace.plot_blink_clusters"><code class="xref py py-obj docutils literal notranslate"><span class="pre">EyeData.plot.plot_blink_clusters</span></code></a></p></td>
 <td><p>Plot the detected blinks in groups of similar shape.</p></td>
 </tr>
 </tbody>
@@ -580,6 +583,10 @@ method:</p>
 <span class="n">d</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">pupil</span><span class="o">.</span><span class="n">blinks_interpolate</span><span class="p">(</span><span class="o">**</span><span class="n">res</span><span class="o">.</span><span class="n">params</span><span class="p">)</span>
 </pre></div>
 </div>
+<p>When the lid opens slowly after blinks (the signal climbs back over a few
+hundred ms after the dropout),
+<a class="reference internal" href="../api/generated/pypillometry.eyedata.pupil.PupilNamespace.html#pypillometry.eyedata.pupil.PupilNamespace.blinks_extend_adaptive" title="pypillometry.eyedata.pupil.PupilNamespace.blinks_extend_adaptive"><code class="xref py py-meth docutils literal notranslate"><span class="pre">blinks_extend_adaptive()</span></code></a> extends the blinks by a margin
+that is tuned on transplanted blinks and can change over the recording.</p>
 <p>Blinks differ a lot between participants, and checking the result for
 each participant is worth the effort. The tutorial <a class="reference internal" href="../notebooks/blinks.html"><span class="doc">Blink preprocessing</span></a>
 shows how.</p>
@@ -796,6 +803,12 @@ has no jump and no gap:</p>
 <tr class="row-even"><td><p><a class="reference internal" href="../api/generated/pypillometry.EyeData.html#pypillometry.EyeData.copy_variable" title="pypillometry.EyeData.copy_variable"><code class="xref py py-obj docutils literal notranslate"><span class="pre">EyeData.copy_variable</span></code></a></p></td>
 <td><p>Copy a variable (of all eyes or of <cite>eyes</cite>) to a new name.</p></td>
 </tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="../api/generated/pypillometry.EyeData.html#pypillometry.EyeData.rename_eye" title="pypillometry.EyeData.rename_eye"><code class="xref py py-obj docutils literal notranslate"><span class="pre">EyeData.rename_eye</span></code></a></p></td>
+<td><p>Rename an eye (all its variables or only <cite>variables</cite>).</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="../api/generated/pypillometry.EyeData.html#pypillometry.EyeData.copy_eye" title="pypillometry.EyeData.copy_eye"><code class="xref py py-obj docutils literal notranslate"><span class="pre">EyeData.copy_eye</span></code></a></p></td>
+<td><p>Copy an eye (all its variables or only <cite>variables</cite>) to a new eye.</p></td>
+</tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="../api/generated/pypillometry.EyeData.html#pypillometry.EyeData.drop_original" title="pypillometry.EyeData.drop_original"><code class="xref py py-obj docutils literal notranslate"><span class="pre">EyeData.drop_original</span></code></a></p></td>
 <td><p>Drop original dataset from record (e.g., to save space).</p></td>
 </tr>
@@ -822,7 +835,8 @@ all transforming methods, it works in place unless <code class="docutils literal
 given (or set as the default, see <a class="reference internal" href="settings.html"><span class="doc">Settings and logging</span></a>).
 <a class="reference internal" href="../api/generated/pypillometry.EyeData.html#pypillometry.EyeData.copy_variable" title="pypillometry.EyeData.copy_variable"><code class="xref py py-meth docutils literal notranslate"><span class="pre">copy_variable()</span></code></a> keeps a variable under a new name before a
 step replaces it (e.g., <code class="docutils literal notranslate"><span class="pre">d.copy_variable(&quot;pupil&quot;,</span> <span class="pre">&quot;pupilraw&quot;)</span></code>);
-<a class="reference internal" href="../api/generated/pypillometry.EyeData.html#pypillometry.EyeData.rename_variable" title="pypillometry.EyeData.rename_variable"><code class="xref py py-meth docutils literal notranslate"><span class="pre">rename_variable()</span></code></a> moves it.</p>
+<a class="reference internal" href="../api/generated/pypillometry.EyeData.html#pypillometry.EyeData.rename_variable" title="pypillometry.EyeData.rename_variable"><code class="xref py py-meth docutils literal notranslate"><span class="pre">rename_variable()</span></code></a> moves it. <a class="reference internal" href="../api/generated/pypillometry.EyeData.html#pypillometry.EyeData.copy_eye" title="pypillometry.EyeData.copy_eye"><code class="xref py py-meth docutils literal notranslate"><span class="pre">copy_eye()</span></code></a> and
+<a class="reference internal" href="../api/generated/pypillometry.EyeData.html#pypillometry.EyeData.rename_eye" title="pypillometry.EyeData.rename_eye"><code class="xref py py-meth docutils literal notranslate"><span class="pre">rename_eye()</span></code></a> do the same for a whole eye.</p>
 </section>
 <section id="references">
 <h2>References<a class="headerlink" href="#references" title="Link to this heading">#</a></h2>

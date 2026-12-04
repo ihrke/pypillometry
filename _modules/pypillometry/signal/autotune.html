@@ -821,7 +821,7 @@ window.runMermaid = runMermaid;</script>
 <span class="kn">from</span><span class="w"> </span><span class="nn">..logging</span><span class="w"> </span><span class="kn">import</span> <span class="n">_show_progress</span>
 
 <span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"transplant_error_mahot"</span><span class="p">,</span> <span class="s2">"tune_blinks_mahot"</span><span class="p">,</span> <span class="s2">"transplant_error_kalman"</span><span class="p">,</span>
-           <span class="s2">"tune_blinks_kalman"</span><span class="p">,</span> <span class="s2">"BlinkTuneResult"</span><span class="p">]</span>
+           <span class="s2">"tune_blinks_kalman"</span><span class="p">,</span> <span class="s2">"BlinkTuneResult"</span><span class="p">,</span> <span class="s2">"tune_post_margins"</span><span class="p">,</span> <span class="s2">"PostMarginResult"</span><span class="p">]</span>
 
 <span class="c1"># the tuned values: the parameters of interpolate_blinks_mahot(), with both</span>
 <span class="c1"># margins</span>
@@ -1521,6 +1521,325 @@ window.runMermaid = runMermaid;</script>
                            <span class="n">test_loss</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">test_loss</span><span class="p">),</span> <span class="n">test_loss_start</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">test_loss_start</span><span class="p">),</span>
                            <span class="n">success</span><span class="o">=</span><span class="nb">bool</span><span class="p">(</span><span class="n">success</span><span class="p">),</span> <span class="n">bounds</span><span class="o">=</span><span class="n">out_bounds</span><span class="p">,</span> <span class="n">history</span><span class="o">=</span><span class="n">hist</span><span class="p">,</span>
                            <span class="n">n_blinks</span><span class="o">=</span><span class="n">n_blinks</span><span class="p">,</span> <span class="n">n_refine</span><span class="o">=</span><span class="n">n_refine</span><span class="p">,</span> <span class="n">n_test</span><span class="o">=</span><span class="n">n_test</span><span class="p">)</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_weighted_median</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">w</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Weighted median over the rows of `x` (n x m) with weights `w` (n),</span>
+<span class="sd">    for each column."""</span>
+    <span class="n">order</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+    <span class="n">xs</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">take_along_axis</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">order</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+    <span class="n">cw</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">cumsum</span><span class="p">(</span><span class="n">w</span><span class="p">[</span><span class="n">order</span><span class="p">],</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+    <span class="n">k</span> <span class="o">=</span> <span class="p">(</span><span class="n">cw</span> <span class="o">&lt;</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="n">cw</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">xs</span><span class="p">[</span><span class="n">k</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">x</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">])]</span>
+
+
+<div class="viewcode-block" id="PostMarginResult">
+<a class="viewcode-back" href="../../../api/generated/pypillometry.signal.PostMarginResult.html#pypillometry.signal.PostMarginResult">[docs]</a>
+<span class="nd">@dataclass</span><span class="p">(</span><span class="nb">repr</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">PostMarginResult</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Margins after the blinks, tuned on transplanted blinks (see</span>
+<span class="sd">    :func:`tune_post_margins`).</span>
+
+<span class="sd">    Attributes</span>
+<span class="sd">    ----------</span>
+<span class="sd">    margins : np.ndarray</span>
+<span class="sd">        margin after each blink (samples; in the order of `blinks`)</span>
+<span class="sd">    centres : np.ndarray</span>
+<span class="sd">        samples at which the margin was tuned (the centres of the kernel;</span>
+<span class="sd">        one for a single margin per recording)</span>
+<span class="sd">    centre_margins : np.ndarray</span>
+<span class="sd">        the margin tuned at each centre (samples)</span>
+<span class="sd">    grid : np.ndarray</span>
+<span class="sd">        the margins that were tried (samples)</span>
+<span class="sd">    errors : np.ndarray</span>
+<span class="sd">        mean error of the transplanted blinks for each centre and margin</span>
+<span class="sd">        (centres x grid); NaN for the margins that were not tried</span>
+<span class="sd">    se : np.ndarray</span>
+<span class="sd">        standard error of the difference of the errors to those of the</span>
+<span class="sd">        best margin (centres x grid; NaN for those not tried)</span>
+<span class="sd">    profiles : np.ndarray</span>
+<span class="sd">        the pooled artifact after the reopening at each centre (centres x</span>
+<span class="sd">        samples after the blink)</span>
+<span class="sd">    n_donors : int</span>
+<span class="sd">        number of blinks the artifacts were taken from</span>
+<span class="sd">    n_eff : np.ndarray</span>
+<span class="sd">        effective number of these blinks at each centre (with the weights</span>
+<span class="sd">        of the kernel)</span>
+<span class="sd">    n_sites : int</span>
+<span class="sd">        number of places the pooled artifact was transplanted to</span>
+<span class="sd">    """</span>
+    <span class="n">margins</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
+    <span class="n">centres</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
+    <span class="n">centre_margins</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
+    <span class="n">grid</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
+    <span class="n">errors</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="nb">repr</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="n">se</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="nb">repr</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="n">profiles</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="nb">repr</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="n">n_donors</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="n">n_eff</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="k">lambda</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">0</span><span class="p">),</span> <span class="nb">repr</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="n">n_sites</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+        <span class="n">m</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">centre_margins</span>
+        <span class="k">return</span> <span class="p">(</span><span class="sa">f</span><span class="s2">"PostMarginResult(</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">margins</span><span class="p">)</span><span class="si">}</span><span class="s2"> blinks, </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">m</span><span class="p">)</span><span class="si">}</span><span class="s2"> centres, margins "</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">m</span><span class="o">.</span><span class="n">min</span><span class="p">()</span><span class="si">}</span><span class="s2">-</span><span class="si">{</span><span class="n">m</span><span class="o">.</span><span class="n">max</span><span class="p">()</span><span class="si">}</span><span class="s2"> samples, from </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">n_donors</span><span class="si">}</span><span class="s2"> blinks transplanted "</span>
+                <span class="sa">f</span><span class="s2">"to </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">n_sites</span><span class="si">}</span><span class="s2"> places)"</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="tune_post_margins">
+<a class="viewcode-back" href="../../../api/generated/pypillometry.signal.tune_post_margins.html#pypillometry.signal.tune_post_margins">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">tune_post_margins</span><span class="p">(</span><span class="n">sy</span><span class="p">,</span> <span class="n">blinks</span><span class="p">,</span> <span class="n">fs</span><span class="p">,</span> <span class="n">grid</span><span class="p">,</span> <span class="n">window</span><span class="p">,</span> <span class="n">kernel</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">centres</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">sites</span><span class="o">=</span><span class="mi">50</span><span class="p">,</span>
+                      <span class="n">pad</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">clearance</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">kalman_window</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"multiplicative"</span><span class="p">,</span>
+                      <span class="n">missing</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">max_core</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">min_eff</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">se</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">coarse</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span>
+                      <span class="n">blink_val</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">PostMarginResult</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Tune the margin after each blink (e.g., against slow openings of the lid)</span>
+<span class="sd">    on transplanted blinks.</span>
+
+<span class="sd">    After some blinks the lid opens slowly: the first samples after the</span>
+<span class="sd">    reopening are too low and climb back to the pupil over a few hundred</span>
+<span class="sd">    ms. A margin after the blink masks them, but a longer margin also makes</span>
+<span class="sd">    the interpolated stretch longer. Which margin is best is found on</span>
+<span class="sd">    transplanted blinks (see :mod:`~pypillometry.signal.transplant`): the</span>
+<span class="sd">    signal around each blink with a `window` around it is cut out and a</span>
+<span class="sd">    slow baseline is removed (see</span>
+<span class="sd">    :func:`~pypillometry.signal.transplant.extract_blink_artifacts`). A</span>
+<span class="sd">    single one of these artifacts also contains the fluctuations of the</span>
+<span class="sd">    pupil around that blink, which cannot be told apart from the lid; they</span>
+<span class="sd">    would make the margin longer the more the pupil moves after a blink. So</span>
+<span class="sd">    the artifacts of the neighbouring blinks are pooled first: their</span>
+<span class="sd">    weighted median (aligned at the start and the end of the blinks, with</span>
+<span class="sd">    a Gaussian `kernel` over time as weights) keeps what is the same after</span>
+<span class="sd">    all of them (the lid) and removes the fluctuations, which differ from</span>
+<span class="sd">    blink to blink. Only the part where the pooled artifact is below the</span>
+<span class="sd">    baseline (a ratio below 1, or a negative difference) counts (the lid</span>
+<span class="sd">    lowers the pupil; a rise of the pupil after blinks is a response of</span>
+<span class="sd">    the pupil and not masked).</span>
+
+<span class="sd">    The pooled artifact (with a core of the typical length of the blinks)</span>
+<span class="sd">    is put into `sites` places of clean signal, which are interpolated</span>
+<span class="sd">    (:func:`~pypillometry.signal.preproc.interpolate_blinks_kalman`) with</span>
+<span class="sd">    each margin of the `grid` after the core. The error is the root mean</span>
+<span class="sd">    squared difference to the clean signal over the whole window (with</span>
+<span class="sd">    `pad`), the same samples for all margins, averaged over the places</span>
+<span class="sd">    (the same places at all centres). The margin is the shortest one whose</span>
+<span class="sd">    error is at most `se` standard errors (of the difference to the best</span>
+<span class="sd">    margin, paired over the places) above that of the best one, so that</span>
+<span class="sd">    margins that hardly help are not used. Not all margins of the grid are</span>
+<span class="sd">    tried: first every `coarse`-th one, then the steps around the best and</span>
+<span class="sd">    the chosen margin are halved until their neighbours on the grid are</span>
+<span class="sd">    tried. Between</span>
+<span class="sd">    the centres, the margins of the blinks are interpolated linearly.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    sy : np.ndarray</span>
+<span class="sd">        pupil data (NaN or `blink_val` for missing values)</span>
+<span class="sd">    blinks : np.ndarray</span>
+<span class="sd">        the blinks (n x 2, end-exclusive, sorted), e.g. from the blink</span>
+<span class="sd">        detection; the samples in them are missing in the artifacts</span>
+<span class="sd">    fs : float</span>
+<span class="sd">        sampling rate (Hz)</span>
+<span class="sd">    grid : sequence of int</span>
+<span class="sd">        margins after the blinks to try (samples)</span>
+<span class="sd">    window : int or tuple of int</span>
+<span class="sd">        samples `(before, after)` the blinks that are cut out; after the</span>
+<span class="sd">        blink, it should be longer than the largest margin plus the</span>
+<span class="sd">        context of the interpolation</span>
+<span class="sd">    kernel : float, optional</span>
+<span class="sd">        standard deviation (samples) of the Gaussian weights of the blinks</span>
+<span class="sd">        around each centre; None: all blinks have the same weight (one</span>
+<span class="sd">        margin for all blinks)</span>
+<span class="sd">    centres : sequence of int, optional</span>
+<span class="sd">        samples at which the margin is tuned; default: one in the middle</span>
+<span class="sd">        without `kernel`, otherwise every half `kernel` from the first to</span>
+<span class="sd">        the last blink</span>
+<span class="sd">    sites : int</span>
+<span class="sd">        number of places the pooled artifact is put into</span>
+<span class="sd">    pad : int</span>
+<span class="sd">        clean samples on each side of the window of a transplanted blink</span>
+<span class="sd">        that count for the error</span>
+<span class="sd">    clearance : int</span>
+<span class="sd">        minimum distance of the places (with `pad`) from missing samples,</span>
+<span class="sd">        `blinks` and `missing`</span>
+<span class="sd">    kalman_window : int, optional</span>
+<span class="sd">        samples before and after each interpolated stretch that the Kalman</span>
+<span class="sd">        smoother uses; default: half a second</span>
+<span class="sd">    mode : str</span>
+<span class="sd">        ``"multiplicative"`` (default; the lid covers a share of the pupil,</span>
+<span class="sd">        for a positive signal) or ``"additive"`` (e.g., log-transformed</span>
+<span class="sd">        data); see</span>
+<span class="sd">        :func:`~pypillometry.signal.transplant.extract_blink_artifacts`</span>
+<span class="sd">    missing : np.ndarray of bool, optional</span>
+<span class="sd">        further samples without usable signal (e.g., other masks); blinks</span>
+<span class="sd">        with such samples in their window are not used, and no blinks are</span>
+<span class="sd">        put near them</span>
+<span class="sd">    max_core : int, optional</span>
+<span class="sd">        blinks longer than this are not used for the artifacts</span>
+<span class="sd">    min_eff : float</span>
+<span class="sd">        a warning is given for centres with fewer blinks (effective number,</span>
+<span class="sd">        with the weights of the kernel)</span>
+<span class="sd">    se : float</span>
+<span class="sd">        number of standard errors (see above); 0: the margin with the</span>
+<span class="sd">        smallest error</span>
+<span class="sd">    coarse : int</span>
+<span class="sd">        step (in margins of the grid) of the first, coarse search; 1: all</span>
+<span class="sd">        margins of the grid are tried</span>
+<span class="sd">    blink_val : float</span>
+<span class="sd">        "missing value" code in addition to NaN (default 0)</span>
+<span class="sd">    seed : int or np.random.Generator, optional</span>
+<span class="sd">        seed of the random numbers (the places)</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    PostMarginResult</span>
+<span class="sd">        the margins of the blinks and the errors</span>
+<span class="sd">    """</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">.transplant</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">_missing</span><span class="p">,</span> <span class="n">_mask</span><span class="p">,</span> <span class="n">_pair</span><span class="p">,</span> <span class="n">extract_blink_artifacts</span><span class="p">,</span> <span class="n">clean_stretches</span><span class="p">,</span>
+                             <span class="n">place_blink_artifacts</span><span class="p">,</span> <span class="n">insert_blink_artifacts</span><span class="p">,</span> <span class="n">transplant_error</span><span class="p">)</span>
+    <span class="n">sy</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">sy</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+    <span class="n">n</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">sy</span><span class="p">)</span>
+    <span class="n">blinks</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">blinks</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
+    <span class="n">grid</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">grid</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">))</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">blinks</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"no blinks"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">coarse</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"coarse must be at least 1, got </span><span class="si">{</span><span class="n">coarse</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">grid</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">grid</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"grid must have non-negative margins, got </span><span class="si">{</span><span class="n">grid</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="n">pre</span><span class="p">,</span> <span class="n">post</span> <span class="o">=</span> <span class="n">_pair</span><span class="p">(</span><span class="n">window</span><span class="p">,</span> <span class="s2">"window"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">post</span> <span class="o">&lt;=</span> <span class="n">grid</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"the window after the blinks (</span><span class="si">{</span><span class="n">post</span><span class="si">}</span><span class="s2"> samples) must be longer than "</span>
+                         <span class="sa">f</span><span class="s2">"the largest margin (</span><span class="si">{</span><span class="n">grid</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">mode</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"additive"</span><span class="p">,</span> <span class="s2">"multiplicative"</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"mode must be 'additive' or 'multiplicative', got </span><span class="si">{</span><span class="n">mode</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">kalman_window</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">kalman_window</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="nb">round</span><span class="p">(</span><span class="n">fs</span> <span class="o">/</span> <span class="mi">2</span><span class="p">))</span>
+    <span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="n">seed</span><span class="p">)</span>
+
+    <span class="c1"># the blinks are missing in the artifacts; donors have no other missing</span>
+    <span class="c1"># or unusable samples (or blinks) in their window</span>
+    <span class="n">inblink</span> <span class="o">=</span> <span class="n">_mask</span><span class="p">(</span><span class="n">blinks</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span>
+    <span class="n">unusable</span> <span class="o">=</span> <span class="n">_missing</span><span class="p">(</span><span class="n">sy</span><span class="p">,</span> <span class="n">blink_val</span><span class="p">)</span> <span class="o">|</span> <span class="n">inblink</span>
+    <span class="k">if</span> <span class="n">missing</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">unusable</span> <span class="o">|=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">missing</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>
+    <span class="n">nbad</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">r_</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">cumsum</span><span class="p">(</span><span class="n">unusable</span><span class="p">)]</span>
+    <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="o">=</span> <span class="n">blinks</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">],</span> <span class="n">blinks</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]</span>
+    <span class="n">ok</span> <span class="o">=</span> <span class="p">(</span><span class="n">a</span> <span class="o">-</span> <span class="n">pre</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">b</span> <span class="o">+</span> <span class="n">post</span> <span class="o">&lt;=</span> <span class="n">n</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">max_core</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">ok</span> <span class="o">&amp;=</span> <span class="n">b</span> <span class="o">-</span> <span class="n">a</span> <span class="o">&lt;=</span> <span class="n">max_core</span>
+    <span class="n">aa</span><span class="p">,</span> <span class="n">bb</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">a</span> <span class="o">-</span> <span class="n">pre</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">n</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">b</span> <span class="o">+</span> <span class="n">post</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span>
+    <span class="n">ok</span> <span class="o">&amp;=</span> <span class="p">(</span><span class="n">nbad</span><span class="p">[</span><span class="n">a</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">n</span><span class="p">)]</span> <span class="o">-</span> <span class="n">nbad</span><span class="p">[</span><span class="n">aa</span><span class="p">]</span> <span class="o">==</span> <span class="mi">0</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">nbad</span><span class="p">[</span><span class="n">bb</span><span class="p">]</span> <span class="o">-</span> <span class="n">nbad</span><span class="p">[</span><span class="n">b</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">n</span><span class="p">)]</span> <span class="o">==</span> <span class="mi">0</span><span class="p">)</span>
+    <span class="n">donors</span> <span class="o">=</span> <span class="n">blinks</span><span class="p">[</span><span class="n">ok</span><span class="p">]</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">donors</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"no blink can be used: each needs the window around it without "</span>
+                         <span class="s2">"missing samples, other blinks or masks"</span><span class="p">)</span>
+    <span class="n">holes</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">inblink</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span> <span class="n">sy</span><span class="p">)</span>
+    <span class="n">arts</span> <span class="o">=</span> <span class="n">extract_blink_artifacts</span><span class="p">(</span><span class="n">holes</span><span class="p">,</span> <span class="n">donors</span><span class="p">,</span> <span class="p">(</span><span class="n">pre</span><span class="p">,</span> <span class="n">post</span><span class="p">),</span> <span class="n">mode</span><span class="o">=</span><span class="n">mode</span><span class="p">,</span> <span class="n">blink_val</span><span class="o">=</span><span class="n">blink_val</span><span class="p">)</span>
+    <span class="n">before</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">x</span><span class="p">[:</span><span class="n">pre</span><span class="p">]</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">arts</span><span class="p">])</span>
+    <span class="n">after</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">x</span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="o">-</span> <span class="n">post</span><span class="p">:]</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">arts</span><span class="p">])</span>
+    <span class="n">cores</span> <span class="o">=</span> <span class="n">donors</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">donors</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span>
+    <span class="n">t</span> <span class="o">=</span> <span class="n">donors</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]</span>            <span class="c1"># time of a blink: its end (the reopening)</span>
+
+    <span class="k">if</span> <span class="n">centres</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">kernel</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">centres</span> <span class="o">=</span> <span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">t</span><span class="p">))]</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">step</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="n">kernel</span> <span class="o">//</span> <span class="mi">2</span><span class="p">))</span>
+            <span class="n">centres</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">blinks</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span> <span class="n">blinks</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="n">step</span><span class="p">,</span> <span class="n">step</span><span class="p">)</span>
+    <span class="n">centres</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">centres</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+
+    <span class="c1"># places in clean signal (the same for all centres), with the core of</span>
+    <span class="c1"># the longest pooled artifact</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">weights</span><span class="p">(</span><span class="n">c</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">kernel</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">t</span><span class="p">))</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="mf">0.5</span> <span class="o">*</span> <span class="p">((</span><span class="n">t</span> <span class="o">-</span> <span class="n">c</span><span class="p">)</span> <span class="o">/</span> <span class="n">kernel</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span><span class="p">)</span>
+    <span class="n">core_len</span> <span class="o">=</span> <span class="p">[</span><span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="nb">round</span><span class="p">(</span><span class="n">_weighted_median</span><span class="p">(</span><span class="n">cores</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">),</span>
+                                                  <span class="n">weights</span><span class="p">(</span><span class="n">c</span><span class="p">))[</span><span class="mi">0</span><span class="p">])))</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">centres</span><span class="p">]</span>
+    <span class="n">size</span> <span class="o">=</span> <span class="n">pre</span> <span class="o">+</span> <span class="nb">max</span><span class="p">(</span><span class="n">core_len</span><span class="p">)</span> <span class="o">+</span> <span class="n">post</span>
+    <span class="n">dirty</span> <span class="o">=</span> <span class="n">unusable</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+    <span class="k">if</span> <span class="n">clearance</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="n">bad</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">r_</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">cumsum</span><span class="p">(</span><span class="n">dirty</span><span class="p">)]</span>
+        <span class="n">i</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">n</span><span class="p">)</span>
+        <span class="n">dirty</span> <span class="o">=</span> <span class="n">bad</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">minimum</span><span class="p">(</span><span class="n">i</span> <span class="o">+</span> <span class="n">clearance</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">n</span><span class="p">)]</span> <span class="o">-</span> <span class="n">bad</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">i</span> <span class="o">-</span> <span class="n">clearance</span><span class="p">,</span> <span class="mi">0</span><span class="p">)]</span> <span class="o">&gt;</span> <span class="mi">0</span>
+    <span class="n">stretches</span> <span class="o">=</span> <span class="n">clean_stretches</span><span class="p">(</span><span class="n">dirty</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">size</span> <span class="o">+</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">pad</span><span class="p">)</span>
+    <span class="n">places</span> <span class="o">=</span> <span class="n">place_blink_artifacts</span><span class="p">(</span><span class="n">stretches</span><span class="p">,</span> <span class="p">[</span><span class="n">size</span><span class="p">],</span> <span class="n">sites</span><span class="p">,</span> <span class="n">pad</span><span class="p">,</span> <span class="n">rng</span><span class="p">)[:,</span> <span class="mi">0</span><span class="p">]</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">places</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"no clean stretch for the transplanted blinks"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">places</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">sites</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="sa">f</span><span class="s2">"only </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">places</span><span class="p">)</span><span class="si">}</span><span class="s2"> places in clean signal for the transplanted "</span>
+                       <span class="sa">f</span><span class="s2">"blinks (</span><span class="si">{</span><span class="n">sites</span><span class="si">}</span><span class="s2"> wanted)"</span><span class="p">)</span>
+    <span class="n">other</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">missing</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">missing</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span> <span class="o">&amp;</span> <span class="o">~</span><span class="n">inblink</span>
+    <span class="n">clip</span> <span class="o">=</span> <span class="mf">0.0</span> <span class="k">if</span> <span class="n">mode</span> <span class="o">==</span> <span class="s2">"additive"</span> <span class="k">else</span> <span class="mf">1.0</span>
+
+    <span class="n">errors</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">centres</span><span class="p">),</span> <span class="nb">len</span><span class="p">(</span><span class="n">grid</span><span class="p">)))</span>
+    <span class="n">ses</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">errors</span><span class="p">)</span>
+    <span class="n">best</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">centres</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span>
+    <span class="n">profiles</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">centres</span><span class="p">),</span> <span class="n">post</span><span class="p">))</span>
+    <span class="n">n_eff</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">centres</span><span class="p">))</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">tqdm</span><span class="w"> </span><span class="kn">import</span> <span class="n">tqdm</span>
+    <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">c</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">tqdm</span><span class="p">(</span><span class="n">centres</span><span class="p">,</span> <span class="n">desc</span><span class="o">=</span><span class="s2">"Tuning margins after blinks"</span><span class="p">,</span> <span class="n">unit</span><span class="o">=</span><span class="s2">"centre"</span><span class="p">,</span>
+                               <span class="n">disable</span><span class="o">=</span><span class="ow">not</span> <span class="n">_show_progress</span><span class="p">()</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">centres</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span><span class="p">)):</span>
+        <span class="n">w</span> <span class="o">=</span> <span class="n">weights</span><span class="p">(</span><span class="n">c</span><span class="p">)</span>
+        <span class="n">n_eff</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="n">w</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">/</span> <span class="p">(</span><span class="n">w</span> <span class="o">**</span> <span class="mi">2</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">n_eff</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">&lt;</span> <span class="n">min_eff</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="sa">f</span><span class="s2">"only </span><span class="si">{</span><span class="n">n_eff</span><span class="p">[</span><span class="n">k</span><span class="p">]</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> blinks (effective number) around sample "</span>
+                           <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">c</span><span class="si">}</span><span class="s2">: the margin there is unreliable (a wider kernel helps)"</span><span class="p">)</span>
+        <span class="c1"># pooled artifact: only below the baseline</span>
+        <span class="n">m0</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">minimum</span><span class="p">(</span><span class="n">_weighted_median</span><span class="p">(</span><span class="n">before</span><span class="p">,</span> <span class="n">w</span><span class="p">),</span> <span class="n">clip</span><span class="p">)</span>
+        <span class="n">m1</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">minimum</span><span class="p">(</span><span class="n">_weighted_median</span><span class="p">(</span><span class="n">after</span><span class="p">,</span> <span class="n">w</span><span class="p">),</span> <span class="n">clip</span><span class="p">)</span>
+        <span class="n">profiles</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="n">m1</span>
+        <span class="n">art</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">r_</span><span class="p">[</span><span class="n">m0</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">core_len</span><span class="p">[</span><span class="n">k</span><span class="p">],</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">),</span> <span class="n">m1</span><span class="p">]</span>
+        <span class="c1"># all at the same place in the windows of the longest core</span>
+        <span class="n">start</span> <span class="o">=</span> <span class="n">places</span> <span class="o">+</span> <span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">core_len</span><span class="p">)</span> <span class="o">-</span> <span class="n">core_len</span><span class="p">[</span><span class="n">k</span><span class="p">])</span>
+        <span class="n">signal</span> <span class="o">=</span> <span class="n">insert_blink_artifacts</span><span class="p">(</span><span class="n">sy</span><span class="p">,</span> <span class="p">[</span><span class="n">art</span><span class="p">],</span> <span class="n">np</span><span class="o">.</span><span class="n">c_</span><span class="p">[</span><span class="n">start</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">start</span><span class="p">)],</span> <span class="n">mode</span><span class="p">)</span>
+        <span class="n">sites_k</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">c_</span><span class="p">[</span><span class="n">start</span> <span class="o">-</span> <span class="n">pad</span><span class="p">,</span> <span class="n">start</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="n">art</span><span class="p">)</span> <span class="o">+</span> <span class="n">pad</span><span class="p">]</span>
+        <span class="n">core0</span><span class="p">,</span> <span class="n">core1</span> <span class="o">=</span> <span class="n">start</span> <span class="o">+</span> <span class="n">pre</span><span class="p">,</span> <span class="n">start</span> <span class="o">+</span> <span class="n">pre</span> <span class="o">+</span> <span class="n">core_len</span><span class="p">[</span><span class="n">k</span><span class="p">]</span>
+        <span class="n">e</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">places</span><span class="p">),</span> <span class="nb">len</span><span class="p">(</span><span class="n">grid</span><span class="p">)),</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">evaluate</span><span class="p">(</span><span class="n">js</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="n">js</span><span class="p">:</span>
+                <span class="n">filled</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">interpolate_blinks_kalman</span><span class="p">(</span>
+                    <span class="n">signal</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">c_</span><span class="p">[</span><span class="n">core0</span><span class="p">,</span> <span class="n">core1</span> <span class="o">+</span> <span class="n">grid</span><span class="p">[</span><span class="n">j</span><span class="p">]],</span> <span class="n">fs</span><span class="p">,</span> <span class="n">kalman_window</span><span class="p">,</span> <span class="n">missing</span><span class="o">=</span><span class="n">other</span><span class="p">)</span>
+                <span class="n">e</span><span class="p">[:,</span> <span class="n">j</span><span class="p">]</span> <span class="o">=</span> <span class="n">transplant_error</span><span class="p">(</span><span class="n">filled</span><span class="p">,</span> <span class="n">sy</span><span class="p">,</span> <span class="n">sites_k</span><span class="p">,</span> <span class="n">per_site</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+        <span class="c1"># coarse to fine: every `coarse`-th margin, then halve the steps</span>
+        <span class="c1"># around the best and the chosen one until their neighbours on the</span>
+        <span class="c1"># grid are known</span>
+        <span class="n">evaluate</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">r_</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">grid</span><span class="p">),</span> <span class="n">coarse</span><span class="p">),</span> <span class="nb">len</span><span class="p">(</span><span class="n">grid</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]))</span>
+        <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+            <span class="n">done</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="o">~</span><span class="n">np</span><span class="o">.</span><span class="n">isnan</span><span class="p">(</span><span class="n">e</span><span class="p">[</span><span class="mi">0</span><span class="p">]))</span>
+            <span class="n">errors</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span>
+            <span class="n">errors</span><span class="p">[</span><span class="n">k</span><span class="p">,</span> <span class="n">done</span><span class="p">]</span> <span class="o">=</span> <span class="n">e</span><span class="p">[:,</span> <span class="n">done</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+            <span class="n">jbest</span> <span class="o">=</span> <span class="n">done</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">argmin</span><span class="p">(</span><span class="n">errors</span><span class="p">[</span><span class="n">k</span><span class="p">,</span> <span class="n">done</span><span class="p">])]</span>
+            <span class="n">d</span> <span class="o">=</span> <span class="n">e</span><span class="p">[:,</span> <span class="n">done</span><span class="p">]</span> <span class="o">-</span> <span class="n">e</span><span class="p">[:,</span> <span class="p">[</span><span class="n">jbest</span><span class="p">]]</span>
+            <span class="n">ses</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span>
+            <span class="n">ses</span><span class="p">[</span><span class="n">k</span><span class="p">,</span> <span class="n">done</span><span class="p">]</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">std</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">ddof</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">places</span><span class="p">))</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">places</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span> <span class="k">else</span> <span class="mi">0</span>
+            <span class="n">ok</span> <span class="o">=</span> <span class="n">done</span><span class="p">[</span><span class="n">errors</span><span class="p">[</span><span class="n">k</span><span class="p">,</span> <span class="n">done</span><span class="p">]</span> <span class="o">&lt;=</span> <span class="n">errors</span><span class="p">[</span><span class="n">k</span><span class="p">,</span> <span class="n">jbest</span><span class="p">]</span> <span class="o">+</span> <span class="n">se</span> <span class="o">*</span> <span class="n">ses</span><span class="p">[</span><span class="n">k</span><span class="p">,</span> <span class="n">done</span><span class="p">]]</span>
+            <span class="n">best</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="n">ok</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+            <span class="n">new</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+            <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="p">(</span><span class="n">jbest</span><span class="p">,</span> <span class="n">ok</span><span class="p">[</span><span class="mi">0</span><span class="p">]):</span>
+                <span class="n">left</span><span class="p">,</span> <span class="n">right</span> <span class="o">=</span> <span class="n">done</span><span class="p">[</span><span class="n">done</span> <span class="o">&lt;</span> <span class="n">j</span><span class="p">],</span> <span class="n">done</span><span class="p">[</span><span class="n">done</span> <span class="o">&gt;</span> <span class="n">j</span><span class="p">]</span>
+                <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">left</span><span class="p">)</span> <span class="ow">and</span> <span class="n">j</span> <span class="o">-</span> <span class="n">left</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+                    <span class="n">new</span><span class="o">.</span><span class="n">add</span><span class="p">((</span><span class="n">left</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="n">j</span><span class="p">)</span> <span class="o">//</span> <span class="mi">2</span><span class="p">)</span>
+                <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">right</span><span class="p">)</span> <span class="ow">and</span> <span class="n">right</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">-</span> <span class="n">j</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+                    <span class="n">new</span><span class="o">.</span><span class="n">add</span><span class="p">((</span><span class="n">j</span> <span class="o">+</span> <span class="n">right</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span> <span class="o">//</span> <span class="mi">2</span><span class="p">)</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">new</span><span class="p">:</span>
+                <span class="k">break</span>
+            <span class="n">evaluate</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">new</span><span class="p">))</span>
+    <span class="n">centre_margins</span> <span class="o">=</span> <span class="n">grid</span><span class="p">[</span><span class="n">best</span><span class="p">]</span>
+    <span class="n">tb</span> <span class="o">=</span> <span class="n">blinks</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]</span>
+    <span class="n">margins</span> <span class="o">=</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">blinks</span><span class="p">),</span> <span class="n">centre_margins</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">centres</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span> <span class="k">else</span>
+               <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">interp</span><span class="p">(</span><span class="n">tb</span><span class="p">,</span> <span class="n">centres</span><span class="p">,</span> <span class="n">centre_margins</span><span class="p">))</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">int</span><span class="p">))</span>
+    <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">"tuned the margins after the blinks at </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">centres</span><span class="p">)</span><span class="si">}</span><span class="s2"> centres from "</span>
+                 <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">donors</span><span class="p">)</span><span class="si">}</span><span class="s2"> blinks at </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">places</span><span class="p">)</span><span class="si">}</span><span class="s2"> places: </span><span class="si">{</span><span class="n">centre_margins</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">PostMarginResult</span><span class="p">(</span><span class="n">margins</span><span class="o">=</span><span class="n">margins</span><span class="p">,</span> <span class="n">centres</span><span class="o">=</span><span class="n">centres</span><span class="p">,</span> <span class="n">centre_margins</span><span class="o">=</span><span class="n">centre_margins</span><span class="p">,</span>
+                            <span class="n">grid</span><span class="o">=</span><span class="n">grid</span><span class="p">,</span> <span class="n">errors</span><span class="o">=</span><span class="n">errors</span><span class="p">,</span> <span class="n">se</span><span class="o">=</span><span class="n">ses</span><span class="p">,</span> <span class="n">profiles</span><span class="o">=</span><span class="n">profiles</span><span class="p">,</span>
+                            <span class="n">n_donors</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">donors</span><span class="p">),</span> <span class="n">n_eff</span><span class="o">=</span><span class="n">n_eff</span><span class="p">,</span> <span class="n">n_sites</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">places</span><span class="p">))</span></div>
 
 </pre></div>
 

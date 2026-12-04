@@ -544,7 +544,11 @@ the preprocessed recording (see <a class="reference internal" href="#datasets-pr
 </ul>
 <p>If the data are on OSF (or figshare), set <code class="docutils literal notranslate"><span class="pre">source</span> <span class="pre">=</span> <span class="pre">&quot;osf:&lt;project</span> <span class="pre">id&gt;&quot;</span></code>
 (or <code class="docutils literal notranslate"><span class="pre">&quot;figshare:&lt;item</span> <span class="pre">id&gt;&quot;</span></code>) and a <code class="docutils literal notranslate"><span class="pre">name</span></code>: the files are then downloaded
-when needed into <code class="docutils literal notranslate"><span class="pre">path</span></code> (default <code class="docutils literal notranslate"><span class="pre">~/.cache/pypillometry/datasets/&lt;name&gt;</span></code>).</p>
+when needed into <code class="docutils literal notranslate"><span class="pre">path</span></code> (default <code class="docutils literal notranslate"><span class="pre">~/.cache/pypillometry/datasets/&lt;name&gt;</span></code>).
+Private projects and items (e.g., data not yet published) are read with a
+personal token: <code class="docutils literal notranslate"><span class="pre">MyStudy(source=&quot;osf:abcde&quot;,</span> <span class="pre">token=...)</span></code>, or a file with
+the token in the attribute <code class="docutils literal notranslate"><span class="pre">token_file</span></code> (see
+<a class="reference internal" href="../api/generated/pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset" title="pypillometry.datasets.Dataset"><code class="xref py py-class docutils literal notranslate"><span class="pre">Dataset</span></code></a>).</p>
 </section>
 <section id="what-is-in-a-study">
 <h2>What is in a study<a class="headerlink" href="#what-is-in-a-study" title="Link to this heading">#</a></h2>
@@ -693,8 +697,11 @@ already there are skipped.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">ds</span><span class="o">.</span><span class="n">convert</span><span class="p">(</span><span class="s2">"/data/mystudy_pypil"</span><span class="p">,</span> <span class="n">tasks</span><span class="o">=</span><span class="s2">"rl"</span><span class="p">)</span>
 </pre></div>
 </div>
-<p>For a study on OSF, <a class="reference internal" href="../api/generated/pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.download" title="pypillometry.datasets.Dataset.download"><code class="xref py py-meth docutils literal notranslate"><span class="pre">download()</span></code></a> downloads the raw files
-beforehand (see <a class="reference internal" href="datasets.html#datasets-download"><span class="std std-ref">Downloading</span></a>).</p>
+<p>With a <code class="docutils literal notranslate"><span class="pre">cache</span></code> folder (<code class="docutils literal notranslate"><span class="pre">MyStudy(cache=&quot;/data/mystudy_pypil&quot;)</span></code>), the
+dataset itself loads each recording from its pypillometry file once it is
+converted (by <a class="reference internal" href="../api/generated/pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.convert" title="pypillometry.datasets.Dataset.convert"><code class="xref py py-meth docutils literal notranslate"><span class="pre">convert()</span></code></a> without a folder, or at its first
+<a class="reference internal" href="../api/generated/pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.load" title="pypillometry.datasets.Dataset.load"><code class="xref py py-meth docutils literal notranslate"><span class="pre">load()</span></code></a>). A study on OSF always keeps its recordings this way
+(see <a class="reference internal" href="datasets.html#datasets-download"><span class="std std-ref">Downloading</span></a>).</p>
 </section>
 </section>
 

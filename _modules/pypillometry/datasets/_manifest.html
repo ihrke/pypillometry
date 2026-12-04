@@ -816,17 +816,77 @@ window.runMermaid = runMermaid;</script>
 <span class="kn">import</span><span class="w"> </span><span class="nn">csv</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">datetime</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Optional</span>
 
 <span class="n">MANIFEST_DIR</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="vm">__file__</span><span class="p">),</span> <span class="s2">"manifests"</span><span class="p">)</span>
 
 <span class="n">_COLUMNS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"path"</span><span class="p">,</span> <span class="s2">"size"</span><span class="p">,</span> <span class="s2">"hash"</span><span class="p">,</span> <span class="s2">"url"</span><span class="p">)</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_osf_rows</span><span class="p">(</span><span class="n">project</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]:</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">..io</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_osf_project_files</span>
+<span class="c1">#: environment variables with the personal tokens (for private sources)</span>
+<span class="n">TOKEN_ENV</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"osf"</span><span class="p">:</span> <span class="s2">"PYPILLOMETRY_OSF_TOKEN"</span><span class="p">,</span> <span class="s2">"figshare"</span><span class="p">:</span> <span class="s2">"PYPILLOMETRY_FIGSHARE_TOKEN"</span><span class="p">}</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_source_kind</span><span class="p">(</span><span class="n">source</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="n">kind</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">ident</span> <span class="o">=</span> <span class="n">source</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s2">":"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">kind</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">TOKEN_ENV</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">ident</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"source must be 'osf:&lt;project id&gt;' or "</span>
+                         <span class="sa">f</span><span class="s2">"'figshare:&lt;item id&gt;[/&lt;version&gt;]', not '</span><span class="si">{</span><span class="n">source</span><span class="si">}</span><span class="s2">'"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">kind</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">read_token_file</span><span class="p">(</span><span class="n">fname</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The token in a file (its first line; ``~`` is expanded).</span>
+
+<span class="sd">    A warning is logged if the file can be read by other users.</span>
+<span class="sd">    """</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">loguru</span><span class="w"> </span><span class="kn">import</span> <span class="n">logger</span>
+    <span class="n">fname</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">expanduser</span><span class="p">(</span><span class="n">fname</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">isfile</span><span class="p">(</span><span class="n">fname</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">FileNotFoundError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Token file '</span><span class="si">{</span><span class="n">fname</span><span class="si">}</span><span class="s2">' does not exist"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">name</span> <span class="o">==</span> <span class="s2">"posix"</span> <span class="ow">and</span> <span class="n">os</span><span class="o">.</span><span class="n">stat</span><span class="p">(</span><span class="n">fname</span><span class="p">)</span><span class="o">.</span><span class="n">st_mode</span> <span class="o">&amp;</span> <span class="mo">0o077</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Token file '</span><span class="si">{</span><span class="n">fname</span><span class="si">}</span><span class="s2">' can be read by other users "</span>
+                       <span class="sa">f</span><span class="s2">"(chmod 600 '</span><span class="si">{</span><span class="n">fname</span><span class="si">}</span><span class="s2">')"</span><span class="p">)</span>
+    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">fname</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+        <span class="n">token</span> <span class="o">=</span> <span class="n">f</span><span class="o">.</span><span class="n">readline</span><span class="p">()</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">token</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Token file '</span><span class="si">{</span><span class="n">fname</span><span class="si">}</span><span class="s2">' is empty"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">token</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">resolve_token</span><span class="p">(</span><span class="n">source</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">token</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+                  <span class="n">token_file</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""The token for `source`.</span>
+
+<span class="sd">    In this order: `token`, the first line of `token_file`, the environment</span>
+<span class="sd">    variable (``PYPILLOMETRY_OSF_TOKEN`` for OSF,</span>
+<span class="sd">    ``PYPILLOMETRY_FIGSHARE_TOKEN`` for figshare); None if there is none.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">token</span> <span class="ow">and</span> <span class="n">token_file</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">read_token_file</span><span class="p">(</span><span class="n">token_file</span><span class="p">)</span>
+    <span class="n">token</span> <span class="o">=</span> <span class="n">token</span> <span class="ow">or</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">TOKEN_ENV</span><span class="p">[</span><span class="n">_source_kind</span><span class="p">(</span><span class="n">source</span><span class="p">)])</span> <span class="ow">or</span> <span class="kc">None</span>
+    <span class="k">return</span> <span class="n">token</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">if</span> <span class="n">token</span> <span class="k">else</span> <span class="kc">None</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">auth_headers</span><span class="p">(</span><span class="n">source</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">token</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""HTTP headers that authenticate with `token` at the repository of `source`."""</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">token</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">{}</span>
+    <span class="k">if</span> <span class="n">_source_kind</span><span class="p">(</span><span class="n">source</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"osf"</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">{</span><span class="s2">"Authorization"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"Bearer </span><span class="si">{</span><span class="n">token</span><span class="si">}</span><span class="s2">"</span><span class="p">}</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"Authorization"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"token </span><span class="si">{</span><span class="n">token</span><span class="si">}</span><span class="s2">"</span><span class="p">}</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_osf_rows</span><span class="p">(</span><span class="n">project</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">token</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+              <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]:</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">..io</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_osf_project_files</span><span class="p">,</span> <span class="n">osf_authenticate</span>
     <span class="n">rows</span> <span class="o">=</span> <span class="p">[]</span>
-    <span class="k">for</span> <span class="n">path</span><span class="p">,</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">get_osf_project_files</span><span class="p">(</span><span class="n">project</span><span class="p">)</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+    <span class="k">if</span> <span class="n">token</span><span class="p">:</span>
+        <span class="k">with</span> <span class="n">osf_authenticate</span><span class="p">(</span><span class="n">token</span><span class="p">,</span> <span class="n">validate</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span> <span class="k">as</span> <span class="n">session</span><span class="p">:</span>
+            <span class="n">listing</span> <span class="o">=</span> <span class="n">get_osf_project_files</span><span class="p">(</span><span class="n">project</span><span class="p">,</span> <span class="n">session</span><span class="o">=</span><span class="n">session</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">listing</span> <span class="o">=</span> <span class="n">get_osf_project_files</span><span class="p">(</span><span class="n">project</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">path</span><span class="p">,</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">listing</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
         <span class="n">file_id</span> <span class="o">=</span> <span class="n">f</span><span class="p">[</span><span class="s2">"id"</span><span class="p">]</span><span class="o">.</span><span class="n">rsplit</span><span class="p">(</span><span class="s2">"/"</span><span class="p">,</span> <span class="mi">1</span><span class="p">)[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
         <span class="k">if</span> <span class="n">f</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"sha256"</span><span class="p">):</span>
             <span class="n">h</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"sha256:</span><span class="si">{</span><span class="n">f</span><span class="p">[</span><span class="s1">'sha256'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
@@ -834,22 +894,29 @@ window.runMermaid = runMermaid;</script>
             <span class="n">h</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"md5:</span><span class="si">{</span><span class="n">f</span><span class="p">[</span><span class="s1">'md5'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">h</span> <span class="o">=</span> <span class="s2">""</span>
-        <span class="n">rows</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">path</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">sep</span><span class="p">,</span> <span class="s2">"/"</span><span class="p">),</span> <span class="n">f</span><span class="p">[</span><span class="s2">"size"</span><span class="p">],</span> <span class="n">h</span><span class="p">,</span>
-                     <span class="sa">f</span><span class="s2">"https://osf.io/download/</span><span class="si">{</span><span class="n">file_id</span><span class="si">}</span><span class="s2">/"</span><span class="p">))</span>
+        <span class="c1"># with a token: the storage URL, which takes the token directly</span>
+        <span class="c1"># (osf.io/download/ redirects to another host, which drops it)</span>
+        <span class="n">url</span> <span class="o">=</span> <span class="p">(</span><span class="sa">f</span><span class="s2">"https://files.osf.io/v1/resources/</span><span class="si">{</span><span class="n">project</span><span class="si">}</span><span class="s2">/providers/"</span>
+               <span class="sa">f</span><span class="s2">"osfstorage/</span><span class="si">{</span><span class="n">file_id</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="n">token</span> <span class="k">else</span>
+               <span class="sa">f</span><span class="s2">"https://osf.io/download/</span><span class="si">{</span><span class="n">file_id</span><span class="si">}</span><span class="s2">/"</span><span class="p">)</span>
+        <span class="n">rows</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">path</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">sep</span><span class="p">,</span> <span class="s2">"/"</span><span class="p">),</span> <span class="n">f</span><span class="p">[</span><span class="s2">"size"</span><span class="p">],</span> <span class="n">h</span><span class="p">,</span> <span class="n">url</span><span class="p">))</span>
     <span class="k">return</span> <span class="n">rows</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_figshare_rows</span><span class="p">(</span><span class="n">item</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_figshare_rows</span><span class="p">(</span><span class="n">item</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">token</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+                   <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]:</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">..io</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_figshare_files</span>
     <span class="n">article</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">version</span> <span class="o">=</span> <span class="n">item</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
-    <span class="n">files</span> <span class="o">=</span> <span class="n">get_figshare_files</span><span class="p">(</span><span class="n">article</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="n">version</span><span class="p">)</span> <span class="k">if</span> <span class="n">version</span> <span class="k">else</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="n">version</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">version</span><span class="p">)</span> <span class="k">if</span> <span class="n">version</span> <span class="k">else</span> <span class="kc">None</span>
+    <span class="n">files</span> <span class="o">=</span> <span class="p">(</span><span class="n">get_figshare_files</span><span class="p">(</span><span class="n">article</span><span class="p">,</span> <span class="n">version</span><span class="p">,</span> <span class="n">token</span><span class="o">=</span><span class="n">token</span><span class="p">)</span> <span class="k">if</span> <span class="n">token</span> <span class="k">else</span>
+             <span class="n">get_figshare_files</span><span class="p">(</span><span class="n">article</span><span class="p">,</span> <span class="n">version</span><span class="p">))</span>
     <span class="k">return</span> <span class="p">[(</span><span class="n">name</span><span class="p">,</span> <span class="n">f</span><span class="p">[</span><span class="s2">"size"</span><span class="p">],</span> <span class="sa">f</span><span class="s2">"md5:</span><span class="si">{</span><span class="n">f</span><span class="p">[</span><span class="s1">'md5'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="n">f</span><span class="p">[</span><span class="s2">"md5"</span><span class="p">]</span> <span class="k">else</span> <span class="s2">""</span><span class="p">,</span> <span class="n">f</span><span class="p">[</span><span class="s2">"download_url"</span><span class="p">])</span>
             <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">files</span><span class="o">.</span><span class="n">items</span><span class="p">()]</span>
 
 
 <div class="viewcode-block" id="make_manifest">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.datasets.make_manifest.html#pypillometry.datasets.make_manifest">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">make_manifest</span><span class="p">(</span><span class="n">source</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">fname</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">make_manifest</span><span class="p">(</span><span class="n">source</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">fname</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">token</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Write the manifest of a dataset (for adding a new dataset).</span>
 
 <span class="sd">    Lists all files of an OSF project or a figshare item, with their size,</span>
@@ -864,6 +931,9 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        ``"figshare:&lt;item id&gt;[/&lt;version&gt;]"`` (e.g., ``"figshare:28776617/1"``)</span>
 <span class="sd">    fname : str</span>
 <span class="sd">        the TSV file to write</span>
+<span class="sd">    token : str, optional</span>
+<span class="sd">        personal token for a private OSF project or figshare item (not</span>
+<span class="sd">        written to the manifest); default: none (public)</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
@@ -875,14 +945,9 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    &gt;&gt;&gt; make_manifest("osf:db8qh", "robison2022.tsv")  # doctest: +SKIP</span>
 <span class="sd">    'robison2022.tsv'</span>
 <span class="sd">    """</span>
-    <span class="n">kind</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">ident</span> <span class="o">=</span> <span class="n">source</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s2">":"</span><span class="p">)</span>
-    <span class="k">if</span> <span class="n">kind</span> <span class="o">==</span> <span class="s2">"osf"</span> <span class="ow">and</span> <span class="n">ident</span><span class="p">:</span>
-        <span class="n">rows</span> <span class="o">=</span> <span class="n">_osf_rows</span><span class="p">(</span><span class="n">ident</span><span class="p">)</span>
-    <span class="k">elif</span> <span class="n">kind</span> <span class="o">==</span> <span class="s2">"figshare"</span> <span class="ow">and</span> <span class="n">ident</span><span class="p">:</span>
-        <span class="n">rows</span> <span class="o">=</span> <span class="n">_figshare_rows</span><span class="p">(</span><span class="n">ident</span><span class="p">)</span>
-    <span class="k">else</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"source must be 'osf:&lt;project id&gt;' or "</span>
-                         <span class="sa">f</span><span class="s2">"'figshare:&lt;item id&gt;[/&lt;version&gt;]', not '</span><span class="si">{</span><span class="n">source</span><span class="si">}</span><span class="s2">'"</span><span class="p">)</span>
+    <span class="n">kind</span> <span class="o">=</span> <span class="n">_source_kind</span><span class="p">(</span><span class="n">source</span><span class="p">)</span>
+    <span class="n">ident</span> <span class="o">=</span> <span class="n">source</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s2">":"</span><span class="p">)[</span><span class="mi">2</span><span class="p">]</span>
+    <span class="n">rows</span> <span class="o">=</span> <span class="p">(</span><span class="n">_osf_rows</span> <span class="k">if</span> <span class="n">kind</span> <span class="o">==</span> <span class="s2">"osf"</span> <span class="k">else</span> <span class="n">_figshare_rows</span><span class="p">)(</span><span class="n">ident</span><span class="p">,</span> <span class="n">token</span><span class="p">)</span>
     <span class="n">rows</span><span class="o">.</span><span class="n">sort</span><span class="p">()</span>
     <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">fname</span><span class="p">,</span> <span class="s2">"w"</span><span class="p">,</span> <span class="n">newline</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
         <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s2">"# pypillometry dataset manifest</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
@@ -893,6 +958,17 @@ window.runMermaid = runMermaid;</script>
         <span class="n">w</span><span class="o">.</span><span class="n">writerows</span><span class="p">(</span><span class="n">rows</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">fname</span></div>
 
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">manifest_source</span><span class="p">(</span><span class="n">fname</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""The source in the header of a manifest (None if it has none)."""</span>
+    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">fname</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">f</span><span class="p">:</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">line</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"#"</span><span class="p">):</span>
+                <span class="k">return</span> <span class="kc">None</span>
+            <span class="k">if</span> <span class="n">line</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"# source:"</span><span class="p">):</span>
+                <span class="k">return</span> <span class="n">line</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s2">":"</span><span class="p">)[</span><span class="mi">2</span><span class="p">]</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+    <span class="k">return</span> <span class="kc">None</span>
 
 
 <div class="viewcode-block" id="read_manifest">

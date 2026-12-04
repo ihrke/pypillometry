@@ -530,9 +530,11 @@ excluding, preprocessing, segments); see <a class="reference internal" href="stu
 <section id="downloading">
 <span id="datasets-download"></span><h2>Downloading<a class="headerlink" href="#downloading" title="Link to this heading">#</a></h2>
 <p><a class="reference internal" href="../api/generated/pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.load" title="pypillometry.datasets.Dataset.load"><code class="xref py py-meth docutils literal notranslate"><span class="pre">load()</span></code></a> downloads the files of one recording when they are
-needed. <a class="reference internal" href="../api/generated/pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.download" title="pypillometry.datasets.Dataset.download"><code class="xref py py-meth docutils literal notranslate"><span class="pre">download()</span></code></a> downloads the raw files of the whole
-dataset or of some subjects and tasks (several at a time); files that are
-already there are skipped.</p>
+needed. <a class="reference internal" href="../api/generated/pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.download" title="pypillometry.datasets.Dataset.download"><code class="xref py py-meth docutils literal notranslate"><span class="pre">download()</span></code></a> downloads the whole dataset or some
+subjects and tasks (several at a time). Each recording is converted to a
+pypillometry file right after the download and its raw files are deleted;
+from then on it loads from that file and is not downloaded again (unless
+<code class="docutils literal notranslate"><span class="pre">download(overwrite=True)</span></code>).</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">ds</span><span class="o">.</span><span class="n">download</span><span class="p">()</span>                              <span class="c1"># everything (see ds.info()["size"])</span>
 <span class="n">ds</span><span class="o">.</span><span class="n">download</span><span class="p">(</span><span class="n">subjects</span><span class="o">=</span><span class="p">[</span><span class="s2">"1545"</span><span class="p">,</span> <span class="s2">"1727"</span><span class="p">])</span>     <span class="c1"># some subjects, all tasks</span>
 </pre></div>
@@ -544,8 +546,10 @@ downloaded again if it does not match.</p>
 <section id="where-the-data-are-stored">
 <span id="datasets-storage"></span><h2>Where the data are stored<a class="headerlink" href="#where-the-data-are-stored" title="Link to this heading">#</a></h2>
 <p>By default in <code class="docutils literal notranslate"><span class="pre">~/.cache/pypillometry/datasets/&lt;name&gt;</span></code> (or
-<code class="docutils literal notranslate"><span class="pre">$XDG_CACHE_HOME/pypillometry/datasets/&lt;name&gt;</span></code>), with the paths of the
-repository. Set the environment variable <code class="docutils literal notranslate"><span class="pre">PYPILLOMETRY_DATA_DIR</span></code> to keep
+<code class="docutils literal notranslate"><span class="pre">$XDG_CACHE_HOME/pypillometry/datasets/&lt;name&gt;</span></code>): the recordings as
+pypillometry files in <code class="docutils literal notranslate"><span class="pre">pypil/</span></code>, the tables with the paths of the
+repository. To keep the raw files too, use
+<code class="docutils literal notranslate"><span class="pre">pp.datasets.get(name,</span> <span class="pre">keep_raw=True)</span></code>. Set the environment variable <code class="docutils literal notranslate"><span class="pre">PYPILLOMETRY_DATA_DIR</span></code> to keep
 all datasets somewhere else (then in <code class="docutils literal notranslate"><span class="pre">$PYPILLOMETRY_DATA_DIR/&lt;name&gt;</span></code>), or
 give a folder for one dataset:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">ds</span> <span class="o">=</span> <span class="n">pp</span><span class="o">.</span><span class="n">datasets</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"robison2022"</span><span class="p">,</span> <span class="n">path</span><span class="o">=</span><span class="s2">"/data/robison2022"</span><span class="p">)</span>

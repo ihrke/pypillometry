@@ -3240,19 +3240,37 @@ window.runMermaid = runMermaid;</script>
                 <span class="n">pairs</span> <span class="o">+=</span> <span class="p">[(</span><span class="n">k</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">eye</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">new</span><span class="si">}{</span><span class="n">k</span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="n">key</span><span class="p">):]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">band</span><span class="p">]</span>
         <span class="k">return</span> <span class="n">pairs</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">_move_variable</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">old</span><span class="p">,</span> <span class="n">new</span><span class="p">,</span> <span class="n">eyes</span><span class="p">,</span> <span class="n">overwrite</span><span class="p">,</span> <span class="n">copy</span><span class="p">,</span> <span class="n">inplace</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Self</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">""":meth:`rename_variable` (`copy` False) or :meth:`copy_variable`."""</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_eye_keys</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">old</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">new</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">variables</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]:</span>
+<span class="w">        </span><span class="sd">"""(old key, new key) of eye `old` -&gt; `new` for `variables` (all if</span>
+<span class="sd">        empty), with the limits of their bands."""</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">..plot._bands</span><span class="w"> </span><span class="kn">import</span> <span class="n">band_keys</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">new</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">new</span> <span class="ow">or</span> <span class="s2">"_"</span> <span class="ow">in</span> <span class="n">new</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Not an eye name (no '_'): </span><span class="si">{</span><span class="n">new</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="n">pairs</span><span class="p">,</span> <span class="n">seen</span> <span class="o">=</span> <span class="p">[],</span> <span class="nb">set</span><span class="p">()</span>
+        <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">var</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="n">old</span><span class="p">,</span> <span class="n">variables</span><span class="p">):</span>
+            <span class="n">key</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">old</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">var</span><span class="si">}</span><span class="s2">"</span>
+            <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="p">(</span><span class="n">key</span><span class="p">,)</span> <span class="o">+</span> <span class="p">(</span><span class="n">band_keys</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="n">key</span><span class="p">)</span> <span class="ow">or</span> <span class="p">()):</span>
+                <span class="k">if</span> <span class="n">k</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">seen</span><span class="p">:</span>
+                    <span class="n">seen</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">k</span><span class="p">)</span>
+                    <span class="n">pairs</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">k</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">new</span><span class="si">}{</span><span class="n">k</span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="n">old</span><span class="p">):]</span><span class="si">}</span><span class="s2">"</span><span class="p">))</span>
+        <span class="k">return</span> <span class="n">pairs</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_move_keys</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">pairs</span><span class="p">,</span> <span class="n">overwrite</span><span class="p">,</span> <span class="n">copy</span><span class="p">,</span> <span class="n">inplace</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Self</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""copy (`copy`) or rename the keys (old, new) in `pairs`, with the</span>
+<span class="sd">        parameters of :meth:`scale`; all are checked first. With</span>
+<span class="sd">        `overwrite`, the band of a replaced key goes if its replacement has</span>
+<span class="sd">        none."""</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">..plot._bands</span><span class="w"> </span><span class="kn">import</span> <span class="n">band_keys</span>
         <span class="n">obj</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_inplace</span><span class="p">(</span><span class="n">inplace</span><span class="p">)</span>
-        <span class="n">pairs</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">_variable_keys</span><span class="p">(</span><span class="n">old</span><span class="p">,</span> <span class="n">new</span><span class="p">,</span> <span class="n">eyes</span><span class="p">)</span>
-        <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">pairs</span><span class="p">:</span>
-            <span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">_new_key</span><span class="p">(</span><span class="n">pairs</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="mi">0</span><span class="p">],</span> <span class="n">k</span><span class="p">,</span> <span class="n">overwrite</span><span class="p">)</span>  <span class="c1"># all checked first</span>
-        <span class="k">if</span> <span class="n">overwrite</span><span class="p">:</span>       <span class="c1"># the band of the replaced variable, if `old` has none</span>
-            <span class="kn">from</span><span class="w"> </span><span class="nn">..plot._bands</span><span class="w"> </span><span class="kn">import</span> <span class="n">band_keys</span>
-            <span class="k">for</span> <span class="n">eye</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="n">eyes</span><span class="p">,</span> <span class="n">old</span><span class="p">):</span>
-                <span class="n">stale</span> <span class="o">=</span> <span class="n">band_keys</span><span class="p">(</span><span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">eye</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">new</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-                <span class="k">if</span> <span class="n">stale</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">band_keys</span><span class="p">(</span><span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">eye</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">old</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">pairs</span><span class="p">:</span>
+            <span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">_new_key</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">overwrite</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">overwrite</span><span class="p">:</span>
+            <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">pairs</span><span class="p">:</span>
+                <span class="n">stale</span> <span class="o">=</span> <span class="n">band_keys</span><span class="p">(</span><span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="n">b</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">stale</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">band_keys</span><span class="p">(</span><span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="n">a</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
                     <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">stale</span><span class="p">:</span>
-                        <span class="k">del</span> <span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="n">k</span><span class="p">]</span>
+                        <span class="k">if</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="p">:</span>
+                            <span class="k">del</span> <span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="n">k</span><span class="p">]</span>
         <span class="n">scale</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">params</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"scale"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
         <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">pairs</span><span class="p">:</span>
             <span class="k">if</span> <span class="n">copy</span><span class="p">:</span>
@@ -3265,6 +3283,14 @@ window.runMermaid = runMermaid;</script>
                 <span class="k">elif</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">entries</span><span class="p">:</span>
                     <span class="k">del</span> <span class="n">entries</span><span class="p">[</span><span class="n">b</span><span class="p">]</span>
         <span class="k">return</span> <span class="n">obj</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_move_variable</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">old</span><span class="p">,</span> <span class="n">new</span><span class="p">,</span> <span class="n">eyes</span><span class="p">,</span> <span class="n">overwrite</span><span class="p">,</span> <span class="n">copy</span><span class="p">,</span> <span class="n">inplace</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Self</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">""":meth:`rename_variable` (`copy` False) or :meth:`copy_variable`."""</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_move_keys</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_variable_keys</span><span class="p">(</span><span class="n">old</span><span class="p">,</span> <span class="n">new</span><span class="p">,</span> <span class="n">eyes</span><span class="p">),</span> <span class="n">overwrite</span><span class="p">,</span> <span class="n">copy</span><span class="p">,</span> <span class="n">inplace</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_move_eye</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">old</span><span class="p">,</span> <span class="n">new</span><span class="p">,</span> <span class="n">variables</span><span class="p">,</span> <span class="n">overwrite</span><span class="p">,</span> <span class="n">copy</span><span class="p">,</span> <span class="n">inplace</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Self</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">""":meth:`rename_eye` (`copy` False) or :meth:`copy_eye`."""</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_move_keys</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_eye_keys</span><span class="p">(</span><span class="n">old</span><span class="p">,</span> <span class="n">new</span><span class="p">,</span> <span class="n">variables</span><span class="p">),</span> <span class="n">overwrite</span><span class="p">,</span> <span class="n">copy</span><span class="p">,</span> <span class="n">inplace</span><span class="p">)</span>
 
 <div class="viewcode-block" id="EyeData.rename_variable">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.EyeData.html#pypillometry.EyeData.rename_variable">[docs]</a>
@@ -3383,6 +3409,129 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        ['x', 'y', 'pupil', 'pupilraw']</span>
 <span class="sd">        """</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_move_variable</span><span class="p">(</span><span class="n">old</span><span class="p">,</span> <span class="n">new</span><span class="p">,</span> <span class="n">eyes</span><span class="p">,</span> <span class="n">overwrite</span><span class="p">,</span> <span class="kc">True</span><span class="p">,</span> <span class="n">inplace</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="EyeData.rename_eye">
+<a class="viewcode-back" href="../../../api/generated/pypillometry.EyeData.html#pypillometry.EyeData.rename_eye">[docs]</a>
+    <span class="nd">@step</span>
+    <span class="nd">@keephistory</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">rename_eye</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">old</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">new</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">variables</span><span class="p">:</span> <span class="nb">str</span><span class="o">|</span><span class="nb">list</span> <span class="o">=</span> <span class="p">[],</span>
+                   <span class="n">overwrite</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span> <span class="n">inplace</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Self</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Rename an eye (all its variables or only `variables`).</span>
+
+<span class="sd">        Values, mask layers and the parameters of :meth:`scale` move to the</span>
+<span class="sd">        new eye; so do the limits of an uncertainty band</span>
+<span class="sd">        (``&lt;old&gt;_&lt;var&gt;_lower`` and ``_upper``). Typical use: a recording</span>
+<span class="sd">        in which the eye tracker labelled the eye wrongly.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        old : str</span>
+<span class="sd">            the eye (e.g., ``"left"``)</span>
+<span class="sd">        new : str</span>
+<span class="sd">            its new name (e.g., ``"right"``; without ``_``)</span>
+<span class="sd">        variables : str or list of str, optional</span>
+<span class="sd">            only these variables; default all variables of the eye</span>
+<span class="sd">            (including gaze)</span>
+<span class="sd">        overwrite : bool, optional</span>
+<span class="sd">            replace the variables of eye `new` if they exist (else an error)</span>
+<span class="sd">        inplace : bool or None, optional</span>
+<span class="sd">            if `True`, make change in-place and return the object;</span>
+<span class="sd">            if `False`, make and return copy before making changes;</span>
+<span class="sd">            if `None`, use the object-level setting (specified in the constructor)</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        :class:`~pypillometry.EyeData`</span>
+<span class="sd">            the object with the renamed eye (`self` or a copy, depending on</span>
+<span class="sd">            `inplace`)</span>
+
+<span class="sd">        Raises</span>
+<span class="sd">        ------</span>
+<span class="sd">        KeyError</span>
+<span class="sd">            if the eye (or one of `variables` of it) does not exist</span>
+<span class="sd">        ValueError</span>
+<span class="sd">            if a variable of eye `new` exists (and not `overwrite`), or</span>
+<span class="sd">            `new` is not a valid eye name</span>
+
+<span class="sd">        See Also</span>
+<span class="sd">        --------</span>
+<span class="sd">        copy_eye : keep the eye and add a copy</span>
+<span class="sd">        rename_variable : rename a variable within the eyes</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; import pypillometry as pp</span>
+<span class="sd">        &gt;&gt;&gt; d = pp.get_example_data("rlmw_002_short")</span>
+<span class="sd">        &gt;&gt;&gt; d = d.drop_data(eyes="right", inplace=False).rename_eye("left", "right")</span>
+<span class="sd">        &gt;&gt;&gt; d.eyes</span>
+<span class="sd">        ['right']</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_move_eye</span><span class="p">(</span><span class="n">old</span><span class="p">,</span> <span class="n">new</span><span class="p">,</span> <span class="n">variables</span><span class="p">,</span> <span class="n">overwrite</span><span class="p">,</span> <span class="kc">False</span><span class="p">,</span> <span class="n">inplace</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="EyeData.copy_eye">
+<a class="viewcode-back" href="../../../api/generated/pypillometry.EyeData.html#pypillometry.EyeData.copy_eye">[docs]</a>
+    <span class="nd">@step</span>
+    <span class="nd">@keephistory</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">copy_eye</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">old</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">new</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">variables</span><span class="p">:</span> <span class="nb">str</span><span class="o">|</span><span class="nb">list</span> <span class="o">=</span> <span class="p">[],</span>
+                 <span class="n">overwrite</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span> <span class="n">inplace</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Self</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Copy an eye (all its variables or only `variables`) to a new eye.</span>
+
+<span class="sd">        Values, mask layers and the parameters of :meth:`scale` are copied;</span>
+<span class="sd">        so are the limits of an uncertainty band (``&lt;old&gt;_&lt;var&gt;_lower``</span>
+<span class="sd">        and ``_upper``). Typical use: a merged eye ``"mean"`` in a</span>
+<span class="sd">        recording with only one usable eye, so that all recordings of a</span>
+<span class="sd">        study have the same variables (for two eyes, see</span>
+<span class="sd">        :meth:`merge_eyes`).</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        old : str</span>
+<span class="sd">            the eye (e.g., ``"left"``)</span>
+<span class="sd">        new : str</span>
+<span class="sd">            the name of the copy (e.g., ``"mean"``; without ``_``)</span>
+<span class="sd">        variables : str or list of str, optional</span>
+<span class="sd">            only these variables; default all variables of the eye</span>
+<span class="sd">            (including gaze)</span>
+<span class="sd">        overwrite : bool, optional</span>
+<span class="sd">            replace the variables of eye `new` if they exist (else an error)</span>
+<span class="sd">        inplace : bool or None, optional</span>
+<span class="sd">            if `True`, make change in-place and return the object;</span>
+<span class="sd">            if `False`, make and return copy before making changes;</span>
+<span class="sd">            if `None`, use the object-level setting (specified in the constructor)</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        :class:`~pypillometry.EyeData`</span>
+<span class="sd">            the object with the copy (`self` or a copy, depending on</span>
+<span class="sd">            `inplace`)</span>
+
+<span class="sd">        Raises</span>
+<span class="sd">        ------</span>
+<span class="sd">        KeyError</span>
+<span class="sd">            if the eye (or one of `variables` of it) does not exist</span>
+<span class="sd">        ValueError</span>
+<span class="sd">            if a variable of eye `new` exists (and not `overwrite`), or</span>
+<span class="sd">            `new` is not a valid eye name</span>
+
+<span class="sd">        See Also</span>
+<span class="sd">        --------</span>
+<span class="sd">        rename_eye : rename the eye instead</span>
+<span class="sd">        merge_eyes : merge two eyes</span>
+<span class="sd">        copy_variable : copy a variable within the eyes</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; import pypillometry as pp</span>
+<span class="sd">        &gt;&gt;&gt; d = pp.get_example_data("rlmw_002_short")</span>
+<span class="sd">        &gt;&gt;&gt; d = d.copy_eye("left", "mean", variables="pupil", inplace=False)</span>
+<span class="sd">        &gt;&gt;&gt; d.eyes</span>
+<span class="sd">        ['left', 'right', 'mean']</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_move_eye</span><span class="p">(</span><span class="n">old</span><span class="p">,</span> <span class="n">new</span><span class="p">,</span> <span class="n">variables</span><span class="p">,</span> <span class="n">overwrite</span><span class="p">,</span> <span class="kc">True</span><span class="p">,</span> <span class="n">inplace</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="EyeData.set_experimental_setup">

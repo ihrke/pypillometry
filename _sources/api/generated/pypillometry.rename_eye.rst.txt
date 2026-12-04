@@ -1,0 +1,6 @@
+﻿rename\_eye
+===========
+
+.. currentmodule:: pypillometry
+
+.. autofunction:: rename_eye

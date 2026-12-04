@@ -21,6 +21,7 @@
       ~HeadMountedEyeData.blink_stats
       ~HeadMountedEyeData.clear_layer
       ~HeadMountedEyeData.copy
+      ~HeadMountedEyeData.copy_eye
       ~HeadMountedEyeData.copy_variable
       ~HeadMountedEyeData.crop
       ~HeadMountedEyeData.downsample
@@ -59,6 +60,7 @@
       ~HeadMountedEyeData.print_history
       ~HeadMountedEyeData.quality_report
       ~HeadMountedEyeData.remove_intervals
+      ~HeadMountedEyeData.rename_eye
       ~HeadMountedEyeData.rename_variable
       ~HeadMountedEyeData.reset_time
       ~HeadMountedEyeData.scale

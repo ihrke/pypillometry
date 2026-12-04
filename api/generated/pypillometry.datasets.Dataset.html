@@ -449,6 +449,8 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.drop_data.html">drop_data</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.rename_variable.html">rename_variable</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.copy_variable.html">copy_variable</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.rename_eye.html">rename_eye</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.copy_eye.html">copy_eye</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.drop_original.html">drop_original</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.fill_time_discontinuities.html">fill_time_discontinuities</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.Step.html">Step</a></li>
@@ -486,6 +488,7 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.osf_authenticate.html">osf_authenticate</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.get_figshare_files.html">get_figshare_files</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.fetch_figshare_file.html">fetch_figshare_file</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.figshare_session.html">figshare_session</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.list_datasets.html">list_datasets</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.get.html">get</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.default_cache_dir.html">default_cache_dir</a></li>
@@ -547,7 +550,9 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.transplant_error_mahot.html">transplant_error_mahot</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.tune_blinks_kalman.html">tune_blinks_kalman</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.transplant_error_kalman.html">transplant_error_kalman</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.tune_post_margins.html">tune_post_margins</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.BlinkTuneResult.html">BlinkTuneResult</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.PostMarginResult.html">PostMarginResult</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.pupil_kernel.html">pupil_kernel</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.pupil_kernel_t.html">pupil_kernel_t</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.pupil_get_max_duration.html">pupil_get_max_duration</a></li>
@@ -717,7 +722,7 @@
 <h1>Dataset<a class="headerlink" href="#dataset" title="Link to this heading">#</a></h1>
 <dl class="py class">
 <dt class="sig sig-object py" id="pypillometry.datasets.Dataset">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pypillometry.datasets.</span></span><span class="sig-name descname"><span class="pre">Dataset</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/datasets/_base.html#Dataset"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.datasets.Dataset" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pypillometry.datasets.</span></span><span class="sig-name descname"><span class="pre">Dataset</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cache</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">keep_raw</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">source</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">token</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/datasets/_base.html#Dataset"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.datasets.Dataset" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
 <p>A study with many recordings: download, load and convert them.</p>
 <p>All datasets have the same methods:</p>
@@ -732,8 +737,8 @@ subjects or recordings (with a reason)</p></li>
 <li><p><a class="reference internal" href="#pypillometry.datasets.Dataset.preprocess" title="pypillometry.datasets.Dataset.preprocess"><code class="xref py py-meth docutils literal notranslate"><span class="pre">preprocess()</span></code></a>: suggested preprocessing of one recording, if the
 dataset has one; <a class="reference internal" href="#pypillometry.datasets.Dataset.preprocessed" title="pypillometry.datasets.Dataset.preprocessed"><code class="xref py py-meth docutils literal notranslate"><span class="pre">preprocessed()</span></code></a>: the dataset with all recordings
 preprocessed (and cached)</p></li>
-<li><p><a class="reference internal" href="#pypillometry.datasets.Dataset.download" title="pypillometry.datasets.Dataset.download"><code class="xref py py-meth docutils literal notranslate"><span class="pre">download()</span></code></a>: the raw files, <a class="reference internal" href="#pypillometry.datasets.Dataset.convert" title="pypillometry.datasets.Dataset.convert"><code class="xref py py-meth docutils literal notranslate"><span class="pre">convert()</span></code></a>: write pypillometry
-files</p></li>
+<li><p><a class="reference internal" href="#pypillometry.datasets.Dataset.download" title="pypillometry.datasets.Dataset.download"><code class="xref py py-meth docutils literal notranslate"><span class="pre">download()</span></code></a>: download and convert the recordings,
+<a class="reference internal" href="#pypillometry.datasets.Dataset.convert" title="pypillometry.datasets.Dataset.convert"><code class="xref py py-meth docutils literal notranslate"><span class="pre">convert()</span></code></a>: write pypillometry files</p></li>
 <li><p><a class="reference internal" href="#pypillometry.datasets.Dataset.cite" title="pypillometry.datasets.Dataset.cite"><code class="xref py py-meth docutils literal notranslate"><span class="pre">cite()</span></code></a>, <a class="reference internal" href="#pypillometry.datasets.Dataset.info" title="pypillometry.datasets.Dataset.info"><code class="xref py py-meth docutils literal notranslate"><span class="pre">info()</span></code></a></p></li>
 </ul>
 <p>The datasets that come with pypillometry are listed by
@@ -758,14 +763,54 @@ remote files (manifest) comes with pypillometry for its datasets
 (<code class="docutils literal notranslate"><span class="pre">pypillometry/datasets/manifests/&lt;name&gt;.tsv</span></code>); otherwise it is
 fetched from the repository once and cached in <cite>path</cite> (see
 <a class="reference internal" href="#pypillometry.datasets.Dataset.refresh" title="pypillometry.datasets.Dataset.refresh"><code class="xref py py-meth docutils literal notranslate"><span class="pre">refresh()</span></code></a>).</p>
+<p><strong>Private data.</strong> A private OSF project or figshare item (e.g., data
+that are not published yet) is read with a personal token: give the
+<cite>source</cite> and the <cite>token</cite> when creating the dataset, e.g.
+<code class="docutils literal notranslate"><span class="pre">MyStudy(source=&quot;osf:abcde&quot;,</span> <span class="pre">token=...)</span></code>, or keep the token in a
+file and set the attribute <cite>token_file</cite> (in the class, so that
+<code class="docutils literal notranslate"><span class="pre">MyStudy()</span></code> needs no argument), or set the environment variable
+<code class="docutils literal notranslate"><span class="pre">PYPILLOMETRY_OSF_TOKEN</span></code> or <code class="docutils literal notranslate"><span class="pre">PYPILLOMETRY_FIGSHARE_TOKEN</span></code>. The
+token is used for listing and downloading the files and is not written
+anywhere (keep it out of your code).
+Without a version (<code class="docutils literal notranslate"><span class="pre">&quot;figshare:&lt;item&gt;&quot;</span></code>), a figshare item is listed as
+it is in your account, including changes that are not published.</p>
+<p><strong>Two readers.</strong> <a class="reference internal" href="#pypillometry.datasets.Dataset.read" title="pypillometry.datasets.Dataset.read"><code class="xref py py-meth docutils literal notranslate"><span class="pre">read()</span></code></a> (or <a class="reference internal" href="#pypillometry.datasets.Dataset.read_recording" title="pypillometry.datasets.Dataset.read_recording"><code class="xref py py-meth docutils literal notranslate"><span class="pre">read_recording()</span></code></a>) reads the raw
+files of a recording. When a recording is read from its raw files for
+the first time, it is written as a pypillometry file (<code class="docutils literal notranslate"><span class="pre">.pypil</span></code>) into
+the folder <cite>cache</cite>, and from then on loaded from there (much faster).
+For a remote dataset, this is <code class="docutils literal notranslate"><span class="pre">&lt;path&gt;/pypil</span></code> and the raw files are
+deleted after the conversion (unless <cite>keep_raw</cite>); the dataset then
+needs only the pypillometry files and downloads the raw files again
+only on <code class="docutils literal notranslate"><span class="pre">download(overwrite=True)</span></code> (or <code class="docutils literal notranslate"><span class="pre">convert(overwrite=True)</span></code>).
+For a local dataset, there is no cache unless <cite>cache</cite> is given (the
+raw files are never deleted); <a class="reference internal" href="#pypillometry.datasets.Dataset.convert" title="pypillometry.datasets.Dataset.convert"><code class="xref py py-meth docutils literal notranslate"><span class="pre">convert()</span></code></a> fills it at once.
+Recordings that are a single <code class="docutils literal notranslate"><span class="pre">.pypil</span></code> file are not converted, nor are
+those of a dataset with <code class="docutils literal notranslate"><span class="pre">cache_recordings</span> <span class="pre">=</span> <span class="pre">False</span></code>. The pypillometry
+files are used as they are: after a change of <a class="reference internal" href="#pypillometry.datasets.Dataset.read" title="pypillometry.datasets.Dataset.read"><code class="xref py py-meth docutils literal notranslate"><span class="pre">read()</span></code></a> (or of the
+raw files of a local dataset), convert them again with
+<code class="docutils literal notranslate"><span class="pre">overwrite=True</span></code>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>path</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span>) – local dataset: the folder with the files (required, here or as the
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>path</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span>) – local dataset: the folder with the files (required, here or as the
 attribute <cite>path</cite>); remote dataset: the folder for the downloaded
 files (they keep their paths in the repository), default
 <code class="docutils literal notranslate"><span class="pre">$PYPILLOMETRY_DATA_DIR/&lt;name&gt;</span></code> or
 <code class="docutils literal notranslate"><span class="pre">~/.cache/pypillometry/datasets/&lt;name&gt;</span></code> (see
-<a class="reference internal" href="pypillometry.datasets.default_cache_dir.html#pypillometry.datasets.default_cache_dir" title="pypillometry.datasets.default_cache_dir"><code class="xref py py-func docutils literal notranslate"><span class="pre">default_cache_dir()</span></code></a>)</p>
+<a class="reference internal" href="pypillometry.datasets.default_cache_dir.html#pypillometry.datasets.default_cache_dir" title="pypillometry.datasets.default_cache_dir"><code class="xref py py-func docutils literal notranslate"><span class="pre">default_cache_dir()</span></code></a>)</p></li>
+<li><p><strong>cache</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span>) – folder for the recordings as pypillometry files (created when
+needed); default <code class="docutils literal notranslate"><span class="pre">&lt;path&gt;/pypil</span></code> for a remote dataset, none for a
+local one</p></li>
+<li><p><strong>keep_raw</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – remote dataset: keep the raw files after converting a recording
+(default: delete them); no effect on a local dataset</p></li>
+<li><p><strong>source</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span>) – <code class="docutils literal notranslate"><span class="pre">&quot;osf:&lt;project</span> <span class="pre">id&gt;&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;figshare:&lt;item</span> <span class="pre">id&gt;[/&lt;version&gt;]&quot;</span></code>,
+instead of the attribute <cite>source</cite> (e.g., for a study that is not
+published yet, or a local study whose files are also on OSF)</p></li>
+<li><p><strong>token</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span>) – personal token of OSF or figshare, for a private <cite>source</cite>; default
+the token in <cite>token_file</cite> (attribute), else the environment
+variable <code class="docutils literal notranslate"><span class="pre">PYPILLOMETRY_OSF_TOKEN</span></code> or <code class="docutils literal notranslate"><span class="pre">PYPILLOMETRY_FIGSHARE_TOKEN</span></code>
+(if set)</p></li>
+</ul>
 </dd>
 <dt class="field-even">Attributes<span class="colon">:</span></dt>
 <dd class="field-even"><dl class="simple">
@@ -823,6 +868,13 @@ cached in <cite>path</cite></p>
 <dt><strong>exclusions</strong><span class="classifier">dict</span></dt><dd><p>recordings that are left out (e.g., from notes of the experimenter
 or because the data are unusable): subject (all tasks) or
 <code class="docutils literal notranslate"><span class="pre">(subject,</span> <span class="pre">task)</span></code> -&gt; reason; more with <a class="reference internal" href="#pypillometry.datasets.Dataset.exclude" title="pypillometry.datasets.Dataset.exclude"><code class="xref py py-meth docutils literal notranslate"><span class="pre">exclude()</span></code></a></p>
+</dd>
+<dt><strong>cache_recordings</strong><span class="classifier">bool</span></dt><dd><p>keep the recordings as pypillometry files in <cite>cache</cite> (default
+True; False for raw files that load about as fast)</p>
+</dd>
+<dt><strong>token_file</strong><span class="classifier">str</span></dt><dd><p>a file with the personal token for a private <cite>source</cite> (its first
+line; e.g. <code class="docutils literal notranslate"><span class="pre">&quot;~/.config/figshare/token&quot;</span></code>, readable only by you);
+used if no <cite>token</cite> is given</p>
 </dd>
 </dl>
 </dd>
@@ -922,38 +974,47 @@ or because the data are unusable): subject (all tasks) or
 
 <dl class="py method">
 <dt class="sig sig-object py" id="pypillometry.datasets.Dataset.convert">
-<span class="sig-name descname"><span class="pre">convert</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">out_dir</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">subjects</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tasks</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">overwrite</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">on_error</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'raise'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/datasets/_base.html#Dataset.convert"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.datasets.Dataset.convert" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">convert</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">out_dir</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">subjects</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tasks</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">overwrite</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">on_error</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'raise'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/datasets/_base.html#Dataset.convert"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.datasets.Dataset.convert" title="Link to this definition">#</a></dt>
 <dd><p>Write recordings as pypillometry files (raw, not preprocessed).</p>
-<p>Files are named <code class="docutils literal notranslate"><span class="pre">sub-&lt;subject&gt;_task-&lt;task&gt;.pypil</span></code> (or
-<code class="docutils literal notranslate"><span class="pre">sub-&lt;subject&gt;.pypil</span></code>); existing files are skipped unless
-<cite>overwrite</cite> is True. Read them with
+<p>Without <cite>out_dir</cite>: convert the recordings into <cite>cache</cite> (see
+<a class="reference internal" href="#pypillometry.datasets.Dataset" title="pypillometry.datasets.Dataset"><code class="xref py py-class docutils literal notranslate"><span class="pre">Dataset</span></code></a>), so that they load quickly from then on; a remote
+dataset downloads them first (as <a class="reference internal" href="#pypillometry.datasets.Dataset.download" title="pypillometry.datasets.Dataset.download"><code class="xref py py-meth docutils literal notranslate"><span class="pre">download()</span></code></a> without the
+tables). With <cite>out_dir</cite>: write copies there. Files are named
+<code class="docutils literal notranslate"><span class="pre">sub-&lt;subject&gt;_task-&lt;task&gt;.pypil</span></code> (or <code class="docutils literal notranslate"><span class="pre">sub-&lt;subject&gt;.pypil</span></code>);
+existing files are kept unless <cite>overwrite</cite> is True. Read them with
 <a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData.from_file" title="pypillometry.EyeData.from_file"><code class="xref py py-meth docutils literal notranslate"><span class="pre">EyeData.from_file</span></code></a>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>out_dir</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – output directory (created if needed)</p></li>
+<li><p><strong>out_dir</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span>) – output directory (created if needed); default <cite>cache</cite></p></li>
 <li><p><strong>subjects</strong> – see <a class="reference internal" href="#pypillometry.datasets.Dataset.iterload" title="pypillometry.datasets.Dataset.iterload"><code class="xref py py-meth docutils literal notranslate"><span class="pre">iterload()</span></code></a></p></li>
 <li><p><strong>tasks</strong> – see <a class="reference internal" href="#pypillometry.datasets.Dataset.iterload" title="pypillometry.datasets.Dataset.iterload"><code class="xref py py-meth docutils literal notranslate"><span class="pre">iterload()</span></code></a></p></li>
 <li><p><strong>on_error</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – see <a class="reference internal" href="#pypillometry.datasets.Dataset.iterload" title="pypillometry.datasets.Dataset.iterload"><code class="xref py py-meth docutils literal notranslate"><span class="pre">iterload()</span></code></a></p></li>
-<li><p><strong>overwrite</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – replace existing files</p></li>
+<li><p><strong>overwrite</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – replace existing files (in <cite>cache</cite>: convert from the raw files
+again, downloading them if needed)</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
 <dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
-<dd class="field-odd"><p>the files (written now or before)</p>
+<dd class="field-odd"><p>the files (written now or before; without <cite>out_dir</cite>, the raw
+file of recordings that are a single <code class="docutils literal notranslate"><span class="pre">.pypil</span></code> file)</p>
 </dd>
 </dl>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="pypillometry.datasets.Dataset.download">
-<span class="sig-name descname"><span class="pre">download</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">subjects</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tasks</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tables</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_jobs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">4</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/datasets/_base.html#Dataset.download"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.datasets.Dataset.download" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">download</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">subjects</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tasks</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tables</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_jobs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">4</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">overwrite</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/datasets/_base.html#Dataset.download"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.datasets.Dataset.download" title="Link to this definition">#</a></dt>
 <dd><p>Download the recordings (and tables) of a remote dataset.</p>
-<p>Files that are already downloaded are skipped; with the default
-arguments, everything is downloaded (see <a class="reference internal" href="#pypillometry.datasets.Dataset.info" title="pypillometry.datasets.Dataset.info"><code class="xref py py-meth docutils literal notranslate"><span class="pre">info()</span></code></a> for the size).
-For a local dataset, nothing is downloaded.</p>
+<p>Each recording is converted to a pypillometry file in <cite>cache</cite> as
+soon as it is downloaded, and its raw files are deleted (unless
+<cite>keep_raw</cite>; see <a class="reference internal" href="#pypillometry.datasets.Dataset" title="pypillometry.datasets.Dataset"><code class="xref py py-class docutils literal notranslate"><span class="pre">Dataset</span></code></a>). Recordings that are already
+converted are not downloaded again unless <cite>overwrite</cite>; tables that
+are already downloaded are skipped. With the default arguments,
+everything is downloaded (see <a class="reference internal" href="#pypillometry.datasets.Dataset.info" title="pypillometry.datasets.Dataset.info"><code class="xref py py-meth docutils literal notranslate"><span class="pre">info()</span></code></a> for the size). For a
+local dataset, nothing is downloaded (see <a class="reference internal" href="#pypillometry.datasets.Dataset.convert" title="pypillometry.datasets.Dataset.convert"><code class="xref py py-meth docutils literal notranslate"><span class="pre">convert()</span></code></a>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -962,13 +1023,16 @@ For a local dataset, nothing is downloaded.</p>
 <li><p><strong>tables</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – also download all tables and the files of the trial tables
 (of these subjects)</p></li>
 <li><p><strong>n_jobs</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – number of files downloaded at the same time</p></li>
+<li><p><strong>overwrite</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – download and convert the recordings again, also those that are
+already converted</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
 <dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
-<dd class="field-odd"><p>local paths of the files</p>
+<dd class="field-odd"><p>local paths of the files: the pypillometry file of each
+converted recording, else its raw files; the tables</p>
 </dd>
 </dl>
 </dd></dl>
@@ -1072,8 +1136,9 @@ downloaded; always True for a local dataset)</p>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><p>name, title, citation, url, license, tracker, sampling rate,
 source, tasks, number of subjects and recordings (without the
-excluded ones), number of excluded recordings, size and how
-much of it is downloaded, tables and the local folder</p>
+excluded ones), number of excluded recordings, size (of the raw
+files), number of recordings that are here (converted or
+downloaded), tables, the local folder and <cite>cache</cite></p>
 </dd>
 </dl>
 </dd></dl>
@@ -1108,8 +1173,10 @@ None if the dataset has no tasks)</p>
 <dt class="sig sig-object py" id="pypillometry.datasets.Dataset.load">
 <span class="sig-name descname"><span class="pre">load</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">subject</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">task</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/datasets/_base.html#Dataset.load"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.datasets.Dataset.load" title="Link to this definition">#</a></dt>
 <dd><p>Load one recording (raw, not preprocessed).</p>
-<p>The files are downloaded if needed. <code class="docutils literal notranslate"><span class="pre">d.info</span></code> holds the dataset,
-subject and task.</p>
+<p>Loaded from its pypillometry file in <cite>cache</cite> if it is converted;
+else read from the raw files (downloaded if needed) and converted
+(see <a class="reference internal" href="#pypillometry.datasets.Dataset" title="pypillometry.datasets.Dataset"><code class="xref py py-class docutils literal notranslate"><span class="pre">Dataset</span></code></a>). <code class="docutils literal notranslate"><span class="pre">d.info</span></code> holds the dataset, subject and
+task.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1362,7 +1429,8 @@ pattern</p></li>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p><code class="docutils literal notranslate"><span class="pre">subject</span></code>, <code class="docutils literal notranslate"><span class="pre">task</span></code> (if the dataset has tasks), the path of
 each file (one column per pattern in <cite>pattern</cite>),
-<code class="docutils literal notranslate"><span class="pre">size</span></code> (bytes, all files) and <code class="docutils literal notranslate"><span class="pre">cached</span></code> (all downloaded)</p>
+<code class="docutils literal notranslate"><span class="pre">size</span></code> (bytes, all raw files) and <code class="docutils literal notranslate"><span class="pre">cached</span></code> (converted or
+all raw files downloaded)</p>
 </dd>
 </dl>
 </dd></dl>

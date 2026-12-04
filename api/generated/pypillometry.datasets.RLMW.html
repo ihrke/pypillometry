@@ -449,6 +449,8 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.drop_data.html">drop_data</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.rename_variable.html">rename_variable</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.copy_variable.html">copy_variable</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.rename_eye.html">rename_eye</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.copy_eye.html">copy_eye</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.drop_original.html">drop_original</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.fill_time_discontinuities.html">fill_time_discontinuities</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.Step.html">Step</a></li>
@@ -486,6 +488,7 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.osf_authenticate.html">osf_authenticate</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.get_figshare_files.html">get_figshare_files</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.fetch_figshare_file.html">fetch_figshare_file</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.figshare_session.html">figshare_session</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.list_datasets.html">list_datasets</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.get.html">get</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.default_cache_dir.html">default_cache_dir</a></li>
@@ -547,7 +550,9 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.transplant_error_mahot.html">transplant_error_mahot</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.tune_blinks_kalman.html">tune_blinks_kalman</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.transplant_error_kalman.html">transplant_error_kalman</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.tune_post_margins.html">tune_post_margins</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.BlinkTuneResult.html">BlinkTuneResult</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.PostMarginResult.html">PostMarginResult</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.pupil_kernel.html">pupil_kernel</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.pupil_kernel_t.html">pupil_kernel_t</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.pupil_get_max_duration.html">pupil_get_max_duration</a></li>
@@ -717,7 +722,7 @@
 <h1>RLMW<a class="headerlink" href="#rlmw" title="Link to this heading">#</a></h1>
 <dl class="py class">
 <dt class="sig sig-object py" id="pypillometry.datasets.RLMW">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pypillometry.datasets.</span></span><span class="sig-name descname"><span class="pre">RLMW</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/datasets/rlmw.html#RLMW"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.datasets.RLMW" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pypillometry.datasets.</span></span><span class="sig-name descname"><span class="pre">RLMW</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cache</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">keep_raw</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">source</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">token</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/datasets/rlmw.html#RLMW"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.datasets.RLMW" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset" title="pypillometry.datasets._base.Dataset"><code class="xref py py-class docutils literal notranslate"><span class="pre">Dataset</span></code></a></p>
 <p>RLMW: reinforcement learning and mind wandering (EyeLink, 500 Hz).</p>
 <p>50 participants did a 20-minute reinforcement learning task (choices
@@ -849,38 +854,47 @@ in <a class="reference internal" href="#pypillometry.datasets.RLMW.trials" title
 
 <dl class="py method">
 <dt class="sig sig-object py" id="pypillometry.datasets.RLMW.convert">
-<span class="sig-name descname"><span class="pre">convert</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">out_dir</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">subjects</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tasks</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">overwrite</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">on_error</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'raise'</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pypillometry.datasets.RLMW.convert" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">convert</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">out_dir</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">subjects</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tasks</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">overwrite</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">on_error</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'raise'</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pypillometry.datasets.RLMW.convert" title="Link to this definition">#</a></dt>
 <dd><p>Write recordings as pypillometry files (raw, not preprocessed).</p>
-<p>Files are named <code class="docutils literal notranslate"><span class="pre">sub-&lt;subject&gt;_task-&lt;task&gt;.pypil</span></code> (or
-<code class="docutils literal notranslate"><span class="pre">sub-&lt;subject&gt;.pypil</span></code>); existing files are skipped unless
-<cite>overwrite</cite> is True. Read them with
+<p>Without <cite>out_dir</cite>: convert the recordings into <cite>cache</cite> (see
+<a class="reference internal" href="pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset" title="pypillometry.datasets.Dataset"><code class="xref py py-class docutils literal notranslate"><span class="pre">Dataset</span></code></a>), so that they load quickly from then on; a remote
+dataset downloads them first (as <a class="reference internal" href="#pypillometry.datasets.RLMW.download" title="pypillometry.datasets.RLMW.download"><code class="xref py py-meth docutils literal notranslate"><span class="pre">download()</span></code></a> without the
+tables). With <cite>out_dir</cite>: write copies there. Files are named
+<code class="docutils literal notranslate"><span class="pre">sub-&lt;subject&gt;_task-&lt;task&gt;.pypil</span></code> (or <code class="docutils literal notranslate"><span class="pre">sub-&lt;subject&gt;.pypil</span></code>);
+existing files are kept unless <cite>overwrite</cite> is True. Read them with
 <a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData.from_file" title="pypillometry.EyeData.from_file"><code class="xref py py-meth docutils literal notranslate"><span class="pre">EyeData.from_file</span></code></a>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>out_dir</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – output directory (created if needed)</p></li>
+<li><p><strong>out_dir</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span>) – output directory (created if needed); default <cite>cache</cite></p></li>
 <li><p><strong>subjects</strong> – see <a class="reference internal" href="#pypillometry.datasets.RLMW.iterload" title="pypillometry.datasets.RLMW.iterload"><code class="xref py py-meth docutils literal notranslate"><span class="pre">iterload()</span></code></a></p></li>
 <li><p><strong>tasks</strong> – see <a class="reference internal" href="#pypillometry.datasets.RLMW.iterload" title="pypillometry.datasets.RLMW.iterload"><code class="xref py py-meth docutils literal notranslate"><span class="pre">iterload()</span></code></a></p></li>
 <li><p><strong>on_error</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – see <a class="reference internal" href="#pypillometry.datasets.RLMW.iterload" title="pypillometry.datasets.RLMW.iterload"><code class="xref py py-meth docutils literal notranslate"><span class="pre">iterload()</span></code></a></p></li>
-<li><p><strong>overwrite</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – replace existing files</p></li>
+<li><p><strong>overwrite</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – replace existing files (in <cite>cache</cite>: convert from the raw files
+again, downloading them if needed)</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
 <dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
-<dd class="field-odd"><p>the files (written now or before)</p>
+<dd class="field-odd"><p>the files (written now or before; without <cite>out_dir</cite>, the raw
+file of recordings that are a single <code class="docutils literal notranslate"><span class="pre">.pypil</span></code> file)</p>
 </dd>
 </dl>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="pypillometry.datasets.RLMW.download">
-<span class="sig-name descname"><span class="pre">download</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">subjects</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tasks</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tables</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_jobs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">4</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pypillometry.datasets.RLMW.download" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">download</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">subjects</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tasks</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tables</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_jobs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">4</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">overwrite</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pypillometry.datasets.RLMW.download" title="Link to this definition">#</a></dt>
 <dd><p>Download the recordings (and tables) of a remote dataset.</p>
-<p>Files that are already downloaded are skipped; with the default
-arguments, everything is downloaded (see <a class="reference internal" href="#pypillometry.datasets.RLMW.info" title="pypillometry.datasets.RLMW.info"><code class="xref py py-meth docutils literal notranslate"><span class="pre">info()</span></code></a> for the size).
-For a local dataset, nothing is downloaded.</p>
+<p>Each recording is converted to a pypillometry file in <cite>cache</cite> as
+soon as it is downloaded, and its raw files are deleted (unless
+<cite>keep_raw</cite>; see <a class="reference internal" href="pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset" title="pypillometry.datasets.Dataset"><code class="xref py py-class docutils literal notranslate"><span class="pre">Dataset</span></code></a>). Recordings that are already
+converted are not downloaded again unless <cite>overwrite</cite>; tables that
+are already downloaded are skipped. With the default arguments,
+everything is downloaded (see <a class="reference internal" href="#pypillometry.datasets.RLMW.info" title="pypillometry.datasets.RLMW.info"><code class="xref py py-meth docutils literal notranslate"><span class="pre">info()</span></code></a> for the size). For a
+local dataset, nothing is downloaded (see <a class="reference internal" href="#pypillometry.datasets.RLMW.convert" title="pypillometry.datasets.RLMW.convert"><code class="xref py py-meth docutils literal notranslate"><span class="pre">convert()</span></code></a>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -889,13 +903,16 @@ For a local dataset, nothing is downloaded.</p>
 <li><p><strong>tables</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – also download all tables and the files of the trial tables
 (of these subjects)</p></li>
 <li><p><strong>n_jobs</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – number of files downloaded at the same time</p></li>
+<li><p><strong>overwrite</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – download and convert the recordings again, also those that are
+already converted</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
 <dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
-<dd class="field-odd"><p>local paths of the files</p>
+<dd class="field-odd"><p>local paths of the files: the pypillometry file of each
+converted recording, else its raw files; the tables</p>
 </dd>
 </dl>
 </dd></dl>
@@ -999,8 +1016,9 @@ downloaded; always True for a local dataset)</p>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><p>name, title, citation, url, license, tracker, sampling rate,
 source, tasks, number of subjects and recordings (without the
-excluded ones), number of excluded recordings, size and how
-much of it is downloaded, tables and the local folder</p>
+excluded ones), number of excluded recordings, size (of the raw
+files), number of recordings that are here (converted or
+downloaded), tables, the local folder and <cite>cache</cite></p>
 </dd>
 </dl>
 </dd></dl>
@@ -1035,8 +1053,10 @@ None if the dataset has no tasks)</p>
 <dt class="sig sig-object py" id="pypillometry.datasets.RLMW.load">
 <span class="sig-name descname"><span class="pre">load</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">subject</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">task</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pypillometry.datasets.RLMW.load" title="Link to this definition">#</a></dt>
 <dd><p>Load one recording (raw, not preprocessed).</p>
-<p>The files are downloaded if needed. <code class="docutils literal notranslate"><span class="pre">d.info</span></code> holds the dataset,
-subject and task.</p>
+<p>Loaded from its pypillometry file in <cite>cache</cite> if it is converted;
+else read from the raw files (downloaded if needed) and converted
+(see <a class="reference internal" href="pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset" title="pypillometry.datasets.Dataset"><code class="xref py py-class docutils literal notranslate"><span class="pre">Dataset</span></code></a>). <code class="docutils literal notranslate"><span class="pre">d.info</span></code> holds the dataset, subject and
+task.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1289,7 +1309,8 @@ pattern</p></li>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p><code class="docutils literal notranslate"><span class="pre">subject</span></code>, <code class="docutils literal notranslate"><span class="pre">task</span></code> (if the dataset has tasks), the path of
 each file (one column per pattern in <cite>pattern</cite>),
-<code class="docutils literal notranslate"><span class="pre">size</span></code> (bytes, all files) and <code class="docutils literal notranslate"><span class="pre">cached</span></code> (all downloaded)</p>
+<code class="docutils literal notranslate"><span class="pre">size</span></code> (bytes, all raw files) and <code class="docutils literal notranslate"><span class="pre">cached</span></code> (converted or
+all raw files downloaded)</p>
 </dd>
 </dl>
 </dd></dl>

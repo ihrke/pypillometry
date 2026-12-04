@@ -1,0 +1,6 @@
+﻿copy\_eye
+=========
+
+.. currentmodule:: pypillometry
+
+.. autofunction:: copy_eye

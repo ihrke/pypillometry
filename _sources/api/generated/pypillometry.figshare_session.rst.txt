@@ -1,0 +1,6 @@
+﻿figshare\_session
+=================
+
+.. currentmodule:: pypillometry
+
+.. autofunction:: figshare_session

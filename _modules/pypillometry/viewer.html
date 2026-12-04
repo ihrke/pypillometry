@@ -934,7 +934,8 @@ window.runMermaid = runMermaid;</script>
          <span class="n">extra_plots</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">colors</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
          <span class="n">highlight</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">highlight_color</span><span class="o">=</span><span class="s1">'lightblue'</span><span class="p">,</span>
          <span class="n">show_layers</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">layers_kw</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-         <span class="n">show_bands</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">overlay_behind</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="s1">'Intervals'</span><span class="p">]]:</span>
+         <span class="n">show_bands</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">overlay_behind</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+         <span class="n">show_overview</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">marks</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="s1">'Intervals'</span><span class="p">]]:</span>
 <span class="w">    </span><span class="sd">"""View eye-tracking data or numpy arrays with GPU-accelerated rendering.</span>
 <span class="sd">    </span>
 <span class="sd">    Opens an interactive viewer window using VisPy for fast GPU-based</span>
@@ -1087,7 +1088,37 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        ``&lt;key&gt;_upper`` of a dict, or ``&lt;key&gt;_lower`` and ``&lt;key&gt;_upper``</span>
 <span class="sd">        in the data for a key in `overlay_pupil` etc. The ``B`` key shows</span>
 <span class="sd">        or hides the bands. Default True.</span>
-<span class="sd">    </span>
+<span class="sd">    show_overview : bool, optional</span>
+<span class="sd">        start with the overview band at the bottom of the window: the whole</span>
+<span class="sd">        recording with the signal of the first plot (all its arrays, each</span>
+<span class="sd">        scaled into the band), a bar with the unusable samples (EyeData:</span>
+<span class="sd">        under the default mask policy in any of the shown channels; arrays:</span>
+<span class="sd">        the masked samples), ticks at the events, the highlighted regions</span>
+<span class="sd">        of the first plot and the current view as a framed rectangle. A</span>
+<span class="sd">        click into the band centers the view there (same width). The ``V``</span>
+<span class="sd">        key shows or hides the band. Default True.</span>
+<span class="sd">    marks : str, Intervals, array or dict, optional</span>
+<span class="sd">        things to find in the recording, e.g. the output of an artifact</span>
+<span class="sd">        detection: each set of marks is a thin lane in a strip above the</span>
+<span class="sd">        plots and in the overview band, and an entry in the legend. A set</span>
+<span class="sd">        is</span>
+
+<span class="sd">        - the name of a mask layer (EyeData only, e.g. ``"blink"``): where</span>
+<span class="sd">          it is set in any of the shown channels (pupil, x, y and the</span>
+<span class="sd">          variables in `variables`; recording-wide layers such as</span>
+<span class="sd">          ``"excluded"`` everywhere)</span>
+<span class="sd">        - an :class:`~pypillometry.Intervals` object (placed as in</span>
+<span class="sd">          `highlight`)</span>
+<span class="sd">        - a boolean array with one value per sample</span>
+
+<span class="sd">        A dict ``{name: set}`` gives several sets (e.g. the dict of</span>
+<span class="sd">        :meth:`~pypillometry.EyeData.get_blinks`); a single set is named</span>
+<span class="sd">        after the layer, the label of the Intervals or ``"marks"``. The</span>
+<span class="sd">        colors are those of the layers or in turn from a palette; `colors`</span>
+<span class="sd">        can give them by name. The ``K`` key makes the next set the active</span>
+<span class="sd">        one (its name is framed), ``N`` and ``P`` center the next and</span>
+<span class="sd">        previous mark of the active set (same width of the view).</span>
+
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
 <span class="sd">    dict of Intervals or None</span>
@@ -1117,12 +1148,23 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    - +/-: Zoom in/out</span>
 <span class="sd">    - Mouse wheel: Zoom X-axis around the mouse position</span>
 <span class="sd">    - Shift + Up/Down, Shift + mouse wheel: Zoom Y-axis of the plot under</span>
-<span class="sd">      the mouse</span>
+<span class="sd">      the mouse (with robust y-limits, Shift + Up/Down divides/multiplies</span>
+<span class="sd">      the number of SDs of that plot by 1.25, within 1-20)</span>
 <span class="sd">    - Shift + Space: Reset Y-axis of the plot under the mouse</span>
+<span class="sd">    - Y: Y-limits from the minimum and maximum of the data in the view</span>
+<span class="sd">      (start) or robust ones: per array (data and overlays), the local</span>
+<span class="sd">      level of the view (:func:`~pypillometry.signal.preproc.local_level`</span>
+<span class="sd">      with windows of 1/64 to 1/8 of the view, from the usable samples,</span>
+<span class="sd">      at most 5000 of them) minus 4 robust SDs of</span>
+<span class="sd">      the residuals below their median, plus 4 of those above (both in the</span>
+<span class="sd">      view), but not beyond the minimum and maximum of the data in the</span>
+<span class="sd">      view; 5% padding</span>
 <span class="sd">    - M: Toggle mask regions (EyeData only)</span>
 <span class="sd">    - L: Show/hide the panel with the mask layers (EyeData only)</span>
 <span class="sd">    - B: Show/hide the uncertainty bands (EyeData only)</span>
 <span class="sd">    - O: Toggle event markers (EyeData only)</span>
+<span class="sd">    - V: Show/hide the overview band (click into it to go there)</span>
+<span class="sd">    - K: Next set of marks; N/P: center the next/previous mark of the set</span>
 <span class="sd">    - S: Enter/exit selection mode (drag to mark a region)</span>
 <span class="sd">    - D/Backspace: Remove last selection</span>
 <span class="sd">    - H/?: Show help</span>
@@ -1188,6 +1230,8 @@ window.runMermaid = runMermaid;</script>
     <span class="n">behind</span> <span class="o">=</span> <span class="p">[</span><span class="n">overlay_behind</span><span class="p">]</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">overlay_behind</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">else</span> <span class="nb">list</span><span class="p">(</span><span class="n">overlay_behind</span> <span class="ow">or</span> <span class="p">[])</span>
     <span class="k">if</span> <span class="n">show_layers</span> <span class="ow">and</span> <span class="n">mode</span> <span class="o">!=</span> <span class="s1">'eyedata'</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">"show_layers= can only be used when viewing an EyeData object"</span><span class="p">)</span>
+    <span class="n">marks</span> <span class="o">=</span> <span class="n">_check_marks</span><span class="p">(</span><span class="n">marks</span><span class="p">,</span> <span class="n">mode</span><span class="p">,</span> <span class="n">plot_spec</span><span class="p">,</span> <span class="n">time_seconds</span><span class="p">,</span>
+                         <span class="n">sample_index</span><span class="o">=</span><span class="p">(</span><span class="n">mode</span> <span class="o">==</span> <span class="s1">'arrays'</span> <span class="ow">and</span> <span class="n">time</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">))</span>
     <span class="k">if</span> <span class="n">layers_kw</span><span class="p">:</span>
         <span class="kn">from</span><span class="w"> </span><span class="nn">..plot.generic</span><span class="w"> </span><span class="kn">import</span> <span class="n">GenericPlots</span>
         <span class="n">unknown</span> <span class="o">=</span> <span class="p">[</span><span class="n">k</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">layers_kw</span> <span class="k">if</span> <span class="n">k</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">GenericPlots</span><span class="o">.</span><span class="n">_LAYERS_KW</span><span class="p">]</span>
@@ -1279,6 +1323,8 @@ window.runMermaid = runMermaid;</script>
             <span class="n">colors</span><span class="o">=</span><span class="n">colors</span><span class="p">,</span>
             <span class="n">show_bands</span><span class="o">=</span><span class="n">show_bands</span><span class="p">,</span>
             <span class="n">overlay_behind</span><span class="o">=</span><span class="n">behind</span><span class="p">,</span>
+            <span class="n">show_overview</span><span class="o">=</span><span class="n">show_overview</span><span class="p">,</span>
+            <span class="n">marks</span><span class="o">=</span><span class="n">marks</span><span class="p">,</span>
         <span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="c1"># Array mode</span>
@@ -1292,6 +1338,8 @@ window.runMermaid = runMermaid;</script>
             <span class="n">highlight_color</span><span class="o">=</span><span class="n">highlight_color</span><span class="p">,</span>
             <span class="n">sample_index</span><span class="o">=</span><span class="p">(</span><span class="n">time</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">),</span>
             <span class="n">colors</span><span class="o">=</span><span class="n">colors</span><span class="p">,</span>
+            <span class="n">show_overview</span><span class="o">=</span><span class="n">show_overview</span><span class="p">,</span>
+            <span class="n">marks</span><span class="o">=</span><span class="n">marks</span><span class="p">,</span>
         <span class="p">)</span>
     
     <span class="c1"># For array mode, set the view range before showing to avoid</span>
@@ -1367,6 +1415,56 @@ window.runMermaid = runMermaid;</script>
     
     <span class="k">return</span> <span class="n">_selections_to_intervals</span><span class="p">(</span><span class="n">selections</span><span class="p">,</span> <span class="n">sample_index</span><span class="o">=</span><span class="p">(</span><span class="n">mode</span> <span class="o">==</span> <span class="s1">'arrays'</span> <span class="ow">and</span> <span class="n">time</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">))</span></div>
 
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_check_marks</span><span class="p">(</span><span class="n">marks</span><span class="p">,</span> <span class="n">mode</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">time_seconds</span><span class="p">,</span>
+                 <span class="n">sample_index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]:</span>
+<span class="w">    </span><span class="sd">"""`marks` of `view` as a list of (name, set), checked before the</span>
+<span class="sd">    window opens; a set is a layer name, Intervals or a boolean array.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    TypeError</span>
+<span class="sd">        for a set of another type, or a layer name when viewing arrays</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        for an unknown layer, a boolean array of the wrong length or</span>
+<span class="sd">        Intervals that cannot be placed on the x-axis</span>
+<span class="sd">    """</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">..intervals</span><span class="w"> </span><span class="kn">import</span> <span class="n">Intervals</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">..eyedata.eyedatadict</span><span class="w"> </span><span class="kn">import</span> <span class="n">STANDARD_LAYERS</span>
+    <span class="k">if</span> <span class="n">marks</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">[]</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">marks</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+        <span class="n">items</span> <span class="o">=</span> <span class="p">[(</span><span class="nb">str</span><span class="p">(</span><span class="n">k</span><span class="p">),</span> <span class="n">v</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">marks</span><span class="o">.</span><span class="n">items</span><span class="p">()]</span>
+    <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">marks</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+        <span class="n">items</span> <span class="o">=</span> <span class="p">[(</span><span class="n">marks</span><span class="p">,</span> <span class="n">marks</span><span class="p">)]</span>
+    <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">marks</span><span class="p">,</span> <span class="n">Intervals</span><span class="p">):</span>
+        <span class="n">items</span> <span class="o">=</span> <span class="p">[(</span><span class="n">marks</span><span class="o">.</span><span class="n">label</span> <span class="ow">or</span> <span class="s2">"marks"</span><span class="p">,</span> <span class="n">marks</span><span class="p">)]</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">items</span> <span class="o">=</span> <span class="p">[(</span><span class="s2">"marks"</span><span class="p">,</span> <span class="n">marks</span><span class="p">)]</span>
+    <span class="n">out</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">spec</span> <span class="ow">in</span> <span class="n">items</span><span class="p">:</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">mode</span> <span class="o">!=</span> <span class="s1">'eyedata'</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"marks </span><span class="si">{</span><span class="n">name</span><span class="si">!r}</span><span class="s2">: layer names can only be used when "</span>
+                                <span class="sa">f</span><span class="s2">"viewing an EyeData object"</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">spec</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">STANDARD_LAYERS</span> <span class="ow">and</span> <span class="n">spec</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">data</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">layer_names</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"marks </span><span class="si">{</span><span class="n">name</span><span class="si">!r}</span><span class="s2">: unknown layer </span><span class="si">{</span><span class="n">spec</span><span class="si">!r}</span><span class="s2">; registered "</span>
+                                 <span class="sa">f</span><span class="s2">"layers: </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">layer_names</span><span class="p">)</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="s1">'none'</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">Intervals</span><span class="p">):</span>
+            <span class="n">_intervals_to_axis</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">time_seconds</span><span class="p">,</span> <span class="n">sample_index</span><span class="p">)</span>  <span class="c1"># raises if not possible</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">arr</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">spec</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">arr</span><span class="o">.</span><span class="n">dtype</span> <span class="o">!=</span> <span class="nb">bool</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"marks </span><span class="si">{</span><span class="n">name</span><span class="si">!r}</span><span class="s2">: expected a layer name, Intervals or a "</span>
+                                <span class="sa">f</span><span class="s2">"boolean array, got </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">spec</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">"</span>
+                                <span class="o">+</span> <span class="p">(</span><span class="sa">f</span><span class="s2">" of </span><span class="si">{</span><span class="n">arr</span><span class="o">.</span><span class="n">dtype</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="n">arr</span><span class="o">.</span><span class="n">ndim</span> <span class="k">else</span> <span class="s2">""</span><span class="p">))</span>
+            <span class="k">if</span> <span class="n">arr</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">time_seconds</span><span class="p">),):</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"marks </span><span class="si">{</span><span class="n">name</span><span class="si">!r}</span><span class="s2">: boolean array of shape </span><span class="si">{</span><span class="n">arr</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2">, "</span>
+                                 <span class="sa">f</span><span class="s2">"expected (</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">time_seconds</span><span class="p">)</span><span class="si">}</span><span class="s2">,)"</span><span class="p">)</span>
+            <span class="n">spec</span> <span class="o">=</span> <span class="n">arr</span>
+        <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">name</span><span class="p">,</span> <span class="n">spec</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">out</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_intervals_to_axis</span><span class="p">(</span><span class="n">intervals</span><span class="p">,</span> <span class="n">time_seconds</span><span class="p">,</span>

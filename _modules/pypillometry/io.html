@@ -815,8 +815,9 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">- files from URLs (HTTP(S), SSH, OSF) and the download cache:</span>
 <span class="sd">  :func:`fetch_url`, :func:`local_copy`, :func:`download`,</span>
 <span class="sd">  :func:`osf_authenticate`, :func:`get_osf_project_files`</span>
-<span class="sd">- files from public figshare items: :func:`get_figshare_files`,</span>
-<span class="sd">  :func:`fetch_figshare_file`</span>
+<span class="sd">- files from figshare items (public, or private with a token):</span>
+<span class="sd">  :func:`get_figshare_files`, :func:`fetch_figshare_file`,</span>
+<span class="sd">  :func:`figshare_session`</span>
 
 <span class="sd">See the user guide (Loading and saving data) for an overview.</span>
 <span class="sd">"""</span>
@@ -851,7 +852,7 @@ window.runMermaid = runMermaid;</script>
 <span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span>
     <span class="s2">"osf_authenticate"</span><span class="p">,</span> <span class="s2">"download"</span><span class="p">,</span> <span class="s2">"fetch_url"</span><span class="p">,</span> <span class="s2">"local_copy"</span><span class="p">,</span> <span class="s2">"write_file"</span><span class="p">,</span>
     <span class="s2">"read_file"</span><span class="p">,</span> <span class="s2">"read_eyelink"</span><span class="p">,</span> <span class="s2">"read_tobii_prolab"</span><span class="p">,</span> <span class="s2">"get_osf_project_files"</span><span class="p">,</span>
-    <span class="s2">"get_figshare_files"</span><span class="p">,</span> <span class="s2">"fetch_figshare_file"</span><span class="p">,</span>
+    <span class="s2">"get_figshare_files"</span><span class="p">,</span> <span class="s2">"fetch_figshare_file"</span><span class="p">,</span> <span class="s2">"figshare_session"</span><span class="p">,</span>
 <span class="p">]</span>
 
 
@@ -1411,10 +1412,38 @@ window.runMermaid = runMermaid;</script>
     <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Not a figshare item ID, URL or DOI: '</span><span class="si">{</span><span class="n">article</span><span class="si">}</span><span class="s2">'"</span><span class="p">)</span>
 
 
+<div class="viewcode-block" id="figshare_session">
+<a class="viewcode-back" href="../../api/generated/pypillometry.figshare_session.html#pypillometry.figshare_session">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">figshare_session</span><span class="p">(</span><span class="n">token</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"requests.Session"</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""A requests session with a figshare personal token.</span>
+
+<span class="sd">    For private figshare items (see :func:`get_figshare_files` and</span>
+<span class="sd">    :func:`fetch_figshare_file`, which also take the token directly).</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    token : str</span>
+<span class="sd">        personal token (figshare: Account -&gt; Integrations -&gt; Personal tokens)</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    requests.Session</span>
+<span class="sd">    """</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">requests</span>
+    <span class="n">token</span> <span class="o">=</span> <span class="p">(</span><span class="n">token</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">token</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"A non-empty figshare token is required."</span><span class="p">)</span>
+    <span class="n">session</span> <span class="o">=</span> <span class="n">requests</span><span class="o">.</span><span class="n">Session</span><span class="p">()</span>
+    <span class="n">session</span><span class="o">.</span><span class="n">headers</span><span class="p">[</span><span class="s2">"Authorization"</span><span class="p">]</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"token </span><span class="si">{</span><span class="n">token</span><span class="si">}</span><span class="s2">"</span>
+    <span class="k">return</span> <span class="n">session</span></div>
+
+
+
 <div class="viewcode-block" id="get_figshare_files">
 <a class="viewcode-back" href="../../api/generated/pypillometry.get_figshare_files.html#pypillometry.get_figshare_files">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">get_figshare_files</span><span class="p">(</span><span class="n">article</span><span class="p">,</span> <span class="n">version</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]:</span>
-<span class="w">    </span><span class="sd">"""List the files of a public figshare item.</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_figshare_files</span><span class="p">(</span><span class="n">article</span><span class="p">,</span> <span class="n">version</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+                       <span class="n">token</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]:</span>
+<span class="w">    </span><span class="sd">"""List the files of a figshare item (public, or private with a token).</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -1425,6 +1454,11 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    version : int, optional</span>
 <span class="sd">        version of the item; default the latest one (or the version in the</span>
 <span class="sd">        URL or DOI, if it contains one)</span>
+<span class="sd">    token : str, optional</span>
+<span class="sd">        figshare personal token, for a private item of your account (or one</span>
+<span class="sd">        shared with you). Without `version`, the files of the item as it is</span>
+<span class="sd">        now in the account (including changes that are not published yet);</span>
+<span class="sd">        an item that is not in the account is listed as a public one.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
@@ -1446,16 +1480,34 @@ window.runMermaid = runMermaid;</script>
     <span class="k">if</span> <span class="n">version</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">url</span> <span class="o">+=</span> <span class="sa">f</span><span class="s2">"/versions/</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s2">"</span>
     <span class="n">url</span> <span class="o">+=</span> <span class="s2">"/files"</span>
+    <span class="n">session</span> <span class="o">=</span> <span class="n">figshare_session</span><span class="p">(</span><span class="n">token</span><span class="p">)</span> <span class="k">if</span> <span class="n">token</span> <span class="k">else</span> <span class="n">requests</span><span class="o">.</span><span class="n">Session</span><span class="p">()</span>
+    <span class="k">with</span> <span class="n">session</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">token</span> <span class="ow">and</span> <span class="n">version</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="c1"># the item in the account (private or with unpublished changes)</span>
+            <span class="n">account_url</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">_FIGSHARE_API</span><span class="si">}</span><span class="s2">/account/articles/</span><span class="si">{</span><span class="n">article_id</span><span class="si">}</span><span class="s2">/files"</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="k">return</span> <span class="n">_figshare_list</span><span class="p">(</span><span class="n">session</span><span class="p">,</span> <span class="n">account_url</span><span class="p">)</span>
+            <span class="k">except</span> <span class="ne">FileNotFoundError</span><span class="p">:</span>
+                <span class="k">pass</span>                <span class="c1"># not in the account: public item</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">_figshare_list</span><span class="p">(</span><span class="n">session</span><span class="p">,</span> <span class="n">url</span><span class="p">)</span>
+        <span class="k">except</span> <span class="ne">FileNotFoundError</span><span class="p">:</span>
+            <span class="n">which</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"item </span><span class="si">{</span><span class="n">article_id</span><span class="si">}</span><span class="s2">"</span> <span class="o">+</span> <span class="p">(</span><span class="sa">f</span><span class="s2">", version </span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s2">,"</span> <span class="k">if</span> <span class="n">version</span> <span class="k">else</span> <span class="s2">""</span><span class="p">)</span>
+            <span class="n">hint</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"private items need a token"</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">token</span> <span class="k">else</span>
+                    <span class="s2">"check the token and that the item is in your account"</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"figshare </span><span class="si">{</span><span class="n">which</span><span class="si">}</span><span class="s2"> not found (</span><span class="si">{</span><span class="n">hint</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="kc">None</span></div>
 
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_figshare_list</span><span class="p">(</span><span class="n">session</span><span class="p">,</span> <span class="n">url</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]:</span>
+<span class="w">    </span><span class="sd">"""All files of a figshare listing URL (FileNotFoundError: 404/403)."""</span>
     <span class="n">files</span> <span class="o">=</span> <span class="p">{}</span>
     <span class="n">page</span><span class="p">,</span> <span class="n">page_size</span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1000</span>
     <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
-        <span class="n">resp</span> <span class="o">=</span> <span class="n">requests</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="n">params</span><span class="o">=</span><span class="p">{</span><span class="s2">"page"</span><span class="p">:</span> <span class="n">page</span><span class="p">,</span> <span class="s2">"page_size"</span><span class="p">:</span> <span class="n">page_size</span><span class="p">},</span>
-                            <span class="n">timeout</span><span class="o">=</span><span class="mi">30</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">resp</span><span class="o">.</span><span class="n">status_code</span> <span class="o">==</span> <span class="mi">404</span><span class="p">:</span>
-            <span class="n">which</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"item </span><span class="si">{</span><span class="n">article_id</span><span class="si">}</span><span class="s2">"</span> <span class="o">+</span> <span class="p">(</span><span class="sa">f</span><span class="s2">", version </span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s2">,"</span> <span class="k">if</span> <span class="n">version</span> <span class="k">else</span> <span class="s2">""</span><span class="p">)</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"figshare </span><span class="si">{</span><span class="n">which</span><span class="si">}</span><span class="s2"> not found (only public items "</span>
-                             <span class="s2">"are supported)"</span><span class="p">)</span>
+        <span class="n">resp</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="n">params</span><span class="o">=</span><span class="p">{</span><span class="s2">"page"</span><span class="p">:</span> <span class="n">page</span><span class="p">,</span> <span class="s2">"page_size"</span><span class="p">:</span> <span class="n">page_size</span><span class="p">},</span>
+                           <span class="n">timeout</span><span class="o">=</span><span class="mi">30</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">resp</span><span class="o">.</span><span class="n">status_code</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">403</span><span class="p">,</span> <span class="mi">404</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">FileNotFoundError</span><span class="p">(</span><span class="n">url</span><span class="p">)</span>
         <span class="n">resp</span><span class="o">.</span><span class="n">raise_for_status</span><span class="p">()</span>
         <span class="n">batch</span> <span class="o">=</span> <span class="n">resp</span><span class="o">.</span><span class="n">json</span><span class="p">()</span>
         <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">batch</span><span class="p">:</span>
@@ -1467,8 +1519,7 @@ window.runMermaid = runMermaid;</script>
             <span class="p">}</span>
         <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">batch</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">page_size</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">files</span>
-        <span class="n">page</span> <span class="o">+=</span> <span class="mi">1</span></div>
-
+        <span class="n">page</span> <span class="o">+=</span> <span class="mi">1</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_md5</span><span class="p">(</span><span class="n">fname</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
@@ -1488,8 +1539,9 @@ window.runMermaid = runMermaid;</script>
     <span class="n">version</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">cache_dir</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">force_download</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-    <span class="n">cache_layout</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"flat"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Download a file from a public figshare item, with caching.</span>
+    <span class="n">cache_layout</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"flat"</span><span class="p">,</span>
+    <span class="n">token</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Download a file from a figshare item, with caching.</span>
 
 <span class="sd">    The download is checked against the MD5 checksum that figshare provides.</span>
 
@@ -1513,6 +1565,9 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        ``"mirror"`` as ``cache_dir/figshare.com/&lt;id&gt;/&lt;version&gt;/&lt;name&gt;``</span>
 <span class="sd">        (``latest`` if no version is given), so that files with the same</span>
 <span class="sd">        name from different items do not share a local copy</span>
+<span class="sd">    token : str, optional</span>
+<span class="sd">        figshare personal token, for a private item (see</span>
+<span class="sd">        :func:`get_figshare_files`)</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
@@ -1545,12 +1600,18 @@ window.runMermaid = runMermaid;</script>
         <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Using cached copy of '</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">' (figshare </span><span class="si">{</span><span class="n">article_id</span><span class="si">}</span><span class="s2">): </span><span class="si">{</span><span class="n">cache_file</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">cache_file</span>
 
-    <span class="n">files</span> <span class="o">=</span> <span class="n">get_figshare_files</span><span class="p">(</span><span class="n">article_id</span><span class="p">,</span> <span class="n">version</span><span class="p">)</span>
+    <span class="n">files</span> <span class="o">=</span> <span class="n">get_figshare_files</span><span class="p">(</span><span class="n">article_id</span><span class="p">,</span> <span class="n">version</span><span class="p">,</span> <span class="n">token</span><span class="o">=</span><span class="n">token</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">files</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"File '</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">' not found in figshare item </span><span class="si">{</span><span class="n">article_id</span><span class="si">}</span><span class="s2">; "</span>
                          <span class="sa">f</span><span class="s2">"available: </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">files</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
     <span class="n">info</span> <span class="o">=</span> <span class="n">files</span><span class="p">[</span><span class="n">name</span><span class="p">]</span>
-    <span class="n">fetch_url</span><span class="p">(</span><span class="n">info</span><span class="p">[</span><span class="s2">"download_url"</span><span class="p">],</span> <span class="n">cache_file</span><span class="o">=</span><span class="n">cache_file</span><span class="p">,</span> <span class="n">force_download</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">session</span> <span class="o">=</span> <span class="n">figshare_session</span><span class="p">(</span><span class="n">token</span><span class="p">)</span> <span class="k">if</span> <span class="n">token</span> <span class="k">else</span> <span class="kc">None</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">fetch_url</span><span class="p">(</span><span class="n">info</span><span class="p">[</span><span class="s2">"download_url"</span><span class="p">],</span> <span class="n">cache_file</span><span class="o">=</span><span class="n">cache_file</span><span class="p">,</span> <span class="n">force_download</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+                  <span class="n">session</span><span class="o">=</span><span class="n">session</span><span class="p">)</span>
+    <span class="k">finally</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">session</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">session</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
     <span class="k">if</span> <span class="n">info</span><span class="p">[</span><span class="s2">"md5"</span><span class="p">]</span> <span class="ow">and</span> <span class="n">_md5</span><span class="p">(</span><span class="n">cache_file</span><span class="p">)</span> <span class="o">!=</span> <span class="n">info</span><span class="p">[</span><span class="s2">"md5"</span><span class="p">]:</span>
         <span class="n">os</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span><span class="n">cache_file</span><span class="p">)</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Download of '</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">' (figshare </span><span class="si">{</span><span class="n">article_id</span><span class="si">}</span><span class="s2">) is "</span>

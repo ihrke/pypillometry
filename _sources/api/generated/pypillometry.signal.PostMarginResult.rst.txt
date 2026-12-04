@@ -1,0 +1,17 @@
+﻿PostMarginResult
+================
+
+.. currentmodule:: pypillometry.signal
+
+.. autoclass:: PostMarginResult
+   :members:
+   :inherited-members:
+   :show-inheritance:
+
+   
+   
+   
+   
+
+
+   .. rubric:: Details

@@ -449,6 +449,8 @@
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.drop_data.html">drop_data</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.rename_variable.html">rename_variable</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.copy_variable.html">copy_variable</a></li>
+<li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.rename_eye.html">rename_eye</a></li>
+<li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.copy_eye.html">copy_eye</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.drop_original.html">drop_original</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.fill_time_discontinuities.html">fill_time_discontinuities</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.Step.html">Step</a></li>
@@ -486,6 +488,7 @@
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.osf_authenticate.html">osf_authenticate</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.get_figshare_files.html">get_figshare_files</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.fetch_figshare_file.html">fetch_figshare_file</a></li>
+<li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.figshare_session.html">figshare_session</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.datasets.list_datasets.html">list_datasets</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.datasets.get.html">get</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.datasets.default_cache_dir.html">default_cache_dir</a></li>
@@ -547,7 +550,9 @@
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.signal.transplant_error_mahot.html">transplant_error_mahot</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.signal.tune_blinks_kalman.html">tune_blinks_kalman</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.signal.transplant_error_kalman.html">transplant_error_kalman</a></li>
+<li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.signal.tune_post_margins.html">tune_post_margins</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.signal.BlinkTuneResult.html">BlinkTuneResult</a></li>
+<li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.signal.PostMarginResult.html">PostMarginResult</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.signal.pupil_kernel.html">pupil_kernel</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.signal.pupil_kernel_t.html">pupil_kernel_t</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.signal.pupil_get_max_duration.html">pupil_get_max_duration</a></li>
@@ -798,6 +803,12 @@ methods of <code class="docutils literal notranslate"><span class="pre">d.pupil<
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/pypillometry.copy_variable.html#pypillometry.copy_variable" title="pypillometry.copy_variable"><code class="xref py py-obj docutils literal notranslate"><span class="pre">copy_variable</span></code></a></p></td>
 <td><p>Pipeline step for <a class="reference internal" href="generated/pypillometry.EyeData.html#pypillometry.EyeData.copy_variable" title="pypillometry.EyeData.copy_variable"><code class="xref py py-meth docutils literal notranslate"><span class="pre">copy_variable()</span></code></a> (<code class="docutils literal notranslate"><span class="pre">d</span> <span class="pre">|</span> <span class="pre">pp.copy_variable(...)</span></code>).</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/pypillometry.rename_eye.html#pypillometry.rename_eye" title="pypillometry.rename_eye"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rename_eye</span></code></a></p></td>
+<td><p>Pipeline step for <a class="reference internal" href="generated/pypillometry.EyeData.html#pypillometry.EyeData.rename_eye" title="pypillometry.EyeData.rename_eye"><code class="xref py py-meth docutils literal notranslate"><span class="pre">rename_eye()</span></code></a> (<code class="docutils literal notranslate"><span class="pre">d</span> <span class="pre">|</span> <span class="pre">pp.rename_eye(...)</span></code>).</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/pypillometry.copy_eye.html#pypillometry.copy_eye" title="pypillometry.copy_eye"><code class="xref py py-obj docutils literal notranslate"><span class="pre">copy_eye</span></code></a></p></td>
+<td><p>Pipeline step for <a class="reference internal" href="generated/pypillometry.EyeData.html#pypillometry.EyeData.copy_eye" title="pypillometry.EyeData.copy_eye"><code class="xref py py-meth docutils literal notranslate"><span class="pre">copy_eye()</span></code></a> (<code class="docutils literal notranslate"><span class="pre">d</span> <span class="pre">|</span> <span class="pre">pp.copy_eye(...)</span></code>).</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pypillometry.drop_original.html#pypillometry.drop_original" title="pypillometry.drop_original"><code class="xref py py-obj docutils literal notranslate"><span class="pre">drop_original</span></code></a></p></td>
 <td><p>Pipeline step for <a class="reference internal" href="generated/pypillometry.EyeData.html#pypillometry.EyeData.drop_original" title="pypillometry.EyeData.drop_original"><code class="xref py py-meth docutils literal notranslate"><span class="pre">drop_original()</span></code></a> (<code class="docutils literal notranslate"><span class="pre">d</span> <span class="pre">|</span> <span class="pre">pp.drop_original(...)</span></code>).</p></td>

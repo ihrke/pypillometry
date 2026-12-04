@@ -449,6 +449,8 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.drop_data.html">drop_data</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.rename_variable.html">rename_variable</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.copy_variable.html">copy_variable</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.rename_eye.html">rename_eye</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.copy_eye.html">copy_eye</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.drop_original.html">drop_original</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.fill_time_discontinuities.html">fill_time_discontinuities</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.Step.html">Step</a></li>
@@ -486,6 +488,7 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.osf_authenticate.html">osf_authenticate</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.get_figshare_files.html">get_figshare_files</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.fetch_figshare_file.html">fetch_figshare_file</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.figshare_session.html">figshare_session</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.list_datasets.html">list_datasets</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.get.html">get</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.default_cache_dir.html">default_cache_dir</a></li>
@@ -547,7 +550,9 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.transplant_error_mahot.html">transplant_error_mahot</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.tune_blinks_kalman.html">tune_blinks_kalman</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.transplant_error_kalman.html">transplant_error_kalman</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.tune_post_margins.html">tune_post_margins</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.BlinkTuneResult.html">BlinkTuneResult</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.PostMarginResult.html">PostMarginResult</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.pupil_kernel.html">pupil_kernel</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.pupil_kernel_t.html">pupil_kernel_t</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.pupil_get_max_duration.html">pupil_get_max_duration</a></li>
@@ -810,116 +815,122 @@ stored in member <cite>aux</cite>; the names have the form <code class="docutils
 <tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeData.copy" title="pypillometry.EyeData.copy"><code class="xref py py-obj docutils literal notranslate"><span class="pre">copy</span></code></a></p></td>
 <td><p>Make and return a deep-copy of the eyedata object.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeData.copy_variable" title="pypillometry.EyeData.copy_variable"><code class="xref py py-obj docutils literal notranslate"><span class="pre">copy_variable</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeData.copy_eye" title="pypillometry.EyeData.copy_eye"><code class="xref py py-obj docutils literal notranslate"><span class="pre">copy_eye</span></code></a></p></td>
+<td><p>Copy an eye (all its variables or only <cite>variables</cite>) to a new eye.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeData.copy_variable" title="pypillometry.EyeData.copy_variable"><code class="xref py py-obj docutils literal notranslate"><span class="pre">copy_variable</span></code></a></p></td>
 <td><p>Copy a variable (of all eyes or of <cite>eyes</cite>) to a new name.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeData.crop" title="pypillometry.EyeData.crop"><code class="xref py py-obj docutils literal notranslate"><span class="pre">crop</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeData.crop" title="pypillometry.EyeData.crop"><code class="xref py py-obj docutils literal notranslate"><span class="pre">crop</span></code></a></p></td>
 <td><p>Crop the data to the time range from <cite>start</cite> to <cite>end</cite>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeData.downsample" title="pypillometry.EyeData.downsample"><code class="xref py py-obj docutils literal notranslate"><span class="pre">downsample</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeData.downsample" title="pypillometry.EyeData.downsample"><code class="xref py py-obj docutils literal notranslate"><span class="pre">downsample</span></code></a></p></td>
 <td><p>Simple downsampling scheme using mean within the downsampling window.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeData.drop_data" title="pypillometry.EyeData.drop_data"><code class="xref py py-obj docutils literal notranslate"><span class="pre">drop_data</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeData.drop_data" title="pypillometry.EyeData.drop_data"><code class="xref py py-obj docutils literal notranslate"><span class="pre">drop_data</span></code></a></p></td>
 <td><p>Drop specified eyes and/or variables from the data.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeData.drop_original" title="pypillometry.EyeData.drop_original"><code class="xref py py-obj docutils literal notranslate"><span class="pre">drop_original</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeData.drop_original" title="pypillometry.EyeData.drop_original"><code class="xref py py-obj docutils literal notranslate"><span class="pre">drop_original</span></code></a></p></td>
 <td><p>Drop original dataset from record (e.g., to save space).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeData.exclude_intervals" title="pypillometry.EyeData.exclude_intervals"><code class="xref py py-obj docutils literal notranslate"><span class="pre">exclude_intervals</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeData.exclude_intervals" title="pypillometry.EyeData.exclude_intervals"><code class="xref py py-obj docutils literal notranslate"><span class="pre">exclude_intervals</span></code></a></p></td>
 <td><p>Exclude periods that are not part of the analysis (e.g., breaks or the calibration at the start).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeData.excluded_duration" title="pypillometry.EyeData.excluded_duration"><code class="xref py py-obj docutils literal notranslate"><span class="pre">excluded_duration</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeData.excluded_duration" title="pypillometry.EyeData.excluded_duration"><code class="xref py py-obj docutils literal notranslate"><span class="pre">excluded_duration</span></code></a></p></td>
 <td><p>Total duration of the excluded periods within the data.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeData.fill_time_discontinuities" title="pypillometry.EyeData.fill_time_discontinuities"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fill_time_discontinuities</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeData.fill_time_discontinuities" title="pypillometry.EyeData.fill_time_discontinuities"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fill_time_discontinuities</span></code></a></p></td>
 <td><p>Find gaps in the time-vector and fill them in.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeData.from_eyelink" title="pypillometry.EyeData.from_eyelink"><code class="xref py py-obj docutils literal notranslate"><span class="pre">from_eyelink</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeData.from_eyelink" title="pypillometry.EyeData.from_eyelink"><code class="xref py py-obj docutils literal notranslate"><span class="pre">from_eyelink</span></code></a></p></td>
 <td><p>Reads an eyedata object from an Eyelink file.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeData.from_file" title="pypillometry.EyeData.from_file"><code class="xref py py-obj docutils literal notranslate"><span class="pre">from_file</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeData.from_file" title="pypillometry.EyeData.from_file"><code class="xref py py-obj docutils literal notranslate"><span class="pre">from_file</span></code></a></p></td>
 <td><p>Reads a <a class="reference internal" href="#pypillometry.EyeData" title="pypillometry.EyeData"><code class="xref py py-class docutils literal notranslate"><span class="pre">EyeData</span></code></a> object from a pickle or HDF5 file (see <a class="reference internal" href="pypillometry.write_file.html#pypillometry.write_file" title="pypillometry.write_file"><code class="xref py py-meth docutils literal notranslate"><span class="pre">write_file()</span></code></a>).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeData.from_gazepoint" title="pypillometry.EyeData.from_gazepoint"><code class="xref py py-obj docutils literal notranslate"><span class="pre">from_gazepoint</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeData.from_gazepoint" title="pypillometry.EyeData.from_gazepoint"><code class="xref py py-obj docutils literal notranslate"><span class="pre">from_gazepoint</span></code></a></p></td>
 <td><p>Read a recording of a GazePoint eye tracker (e.g., GP3).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeData.get_blinks" title="pypillometry.EyeData.get_blinks"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_blinks</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeData.get_blinks" title="pypillometry.EyeData.get_blinks"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_blinks</span></code></a></p></td>
 <td><p>Get blinks as a dict of Intervals (one per eye/variable).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeData.get_duration" title="pypillometry.EyeData.get_duration"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_duration</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeData.get_duration" title="pypillometry.EyeData.get_duration"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_duration</span></code></a></p></td>
 <td><p>Return duration of the dataset in units specified.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeData.get_epochs" title="pypillometry.EyeData.get_epochs"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_epochs</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeData.get_epochs" title="pypillometry.EyeData.get_epochs"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_epochs</span></code></a></p></td>
 <td><p>Return the time windows around events (Epochs).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeData.get_excluded" title="pypillometry.EyeData.get_excluded"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_excluded</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeData.get_excluded" title="pypillometry.EyeData.get_excluded"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_excluded</span></code></a></p></td>
 <td><p>Return the excluded periods (see <a class="reference internal" href="pypillometry.exclude_intervals.html#pypillometry.exclude_intervals" title="pypillometry.exclude_intervals"><code class="xref py py-meth docutils literal notranslate"><span class="pre">exclude_intervals()</span></code></a>).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeData.get_included" title="pypillometry.EyeData.get_included"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_included</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeData.get_included" title="pypillometry.EyeData.get_included"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_included</span></code></a></p></td>
 <td><p>Return the periods that are not excluded (see <a class="reference internal" href="pypillometry.exclude_intervals.html#pypillometry.exclude_intervals" title="pypillometry.exclude_intervals"><code class="xref py py-meth docutils literal notranslate"><span class="pre">exclude_intervals()</span></code></a>).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeData.get_interpolated" title="pypillometry.EyeData.get_interpolated"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_interpolated</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeData.get_interpolated" title="pypillometry.EyeData.get_interpolated"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_interpolated</span></code></a></p></td>
 <td><p>Get the interpolated stretches as a dict of Intervals (one per eye/variable).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeData.get_intervals" title="pypillometry.EyeData.get_intervals"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_intervals</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeData.get_intervals" title="pypillometry.EyeData.get_intervals"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_intervals</span></code></a></p></td>
 <td><p>Return the spans between two kinds of events (Intervals).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeData.get_layer_intervals" title="pypillometry.EyeData.get_layer_intervals"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_layer_intervals</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeData.get_layer_intervals" title="pypillometry.EyeData.get_layer_intervals"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_layer_intervals</span></code></a></p></td>
 <td><p>Get the runs of a mask layer (e.g., <code class="docutils literal notranslate"><span class="pre">&quot;offscreen&quot;</span></code>) as a dict of Intervals.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeData.get_segments" title="pypillometry.EyeData.get_segments"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_segments</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeData.get_segments" title="pypillometry.EyeData.get_segments"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_segments</span></code></a></p></td>
 <td><p>Cut the data around events into segments of equal length.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeData.get_size" title="pypillometry.EyeData.get_size"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_size</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeData.get_size" title="pypillometry.EyeData.get_size"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_size</span></code></a></p></td>
 <td><p>Return the size of the object in bytes.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeData.get_values" title="pypillometry.EyeData.get_values"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_values</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeData.get_values" title="pypillometry.EyeData.get_values"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_values</span></code></a></p></td>
 <td><p>Values of a channel with NaN where the sample is unusable under <cite>policy</cite>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeData.interpolate_intervals" title="pypillometry.EyeData.interpolate_intervals"><code class="xref py py-obj docutils literal notranslate"><span class="pre">interpolate_intervals</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeData.interpolate_intervals" title="pypillometry.EyeData.interpolate_intervals"><code class="xref py py-obj docutils literal notranslate"><span class="pre">interpolate_intervals</span></code></a></p></td>
 <td><p>Interpolate data within specified intervals.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeData.keep_intervals" title="pypillometry.EyeData.keep_intervals"><code class="xref py py-obj docutils literal notranslate"><span class="pre">keep_intervals</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeData.keep_intervals" title="pypillometry.EyeData.keep_intervals"><code class="xref py py-obj docutils literal notranslate"><span class="pre">keep_intervals</span></code></a></p></td>
 <td><p>Exclude everything outside the given periods (e.g., keep only the task blocks or the fMRI run).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeData.layer_stats" title="pypillometry.EyeData.layer_stats"><code class="xref py py-obj docutils literal notranslate"><span class="pre">layer_stats</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeData.layer_stats" title="pypillometry.EyeData.layer_stats"><code class="xref py py-obj docutils literal notranslate"><span class="pre">layer_stats</span></code></a></p></td>
 <td><p>Statistics of the mask layers: how often and how long each channel is marked by each layer.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeData.local_level" title="pypillometry.EyeData.local_level"><code class="xref py py-obj docutils literal notranslate"><span class="pre">local_level</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeData.local_level" title="pypillometry.EyeData.local_level"><code class="xref py py-obj docutils literal notranslate"><span class="pre">local_level</span></code></a></p></td>
 <td><p>The local level of a channel: a robust, multi-scale moving median.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeData.mask" title="pypillometry.EyeData.mask"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mask</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeData.mask" title="pypillometry.EyeData.mask"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mask</span></code></a></p></td>
 <td><p>Mask of a channel under a mask policy (True: unusable sample).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeData.mask_as_intervals" title="pypillometry.EyeData.mask_as_intervals"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mask_as_intervals</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeData.mask_as_intervals" title="pypillometry.EyeData.mask_as_intervals"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mask_as_intervals</span></code></a></p></td>
 <td><p>Convert masks to Intervals objects.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeData.mask_intervals" title="pypillometry.EyeData.mask_intervals"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mask_intervals</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeData.mask_intervals" title="pypillometry.EyeData.mask_intervals"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mask_intervals</span></code></a></p></td>
 <td><p>Apply Intervals as masks to selected data.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeData.mask_islands" title="pypillometry.EyeData.mask_islands"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mask_islands</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeData.mask_islands" title="pypillometry.EyeData.mask_islands"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mask_islands</span></code></a></p></td>
 <td><p>Mask islands: short stretches of usable data between unusable ones.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeData.mask_signal" title="pypillometry.EyeData.mask_signal"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mask_signal</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeData.mask_signal" title="pypillometry.EyeData.mask_signal"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mask_signal</span></code></a></p></td>
 <td><p>Mask the data where a quality signal is out of range.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeData.merge_eyes" title="pypillometry.EyeData.merge_eyes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">merge_eyes</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeData.merge_eyes" title="pypillometry.EyeData.merge_eyes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">merge_eyes</span></code></a></p></td>
 <td><p>Merge data from both eyes into a single variable.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeData.merge_masks" title="pypillometry.EyeData.merge_masks"><code class="xref py py-obj docutils literal notranslate"><span class="pre">merge_masks</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeData.merge_masks" title="pypillometry.EyeData.merge_masks"><code class="xref py py-obj docutils literal notranslate"><span class="pre">merge_masks</span></code></a></p></td>
 <td><p>Merge masks of all variables into a single joint mask.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeData.nevents" title="pypillometry.EyeData.nevents"><code class="xref py py-obj docutils literal notranslate"><span class="pre">nevents</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeData.nevents" title="pypillometry.EyeData.nevents"><code class="xref py py-obj docutils literal notranslate"><span class="pre">nevents</span></code></a></p></td>
 <td><p>Return number of events in data.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeData.print_history" title="pypillometry.EyeData.print_history"><code class="xref py py-obj docutils literal notranslate"><span class="pre">print_history</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeData.print_history" title="pypillometry.EyeData.print_history"><code class="xref py py-obj docutils literal notranslate"><span class="pre">print_history</span></code></a></p></td>
 <td><p>Pretty-print the history of the current dataset (which manipulations where done on it).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeData.quality_report" title="pypillometry.EyeData.quality_report"><code class="xref py py-obj docutils literal notranslate"><span class="pre">quality_report</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeData.quality_report" title="pypillometry.EyeData.quality_report"><code class="xref py py-obj docutils literal notranslate"><span class="pre">quality_report</span></code></a></p></td>
 <td><p>Report the quality of the data.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeData.remove_intervals" title="pypillometry.EyeData.remove_intervals"><code class="xref py py-obj docutils literal notranslate"><span class="pre">remove_intervals</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeData.remove_intervals" title="pypillometry.EyeData.remove_intervals"><code class="xref py py-obj docutils literal notranslate"><span class="pre">remove_intervals</span></code></a></p></td>
 <td><p>Remove the data in the given periods (e.g., breaks) and join the rest.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.EyeData.rename_eye" title="pypillometry.EyeData.rename_eye"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rename_eye</span></code></a></p></td>
+<td><p>Rename an eye (all its variables or only <cite>variables</cite>).</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.EyeData.rename_variable" title="pypillometry.EyeData.rename_variable"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rename_variable</span></code></a></p></td>
 <td><p>Rename a variable (of all eyes or of <cite>eyes</cite>).</p></td>
@@ -1285,6 +1296,65 @@ if <cite>None</cite>, use the object-level setting (specified in the constructor
 <dd class="field-odd"><p>deep copy of the object (same class as the original)</p>
 </dd>
 </dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pypillometry.EyeData.copy_eye">
+<span class="sig-name descname"><span class="pre">copy_eye</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">old</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">new</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">variables</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">[]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">overwrite</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">inplace</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/eyedata/eyedata.html#EyeData.copy_eye"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.EyeData.copy_eye" title="Link to this definition">#</a></dt>
+<dd><p>Copy an eye (all its variables or only <cite>variables</cite>) to a new eye.</p>
+<p>Values, mask layers and the parameters of <a class="reference internal" href="pypillometry.scale.html#pypillometry.scale" title="pypillometry.scale"><code class="xref py py-meth docutils literal notranslate"><span class="pre">scale()</span></code></a> are copied;
+so are the limits of an uncertainty band (<code class="docutils literal notranslate"><span class="pre">&lt;old&gt;_&lt;var&gt;_lower</span></code>
+and <code class="docutils literal notranslate"><span class="pre">_upper</span></code>). Typical use: a merged eye <code class="docutils literal notranslate"><span class="pre">&quot;mean&quot;</span></code> in a
+recording with only one usable eye, so that all recordings of a
+study have the same variables (for two eyes, see
+<a class="reference internal" href="pypillometry.merge_eyes.html#pypillometry.merge_eyes" title="pypillometry.merge_eyes"><code class="xref py py-meth docutils literal notranslate"><span class="pre">merge_eyes()</span></code></a>).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>old</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – the eye (e.g., <code class="docutils literal notranslate"><span class="pre">&quot;left&quot;</span></code>)</p></li>
+<li><p><strong>new</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – the name of the copy (e.g., <code class="docutils literal notranslate"><span class="pre">&quot;mean&quot;</span></code>; without <code class="docutils literal notranslate"><span class="pre">_</span></code>)</p></li>
+<li><p><strong>variables</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a></span>) – only these variables; default all variables of the eye
+(including gaze)</p></li>
+<li><p><strong>overwrite</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – replace the variables of eye <cite>new</cite> if they exist (else an error)</p></li>
+<li><p><strong>inplace</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em> or </em><em>None</em><em>, </em><em>optional</em>) – if <cite>True</cite>, make change in-place and return the object;
+if <cite>False</cite>, make and return copy before making changes;
+if <cite>None</cite>, use the object-level setting (specified in the constructor)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Self" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Self</span></code></a></span></p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>the object with the copy (<cite>self</cite> or a copy, depending on
+<cite>inplace</cite>)</p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><ul class="simple">
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#KeyError" title="(in Python v3.15)"><strong>KeyError</strong></a> – if the eye (or one of <cite>variables</cite> of it) does not exist</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – if a variable of eye <cite>new</cite> exists (and not <cite>overwrite</cite>), or
+<cite>new</cite> is not a valid eye name</p></li>
+</ul>
+</dd>
+</dl>
+<div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<dl class="simple">
+<dt><a class="reference internal" href="pypillometry.rename_eye.html#pypillometry.rename_eye" title="pypillometry.rename_eye"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rename_eye</span></code></a></dt><dd><p>rename the eye instead</p>
+</dd>
+<dt><a class="reference internal" href="pypillometry.merge_eyes.html#pypillometry.merge_eyes" title="pypillometry.merge_eyes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">merge_eyes</span></code></a></dt><dd><p>merge two eyes</p>
+</dd>
+<dt><a class="reference internal" href="pypillometry.copy_variable.html#pypillometry.copy_variable" title="pypillometry.copy_variable"><code class="xref py py-obj docutils literal notranslate"><span class="pre">copy_variable</span></code></a></dt><dd><p>copy a variable within the eyes</p>
+</dd>
+</dl>
+</div>
+<p class="rubric">Examples</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">pypillometry</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pp</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">d</span> <span class="o">=</span> <span class="n">pp</span><span class="o">.</span><span class="n">get_example_data</span><span class="p">(</span><span class="s2">"rlmw_002_short"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">d</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">copy_eye</span><span class="p">(</span><span class="s2">"left"</span><span class="p">,</span> <span class="s2">"mean"</span><span class="p">,</span> <span class="n">variables</span><span class="o">=</span><span class="s2">"pupil"</span><span class="p">,</span> <span class="n">inplace</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">d</span><span class="o">.</span><span class="n">eyes</span>
+<span class="go">['left', 'right', 'mean']</span>
+</pre></div>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -2810,6 +2880,61 @@ depending on <cite>inplace</cite>)</p>
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="pypillometry.EyeData.rename_eye">
+<span class="sig-name descname"><span class="pre">rename_eye</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">old</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">new</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">variables</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">[]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">overwrite</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">inplace</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/eyedata/eyedata.html#EyeData.rename_eye"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.EyeData.rename_eye" title="Link to this definition">#</a></dt>
+<dd><p>Rename an eye (all its variables or only <cite>variables</cite>).</p>
+<p>Values, mask layers and the parameters of <a class="reference internal" href="pypillometry.scale.html#pypillometry.scale" title="pypillometry.scale"><code class="xref py py-meth docutils literal notranslate"><span class="pre">scale()</span></code></a> move to the
+new eye; so do the limits of an uncertainty band
+(<code class="docutils literal notranslate"><span class="pre">&lt;old&gt;_&lt;var&gt;_lower</span></code> and <code class="docutils literal notranslate"><span class="pre">_upper</span></code>). Typical use: a recording
+in which the eye tracker labelled the eye wrongly.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>old</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – the eye (e.g., <code class="docutils literal notranslate"><span class="pre">&quot;left&quot;</span></code>)</p></li>
+<li><p><strong>new</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – its new name (e.g., <code class="docutils literal notranslate"><span class="pre">&quot;right&quot;</span></code>; without <code class="docutils literal notranslate"><span class="pre">_</span></code>)</p></li>
+<li><p><strong>variables</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a></span>) – only these variables; default all variables of the eye
+(including gaze)</p></li>
+<li><p><strong>overwrite</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – replace the variables of eye <cite>new</cite> if they exist (else an error)</p></li>
+<li><p><strong>inplace</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em> or </em><em>None</em><em>, </em><em>optional</em>) – if <cite>True</cite>, make change in-place and return the object;
+if <cite>False</cite>, make and return copy before making changes;
+if <cite>None</cite>, use the object-level setting (specified in the constructor)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Self" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Self</span></code></a></span></p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>the object with the renamed eye (<cite>self</cite> or a copy, depending on
+<cite>inplace</cite>)</p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><ul class="simple">
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#KeyError" title="(in Python v3.15)"><strong>KeyError</strong></a> – if the eye (or one of <cite>variables</cite> of it) does not exist</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – if a variable of eye <cite>new</cite> exists (and not <cite>overwrite</cite>), or
+<cite>new</cite> is not a valid eye name</p></li>
+</ul>
+</dd>
+</dl>
+<div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<dl class="simple">
+<dt><a class="reference internal" href="pypillometry.copy_eye.html#pypillometry.copy_eye" title="pypillometry.copy_eye"><code class="xref py py-obj docutils literal notranslate"><span class="pre">copy_eye</span></code></a></dt><dd><p>keep the eye and add a copy</p>
+</dd>
+<dt><a class="reference internal" href="pypillometry.rename_variable.html#pypillometry.rename_variable" title="pypillometry.rename_variable"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rename_variable</span></code></a></dt><dd><p>rename a variable within the eyes</p>
+</dd>
+</dl>
+</div>
+<p class="rubric">Examples</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">pypillometry</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pp</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">d</span> <span class="o">=</span> <span class="n">pp</span><span class="o">.</span><span class="n">get_example_data</span><span class="p">(</span><span class="s2">"rlmw_002_short"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">d</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">drop_data</span><span class="p">(</span><span class="n">eyes</span><span class="o">=</span><span class="s2">"right"</span><span class="p">,</span> <span class="n">inplace</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span><span class="o">.</span><span class="n">rename_eye</span><span class="p">(</span><span class="s2">"left"</span><span class="p">,</span> <span class="s2">"right"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">d</span><span class="o">.</span><span class="n">eyes</span>
+<span class="go">['right']</span>
+</pre></div>
+</div>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="pypillometry.EyeData.rename_variable">
 <span class="sig-name descname"><span class="pre">rename_variable</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">old</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">new</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eyes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">[]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">overwrite</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">inplace</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/eyedata/eyedata.html#EyeData.rename_variable"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.EyeData.rename_variable" title="Link to this definition">#</a></dt>
 <dd><p>Rename a variable (of all eyes or of <cite>eyes</cite>).</p>
@@ -3323,6 +3448,7 @@ change the time (e.g., <a class="reference internal" href="pypillometry.crop.htm
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.EyeData.blink_stats"><code class="docutils literal notranslate"><span class="pre">blink_stats()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.EyeData.clear_layer"><code class="docutils literal notranslate"><span class="pre">clear_layer()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.EyeData.copy"><code class="docutils literal notranslate"><span class="pre">copy()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.EyeData.copy_eye"><code class="docutils literal notranslate"><span class="pre">copy_eye()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.EyeData.copy_variable"><code class="docutils literal notranslate"><span class="pre">copy_variable()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.EyeData.crop"><code class="docutils literal notranslate"><span class="pre">crop()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.EyeData.downsample"><code class="docutils literal notranslate"><span class="pre">downsample()</span></code></a></li>
@@ -3357,6 +3483,7 @@ change the time (e.g., <a class="reference internal" href="pypillometry.crop.htm
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.EyeData.print_history"><code class="docutils literal notranslate"><span class="pre">print_history()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.EyeData.quality_report"><code class="docutils literal notranslate"><span class="pre">quality_report()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.EyeData.remove_intervals"><code class="docutils literal notranslate"><span class="pre">remove_intervals()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.EyeData.rename_eye"><code class="docutils literal notranslate"><span class="pre">rename_eye()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.EyeData.rename_variable"><code class="docutils literal notranslate"><span class="pre">rename_variable()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.EyeData.reset_time"><code class="docutils literal notranslate"><span class="pre">reset_time()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.EyeData.scale"><code class="docutils literal notranslate"><span class="pre">scale()</span></code></a></li>

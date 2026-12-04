@@ -451,6 +451,8 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.drop_data.html">drop_data</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.rename_variable.html">rename_variable</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.copy_variable.html">copy_variable</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.rename_eye.html">rename_eye</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.copy_eye.html">copy_eye</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.drop_original.html">drop_original</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.fill_time_discontinuities.html">fill_time_discontinuities</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.Step.html">Step</a></li>
@@ -488,6 +490,7 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.osf_authenticate.html">osf_authenticate</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.get_figshare_files.html">get_figshare_files</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.fetch_figshare_file.html">fetch_figshare_file</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.figshare_session.html">figshare_session</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.list_datasets.html">list_datasets</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.get.html">get</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.default_cache_dir.html">default_cache_dir</a></li>
@@ -549,7 +552,9 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.transplant_error_mahot.html">transplant_error_mahot</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.tune_blinks_kalman.html">tune_blinks_kalman</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.transplant_error_kalman.html">transplant_error_kalman</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.tune_post_margins.html">tune_post_margins</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.BlinkTuneResult.html">BlinkTuneResult</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.PostMarginResult.html">PostMarginResult</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.pupil_kernel.html">pupil_kernel</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.pupil_kernel_t.html">pupil_kernel_t</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.pupil_get_max_duration.html">pupil_get_max_duration</a></li>
@@ -766,7 +771,16 @@ the log scale (the geometric mean of the pupil sizes), in which the
 difference between the eyes cancels. It uses the data of both
 eyes, weighted by their noise, also where one eye is missing, and
 its posterior interval and standard deviation include the
-uncertainty of the missing eye.</p></li>
+uncertainty of the missing eye, but at most as much as if the
+merged eye relied on the other eye alone (its signal with the
+average gain of the eyes, at the level of the average of the means
+of both eyes in the segment), so that they do not grow without
+limit in long gaps of one eye. In segments without data of one eye,
+the merged eye is the signal of the other eye on the scale of the
+merged eye (about its pupil size times the square root of the
+ratio of the median pupil sizes of the other eye to its own).
+A model of a single eye also accepts <code class="docutils literal notranslate"><span class="pre">&quot;mean&quot;</span></code> there: it is that
+eye (so that every recording of a study can have a merged eye).</p></li>
 <li><p><strong>timescales</strong> (<em>sequence</em><em> of </em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference internal" href="pypillometry.Quantity.html#pypillometry.Quantity" title="pypillometry.Quantity"><em>Quantity</em></a>) – time scales of the atoms (plain numbers are ms); default 3, 10, 30,
 100 and 300 s (with <cite>params</cite>: as in <cite>params</cite>)</p></li>
 <li><p><strong>segments</strong> (<a class="reference internal" href="pypillometry.Intervals.html#pypillometry.Intervals" title="pypillometry.Intervals"><em>Intervals</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em> of </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><em>tuple</em></a><em>, </em><em>optional</em>) – independent stretches of the recording with a mean each (e.g.,
@@ -889,7 +903,8 @@ binocular model</p>
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>eyes</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a>) – eyes; if empty, all eyes of the model. A binocular model also
-has the merged eye <code class="docutils literal notranslate"><span class="pre">&quot;mean&quot;</span></code> (see the class description).</p></li>
+has the merged eye <code class="docutils literal notranslate"><span class="pre">&quot;mean&quot;</span></code> (see the class description); for
+a model of a single eye, <code class="docutils literal notranslate"><span class="pre">&quot;mean&quot;</span></code> is that eye.</p></li>
 <li><p><strong>cutoff</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference internal" href="pypillometry.Quantity.html#pypillometry.Quantity" title="pypillometry.Quantity"><em>Quantity</em></a>) – time scale from which on the atoms count as slow (plain numbers
 are ms; default 10 s)</p></li>
 </ul>
@@ -1093,7 +1108,8 @@ component alone, <code class="docutils literal notranslate"><span class="pre">&q
 </ul>
 </p></li>
 <li><p><strong>eyes</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a>) – eyes; if empty, all eyes of the model. A binocular model also
-has the merged eye <code class="docutils literal notranslate"><span class="pre">&quot;mean&quot;</span></code> (see the class description).</p></li>
+has the merged eye <code class="docutils literal notranslate"><span class="pre">&quot;mean&quot;</span></code> (see the class description); for
+a model of a single eye, <code class="docutils literal notranslate"><span class="pre">&quot;mean&quot;</span></code> is that eye.</p></li>
 <li><p><strong>cutoff</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference internal" href="pypillometry.Quantity.html#pypillometry.Quantity" title="pypillometry.Quantity"><em>Quantity</em></a>) – time scale from which on the atoms count as slow (plain numbers
 are ms; default 10 s)</p></li>
 <li><p><strong>scale</strong> (<em>{&quot;original&quot;</em><em>, </em><em>&quot;log%&quot;}</em>) – <code class="docutils literal notranslate"><span class="pre">&quot;original&quot;</span></code> (default): in the units of the data. Parts with
@@ -1242,7 +1258,8 @@ part) or component names</p></li>
 <li><p><strong>data</strong> (<a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData" title="pypillometry.EyeData"><em>EyeData</em></a><em>, </em><em>optional</em>) – object to store the result in; default: the data the model was
 built from. It must have the same samples.</p></li>
 <li><p><strong>eyes</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a>) – eyes; if empty, all eyes of the model. A binocular model also
-has the merged eye <code class="docutils literal notranslate"><span class="pre">&quot;mean&quot;</span></code> (see the class description).</p></li>
+has the merged eye <code class="docutils literal notranslate"><span class="pre">&quot;mean&quot;</span></code> (see the class description); for
+a model of a single eye, <code class="docutils literal notranslate"><span class="pre">&quot;mean&quot;</span></code> is that eye.</p></li>
 <li><p><strong>cutoff</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference internal" href="pypillometry.Quantity.html#pypillometry.Quantity" title="pypillometry.Quantity"><em>Quantity</em></a>) – time scale from which on the atoms count as slow (plain numbers
 are ms; default 10 s)</p></li>
 <li><p><strong>interval</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>optional</em>) – if given (e.g. 0.95), also store the limits of the pointwise
