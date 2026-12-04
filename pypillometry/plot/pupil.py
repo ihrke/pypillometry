@@ -528,7 +528,7 @@ class PupilPlots(GenericPlots):
     def plot_local_level(self, plot_range=(-np.inf, np.inf), eyes: str|list = [],
                          variable: str = "pupil", scales=None, min_coverage: float = 0.5,
                          max_dev: float = 0.2, units: str = "min", policy="strict",
-                         axes=None, figsize=None, title: str|None = None):
+                         axes=None, figsize=None, title: str|None = None) -> "Figure":
         """
         Plot the local level of the pupil (see
         :meth:`~pypillometry.EyeData.local_level`) and the scales it comes

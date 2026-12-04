@@ -4,7 +4,7 @@ preproc.py
 
 preprocessing functions (blinks, smoothing, missing data...)
 """
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, Literal, overload
 
 import numpy as np
 from loguru import logger
@@ -837,8 +837,15 @@ def _window_medians(x, w, step, chunk=2000):
     return starts + w // 2, med, cov
 
 
+@overload
 def local_level(x, scales, usable=None, min_coverage=0.5, max_dev=0.2,
-                details=False):
+                details: Literal[False] = False) -> tuple[np.ndarray, np.ndarray]: ...
+@overload
+def local_level(x, scales, usable=None, min_coverage=0.5, max_dev=0.2, *,
+                details: Literal[True]) -> tuple[np.ndarray, np.ndarray, dict[str, Any]]: ...
+def local_level(x, scales, usable=None, min_coverage=0.5, max_dev=0.2,
+                details=False
+                ) -> tuple[np.ndarray, np.ndarray] | tuple[np.ndarray, np.ndarray, dict[str, Any]]:
     """
     The local level of a signal: a robust, multi-scale moving median.
 

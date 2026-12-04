@@ -3932,9 +3932,19 @@ class EyeData(state.VersionedState):
     #: default scales of :meth:`local_level`
     LOCAL_LEVEL_SCALES = ("30 s", "60 s", "120 s", "240 s")
 
+    @overload
     def local_level(self, eye: str, variable: str = "pupil", scales=LOCAL_LEVEL_SCALES,
                     min_coverage: float = 0.5, max_dev: float = 0.2, policy="strict",
-                    details: bool = False):
+                    details: Literal[False] = False) -> tuple[np.ndarray, np.ndarray]: ...
+    @overload
+    def local_level(self, eye: str, variable: str = "pupil", scales=LOCAL_LEVEL_SCALES,
+                    min_coverage: float = 0.5, max_dev: float = 0.2, policy="strict", *,
+                    details: Literal[True]
+                    ) -> tuple[np.ndarray, np.ndarray, dict[str, Any]]: ...
+    def local_level(self, eye: str, variable: str = "pupil", scales=LOCAL_LEVEL_SCALES,
+                    min_coverage: float = 0.5, max_dev: float = 0.2, policy="strict",
+                    details: bool = False
+                    ) -> tuple[np.ndarray, np.ndarray] | tuple[np.ndarray, np.ndarray, dict[str, Any]]:
         """
         The local level of a channel: a robust, multi-scale moving median.
 
