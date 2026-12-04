@@ -6,8 +6,8 @@ from vispy.scene import SceneCanvas
 from typing import List, Dict, Optional
 
 from .visuals import (LODLine, LODBand, DynamicMaskRegions, DynamicEventMarkers, SelectionRegion,
-                      HighlightRegion, LayerLanes, _RowTicker, _share_fonts,
-                      layer_lane_colors)
+                      HighlightRegion, LayerLanes, OverviewBand, _RowTicker,
+                      _share_fonts, layer_lane_colors)
 from .navigation import NavigationHandler
 from . import _qt
 
@@ -70,7 +70,7 @@ class ViewerCanvas(SceneCanvas):
                  eyes=None, overlays=None, extra_plots=None, extra_labels=None, highlight=None, highlight_color='lightblue',
                  sample_index=False, show_layers=False, layers_kw=None,
                  overlay_arrays=None, colors=None, show_bands=True,
-                 overlay_behind=None) -> None:
+                 overlay_behind=None, show_overview=True) -> None:
         """Initialize the viewer canvas.
         
         Parameters
@@ -122,6 +122,9 @@ class ViewerCanvas(SceneCanvas):
         overlay_behind : list of str, optional
             overlays drawn behind the data (see `view`); the names used are
             collected in `used_behind_keys`.
+        show_overview : bool
+            Start with the overview band at the bottom (see
+            `_build_overview`); the V key shows or hides it.
         """
         self.mode = mode
         
@@ -192,6 +195,10 @@ class ViewerCanvas(SceneCanvas):
         self._layer_row = None
         self._legend_view = None
         self._x_axis = None
+        # overview band at the bottom (built when it is first shown)
+        self.overview: Optional[OverviewBand] = None
+        self._overview_view = None
+        self.overview_visible = bool(show_overview)
         if mode == 'eyedata':
             self.layer_keys = [m for mods in self.available_modalities.values()
                                for m in mods]
@@ -242,8 +249,9 @@ class ViewerCanvas(SceneCanvas):
         self._create_selection_regions()
         self._create_highlight_regions()
         self._create_legend()
-        _share_fonts(self)
         self._last_x_range = (self.data_min, self.data_max)
+        self._place_overview()
+        _share_fonts(self)
         self._set_initial_view()  # sets _last_x_range
         if show_layers and self.layer_keys:
             self._show_layer_panel()
@@ -965,6 +973,9 @@ class ViewerCanvas(SceneCanvas):
         
         for event_vis in self.event_markers:
             event_vis.update_for_view(x_min, x_max, y_bottom=y_bottom)
+
+        if self.overview is not None:
+            self.overview.set_view(x_min, x_max)
     
     def _toggle_events(self) -> None:
         """Toggle event markers visibility."""
@@ -1094,7 +1105,119 @@ class ViewerCanvas(SceneCanvas):
             old.parent = None
             self._legend_view = None
         self._create_legend()
+        self._place_overview()
         _share_fonts(self)
+
+    def _overview_traces(self) -> tuple[list, Optional[np.ndarray]]:
+        """The arrays of the first plot as ``[(data, color)]`` and its
+        unusable samples (None if there are none): the samples that are
+        unusable under the default mask policy in any of the channels (they
+        are masked in the arrays), else (arrays) the union of the masks."""
+        var_type = self.view_types[0]
+        if self.mode == 'eyedata' and not var_type.startswith('extra_'):
+            keys = self.available_modalities.get(var_type, [])
+            dd = self.eyedata.data
+            traces, bad = [], None
+            for k in keys:
+                m = np.asarray(dd.get_policy_mask(k, "default"), dtype=bool)
+                traces.append((np.ma.masked_array(np.asarray(dd[k]), mask=m),
+                               self._channel_color(k)))
+                bad = m.copy() if bad is None else bad | m
+            return traces, bad
+        if self.mode == 'eyedata':
+            label = var_type[len('extra_'):]
+            arrays = self.extra_plots.get(label, [])
+            names = self.extra_labels.get(label)
+        else:
+            label, arrays, names = var_type, self.plot_spec.get(var_type, []), None
+        traces = [(arr, color) for arr, (_, color)
+                  in zip(arrays, self._array_traces(label, arrays, names))]
+        return traces, _union_mask(arrays)
+
+    def _build_overview(self) -> None:
+        """Create the view and the visuals of the overview band (not yet
+        in the grid): the whole recording, with the signal of the first
+        plot, its unusable samples, the events, the highlighted regions
+        and the current view (see `OverviewBand`)."""
+        view = scene.ViewBox(border_color='#cccccc')
+        view.camera = scene.PanZoomCamera(aspect=None)
+        view.camera.interactive = False
+        view.height_min = view.height_max = 50
+        view.stretch = (1, 0.0001)
+        traces, bad = self._overview_traces()
+        events = None
+        if self.has_events:
+            events = self.eyedata.events.onsets.astype(np.float32) * 0.001
+        hl = self.highlight_regions.get(self.view_types[0])
+        self.overview = OverviewBand(
+            view, self.time_seconds, traces, bad=bad, event_times=events,
+            highlight=hl.intervals if hl is not None else None,
+            highlight_color=self.highlight_color)
+        self._overview_view = view
+        self.overview.set_view(*self._last_x_range)
+
+    def _place_overview(self) -> None:
+        """Put the overview band below the legend (or the x-axis), or take
+        it out of the grid if it is hidden."""
+        if not self.viewboxes:
+            return
+        view = self._overview_view
+        if view is not None and view.parent is not None:
+            self.grid.remove_widget(view)
+            view.parent = None
+        if not self.overview_visible:
+            return
+        if self.overview is None:
+            self._build_overview()
+            view = self._overview_view
+        row = self._x_axis_row + (2 if self._legend_view is not None else 1)
+        self.grid.add_widget(view, row=row, col=1)
+        x0, x1 = self.overview.x_range
+        if x1 <= x0:
+            x1 = x0 + 1.
+        # set_range has a margin of at least 0.1
+        view.camera.rect = (x0, 0., x1 - x0, 1.)
+
+    def _toggle_overview(self) -> None:
+        """Show or hide the overview band."""
+        self.overview_visible = not self.overview_visible
+        self._place_overview()
+        self.update()
+
+    def _overview_x_at(self, canvas_pos) -> Optional[float]:
+        """The x-value at `canvas_pos` if it is in the overview band."""
+        view = self._overview_view
+        if not self.overview_visible or view is None or view.parent is None:
+            return None
+        x, y = self._local_pos(view, canvas_pos)
+        w, h = view.size
+        if not (0 <= x < w and 0 <= y < h):
+            return None
+        rect = view.camera.rect
+        return float(rect.left + x / w * rect.width)
+
+    def _center_view_on(self, x: float) -> None:
+        """Move the view (same width) so that it is centered on `x`,
+        within the data."""
+        x_min, x_max = self._last_x_range
+        span = x_max - x_min
+        new_min = min(max(x - span / 2, self.data_min), self.data_max - span)
+        new_min = max(new_min, self.data_min)
+        self._apply_x_range(new_min, new_min + span)
+
+    def _apply_x_range(self, x_min: float, x_max: float) -> None:
+        """Show `x_min` to `x_max` in all plots (the manual y-ranges are
+        kept, the others fit the data)."""
+        self.navigation.set_view(x_min, x_max)
+        for idx, (viewbox, var_type) in enumerate(zip(self.viewboxes, self.view_types)):
+            if idx in self.manual_y_ranges:
+                y_min, y_max = self.manual_y_ranges[idx]
+            else:
+                y_min, y_max = self._get_y_range(var_type, x_min, x_max)
+            self._safe_set_camera_range(viewbox.camera, x_min, x_max, y_min, y_max)
+        self._update_lod_visuals(x_min, x_max)
+        self._last_x_range = (x_min, x_max)
+        self.update()
 
     def _create_selection_regions(self) -> None:
         """Create SelectionRegion visual for each viewbox."""
@@ -1396,7 +1519,13 @@ class ViewerCanvas(SceneCanvas):
         return result
     
     def on_mouse_press(self, event) -> None:
-        """Handle mouse press events for selection mode - start drag."""
+        """Handle mouse press events: a click into the overview band
+        centers the view there; in selection mode, start a drag."""
+        if event.button == 1:
+            x = self._overview_x_at(event.pos)
+            if x is not None:
+                self._center_view_on(x)
+                return
         if not self.selection_mode:
             return
         
@@ -1560,7 +1689,8 @@ class ViewerCanvas(SceneCanvas):
             QMessageBox = _qt.qt("QtWidgets").QMessageBox
             Qt = _qt.qt("QtCore").Qt
         except ImportError:
-            print("Help: arrows=navigate, +/-=zoom, m=masks, l=layers, o=events, q=quit")
+            print("Help: arrows=navigate, +/-=zoom, m=masks, l=layers, o=events, "
+                  "v=overview, q=quit")
             return
         
         help_text = """
@@ -1593,6 +1723,7 @@ class ViewerCanvas(SceneCanvas):
 <tr><td><b>L</b></td><td>Show/hide the mask layers panel</td></tr>
 <tr><td><b>B</b></td><td>Show/hide the uncertainty bands</td></tr>
 <tr><td><b>O</b></td><td>Toggle event markers</td></tr>
+<tr><td><b>V</b></td><td>Show/hide the overview band (click into it to go there)</td></tr>
 </table>
 
 <h3>Selection</h3>
@@ -1642,6 +1773,11 @@ class ViewerCanvas(SceneCanvas):
         # Toggle the uncertainty bands with 'b'
         if key in ['b', 'B']:
             self._toggle_bands()
+            return
+
+        # Toggle the overview band with 'v'
+        if key in ['v', 'V']:
+            self._toggle_overview()
             return
         
         # Selection mode with 's'
@@ -1693,15 +1829,4 @@ class ViewerCanvas(SceneCanvas):
         result = self.navigation.handle_key_press(event)
         
         if result is not None:
-            x_min, x_max = result
-            
-            for idx, (viewbox, var_type) in enumerate(zip(self.viewboxes, self.view_types)):
-                # Preserve manual Y ranges, otherwise auto-fit
-                if idx in self.manual_y_ranges:
-                    y_min, y_max = self.manual_y_ranges[idx]
-                else:
-                    y_min, y_max = self._get_y_range(var_type, x_min, x_max)
-                self._safe_set_camera_range(viewbox.camera, x_min, x_max, y_min, y_max)
-            
-            self._update_lod_visuals(x_min, x_max)
-            self._last_x_range = (x_min, x_max)
+            self._apply_x_range(*result)

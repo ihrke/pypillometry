@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `pp.view()`: overview band at the bottom (whole recording, current view; click to go there; `V` key, `show_overview=`)
+
 ## 2.4.0 (2026-12-04)
 
 Mostly changes to improve preprocessing. Improved `Dataset` to handle full studies.

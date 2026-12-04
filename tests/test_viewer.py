@@ -726,3 +726,81 @@ class TestOverlayBands(unittest.TestCase):
         c = self.canvas()
         self.assertIsNotNone(c._overlay_band("pupil", "sm", "left_pupilsmooth"))
         self.assertIsNone(c._overlay_band("pupil", "raw", "left_pupil"))
+
+
+class TestOverviewBand(unittest.TestCase):
+    """the overview band at the bottom of the viewer"""
+
+    def band(self, **kw):
+        from vispy import scene
+        from pypillometry.viewer.visuals import OverviewBand
+        time = np.arange(1000) / 10.
+        data = np.ma.masked_array(np.sin(time), mask=time > 90)
+        return OverviewBand(scene.ViewBox(), time, [(data, "red")], **kw)
+
+    def test_visuals(self):
+        from vispy import scene
+        bad = np.zeros(1000, dtype=bool)
+        bad[100:200] = bad[500:510] = True
+        band = self.band(bad=bad, event_times=[1., 2.], highlight=[(5., 3.)])
+        meshes = [c for c in band.viewbox.scene.children if isinstance(c, scene.Mesh)]
+        # highlight, bad samples (2 runs) and the view
+        self.assertEqual([len(m.mesh_data.get_faces()) for m in meshes], [2, 4, 2])
+        self.assertEqual(band.x_range, (0., 99.9))
+        line = [c for c in band.viewbox.scene.children
+                if isinstance(c, scene.Line) and c.order == 500][0]
+        y = line.pos[:, 1]
+        lo, hi = band.SIGNAL
+        self.assertTrue(np.all((y[np.isfinite(y)] >= lo) & (y[np.isfinite(y)] <= hi)))
+        # masked samples are not drawn
+        self.assertTrue(np.isnan(y[line.pos[:, 0] > 90.05]).all())
+
+    def test_set_view(self):
+        band = self.band()
+        band.set_view(10., 20.)
+        np.testing.assert_allclose(band.view_frame.pos[:, 0], [10, 20, 20, 10, 10])
+
+    def test_constant_and_empty(self):
+        from vispy import scene
+        from pypillometry.viewer.visuals import OverviewBand
+        time = np.arange(10.)
+        OverviewBand(scene.ViewBox(), time, [(np.ones(10), "red")])
+        OverviewBand(scene.ViewBox(), time, [(np.full(10, np.nan), "red")])
+        OverviewBand(scene.ViewBox(), time, [])
+
+    def test_center_view(self):
+        """a click centers the view, which stays within the data"""
+        from types import SimpleNamespace
+        from pypillometry.viewer.canvas import ViewerCanvas
+        canvas = SimpleNamespace(_last_x_range=(0., 10.), data_min=0., data_max=100.,
+                                 calls=[])
+        canvas._apply_x_range = lambda a, b: canvas.calls.append((a, b))
+        for x in (50., 2., 99.):
+            ViewerCanvas._center_view_on(canvas, x)
+        self.assertEqual(canvas.calls, [(45., 55.), (0., 10.), (90., 100.)])
+
+    def test_traces_eyedata(self):
+        """first plot: its channels, unusable samples masked"""
+        from types import SimpleNamespace
+        import pypillometry as pp
+        from pypillometry.viewer.canvas import ViewerCanvas
+        d = pp.EyeData(left_pupil=np.ones(100), right_pupil=np.ones(100), sampling_rate=10)
+        d.mask_intervals(pp.Intervals([(10, 20)], "samples"), eyes="left")
+        canvas = SimpleNamespace(mode="eyedata", view_types=["pupil", "x"],
+                                 available_modalities={"pupil": ["left_pupil", "right_pupil"]},
+                                 eyedata=d, _channel_color=lambda k: k)
+        traces, bad = ViewerCanvas._overview_traces(canvas)
+        self.assertEqual([c for _, c in traces], ["left_pupil", "right_pupil"])
+        self.assertEqual(traces[0][0].mask.sum(), 10)
+        self.assertFalse(traces[1][0].mask.any())
+        np.testing.assert_array_equal(np.flatnonzero(bad), np.arange(10, 20))
+
+    def test_toggle_key(self):
+        from unittest import mock
+        from types import SimpleNamespace
+        from vispy.util import keys
+        from pypillometry.viewer.canvas import ViewerCanvas
+        canvas = mock.Mock()
+        event = SimpleNamespace(key=keys.Key('V'), text='v', modifiers=[])
+        ViewerCanvas.on_key_press(canvas, event)
+        self.assertTrue(canvas._toggle_overview.called)

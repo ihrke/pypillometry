@@ -131,7 +131,8 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
          extra_plots=None, colors=None,
          highlight=None, highlight_color='lightblue',
          show_layers=False, layers_kw=None,
-         show_bands=True, overlay_behind=None) -> Optional[Dict[str, 'Intervals']]:
+         show_bands=True, overlay_behind=None,
+         show_overview=True) -> Optional[Dict[str, 'Intervals']]:
     """View eye-tracking data or numpy arrays with GPU-accelerated rendering.
     
     Opens an interactive viewer window using VisPy for fast GPU-based
@@ -284,7 +285,16 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
         ``<key>_upper`` of a dict, or ``<key>_lower`` and ``<key>_upper``
         in the data for a key in `overlay_pupil` etc. The ``B`` key shows
         or hides the bands. Default True.
-    
+    show_overview : bool, optional
+        start with the overview band at the bottom of the window: the whole
+        recording with the signal of the first plot (all its arrays, each
+        scaled into the band), a bar with the unusable samples (EyeData:
+        under the default mask policy in any of the shown channels; arrays:
+        the masked samples), ticks at the events, the highlighted regions
+        of the first plot and the current view as a framed rectangle. A
+        click into the band centers the view there (same width). The ``V``
+        key shows or hides the band. Default True.
+
     Returns
     -------
     dict of Intervals or None
@@ -476,6 +486,7 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
             colors=colors,
             show_bands=show_bands,
             overlay_behind=behind,
+            show_overview=show_overview,
         )
     else:
         # Array mode
@@ -489,6 +500,7 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
             highlight_color=highlight_color,
             sample_index=(time is None),
             colors=colors,
+            show_overview=show_overview,
         )
     
     # For array mode, set the view range before showing to avoid
