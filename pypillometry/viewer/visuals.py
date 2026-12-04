@@ -822,6 +822,39 @@ def _rect_mesh(x0, x1, y0, y1, color, parent, order) -> scene.Mesh:
     return mesh
 
 
+class OverviewFrame(scene.Widget):
+    """A rounded box around the view of the overview band (which fills
+    the box inside its padding)."""
+
+    def __init__(self, view: scene.ViewBox, color: str = '#ececec',
+                 border_color: str = '#c8c8c8', radius: float = 8.,
+                 padding: float = 6., **kw) -> None:
+        super().__init__(padding=padding, **kw)
+        self.unfreeze()
+        self.box = None
+        self.radius = radius
+        self.box = scene.Rectangle(center=(1., 1.), width=2., height=2., radius=0.,
+                                   color=color, border_color=border_color,
+                                   parent=self)
+        self.box.order = -10
+        self.add_widget(view)
+        self.freeze()
+        self._update_child_widgets()
+
+    def _update_child_widgets(self) -> None:
+        super()._update_child_widgets()
+        if getattr(self, 'box', None) is None:
+            return
+        w, h = self.size
+        m = self.margin
+        if w - 2 * m < 2 or h - 2 * m < 2:
+            return
+        r = min(self.radius, (w - 2 * m) / 2 - 1, (h - 2 * m) / 2 - 1)
+        self.box.center = (w / 2, h / 2)
+        self.box.width, self.box.height = w - 2 * m, h - 2 * m
+        self.box.radius = max(r, 0.)
+
+
 class OverviewBand:
     """The overview band of the viewer: the whole recording at a glance.
 
@@ -839,6 +872,8 @@ class OverviewBand:
     SIGNAL = (0.3, 0.98)
     #: maximum number of points of a line
     MAX_POINTS = 4000
+    #: opacity of the lines of the signal
+    TRACE_ALPHA = 0.6
 
     def __init__(self, viewbox: scene.ViewBox, time: np.ndarray, traces,
                  bad=None, event_times=None, highlight=None,
@@ -922,6 +957,8 @@ class OverviewBand:
             lo, hi = lo - 0.5, hi + 0.5
         b, t = self.SIGNAL
         for pos, color in lines:
+            color = list(Color(color).rgba)
+            color[3] = self.TRACE_ALPHA
             pos = pos.copy()
             pos[:, 1] = b + (t - b) * (np.clip(pos[:, 1], lo, hi) - lo) / (hi - lo)
             line = scene.Line(pos=pos, color=color, width=1, connect='strip',

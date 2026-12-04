@@ -804,3 +804,14 @@ class TestOverviewBand(unittest.TestCase):
         event = SimpleNamespace(key=keys.Key('V'), text='v', modifiers=[])
         ViewerCanvas.on_key_press(canvas, event)
         self.assertTrue(canvas._toggle_overview.called)
+
+    def test_frame(self):
+        """the box follows the size of the frame; the view fills it"""
+        from vispy import scene
+        from vispy.geometry import Rect
+        from pypillometry.viewer.visuals import OverviewFrame
+        view = scene.ViewBox()
+        frame = OverviewFrame(view, margin=6, padding=6)
+        frame.rect = Rect(0, 0, 500, 62)
+        self.assertEqual((frame.box.width, frame.box.height), (488, 50))
+        self.assertEqual(tuple(view.size), (476, 38))

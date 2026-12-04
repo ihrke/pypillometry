@@ -6,7 +6,8 @@ from vispy.scene import SceneCanvas
 from typing import List, Dict, Optional
 
 from .visuals import (LODLine, LODBand, DynamicMaskRegions, DynamicEventMarkers, SelectionRegion,
-                      HighlightRegion, LayerLanes, OverviewBand, _RowTicker,
+                      HighlightRegion, LayerLanes, OverviewBand, OverviewFrame,
+                      _RowTicker,
                       _share_fonts, layer_lane_colors)
 from .navigation import NavigationHandler
 from . import _qt
@@ -198,6 +199,7 @@ class ViewerCanvas(SceneCanvas):
         # overview band at the bottom (built when it is first shown)
         self.overview: Optional[OverviewBand] = None
         self._overview_view = None
+        self._overview_frame = None
         self.overview_visible = bool(show_overview)
         if mode == 'eyedata':
             self.layer_keys = [m for mods in self.available_modalities.values()
@@ -1139,11 +1141,12 @@ class ViewerCanvas(SceneCanvas):
         in the grid): the whole recording, with the signal of the first
         plot, its unusable samples, the events, the highlighted regions
         and the current view (see `OverviewBand`)."""
-        view = scene.ViewBox(border_color='#cccccc')
+        view = scene.ViewBox()
         view.camera = scene.PanZoomCamera(aspect=None)
         view.camera.interactive = False
-        view.height_min = view.height_max = 50
-        view.stretch = (1, 0.0001)
+        frame = OverviewFrame(view, margin=6)
+        frame.height_min = frame.height_max = 62
+        frame.stretch = (1, 0.0001)
         traces, bad = self._overview_traces()
         events = None
         if self.has_events:
@@ -1154,24 +1157,26 @@ class ViewerCanvas(SceneCanvas):
             highlight=hl.intervals if hl is not None else None,
             highlight_color=self.highlight_color)
         self._overview_view = view
+        self._overview_frame = frame
         self.overview.set_view(*self._last_x_range)
 
     def _place_overview(self) -> None:
-        """Put the overview band below the legend (or the x-axis), or take
-        it out of the grid if it is hidden."""
+        """Put the overview band below the legend (or the x-axis), over
+        the full width, or take it out of the grid if it is hidden."""
         if not self.viewboxes:
             return
-        view = self._overview_view
-        if view is not None and view.parent is not None:
-            self.grid.remove_widget(view)
-            view.parent = None
+        frame = self._overview_frame
+        if frame is not None and frame.parent is not None:
+            self.grid.remove_widget(frame)
+            frame.parent = None
         if not self.overview_visible:
             return
         if self.overview is None:
             self._build_overview()
-            view = self._overview_view
+            frame = self._overview_frame
+        view = self._overview_view
         row = self._x_axis_row + (2 if self._legend_view is not None else 1)
-        self.grid.add_widget(view, row=row, col=1)
+        self.grid.add_widget(frame, row=row, col=1)
         x0, x1 = self.overview.x_range
         if x1 <= x0:
             x1 = x0 + 1.
@@ -1187,7 +1192,8 @@ class ViewerCanvas(SceneCanvas):
     def _overview_x_at(self, canvas_pos) -> Optional[float]:
         """The x-value at `canvas_pos` if it is in the overview band."""
         view = self._overview_view
-        if not self.overview_visible or view is None or view.parent is None:
+        if not self.overview_visible or view is None or \
+                self._overview_frame.parent is None:
             return None
         x, y = self._local_pos(view, canvas_pos)
         w, h = view.size
