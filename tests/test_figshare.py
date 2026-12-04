@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import patch, MagicMock
 
 from pypillometry.io import (
-    _figshare_article, get_figshare_files, fetch_figshare_file,
+    _figshare_article, get_figshare_files, fetch_figshare_file, figshare_session,
 )
 
 CONTENT = b"some eyetracking data\n"
@@ -59,7 +59,7 @@ class TestFigshareArticle(unittest.TestCase):
 
 
 class TestGetFigshareFiles(unittest.TestCase):
-    @patch("requests.get")
+    @patch("requests.Session.get")
     def test_list(self, mock_get):
         mock_get.return_value = _response(FILES)
         files = get_figshare_files(123)
@@ -69,7 +69,7 @@ class TestGetFigshareFiles(unittest.TestCase):
         url = mock_get.call_args.args[0]
         self.assertEqual(url, "https://api.figshare.com/v2/articles/123/files")
 
-    @patch("requests.get")
+    @patch("requests.Session.get")
     def test_version(self, mock_get):
         mock_get.return_value = _response(FILES)
         get_figshare_files("10.6084/m9.figshare.123.v3")
@@ -79,7 +79,7 @@ class TestGetFigshareFiles(unittest.TestCase):
         self.assertEqual(mock_get.call_args.args[0],
                          "https://api.figshare.com/v2/articles/123/versions/1/files")
 
-    @patch("requests.get")
+    @patch("requests.Session.get")
     def test_pagination(self, mock_get):
         page1 = [dict(FILES[0], id=i, name=f"f{i}") for i in range(1000)]
         mock_get.side_effect = [_response(page1), _response(FILES)]
@@ -87,11 +87,54 @@ class TestGetFigshareFiles(unittest.TestCase):
         self.assertEqual(len(files), 1002)
         self.assertEqual(mock_get.call_args.kwargs["params"]["page"], 2)
 
-    @patch("requests.get")
+    @patch("requests.Session.get")
     def test_not_found(self, mock_get):
         mock_get.return_value = _response({"code": "EntityNotFound"}, status=404)
         with self.assertRaises(ValueError):
             get_figshare_files(123)
+
+
+class TestPrivateFigshare(unittest.TestCase):
+    """Private items: listed from the account with the token."""
+
+    def test_session(self):
+        self.assertEqual(figshare_session(" abc ").headers["Authorization"], "token abc")
+        with self.assertRaises(ValueError):
+            figshare_session("  ")
+
+    @patch("requests.Session.get")
+    def test_account_listing(self, mock_get):
+        mock_get.return_value = _response(FILES)
+        get_figshare_files(123, token="abc")
+        self.assertEqual(mock_get.call_args.args[0],
+                         "https://api.figshare.com/v2/account/articles/123/files")
+        # a version: the published version (with the token)
+        get_figshare_files(123, version=2, token="abc")
+        self.assertEqual(mock_get.call_args.args[0],
+                         "https://api.figshare.com/v2/articles/123/versions/2/files")
+
+    @patch("requests.Session.get")
+    def test_not_in_account(self, mock_get):
+        """A public item of someone else: listed as public."""
+        mock_get.side_effect = [_response({}, status=404), _response(FILES)]
+        self.assertEqual(list(get_figshare_files(123, token="abc")), ["a.asc", "b.pypil"])
+        self.assertEqual(mock_get.call_args.args[0],
+                         "https://api.figshare.com/v2/articles/123/files")
+
+    @patch("requests.Session.get")
+    def test_not_found(self, mock_get):
+        mock_get.return_value = _response({}, status=404)
+        with self.assertRaisesRegex(ValueError, "token"):
+            get_figshare_files(123, token="abc")
+
+    @patch("requests.Session.get", return_value=_response(FILES))
+    def test_download_with_token(self, mock_get):
+        tmpdir = tempfile.mkdtemp()
+        with patch("pypillometry.io.download",
+                   side_effect=_fake_download(CONTENT)) as mock_download:
+            fetch_figshare_file(123, "a.asc", cache_dir=tmpdir, token="abc")
+        session = mock_download.call_args.kwargs["session"]
+        self.assertEqual(session.headers["Authorization"], "token abc")
 
 
 class TestFetchFigshareFile(unittest.TestCase):
@@ -99,7 +142,7 @@ class TestFetchFigshareFile(unittest.TestCase):
         self.tmpdir = tempfile.mkdtemp()
 
     @patch("pypillometry.io.download", side_effect=_fake_download(CONTENT))
-    @patch("requests.get", return_value=_response(FILES))
+    @patch("requests.Session.get", return_value=_response(FILES))
     def test_download_and_cache(self, mock_get, mock_download):
         fname = fetch_figshare_file(123, "a.asc", cache_dir=self.tmpdir)
         self.assertEqual(fname, os.path.join(self.tmpdir, "a.asc"))
@@ -113,7 +156,7 @@ class TestFetchFigshareFile(unittest.TestCase):
         self.assertEqual(mock_download.call_count, 2)
 
     @patch("pypillometry.io.download", side_effect=_fake_download(CONTENT))
-    @patch("requests.get", return_value=_response(FILES))
+    @patch("requests.Session.get", return_value=_response(FILES))
     def test_mirror_layout(self, mock_get, mock_download):
         fname = fetch_figshare_file(123, "a.asc", version=2, cache_dir=self.tmpdir,
                                     cache_layout="mirror")
@@ -121,13 +164,13 @@ class TestFetchFigshareFile(unittest.TestCase):
                                              "v2", "a.asc"))
 
     @patch("pypillometry.io.download", side_effect=_fake_download(b"corrupted"))
-    @patch("requests.get", return_value=_response(FILES))
+    @patch("requests.Session.get", return_value=_response(FILES))
     def test_checksum_mismatch(self, mock_get, mock_download):
         with self.assertRaises(ValueError):
             fetch_figshare_file(123, "a.asc", cache_dir=self.tmpdir)
         self.assertFalse(os.path.exists(os.path.join(self.tmpdir, "a.asc")))
 
-    @patch("requests.get", return_value=_response(FILES))
+    @patch("requests.Session.get", return_value=_response(FILES))
     def test_unknown_file(self, mock_get):
         with self.assertRaisesRegex(ValueError, "b.pypil"):
             fetch_figshare_file(123, "missing.asc", cache_dir=self.tmpdir)

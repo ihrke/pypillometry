@@ -99,6 +99,7 @@ from .io import (
     read_eyelink, read_tobii_prolab, read_gazepoint, read_file, write_file, download,
     fetch_url, local_copy,
     osf_authenticate, get_osf_project_files, get_figshare_files, fetch_figshare_file,
+    figshare_session,
 )
 from .example_data import (
     get_available_datasets, get_example_data, get_rlmw_002,
@@ -157,7 +158,7 @@ __all__ = [
     # reading and writing data
     "read_eyelink", "read_tobii_prolab", "read_gazepoint", "read_file", "write_file",
     "download", "fetch_url", "local_copy", "osf_authenticate", "get_figshare_files",
-    "fetch_figshare_file", "get_osf_project_files",
+    "fetch_figshare_file", "figshare_session", "get_osf_project_files",
     "get_available_datasets", "get_example_data", "get_rlmw_002",
     "get_rlmw_002_short", "get_rlmw_010_edf", "get_nback_001",
     "get_robison_pxb", "get_robison_pvt", "get_robison_cd",
