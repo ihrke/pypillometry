@@ -125,7 +125,14 @@ class TimescaleModel:
         difference between the eyes cancels. It uses the data of both
         eyes, weighted by their noise, also where one eye is missing, and
         its posterior interval and standard deviation include the
-        uncertainty of the missing eye.
+        uncertainty of the missing eye, but at most as much as if the
+        merged eye relied on the other eye alone (its signal with the
+        average gain of the eyes, at the level of the average of the means
+        of both eyes in the segment), so that they do not grow without
+        limit in long gaps of one eye. In segments without data of one eye,
+        the merged eye is the signal of the other eye on the scale of the
+        merged eye (about its pupil size times the square root of the
+        ratio of the median pupil sizes of the other eye to its own).
     timescales : sequence of float, str or Quantity
         time scales of the atoms (plain numbers are ms); default 3, 10, 30,
         100 and 300 s (with `params`: as in `params`)
@@ -224,6 +231,7 @@ class TimescaleModel:
         self.fits = {}
         self.individual = {}
         self._smoothed = {}
+        self._variants = None
         self._given = set()     # units whose parameters were set, not fitted
         self._data = data if keep_data else None
         self._prepare(data, segments, fs)
@@ -337,18 +345,52 @@ class TimescaleModel:
         return eyes
 
     def _select(self, eye, what, cutoff) -> tuple[str, np.ndarray, bool]:
-        """unit of `eye`, weights of the state for part `what` of its signal
-        and whether the part contains the mean; for the merged eye, the
-        average of the two eyes (in which the difference cancels)"""
+        """unit of `eye`, weights of the state for part `what` of its signal,
+        (variants, dim), and whether the part contains the mean. A single
+        eye has one variant; the merged eye has the variants of
+        :meth:`_choice`: the average of the two eyes (in which the difference
+        cancels), and for each channel c its own signal (with the average
+        gain) with the average of the means of both eyes (1 + 2 c) or with
+        its own mean (2 + 2 c)"""
         if self._is_merged(eye):
             unit = self.units[0]
             theta = self._fit(unit).theta
-            w = 0.5 * sum(self.bank.select(what, cutoff, channel=ch, theta=theta)
-                          for ch in range(2))
+            ws = [self.bank.select(what, cutoff, channel=ch, theta=theta) for ch in range(2)]
+            gains = self.bank.gains(theta)
+            W = [0.5 * (ws[0] + ws[1])]
+            for ch, w in enumerate(ws):
+                # the common part with the average gain of the merged eye
+                w = w * (gains.mean() / gains[ch])
+                both = w.copy()
+                if w[ch] != 0:
+                    both[:2] = 0.5
+                W += [both, w]
+            W = np.array(W)
         else:
             unit, ch = self._where(eye)
-            w = self.bank.select(what, cutoff, channel=ch, theta=self._fit(unit).theta)
-        return unit, w, bool((w[:self.bank.n_channels] != 0).any())
+            W = self.bank.select(what, cutoff, channel=ch, theta=self._fit(unit).theta)[None]
+        return unit, W, bool((W[:, :self.bank.n_channels] != 0).any())
+
+    def _choice(self, eye) -> tuple[np.ndarray, np.ndarray]:
+        """for each sample of the model, the variant of the weights of
+        :meth:`_select` for the mean and the variance, and whether the
+        variance is limited by that of the other variants with the mean of
+        both eyes (1 and 3; for the merged eye where an eye is missing). The
+        merged eye uses 0 (average of the eyes), and 2 + 2 c (channel c
+        alone) in segments with data of channel c only."""
+        T = len(self.time)
+        if not self._is_merged(eye):
+            return np.zeros(T, dtype=int), np.zeros(T, dtype=bool)
+        if self._variants is None:
+            main = np.zeros(T, dtype=int)
+            has = [np.isfinite(self.y[e]) for e in self.eyes]
+            limit = ~(has[0] & has[1])
+            for a, b in self.segments:
+                for c in range(2):
+                    if has[c][a:b].any() and not has[1 - c][a:b].any():
+                        main[a:b], limit[a:b] = 2 + 2 * c, False
+            self._variants = (main, limit)
+        return self._variants
 
     def _scale(self, eye) -> float:
         """reference of the log-% of `eye`: its median pupil size, for the
@@ -608,10 +650,16 @@ class TimescaleModel:
                 + self.bank.atom_names + ["slow", "detrended", "signal"]
             parts = {}
             for name in names:
-                unit, w, _ = self._select(eye, name, cutoff)
+                unit, W, _ = self._select(eye, name, cutoff)
                 _, sres = self._smooth(unit)
-                var = np.einsum("i,tij,j->t", w, sres.P_smooth, w)
-                parts[name] = (sres.m_smooth @ w, np.sqrt(np.maximum(var, 0.0)))
+                main, limit = self._choice(eye)
+                w = W[main]
+                var = np.einsum("ti,tij,tj->t", w, sres.P_smooth, w)
+                for alt in (1, 3) if limit.any() else ():
+                    var[limit] = np.minimum(var[limit], np.einsum(
+                        "i,tij,j->t", W[alt], sres.P_smooth[limit], W[alt]))
+                parts[name] = (np.einsum("ti,ti->t", sres.m_smooth, w),
+                               np.sqrt(np.maximum(var, 0.0)))
             out[eye] = parts
         return out
 
@@ -732,13 +780,16 @@ class TimescaleModel:
     def _upsampled(self, eye, weights, samples=None) -> tuple[np.ndarray, np.ndarray]:
         """
         Posterior mean and variance (log-%) of parts of the signal of an eye
-        at the original samples: (parts, samples of the data). NaN outside
-        the segments, in segments without data of the eye and (to save
-        time) outside the range of sample indices `samples`.
+        at the original samples: (parts, samples of the data). `weights`
+        has one entry per part, the weights of :meth:`_select` (variants,
+        dim), of which :meth:`_choice` picks the ones per block. NaN outside the
+        segments, in segments without data of the eye and (to save time)
+        outside the range of sample indices `samples`.
         """
         unit = self.units[0] if self._is_merged(eye) else self._where(eye)[0]
         _, sres = self._smooth(unit)
-        W = np.atleast_2d(weights)
+        W = [np.atleast_2d(w) for w in weights]
+        main, limit = self._choice(eye)
         has_y = np.any([np.isfinite(self.y[e]) for e in self._source_eyes(eye)], axis=0)
         k = self.factor
         lo, hi = (0, self._n_samples) if samples is None else samples
@@ -755,7 +806,14 @@ class TimescaleModel:
         out_v = np.full((len(W), self._n_samples), np.nan)
         if not todo:
             return out_m, out_v
-        mean, var = self.bank.upsample(self._fit(unit).theta, self.fs, sres, k, W,
+        # only the variants of the weights that are used
+        used = np.unique(np.concatenate([main[t[0]:t[1]] for t in todo]))
+        if any(limit[t[0]:t[1]].any() for t in todo):
+            used = np.union1d(used, [1, 3])
+        pos = np.zeros(max(len(w) for w in W), dtype=int)
+        pos[used] = np.arange(len(used))
+        mean, var = self.bank.upsample(self._fit(unit).theta, self.fs, sres, k,
+                                       np.vstack([w[used] for w in W]),
                                        segments=[t[:2] for t in todo])
         for ba, bb, a, b, s0, s1 in todo:
             # the samples of the blocks ba..bb, without the half blocks at
@@ -763,9 +821,15 @@ class TimescaleModel:
             first = s0 + (ba - a) * k
             r0 = first + (k // 2 if ba > a else 0)
             r1 = min(s0 + (bb - a) * k - (k // 2 if bb < b else 0), s1)
-            i0 = ba * k + (r0 - first)
-            out_m[:, r0:r1] = mean[:, i0:i0 + r1 - r0]
-            out_v[:, r0:r1] = var[:, i0:i0 + r1 - r0]
+            fine = ba * k + (r0 - first) + np.arange(r1 - r0)
+            t = np.minimum(fine // k, b - 1)
+            row, lim = pos[main[t]], limit[t]
+            for p in range(len(W)):
+                out_m[p, r0:r1] = mean[p * len(used) + row, fine]
+                v = var[p * len(used) + row, fine]
+                for alt in (1, 3) if lim.any() else ():
+                    v[lim] = np.minimum(v[lim], var[p * len(used) + pos[alt], fine[lim]])
+                out_v[p, r0:r1] = v
         return out_m, out_v
 
     def predict(self, what="signal", eyes=[], cutoff="10 s", scale="original",
@@ -821,7 +885,7 @@ class TimescaleModel:
         out = {}
         for eye in self._eyes(eyes, merged=True):
             _, w, has_mean = self._select(eye, what, cutoff)
-            _, wsig, _ = self._select(eye, "signal", cutoff)
+            _, wsig, _ = self._select(eye, "signal", cutoff)  # (variants, dim)
             ref = self._scale(eye)
             if scale == "original" and not has_mean:
                 if interval is not None:

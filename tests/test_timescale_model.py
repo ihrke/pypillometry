@@ -323,8 +323,8 @@ def test_binocular(rec):
 
 
 def test_binocular_merged_eye(rec):
-    """the merged eye "mean": average of the eyes on the log scale, with the
-    uncertainty of the missing eye"""
+    """the merged eye "mean": average of the eyes on the log scale; where one
+    eye is missing, at most the uncertainty of the other eye"""
     d, truth = rec
     m = pp.TimescaleModel(d, binocular=True, timescales=TS)
     theta = m.bank.theta(fast_sd=8., fast_ell=700., noise_sd_left=0.2, noise_sd_right=0.2,
@@ -332,15 +332,24 @@ def test_binocular_merged_eye(rec):
     m._set_fit("both", gm.BankFit(m.bank, theta, 0.0, 1))
     est = m.predict("signal", eyes=["left", "right", "mean"])
     assert np.allclose(est["mean"], np.sqrt(est["left"] * est["right"]), equal_nan=True)
+    right = m.predict("signal", eyes="right", interval=0.95)["right"]
     target = np.sqrt(truth["left"] * truth["right"])
     est, lo, hi = m.predict("signal", eyes="mean", interval=0.95)["mean"]
     assert np.sqrt(np.nanmean((est / target - 1)**2)) < 0.01
     assert np.nanmean((lo <= target) & (target <= hi)) > 0.9
-    # wider where the left eye is missing, but much narrower than without data
+    # in the gap of the left eye (8 s) about as wide as for the right eye alone
+    gap = slice(6000, 6800)
     width = hi - lo
-    assert np.nanmedian(width[6200:6600]) > 2 * np.nanmedian(width[:5000])
+    assert np.nanmedian(width[gap]) < 1.3 * np.nanmedian((right[2] - right[1])[gap])
+    # and without larger steps (relative) than at the blinks
+    steps = np.abs(np.diff(m._sd("signal", ["mean"])["mean"] / est))
+    assert np.nanmax(steps[5800:7000]) < np.nanmax(steps[:5800])
     parts = m.components(eyes="mean")["mean"]
     assert np.allclose(parts["diff"][0], 0) and np.allclose(parts["diff"][1], 0)
+    lim = m.components(eyes="right")["right"]["signal"][1]
+    t = ~np.isfinite(m.y["left"])
+    assert (parts["signal"][1][t] <= 1.1 * lim[t] * m.bank.gains(theta).mean()
+            / m.bank.gains(theta)[1]).all()
     ds = m.store("signal", eyes="mean", interval=0.95, sd=True)
     assert "mean" in ds.eyes and {"mean_pupilsmooth", "mean_pupilsmooth_sd"} <= set(ds.data)
     no_data = ~(m._usable(d, "left") | m._usable(d, "right"))
@@ -350,6 +359,30 @@ def test_binocular_merged_eye(rec):
     single = pp.TimescaleModel(d, timescales=TS)
     with pytest.raises(ValueError, match="no eye"):
         single.predict(eyes="mean")
+
+
+def test_binocular_merged_eye_missing_in_segment(rec):
+    """one eye without data in a whole segment: the merged eye is the other
+    eye (with the average gain) on the scale of the merged eye, with a finite
+    standard deviation"""
+    d, _ = rec
+    d = d.copy()
+    right = np.asarray(d.data["right", "pupil"], dtype=float)
+    right[15000:] = 0.0
+    d.data["right", "pupil"] = right
+    m = pp.TimescaleModel(d, binocular=True, timescales=TS,
+                          segments=[(0, 150000), (150000, 300000)])
+    theta = m.bank.theta(fast_sd=8., fast_ell=700., noise_sd_left=0.2, noise_sd_right=0.2,
+                         diff_sd=2., diff_ell=600., gain=1.2, sd_3s=3., sd_30s=5.)
+    m._set_fit("both", gm.BankFit(m.bank, theta, 0.0, 1))
+    est = m.predict("signal", eyes=["left", "mean"])
+    second = slice(15000, None)
+    g = m.bank.gains(theta)
+    merged = 100 * np.log(est["mean"][second] / np.sqrt(m.scale["left"] * m.scale["right"]))
+    left = 100 * np.log(est["left"][second] / m.scale["left"])
+    assert np.allclose(merged, g.mean() / g[0] * left)
+    sd = m._sd("signal", ["left", "mean"])
+    assert np.nanmax(sd["mean"][second]) < 2 * np.nanmax(sd["left"][second])
 
 
 def test_simulate(model):
