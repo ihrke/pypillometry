@@ -858,10 +858,11 @@ class GenericPlots(Namespace):
             only one variable is shown)
         show_events : bool, optional
             Whether to show vertical grey lines at the events. Default False.
-        highlight : Intervals, Epochs or list of them, optional
-            periods to shade in the background (e.g., trials from
-            :meth:`~pypillometry.EyeData.get_intervals`), converted to the
-            units of the time axis
+        highlight : Intervals, Epochs, str or list of them, optional
+            periods to shade in the background: intervals (e.g., trials
+            from :meth:`~pypillometry.EyeData.get_intervals`), converted to
+            the units of the time axis, or the name of a mask layer (where
+            it is set in the plotted channels)
         highlight_color : color or list of colors, optional
             color of the shading: one for all or one per element of
             `highlight`; default "lightblue"
@@ -941,7 +942,7 @@ class GenericPlots(Namespace):
         step = xvals[1] - xvals[0] if len(xvals) > 1 else 1.
         ax.set_xlim(xvals[startix], xvals[endix - 1] + step)
         self._draw_highlight([ax], highlight, highlight_color, units,
-                             (xvals[startix], xvals[endix - 1]))
+                             (xvals[startix], xvals[endix - 1]), keys)
 
         if show_events:
             if samples:
