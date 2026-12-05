@@ -372,8 +372,11 @@ class PupilPlots(GenericPlots):
             default "ms"
         show_index : bool
             number the panels (the blink index, from 1); default True
-        label, style, ncols, title, axes, figsize, pdf_file, per_page, **kwargs
+        label, style, ncols, title, axes, figsize, pdf_file, per_page
             see :meth:`plot_intervals`
+        **kwargs
+            passed to :meth:`matplotlib.axes.Axes.plot` for all lines (e.g.
+            ``color``)
 
         Returns
         -------

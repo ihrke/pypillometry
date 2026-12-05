@@ -52,15 +52,16 @@ many panels and figures they draw:
       d.plot.plot_pupil(plot_range=(20, 40) * u.sec, ax=axs[1])
 
 - **Several panels** in one figure (:meth:`~EyeData.plot.plot_timeseries`,
-  :meth:`~EyeData.plot.plot_heatmap`,
-  :meth:`~EyeData.plot.plot_calibration`, ...): the function makes a new
-  figure of size ``figsize=`` and returns it. ``axes=`` (one axes per
-  panel) draws on existing axes instead, e.g., ``fig.axes`` of an earlier
-  call to overlay two datasets.
-- **Several figures** (:meth:`~EyeData.plot.plot_blinks`,
-  :meth:`~EyeData.plot.plot_intervals` and the ``*_segments`` plots): a
-  list of figures of size ``figsize=`` is returned; with ``pdf_file=``,
-  they are also written to a multi-page PDF file (and closed).
+  :meth:`~EyeData.plot.plot_intervals`, :meth:`~EyeData.plot.plot_blinks`,
+  :meth:`~EyeData.plot.plot_heatmap`, ...): the function makes a new
+  figure of size ``figsize=`` and returns it. ``axes=`` draws on existing
+  axes instead (one per panel), or on the figure of an earlier call to
+  plot two datasets together (see below).
+- **Several figures** (the ``*_segments`` plots): a list of figures of
+  size ``figsize=`` is returned; with ``pdf_file=``, they are also written
+  to a multi-page PDF file (and closed). :meth:`~EyeData.plot.plot_intervals`
+  and :meth:`~EyeData.plot.plot_blinks` also write pages with
+  ``pdf_file=``.
 
 All of them take ``title=``, and the one-panel plots pass further
 arguments to matplotlib (e.g., ``color="red"``; see the API documentation
@@ -132,8 +133,7 @@ check blink detection and interpolation:
 .. plot::
    :context: close-figs
 
-   figs = d.plot.plot_blinks(eyes="left", nrow=3, ncol=5, figsize=(12, 6),
-                             units="sec")
+   fig = d.plot.plot_blinks(eyes="left")
 
 :meth:`~EyeData.plot.plot_intervals` does the same for any
 :class:`Intervals`, here the three seconds around each stimulus:
@@ -142,8 +142,7 @@ check blink detection and interpolation:
    :context: close-figs
 
    epochs = d.get_epochs("S_", (-500, 2500) * u.ms)
-   figs = d.plot.plot_intervals(epochs, variables="pupil", nrow=2, ncol=5,
-                                figsize=(12, 4))
+   fig = d.plot.plot_intervals(epochs, variables="pupil", eyes="left")
 
 The plots with a time axis (:meth:`~EyeData.plot.plot_pupil`,
 :meth:`~EyeData.plot.plot_timeseries`, :meth:`~EyeData.plot.plot_masked`
@@ -228,10 +227,10 @@ Regions of interest can be drawn on top of heatmaps and scan paths (see
 Comparing versions of the data
 ------------------------------
 
-To compare, e.g., raw and filtered data, plot both into the same axes
-(``ax=`` for one-panel plots, ``axes=fig.axes`` for
-:meth:`~EyeData.plot.plot_timeseries`) and give each a ``label_prefix``
-and a ``style``:
+To compare, e.g., raw and filtered data, plot one after the other into
+the same plot (``ax=`` for one-panel plots, the returned figure as
+``axes=`` for plots with several panels) and give each a ``label`` and a
+``style`` (or ``color=``):
 
 .. plot::
    :context: close-figs
@@ -240,8 +239,20 @@ and a ``style``:
 
    fig, ax = plt.subplots(figsize=(10, 3))
    d.plot.plot_pupil(eyes="left", plot_range=(5, 15) * u.sec, ax=ax,
-                     label_prefix="raw", style={"color": "grey"})
+                     label="raw", style={"color": "grey"})
    filtered.plot.plot_pupil(eyes="left", plot_range=(5, 15) * u.sec, ax=ax,
-                            label_prefix="filtered")
+                            label="filtered")
+
+The same works for the plots with several panels, e.g. the blinks before
+and after the interpolation:
+
+.. plot::
+   :context: close-figs
+
+   raw = pp.get_example_data("rlmw_002_short") | pp.pupil.blinks_detect()
+   interpolated = raw | pp.pupil.blinks_interpolate()
+
+   fig = raw.plot.plot_blinks(eyes="left", label="raw", color="0.6")
+   interpolated.plot.plot_blinks(eyes="left", label="interpolated", axes=fig)
 
 See the tutorial :doc:`/notebooks/plotting` for more examples.
