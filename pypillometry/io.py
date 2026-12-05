@@ -779,7 +779,8 @@ def fetch_figshare_file(
         logger.info(f"Using cached copy of '{name}' (figshare {article_id}): {cache_file}")
         return cache_file
 
-    files = get_figshare_files(article_id, version, token=token)
+    files = (get_figshare_files(article_id, version, token=token) if token
+             else get_figshare_files(article_id, version))
     if name not in files:
         raise ValueError(f"File '{name}' not found in figshare item {article_id}; "
                          f"available: {', '.join(files)}")
