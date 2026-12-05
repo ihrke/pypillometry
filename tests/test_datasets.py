@@ -696,10 +696,10 @@ class TestRawAndPreprocessed:
         fig = dsp.plot(2, "a", plot_range=(0, 1), units="sec")
         ax, = fig.axes
         lines = {line.get_label(): line for line in ax.get_lines()}
-        assert set(lines) == {"left", "raw_left"}
-        assert np.all(lines["raw_left"].get_ydata() == 2)
+        assert set(lines) == {"left", "raw (left)"}
+        assert np.all(lines["raw (left)"].get_ydata() == 2)
         assert np.all(lines["left"].get_ydata() == 102)
-        assert lines["raw_left"].get_zorder() < lines["left"].get_zorder()
+        assert lines["raw (left)"].get_zorder() < lines["left"].get_zorder()
         assert ax.get_xlabel() == "sec"
         assert fig._suptitle.get_text() == "dummy_sub-2_task-a"
 

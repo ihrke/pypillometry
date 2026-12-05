@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 from ..units import _ms_to
-from ._axes import get_ax, get_axes
+from ._axes import get_ax, get_axes, line_label, pop_renamed
 from .generic import GenericPlots
 
 if TYPE_CHECKING:
@@ -29,11 +29,11 @@ class AuxPlots(GenericPlots):
             units: str="sec",
             show_onsets: str="line",
             show_masked: bool=True,
-            show_mask_highlight: bool=True,
+            shade_masked=True,
             show_layers: bool=False,
             layers_kw: dict=None,
             show_bands: bool=True,
-            label_prefix: str="",
+            label: str=None,
             style: dict=None,
             highlight=None,
             highlight_color="lightblue",
@@ -79,9 +79,10 @@ class AuxPlots(GenericPlots):
             Default is "line".
         show_masked : bool
             Whether to plot the data of the eyes in masked regions (default True).
-        show_mask_highlight : bool
-            Whether to highlight masked regions of the data of the eyes
-            with a light red background. Default is True.
+        shade_masked : bool or str
+            shade the masked samples of the data of the eyes with a light
+            red background: True (default) under the default mask policy,
+            a mask policy (e.g. ``"strict"``), or False
         show_layers : bool
             add a panel at the bottom with the mask layers of the plotted
             variables of the eyes (see :meth:`plot_masked`). Default False.
@@ -93,22 +94,27 @@ class AuxPlots(GenericPlots):
             ``V_lower`` and ``V_upper`` exist: a light area in the color of
             its line, which does not change the limits of the axes; the
             limits are then not plotted on their own. Default True.
-        label_prefix : str
-            Prefix to add to labels in the legend. Default is "" (no prefix).
+        label : str, optional
+            label of the lines in the legend (before the eye or channel);
+            for several datasets in one plot (see `axes`)
         style : dict or dict of dicts
             Styling for the lines of the eyes: one dict for all eyes or one
             dict per eye (e.g., ``{'left': {'linestyle': '-'}}``).
-        highlight : Intervals, Epochs or list of them, optional
-            periods to shade in the background, converted to the units of
-            the time axis
+        highlight : Intervals, Epochs, str or list of them, optional
+            periods to shade in the background: intervals, converted to the
+            units of the time axis, or the name of a mask layer (e.g.
+            ``"blink"``: where it is set in the plotted variables of the
+            eyes, or in any of them if only channels of ``d.aux`` are
+            plotted)
         highlight_color : color or list of colors, optional
             color of the shading: one for all or one per element of
             `highlight`; default "lightblue"
         title : str, optional
             title of the figure
-        axes : list of matplotlib.axes.Axes, optional
+        axes : Figure or list of matplotlib.axes.Axes, optional
             axes to plot on, one per variable and one for the layer panel
-            (`show_layers`); default: a new figure
+            (`show_layers`), or the figure returned by an earlier call (for
+            several datasets in one figure); default: a new figure
         figsize : tuple, optional
             size of the new figure
         **kwargs
@@ -135,10 +141,13 @@ class AuxPlots(GenericPlots):
         >>> fig = d.plot.plot_timeseries((60, 90), variables=["pupil", "luminance",
         ...                                                   "head_speed", "gyro"])  # doctest: +SKIP
         """
+        label = pop_renamed(kwargs, "label_prefix", "label", label, "plot_timeseries")
+        shade_masked = pop_renamed(kwargs, "show_mask_highlight", "shade_masked",
+                                   shade_masked, "plot_timeseries")
         obj = self._d
         variables = [variables] if isinstance(variables, str) else list(variables)
         common = dict(eyes=eyes, units=units, show_onsets=show_onsets, show_masked=show_masked,
-                      show_mask_highlight=show_mask_highlight, label_prefix=label_prefix,
+                      shade_masked=shade_masked, label=label,
                       show_bands=show_bands,
                       style=style, highlight=highlight, highlight_color=highlight_color)
         # one panel per variable: its channels in aux, or None for a variable of the eyes
@@ -187,11 +196,12 @@ class AuxPlots(GenericPlots):
             if channels is None:
                 continue
             for key in channels:
-                ax.plot(tx[sel], obj.aux[key][sel], **kwargs,
-                        label=f"{label_prefix}_{key}" if label_prefix else key)
+                ax.plot(tx[sel], obj.aux[key][sel], **{"label": line_label(key, label),
+                                                       **kwargs})
             if sel.any():
+                eye_keys = ["_".join(p) for p in obj.data.select(eyes, eye_vars)]
                 self._draw_highlight([ax], highlight, highlight_color, units,
-                                     (tx[sel][0], tx[sel][-1]))
+                                     (tx[sel][0], tx[sel][-1]), eye_keys)
             if show_onsets in ("line", "both"):
                 ax.vlines(evon[shown], *ax.get_ylim(), color="grey", alpha=0.5)
             if show_onsets in ("label", "both"):

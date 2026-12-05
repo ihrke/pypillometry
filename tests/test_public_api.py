@@ -27,7 +27,8 @@ INTERNAL = {
     # helpers of the rclone source of pp.Dataset
     "pypillometry.datasets._manifest": {"is_rclone", "rclone_fetch"},
     # helpers of the plotting functions
-    "pypillometry.plot._axes": {"get_ax", "get_axes", "write_pdf"},
+    "pypillometry.plot._axes": {"get_ax", "get_axes", "write_pdf", "pop_renamed",
+                                "line_label", "line_kwargs", "mask_policy", "shade_runs"},
     "pypillometry.plot._layers": {"LayerRow", "runs_of", "layer_rows", "lanes",
                                   "channel_colors", "draw_rows"},
     "pypillometry.plot._bands": {"band_keys", "without_band_variables", "fill_band"},

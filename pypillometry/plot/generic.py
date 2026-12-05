@@ -12,7 +12,8 @@ from ..epochs import Epochs
 from ..units import parse_time, normalize_unit, parse_angle, u, _ms_to
 import numpy as np
 from loguru import logger
-from ._axes import get_ax, get_axes, write_pdf
+from ._axes import (get_ax, get_axes, write_pdf, pop_renamed, line_kwargs,
+                    mask_policy, shade_runs)
 
 
 class GenericPlots(Namespace):
@@ -34,20 +35,25 @@ class GenericPlots(Namespace):
         if n > cls.WARN_SEGMENTS:
             logger.warning(f"interv gives {n} figures; plain numbers are in `units`")
 
-    def _draw_highlight(self, axes, highlight, highlight_color, units, xrange) -> None:
+    def _draw_highlight(self, axes, highlight, highlight_color, units, xrange,
+                        keys=()) -> None:
         """
-        Shade the intervals in `highlight` (Intervals, Epochs or a list or tuple
-        of them) on all `axes`, whose time axis is in `units`, limited to
-        `xrange` = (start, end) of the plotted data.
+        Shade the periods in `highlight` on all `axes`, whose time axis is in
+        `units`, limited to `xrange` = (start, end) of the plotted data.
+
+        `highlight` is an Intervals or Epochs object, the name of a mask
+        layer (shaded where it is set in any of the channels `keys`, e.g.
+        ``"left_pupil"``), or a list or tuple of them.
         """
         from matplotlib.colors import is_color_like
         if highlight is None:
             return
         items = list(highlight) if isinstance(highlight, (list, tuple)) else [highlight]
         for item in items:
-            if not isinstance(item, (Intervals, Epochs)):
-                raise TypeError(f"highlight must be Intervals or Epochs (or a list or "
-                                f"tuple of them), got {type(item).__name__}")
+            if not isinstance(item, (Intervals, Epochs, str)):
+                raise TypeError(f"highlight must be Intervals, Epochs or the name of a "
+                                f"mask layer (or a list or tuple of them), got "
+                                f"{type(item).__name__}")
         if is_color_like(highlight_color):
             colors = [highlight_color] * len(items)
         else:
@@ -57,12 +63,34 @@ class GenericPlots(Namespace):
                                  "highlight objects; give one color or one per object")
         lo, hi = xrange
         for item, color in zip(items, colors):
-            for start, end in _as_intervals(item).to_units(units, self._d).intervals:
+            periods = (self._layer_periods(item, keys, units) if isinstance(item, str)
+                       else _as_intervals(item).to_units(units, self._d).intervals)
+            for start, end in periods:
                 start, end = max(start, lo), min(end, hi)
                 if start < end:
                     for ax in axes:
                         ax.axvspan(start, end, color=color, alpha=0.3, zorder=0,
                                    linewidth=0)
+
+    def _layer_periods(self, layer: str, keys, units) -> list[tuple[float, float]]:
+        """Periods (in `units`) where the mask layer `layer` is set in any of
+        the channels `keys` (recording-wide layers such as ``"excluded"``:
+        everywhere)."""
+        from ..eyedata.eyedatadict import REC_LAYERS
+        from ._layers import runs_of
+        data = self._d.data
+        if layer in REC_LAYERS:
+            mask = np.asarray(data.get_rec_layer(layer), dtype=bool)
+        else:
+            if layer not in data.layer_names:
+                raise ValueError(f"highlight: no mask layer {layer!r} (layers: "
+                                 f"{', '.join(data.layer_names) or 'none'})")
+            mask = np.zeros(len(self._d.tx), dtype=bool)
+            for key in keys:
+                if key in data:
+                    mask |= data.get_layer(key, layer)
+        tx = _ms_to(self._d.tx, units)
+        return [(tx[a], tx[b - 1]) for a, b in zip(*runs_of(mask))]
 
     @staticmethod
     def _plot_range_in(plot_range, units: str = "ms") -> tuple[float, float]:
@@ -263,11 +291,11 @@ class GenericPlots(Namespace):
             units: str="sec",
             show_onsets: str="line",
             show_masked: bool=True,
-            show_mask_highlight: bool=True,
+            shade_masked=True,
             show_layers: bool=False,
             layers_kw: dict=None,
             show_bands: bool=True,
-            label_prefix: str="",
+            label: str=None,
             style: dict=None,
             highlight=None,
             highlight_color="lightblue",
@@ -301,10 +329,11 @@ class GenericPlots(Namespace):
         show_masked : bool
             Whether to plot the data in masked regions. If True (default), plots all data including
             masked regions. If False, masked data points are not plotted (gaps in the line).
-        show_mask_highlight : bool
-            Whether to highlight masked regions (default mask policy:
-            interpolated samples are not masked) with a light red background.
-            Default is True.
+        shade_masked : bool or str
+            shade the masked samples with a light red background: True
+            (default) under the default mask policy (interpolated samples
+            are not masked), a mask policy (e.g. ``"strict"``: also the
+            interpolated samples), or False
         show_layers : bool
             add a panel below the variables that shows the mask layers of
             the plotted channels and the samples that are unusable under
@@ -320,9 +349,9 @@ class GenericPlots(Namespace):
             a light area in the color of its line, which does not change
             the limits of the axes; the limits are then not plotted on
             their own. Default True.
-        label_prefix : str
-            Prefix to add to labels in the legend. Useful for overlaying multiple datasets.
-            Default is "" (no prefix).
+        label : str, optional
+            label of the lines in the legend (before the eye, e.g. "raw
+            (left)"); for several datasets in one plot (see `axes`)
         style : dict or dict of dicts
             Styling for plotted lines. Can be:
 
@@ -330,19 +359,21 @@ class GenericPlots(Namespace):
             - Dict of dicts: Per-eye styling (e.g., {'left': {'linestyle': '-'}, 'right': {'linestyle': '--'}})
 
             Default is None (uses matplotlib defaults with automatic per-eye colors and linestyles).
-        highlight : Intervals, Epochs or list of them, optional
-            periods to shade in the background (e.g., trials from
-            :meth:`~pypillometry.EyeData.get_intervals`), converted to the
-            units of the time axis
+        highlight : Intervals, Epochs, str or list of them, optional
+            periods to shade in the background: intervals (e.g., trials
+            from :meth:`~pypillometry.EyeData.get_intervals`), converted to
+            the units of the time axis, or the name of a mask layer (e.g.
+            ``"blink"``: where it is set in the plotted channels)
         highlight_color : color or list of colors, optional
             color of the shading: one for all or one per element of
             `highlight`; default "lightblue"
         title : str, optional
             title of the figure
-        axes : list of matplotlib.axes.Axes, optional
-            axes to plot on, one per variable (e.g., ``fig.axes`` of an
-            earlier call, to overlay several datasets) and one for the
-            layer panel (`show_layers`); default: a new figure
+        axes : Figure or list of matplotlib.axes.Axes, optional
+            axes to plot on, one per variable and one for the layer panel
+            (`show_layers`), or the figure returned by an earlier call (to
+            plot several datasets in one figure, see the examples); default:
+            a new figure
         figsize : tuple, optional
             size of the new figure
         **kwargs
@@ -398,6 +429,9 @@ class GenericPlots(Namespace):
            ...                              show_layers=True, figsize=(10, 5))
         """
         from ._bands import band_keys, fill_band, without_band_variables
+        label = pop_renamed(kwargs, "label_prefix", "label", label, "plot_timeseries")
+        shade_masked = pop_renamed(kwargs, "show_mask_highlight", "shade_masked",
+                                   shade_masked, "plot_timeseries")
         obj = self._d
         pairs = obj.data.select(eyes, variables)
         eyes = list(dict.fromkeys(eye for eye, _ in pairs))
@@ -459,50 +493,14 @@ class GenericPlots(Namespace):
         else:
             fig, axs = get_axes(axes, len(variables), "variable", figsize)
 
-        # Determine if style is per-eye or global
-        per_eye_style = (style is not None and 
-                         isinstance(style, dict) and 
-                         any(isinstance(v, dict) for v in style.values()))
-        
-        # Define differentiation properties for multiple eyes
-        # These cycle through different linestyles to keep eyes distinguishable
-        linestyles = ['-', '--', '-.', ':']
-        
+        shade, policy = mask_policy(shade_masked)
+        keys = ["_".join(pair) for pair in pairs]
         for var,ax in zip(variables, axs):
             for idx, eye in enumerate(eyes):
                 vname = "_".join([eye,var])
                 if vname in obj.data.keys():
-                    # Build label with optional prefix
-                    label_parts = []
-                    if label_prefix:
-                        label_parts.append(label_prefix)
-                    label_parts.append(eye)
-                    # Add variable name only if multiple variables plotted
-                    if len(variables) > 1:
-                        label_parts.append(var)
-                    label = "_".join(label_parts)
-                    
-                    # Prepare plot kwargs with style
-                    plot_kwargs = {'label': label}
-                    
-                    if style is not None:
-                        if per_eye_style:
-                            # Per-eye styling: use eye-specific style if available
-                            if eye in style:
-                                plot_kwargs.update(style[eye])
-                        else:
-                            # Global style: apply to all, but add differentiation for multiple eyes
-                            plot_kwargs.update(style)
-                            
-                            # If multiple eyes and no explicit differentiation, vary linestyle
-                            if len(eyes) > 1:
-                                # Only add differentiation if not explicitly set in style
-                                if 'linestyle' not in style and 'ls' not in style:
-                                    plot_kwargs['linestyle'] = linestyles[idx % len(linestyles)]
-                    elif len(eyes) > 1:
-                        # No style provided but multiple eyes: use default colors with varied linestyles
-                        plot_kwargs['linestyle'] = linestyles[idx % len(linestyles)]
-                    plot_kwargs.update(kwargs)
+                    plot_kwargs = line_kwargs(eye, idx, len(eyes), label, style, kwargs,
+                                              var if len(variables) > 1 else None)
 
                     # Plot the data - use masked array if show_masked is False
                     if show_masked:
@@ -518,18 +516,13 @@ class GenericPlots(Namespace):
                         fill_band(ax, tx, obj.data[band[0]][startix:endix],
                                   obj.data[band[1]][startix:endix], line.get_color())
                     
-                    # Highlight masked regions with axvspan (automatically extends full height)
-                    if show_mask_highlight and vname in obj.data:
-                        mask = obj.data.get_policy_mask(vname)[startix:endix]
-                        mask_intervals = obj._mask_to_intervals_list(mask)
-                        for start_ix, end_ix in mask_intervals:
-                            # Convert indices to time values, clamp end_ix to valid range
-                            end_ix = min(end_ix, len(tx) - 1)
-                            ax.axvspan(tx[start_ix], tx[end_ix], color='red', alpha=0.1, lw=0, zorder=0)
-            
+                    if shade:
+                        shade_runs(ax, tx, obj.data.get_policy_mask(vname, policy)
+                                   [startix:endix])
+
             if len(tx):
                 self._draw_highlight([ax], highlight, highlight_color, units,
-                                     (tx[0], tx[-1]))
+                                     (tx[0], tx[-1]), keys)
             if ev_line:
                 ax.vlines(evon, *ax.get_ylim(), color="grey", alpha=0.5)
             if ev_label:

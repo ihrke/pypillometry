@@ -484,7 +484,7 @@ class TestHighlight(unittest.TestCase):
 
     def test_errors(self):
         plt.figure()
-        with self.assertRaisesRegex(TypeError, "Intervals or Epochs"):
+        with self.assertRaisesRegex(TypeError, "Intervals, Epochs or the name of a mask layer"):
             self.d.plot.plot_pupil(highlight=[(1000, 2000)])
         with self.assertRaisesRegex(ValueError, "2 highlight colors for 1"):
             self.d.plot.plot_pupil(highlight=self.iv, highlight_color=["red", "blue"])

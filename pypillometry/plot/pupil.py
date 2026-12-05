@@ -1,5 +1,6 @@
 from .generic import GenericPlots
-from ._axes import get_ax, get_axes, write_pdf
+from ._axes import (get_ax, get_axes, write_pdf, pop_renamed, line_kwargs, mask_policy,
+                    shade_runs)
 from ..units import parse_time, _ms_to
 import warnings
 
@@ -24,12 +25,12 @@ class PupilPlots(GenericPlots):
                    plot_range: Tuple[float,float]=(-np.inf, +np.inf),
                    eyes: str|list=[],
                    show_events: bool=True,
-                   show_blinks: bool=True,
+                   shade_masked="strict",
                    show_layers: bool=False,
                    layers_kw: dict=None,
                    show_bands: bool=True,
                    units: str="sec",
-                   label_prefix: str="",
+                   label: str=None,
                    style: dict=None,
                    highlight=None,
                    highlight_color="lightblue",
@@ -52,9 +53,11 @@ class PupilPlots(GenericPlots):
             eye(s) to plot; if empty, all eyes with pupil data are plotted
         show_events : bool
             plot events as vertical lines with labels
-        show_blinks : bool
-            highlight masked or interpolated regions of the pupil data (e.g.,
-            detected blinks; the ``"strict"`` mask policy) with a red background
+        shade_masked : bool or str
+            shade the masked samples of the pupil with a light red
+            background: a mask policy (default ``"strict"``: masked or
+            interpolated, e.g. detected blinks), True (the default mask
+            policy: interpolated samples are not shaded), or False
         show_layers : bool
             add a panel below the pupil that shows the mask layers of the
             pupil of the plotted eyes and the samples that are unusable
@@ -73,9 +76,9 @@ class PupilPlots(GenericPlots):
         units : str
             units of the time axis: one of "sec"=seconds (default),
             "ms"=millisec, "min"=minutes, "h"=hours
-        label_prefix : str
-            Prefix to add to labels in the legend. Useful for overlaying multiple datasets.
-            Default is "" (no prefix).
+        label : str, optional
+            label of the lines in the legend (before the eye, e.g. "raw
+            (left)"); for several datasets in one plot (see the examples)
         style : dict or dict of dicts
             Styling for plotted lines. Can be:
 
@@ -83,17 +86,19 @@ class PupilPlots(GenericPlots):
             - Dict of dicts: Per-eye styling (e.g., {'left': {'linestyle': '-'}, 'right': {'linestyle': '--'}})
 
             Default is None (uses matplotlib defaults with automatic per-eye colors and linestyles).
-        highlight : Intervals, Epochs or list of them, optional
-            periods to shade in the background (e.g., trials from
-            :meth:`~pypillometry.EyeData.get_intervals`), converted to the
-            units of the time axis
+        highlight : Intervals, Epochs, str or list of them, optional
+            periods to shade in the background: intervals (e.g., trials
+            from :meth:`~pypillometry.EyeData.get_intervals`), converted to
+            the units of the time axis, or the name of a mask layer (e.g.
+            ``"blink"``: where it is set in the pupil of the plotted eyes)
         highlight_color : color or list of colors, optional
             color of the shading: one for all or one per element of
             `highlight`; default "lightblue"
         title : str, optional
             title of the plot
         ax : matplotlib.axes.Axes, optional
-            axes to plot on; default: the current axes
+            axes to plot on (e.g., returned by an earlier call, to plot
+            several datasets together); default: the current axes
         layers_ax : matplotlib.axes.Axes, optional
             axes for the layer panel (`show_layers`); default: new axes
             below `ax`
@@ -137,7 +142,7 @@ class PupilPlots(GenericPlots):
            >>> trials = d.get_intervals(start="F_", end="R_")
            >>> stim = d.get_epochs("S_", (0, 1000) * u.ms)
            >>> fig, ax = plt.subplots(figsize=(10, 3))
-           >>> ax = d.plot.plot_pupil(plot_range=(0, 20) * u.sec, show_blinks=False,
+           >>> ax = d.plot.plot_pupil(plot_range=(0, 20) * u.sec, shade_masked=False,
            ...                        highlight=[trials, stim],
            ...                        highlight_color=["lightgrey", "green"], ax=ax)
 
@@ -154,6 +159,10 @@ class PupilPlots(GenericPlots):
            >>> ax = d.plot.plot_pupil(plot_range=(0, 20) * u.sec, show_layers=True, ax=ax)
         """
         from ._bands import band_keys, fill_band
+        label = pop_renamed(kwargs, "label_prefix", "label", label, "plot_pupil")
+        shade_masked = pop_renamed(kwargs, "show_blinks", "shade_masked", shade_masked,
+                                   "plot_pupil",
+                                   convert=lambda v: "strict" if v else False)
         self._d._require("pupil")
         eyes = self._d._eyes_with(eyes, "pupil")
         logger.debug("Plotting eyes %s"%eyes)
@@ -194,45 +203,9 @@ class PupilPlots(GenericPlots):
         tx=tx[startix:endix]
         ax = get_ax(ax)
 
-        # Determine if style is per-eye or global
-        per_eye_style = (style is not None and 
-                         isinstance(style, dict) and 
-                         any(isinstance(v, dict) for v in style.values()))
-        
-        # Define differentiation properties for multiple eyes
-        # These cycle through different linestyles to keep eyes distinguishable
-        linestyles = ['-', '--', '-.', ':']
-        
         # plot timeseries
         for idx, eye in enumerate(eyes):
-            # Build label with optional prefix
-            if label_prefix:
-                label = f"{label_prefix}_{eye}"
-            else:
-                label = eye
-            
-            # Prepare plot kwargs with style
-            plot_kwargs = {'label': label}
-            
-            if style is not None:
-                if per_eye_style:
-                    # Per-eye styling: use eye-specific style if available
-                    if eye in style:
-                        plot_kwargs.update(style[eye])
-                else:
-                    # Global style: apply to all, but add differentiation for multiple eyes
-                    plot_kwargs.update(style)
-                    
-                    # If multiple eyes and no explicit differentiation, vary linestyle
-                    if len(eyes) > 1:
-                        # Only add differentiation if not explicitly set in style
-                        if 'linestyle' not in style and 'ls' not in style:
-                            plot_kwargs['linestyle'] = linestyles[idx % len(linestyles)]
-            elif len(eyes) > 1:
-                # No style provided but multiple eyes: use default colors with varied linestyles
-                plot_kwargs['linestyle'] = linestyles[idx % len(linestyles)]
-            plot_kwargs.update(kwargs)
-
+            plot_kwargs = line_kwargs(eye, idx, len(eyes), label, style, kwargs)
             line, = ax.plot(tx, self._d.data[eye,"pupil"][startix:endix], **plot_kwargs)
             band = band_keys(self._d.data, f"{eye}_pupil") if show_bands else None
             if band is not None:
@@ -247,34 +220,17 @@ class PupilPlots(GenericPlots):
             for ev,lab in zip(evon,evlab):
                 ax.text(ev, ll+(ul-ll)/2., "%s"%lab, fontsize=8, rotation=90)
         
-        # highlight if a blink in any of the eyes
-        if show_blinks:
+        shade, policy = mask_policy(shade_masked)
+        if shade:
+            mask = np.zeros(len(tx), dtype=bool)
             for eye in eyes:
-                if f"{eye}_pupil" not in self._d.data:
-                    continue
-                mask = self._d.data.get_policy_mask(f"{eye}_pupil", "strict")
-                masked_segment = mask[startix:endix]
-                blink_spans = []
-                in_blink = False
-                span_start = 0
-                for idx, value in enumerate(masked_segment):
-                    if value and not in_blink:
-                        in_blink = True
-                        span_start = idx
-                    elif not value and in_blink:
-                        blink_spans.append((span_start, idx))
-                        in_blink = False
-                if in_blink:
-                    blink_spans.append((span_start, len(masked_segment)))
-
-                for sblink, eblink in blink_spans:
-                    ax.axvspan(tx[sblink], tx[min(eblink - 1, len(tx) - 1)], color="red", alpha=0.1,
-                               lw=0, zorder=0)
-
+                if f"{eye}_pupil" in self._d.data:
+                    mask |= self._d.data.get_policy_mask(f"{eye}_pupil", policy)[startix:endix]
+            shade_runs(ax, tx, mask)
 
         if len(tx):
             self._draw_highlight([ax], highlight, highlight_color, units,
-                                 (tx[0], tx[-1]))
+                                 (tx[0], tx[-1]), [f"{eye}_pupil" for eye in eyes])
 
         ax.legend()
         if show_layers:
