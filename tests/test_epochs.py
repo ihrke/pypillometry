@@ -199,8 +199,8 @@ class TestMethodsAcceptEpochs:
         import matplotlib
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
-        figs = self.make().plot.plot_intervals(self.epochs(), nrow=1, ncol=2)
-        assert len(figs) == 1
+        fig = self.make().plot.plot_intervals(self.epochs(), ncols=2)
+        assert len(fig.axes) == len(self.epochs())
         plt.close("all")
 
     def test_type_error(self):
@@ -393,8 +393,8 @@ def test_plot_intervals_past_the_end():
                    sampling_rate=100, event_onsets=[100., 9900.], event_labels=["a", "a"])
     for ep in [d.get_epochs("a", window=(-200, 500) * u.ms),
                d.get_epochs("a", window=(-20, 50))]:
-        figs = d.plot.plot_intervals(ep, show_mask=True, nrow=1, ncol=2)
-        assert len(figs) == 1
+        fig = d.plot.plot_intervals(ep, shade_masked=True, ncols=2)
+        assert len(fig.axes) == 2
     plt.close("all")
 
 

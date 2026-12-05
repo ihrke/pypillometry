@@ -24,28 +24,23 @@ class TestPlottingReturnValues(unittest.TestCase):
         """Clean up after each test"""
         plt.close('all')
     
-    def test_plot_intervals_returns_list(self):
-        """Test that plot_intervals returns a list"""
+    def test_plot_intervals_returns_figure(self):
+        """plot_intervals returns one figure with one panel per interval"""
         intervals = self.data.get_epochs("F", window=(-200, 200), units="ms")
-        figs = self.data.plot.plot_intervals(intervals, nrow=1, ncol=1)
-        self.assertIsInstance(figs, list)
-    
-    def test_plot_intervals_returns_figures(self):
-        """Test that plot_intervals returns Figure objects"""
+        fig = self.data.plot.plot_intervals(intervals)
+        self.assertIsInstance(fig, plt.Figure)
+        self.assertEqual(len(fig.axes), len(intervals))
+
+    def test_plot_intervals_pdf_pages(self):
+        """with pdf_file: one figure per page of `per_page` intervals"""
+        import os, tempfile
         intervals = self.data.get_epochs("F", window=(-200, 200), units="ms")
-        figs = self.data.plot.plot_intervals(intervals, nrow=1, ncol=1)
-        for fig in figs:
-            self.assertIsInstance(fig, plt.Figure)
-    
-    def test_plot_intervals_correct_figure_count(self):
-        """Test that plot_intervals returns correct number of figures"""
-        # With nrow=2, ncol=2, we have 4 subplots per figure
-        intervals = self.data.get_epochs("F", window=(-200, 200), units="ms")
-        if len(intervals) >= 5:
-            # Take first 5 intervals
-            intervals_subset = intervals.keep(np.arange(len(intervals)) < 5)
-            figs = self.data.plot.plot_intervals(intervals_subset, nrow=2, ncol=2)
+        intervals_subset = intervals.keep(np.arange(len(intervals)) < 5)
+        with tempfile.TemporaryDirectory() as tmp:
+            figs = self.data.plot.plot_intervals(intervals_subset, per_page=4,
+                                                 pdf_file=os.path.join(tmp, "p.pdf"))
             self.assertEqual(len(figs), 2)
+            self.assertEqual([len(f.axes) for f in figs], [4, 1])
     
     def test_plot_timeseries_creates_axes(self):
         """Test that plot_timeseries creates the correct number of axes"""
@@ -89,16 +84,14 @@ class TestPlottingReturnValues(unittest.TestCase):
         for fig in figs:
             self.assertIsInstance(fig, plt.Figure)
     
-    def test_plot_blinks_returns_list(self):
-        """Test that plot_blinks returns a list"""
-        figs = self.data.plot.plot_blinks()
-        self.assertIsInstance(figs, list)
-    
-    def test_plot_blinks_returns_figures(self):
-        """Test that plot_blinks returns Figure objects"""
-        figs = self.data.plot.plot_blinks()
-        for fig in figs:
-            self.assertIsInstance(fig, plt.Figure)
+    def test_plot_blinks_returns_figure(self):
+        """plot_blinks returns a figure with one panel per blink (None
+        without blinks)"""
+        self.assertIsNone(self.data.plot.plot_blinks())
+        d = self.data.pupil.blinks_detect(inplace=False)
+        fig = d.plot.plot_blinks(eyes="left")
+        self.assertIsInstance(fig, plt.Figure)
+        self.assertEqual(len(fig.axes), len(d.get_blinks("left", "pupil")["left_pupil"]))
 
 
 class TestPlottingEmptyReturns(unittest.TestCase):
@@ -116,9 +109,10 @@ class TestPlottingEmptyReturns(unittest.TestCase):
     def test_plot_intervals_with_intervals_object(self):
         """Test with Intervals object"""
         intervals = self.data.get_epochs("F", window=(-200, 200), units="ms")
-        figs = self.data.plot.plot_intervals(intervals)
-        self.assertIsInstance(figs, list)
-        self.assertGreater(len(figs), 0)
+        fig = self.data.plot.plot_intervals(intervals.to_intervals())
+        self.assertIsInstance(fig, plt.Figure)
+        with self.assertRaisesRegex(ValueError, "no intervals"):
+            self.data.plot.plot_intervals(pp.Intervals([], units="ms"))
 
 
 if __name__ == '__main__':

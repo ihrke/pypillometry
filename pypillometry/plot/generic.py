@@ -36,14 +36,16 @@ class GenericPlots(Namespace):
             logger.warning(f"interv gives {n} figures; plain numbers are in `units`")
 
     def _draw_highlight(self, axes, highlight, highlight_color, units, xrange,
-                        keys=()) -> None:
+                        keys=(), offset: float = 0.) -> None:
         """
         Shade the periods in `highlight` on all `axes`, whose time axis is in
         `units`, limited to `xrange` = (start, end) of the plotted data.
 
         `highlight` is an Intervals or Epochs object, the name of a mask
         layer (shaded where it is set in any of the channels `keys`, e.g.
-        ``"left_pupil"``), or a list or tuple of them.
+        ``"left_pupil"``), or a list or tuple of them. For a time axis
+        relative to a point, `offset` (in `units`) is subtracted from the
+        times of the periods; `xrange` is on the axis.
         """
         from matplotlib.colors import is_color_like
         if highlight is None:
@@ -66,7 +68,7 @@ class GenericPlots(Namespace):
             periods = (self._layer_periods(item, keys, units) if isinstance(item, str)
                        else _as_intervals(item).to_units(units, self._d).intervals)
             for start, end in periods:
-                start, end = max(start, lo), min(end, hi)
+                start, end = max(start - offset, lo), min(end - offset, hi)
                 if start < end:
                     for ax in axes:
                         ax.axvspan(start, end, color=color, alpha=0.3, zorder=0,
@@ -149,140 +151,230 @@ class GenericPlots(Namespace):
 
     def plot_intervals(self, intervals: Intervals,
                        eyes: str|list=[], variables: str|list=[],
-                       pdf_file: Optional[str]=None, nrow: int=5, ncol: int=3, 
-                       figsize: Tuple[int,int]=(10,10), 
-                       show_mask: bool=False,
-                       show_index: bool=True) -> list["Figure"]:
+                       pad=0, units: str="ms",
+                       highlight=None, highlight_color="lightblue",
+                       show_masked: bool=True, shade_masked=False,
+                       label: str=None, style: dict=None,
+                       ncols: int=None, sharey: bool=False,
+                       show_index: bool=False, title: str=None,
+                       axes=None, figsize: Tuple[float,float]=None,
+                       pdf_file: Optional[str]=None, per_page: int=15,
+                       **kwargs) -> "Figure | list[Figure]":
         """
-        Plotting data around intervals.
+        Plot the data around intervals, one panel per interval.
 
-        Intervals can be extracted with
-        :meth:`~pypillometry.EyeData.get_epochs` or
-        :meth:`~pypillometry.EyeData.get_intervals`.
-        Each interval gets a separate subplot.
-        The data is plotted for each eye and variable in different colors.
-        The x-axis is plotted in the units of the Intervals object.
-        If the intervals contain event onsets, these are marked by a
-        dashed red line.
+        Intervals come from, e.g., :meth:`~pypillometry.EyeData.get_epochs`,
+        :meth:`~pypillometry.EyeData.get_intervals` or
+        :meth:`~pypillometry.EyeData.get_blinks`. In each panel, the time
+        is relative to the event of the interval (Epochs, e.g. the
+        stimulus; marked by a dashed line) or to the start of the interval.
+        All eyes and variables are plotted into each panel.
+
+        To compare two versions of the data (e.g., before and after a
+        correction), plot the second one onto the figure of the first
+        (`axes`, see the examples).
 
         Parameters
         ----------
         intervals : Intervals or Epochs
-            the intervals to plot (e.g., from
-            :meth:`~pypillometry.EyeData.get_epochs`); Epochs are
-            plotted in ms, with a line at each event onset
+            the intervals to plot
         eyes : str or list
             eyes to plot; if empty, all available eyes are plotted
         variables : str or list
             variables to plot; if empty, all available variables are plotted
-        pdf_file : str or None
-            if the name of a file is given, the figures are saved into a
-            multi-page PDF file (missing directories are created)
-        nrow : int
-            number of rows for the subplots for the intervals
-        ncol : int
-            number of columns for the subplots for the intervals
-        figsize : Tuple[int,int]
-            size (width, height) of each figure in inches
-        show_mask : bool
-            shade samples masked (default mask policy) in any of the plotted
-            eyes/variables
+        pad : float, str or tuple, optional
+            time before and after each interval that is plotted too: one
+            value for both or ``(before, after)``; plain numbers in ms
+            (e.g. ``"300 ms"``, ``(200, 500)``)
+        units : str
+            units of the time axis ("ms", "sec", "min", "h"); default "ms"
+        highlight : True, Intervals, Epochs, str or list of them, optional
+            periods to shade: True for the intervals themselves (useful with
+            `pad`), other intervals, or the name of a mask layer (e.g.
+            ``"blink"``: where it is set in the plotted channels)
+        highlight_color : color or list of colors, optional
+            color of the shading: one for all or one per element of
+            `highlight`; default "lightblue"
+        show_masked : bool
+            plot the values of the masked samples (default True), or leave
+            gaps
+        shade_masked : bool or str
+            shade the samples that are masked in any of the plotted channels
+            with a light red background: False (default), True (default
+            mask policy) or a mask policy (e.g. ``"strict"``)
+        label : str, optional
+            label of the lines in the legend (before the eye, e.g. "raw
+            (left)")
+        style : dict or dict of dicts, optional
+            line properties for all eyes, or one dict per eye
+        ncols : int, optional
+            number of panels per row; default: up to 4
+        sharey : bool
+            same y-axis limits in all panels (default False)
         show_index : bool
-            plot a number with the interval's index (e.g., for identifying abnormal blinks)
+            number the panels (the index of the interval, from 1), e.g. to
+            find abnormal blinks; default False
+        title : str, optional
+            title of the figure
+        axes : Figure or list of matplotlib.axes.Axes, optional
+            the figure returned by an earlier call with the same intervals
+            (to plot another dataset into it) or one axes per interval;
+            default: a new figure
+        figsize : tuple, optional
+            size of the figure (of each page with `pdf_file`); default: by
+            the number of panels
+        pdf_file : str, optional
+            write the plots into this multi-page PDF file instead, with
+            `per_page` intervals per page (missing directories are created)
+        per_page : int
+            intervals per page of the PDF file (default 15)
+        **kwargs
+            passed to :meth:`matplotlib.axes.Axes.plot` for all lines (e.g.
+            ``color``)
 
         Returns
         -------
-        list of matplotlib.figure.Figure
-            one figure per `nrow` x `ncol` intervals (also returned when
-            `pdf_file` is given; the figures are then closed)
+        matplotlib.figure.Figure or list of Figure
+            the figure; with `pdf_file`, the list of pages (closed)
 
         Raises
         ------
         TypeError
             if `intervals` is not an :class:`~pypillometry.Intervals` or
             :class:`~pypillometry.Epochs` object
+        ValueError
+            if there are no intervals, if `axes` does not have one axes per
+            interval, or if `axes` and `pdf_file` are both given
 
         Examples
         --------
-        The pupil around each stimulus, one panel per interval:
+        The pupil around each stimulus:
 
         .. plot::
 
            >>> import pypillometry as pp
            >>> from pypillometry import u
-           >>> import matplotlib.pyplot as plt
            >>> d = pp.get_example_data("rlmw_002_short")
            >>> epochs = d.get_epochs("S_", (-500, 2500) * u.ms)
-           >>> figs = d.plot.plot_intervals(epochs, variables="pupil", nrow=2, ncol=5,
-           ...                              figsize=(12, 4))
+           >>> fig = d.plot.plot_intervals(epochs, variables="pupil", eyes="left")
+
+        The blinks before and after the interpolation: the second call draws
+        onto the figure of the first; the blinks are shaded.
+
+        .. plot::
+
+           >>> import pypillometry as pp
+           >>> d = pp.get_example_data("rlmw_002_short").pupil.blinks_detect()
+           >>> d2 = d.pupil.blinks_interpolate(inplace=False)
+           >>> blinks = d.get_blinks(eyes="left", variables="pupil")["left_pupil"]
+           >>> fig = d.plot.plot_intervals(blinks, eyes="left", variables="pupil",
+           ...                             pad="300 ms", label="raw", color="0.6")
+           >>> fig = d2.plot.plot_intervals(blinks, eyes="left", variables="pupil",
+           ...                              pad="300 ms", label="interpolated",
+           ...                              highlight=True, axes=fig)
         """
         import matplotlib.pyplot as plt
-        intervals = _as_intervals(intervals)
-        
-        obj = self._d  # EyeData object
-        nsubplots = nrow * ncol  # number of subplots per figure
-        
-        # x-axis in the units of the Intervals (sample numbers for indices)
-        if intervals.units == "samples":
-            xvals = np.arange(len(obj.tx), dtype=float)
-        else:
-            xvals = _ms_to(obj.tx, intervals.units)
-        
+        from ._axes import line_kwargs as _line_kwargs
+        nrow, ncol = kwargs.pop("nrow", None), kwargs.pop("ncol", None)
+        if nrow is not None or ncol is not None:
+            import warnings
+            warnings.warn("plot_intervals(): `nrow` and `ncol` are deprecated, use "
+                          "`ncols` (and `per_page` with `pdf_file`)", FutureWarning,
+                          stacklevel=2)
+            ncols = ncols or ncol
+            if pdf_file is not None and nrow and ncol:
+                per_page = nrow * ncol
+        shade_masked = pop_renamed(kwargs, "show_mask", "shade_masked", shade_masked,
+                                   "plot_intervals")
+        if axes is not None and pdf_file is not None:
+            raise ValueError("give either axes or pdf_file")
+        obj = self._d
+        ivs = _as_intervals(intervals).to_units("ms", obj)
         pairs = obj.data.select(eyes, variables)
-        
-        # Convert Intervals to indices for data slicing
-        intervals_idx = intervals.to_units("samples", obj).intervals
-            
-        nfig = int(np.ceil(len(intervals_idx) / nsubplots))
+        eyes_ = list(dict.fromkeys(e for e, _ in pairs))
+        vars_ = list(dict.fromkeys(v for _, v in pairs))
+        keys = ["_".join(p) for p in pairs]
+        before, after = (pad, pad) if np.ndim(pad) == 0 and not isinstance(pad, tuple) \
+            else pad
+        before, after = float(parse_time(before)), float(parse_time(after))
+        onsets = ivs.event_onsets
+        shade, policy = mask_policy(shade_masked)
+        units = normalize_unit(units)
+        scale = float(_ms_to(1., units))
+        n = len(ivs)
+        if n == 0:
+            raise ValueError("no intervals to plot")
 
-        figs = []
-        
-        iinterv = 0
-        for i in range(nfig):
-            fig = plt.figure(figsize=figsize)
-            axs = fig.subplots(nrow, ncol)
-            # Ensure axs is always iterable (flatten if array, wrap if single Axes)
-            if isinstance(axs, np.ndarray):
-                axs = axs.flatten()
-            elif not isinstance(axs, Iterable):
-                axs = [axs]
-
-            for ix, (start, end) in enumerate(intervals_idx[(i*nsubplots):(i+1)*nsubplots]):
-                iinterv += 1
-                slic = slice(max(int(start), 0), max(int(end), 0))
-                ax = axs[ix]
-                for eye, var in pairs:
-                    ax.plot(xvals[slic], obj.data[eye, var][slic], label="%s_%s" % (eye, var))
-
-                # Plot vertical line at event onset
-                if intervals.event_onsets is not None and len(intervals.event_onsets) > (iinterv - 1):
-                    event_onset = intervals.event_onsets[iinterv - 1]
-                    ax.axvline(event_onset, color='red', linestyle='--', 
-                              linewidth=1, alpha=0.7, zorder=1)
-
-                if show_mask:
-                    # union of the masks of all plotted eyes/variables
-                    # (the slice may run past the end of the data)
-                    mask = np.zeros(len(xvals[slic]), dtype=bool)
-                    for eye, var in pairs:
-                        mask |= obj.data.get_policy_mask(eye + "_" + var)[slic]
-                    txm = xvals[slic]
-                    mint = obj._mask_to_intervals_list(mask)
-                    for sm, em in mint:
-                        # em is exclusive (Python convention), so use em-1 for the actual last index
-                        ax.axvspan(txm[sm], txm[em-1], color="grey", alpha=0.3)
-                if show_index: 
-                    ax.text(0.5, 0.5, '%i' % (iinterv), fontsize=12, horizontalalignment='center',     
-                            verticalalignment='center', transform=ax.transAxes)
-            figs.append(fig)
-            
-            # Close figure immediately after creation if saving to PDF to prevent display and memory issues
-            if pdf_file is not None:
-                plt.close(fig)
+        def new_figure(m):
+            nc = max(1, min(ncols or 4, m))
+            nr = int(np.ceil(m / nc))
+            fig = plt.figure(figsize=figsize or (3.2 * nc, 2.4 * nr + 0.4),
+                             layout="constrained")
+            axs = list(fig.subplots(nr, nc, squeeze=False).ravel())
+            for ax in axs[m:]:
+                fig.delaxes(ax)
+            return fig, axs[:m]
 
         if pdf_file is not None:
+            pages = [range(i, min(i + per_page, n)) for i in range(0, n, per_page)]
+        else:
+            pages = [range(n)]
+        figs = []
+        for page in pages:
+            if axes is not None:
+                fig, axs = get_axes(axes, len(page), "interval")
+            else:
+                fig, axs = new_figure(len(page))
+            for ax, i in zip(axs, page):
+                start, end = ivs.intervals[i]
+                zero = float(onsets[i]) if onsets is not None else float(start)
+                sel = (obj.tx >= start - before) & (obj.tx <= end + after)
+                x = (obj.tx[sel] - zero) * scale
+                for eye, var in pairs:
+                    y = obj.data[eye, var] if show_masked else obj[eye, var]
+                    ax.plot(x, y[sel], **_line_kwargs(
+                        eye, eyes_.index(eye), len(eyes_), label, style, kwargs,
+                        var if len(vars_) > 1 else None))
+                if len(x):
+                    xr = (x[0], x[-1])
+                    if highlight is True:
+                        lo, hi = max((start - zero) * scale, xr[0]), min((end - zero) * scale, xr[1])
+                        if lo < hi:
+                            ax.axvspan(lo, hi, color=highlight_color, alpha=0.3, zorder=0,
+                                       linewidth=0)
+                    elif highlight is not None:
+                        self._draw_highlight([ax], highlight, highlight_color, units, xr,
+                                             keys, offset=zero * scale)
+                    if shade:
+                        mask = np.zeros(sel.sum(), dtype=bool)
+                        for key in keys:
+                            mask |= obj.data.get_policy_mask(key, policy)[sel]
+                        shade_runs(ax, x, mask)
+                if onsets is not None:
+                    ax.axvline(0, color="grey", linestyle="--", linewidth=1, alpha=0.7,
+                               zorder=1)
+                if show_index:
+                    ax.text(0.02, 0.97, f"{i + 1}", transform=ax.transAxes, fontsize=8,
+                            va="top", ha="left", color="0.4")
+            nc = max(1, min(ncols or 4, len(page)))
+            for j, ax in enumerate(axs):
+                if j + nc >= len(axs):          # no panel below
+                    ax.set_xlabel(f"time ({units})")
+                if j % nc == 0:
+                    ax.set_ylabel(", ".join(vars_))
+            if sharey and axs:
+                lims = np.array([ax.get_ylim() for ax in axs])
+                for ax in axs:
+                    ax.set_ylim(lims[:, 0].min(), lims[:, 1].max())
+            if axs:
+                axs[0].legend(fontsize="small", frameon=False)
+            if title is not None:
+                fig.suptitle(title)
+            figs.append(fig)
+        if pdf_file is not None:
             write_pdf(figs, pdf_file)
-        return figs
+            return figs
+        return figs[0]
 
     def plot_timeseries(self, 
             plot_range: tuple=(-np.inf, +np.inf),

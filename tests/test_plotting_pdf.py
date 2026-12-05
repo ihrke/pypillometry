@@ -68,7 +68,8 @@ class TestPlottingPDFGeneration(unittest.TestCase):
         pdf_path = os.path.join(self.temp_dir, "test_blinks.pdf")
         
         # plot_blinks internally calls plot_intervals which handles PDF
-        figs = self.data.plot.plot_blinks(pdf_file=pdf_path)
+        figs = self.data.pupil.blinks_detect(inplace=False).plot.plot_blinks(
+            pdf_file=pdf_path)
         
         # Check if PDF was created (plot_blinks may have different behavior)
         # It might create the PDF or just return figures
