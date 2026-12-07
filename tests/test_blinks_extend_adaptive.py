@@ -5,7 +5,9 @@ import pytest
 from scipy.ndimage import gaussian_filter1d
 
 import pypillometry as pp
-from pypillometry.signal import tune_post_margins
+from loguru import logger
+
+from pypillometry.signal import NoCleanSignal, tune_post_margins
 
 FS = 250
 
@@ -87,8 +89,19 @@ class TestTunePostMargins:
             tune_post_margins(y, bl, FS, coarse=0, **ARGS)
         with pytest.raises(ValueError, match="no blinks"):
             tune_post_margins(y, np.zeros((0, 2)), FS, **ARGS)
-        with pytest.raises(ValueError, match="no blink can be used"):
+        with pytest.raises(NoCleanSignal, match="no blink can be used"):
             tune_post_margins(y, bl, FS, missing=np.ones(len(y), dtype=bool), **ARGS)
+
+    def test_no_clean_stretch(self):
+        """gaps every 1.5 s: no place for the transplanted blinks; the
+        message says how much clean signal is needed"""
+        y, bl = session(minutes=3)
+        gaps = np.zeros(len(y), dtype=bool)
+        for s in range(0, len(y), ms(1500)):
+            gaps[s:s + ms(20)] = True
+        with pytest.raises(NoCleanSignal, match=r"needs 2\.\d s .*longest clean stretch is 1\.\d s"):
+            tune_post_margins(y, bl, FS, missing=gaps, **{**ARGS, "clearance": ms(800)})
+        assert issubclass(NoCleanSignal, ValueError)
 
 
 def simulated(w, minutes="6 min", seed=3):
@@ -140,3 +153,63 @@ class TestBlinksExtendAdaptive:
         before = d.get_blinks("left", "pupil", units="samples")["left_pupil"].intervals
         d = d.pupil.blinks_extend_adaptive(kernel=None, **FAST)
         assert d.get_blinks("left", "pupil", units="samples")["left_pupil"].intervals == before
+
+
+def binocular(seed=3):
+    return (pp.sim.Simulation("4 min", fs=FS, eyes=["left", "right"], seed=seed).pupil()
+            .units(800).blinks(rate="15/min", w=0.3).noise(0.1).run()).pupil.blinks_detect()
+
+
+def fragment(d, eye, every="1.5 s"):
+    """short dropouts (20 ms) every `every` in the pupil of `eye`"""
+    y = d.data[f"{eye}_pupil"]
+    for s in range(0, len(y), d._samples(every)):
+        y[s:s + d._samples("20 ms")] = np.nan
+    return d
+
+
+def blinks_of(d, eye):
+    return d.get_blinks(eye, "pupil", units="samples")[f"{eye}_pupil"].intervals
+
+
+class TestFragmentedData:
+    """An eye too fragmented for the tuning is skipped with a warning (or gets
+    the margins of the other eye with `fallback`) instead of an error."""
+
+    @pytest.fixture
+    def warnings(self):
+        messages = []
+        handler = logger.add(lambda m: messages.append(m), level="WARNING")
+        yield messages
+        logger.remove(handler)
+
+    def test_one_eye_fragmented(self, warnings):
+        d = fragment(binocular(), "right")
+        before = blinks_of(d, "right")
+        d2 = d.pupil.blinks_extend_adaptive(kernel=None, inplace=False, **FAST)
+        assert blinks_of(d2, "right") == before
+        assert sum("right_pupil: blinks not extended" in m for m in warnings) == 1
+        assert any("fallback=True" in m for m in warnings)
+        # the left eye as without the right one (same random numbers)
+        d3 = d.pupil.blinks_extend_adaptive(eyes="left", kernel=None, inplace=False, **FAST)
+        assert blinks_of(d2, "left") == blinks_of(d3, "left") != blinks_of(d, "left")
+
+    def test_both_eyes_fragmented(self, warnings):
+        d = fragment(fragment(binocular(), "right"), "left")
+        before = {eye: blinks_of(d, eye) for eye in ("left", "right")}
+        d2 = d.pupil.blinks_extend_adaptive(kernel=None, inplace=False, fallback=True, **FAST)
+        assert {eye: blinks_of(d2, eye) for eye in ("left", "right")} == before
+        assert sum("blinks not extended" in m for m in warnings) == 2
+
+    def test_fallback(self, warnings):
+        d = fragment(binocular(), "right")
+        before = np.array(blinks_of(d, "right"))
+        d2 = d.pupil.blinks_extend_adaptive(kernel=None, inplace=False, fallback=True, **FAST)
+        after = np.array(blinks_of(d2, "right"))
+        assert any("margins of left_pupil" in m for m in warnings)
+        # the right blinks are extended by the (single) margin of the left eye
+        def extensions(b0, b1):
+            return [b - e for (s, e) in b0 for (a, b) in b1 if a == s]
+        margin = np.median(extensions(blinks_of(d, "left"), blinks_of(d2, "left")))
+        ext = extensions(before, after)
+        assert len(ext) > 0.5 * len(before) and np.median(ext) == margin > 0
