@@ -44,8 +44,10 @@ if TYPE_CHECKING:
 _INTERP_DEFAULTS = {
     "mahot": dict(winsize=30, rate_onset="2sd", rate_offset="2sd", margin=(10, 30),
                   interp_type="cubic", max_duration=2000, level=None),
-    "kalman": dict(optimize=False, margin=(50, 150)),
+    "kalman": dict(optimize=False, margin=None),
 }
+#: start of the margin of the Kalman method in blinks_optimize_parameters() (ms)
+_KALMAN_MARGIN_START = (50, 150)
 
 
 #: minimal size (samples) of the Savitzky-Golay window of the velocity
@@ -1670,8 +1672,7 @@ class PupilNamespace(Namespace["EyeData"]):
             if unknown:
                 raise ValueError(f"method='kalman' only tunes the margin (start, bounds) and "
                                  f"uses blinkwindow (fixed); got {', '.join(sorted(unknown))}")
-            kalman_margin = d._samples((start or {}).get("margin",
-                                                         _INTERP_DEFAULTS["kalman"]["margin"]),
+            kalman_margin = d._samples((start or {}).get("margin", _KALMAN_MARGIN_START),
                                        rounding="up")
             kalman_window = d._samples((fixed or {}).get("blinkwindow", 500))
             start_pars, max_duration = {}, None
@@ -1824,7 +1825,8 @@ class PupilNamespace(Namespace["EyeData"]):
         :meth:`blinks_detect` (and before masks that cover the samples
         after the blinks, e.g. :meth:`mask_transients`), then interpolate
         the stored blinks as they are (e.g.,
-        ``blinks_interpolate(method="kalman", margin=None)``). Running it
+        ``blinks_interpolate(method="kalman")``, which replaces exactly the
+        stored blinks). Running it
         again extends the blinks only a little more (their ends are then
         after the slow openings). Eyes whose pupil has interpolated samples
         are skipped with a warning, and so are eyes whose data are too
@@ -1899,7 +1901,7 @@ class PupilNamespace(Namespace["EyeData"]):
         Examples
         --------
         >>> d = d.pupil.blinks_detect().pupil.blinks_extend_adaptive()  # doctest: +SKIP
-        >>> d = d.pupil.blinks_interpolate(method="kalman", margin=None)  # doctest: +SKIP
+        >>> d = d.pupil.blinks_interpolate(method="kalman")  # doctest: +SKIP
         """
         self._d._require("pupil")
         obj = self._d._get_inplace(inplace)
@@ -2092,11 +2094,12 @@ class PupilNamespace(Namespace["EyeData"]):
           measurement noise. The time scales of the components are fixed
           and the noise level is estimated from the data (with
           ``optimize=True``, all parameters are fitted, which is much
-          slower). Each blink is replaced from its core (its first to its
-          last missing sample; the whole blink if it has none) with `margin`
-          before and after it, which should cover the transients around the
-          blink (see :meth:`blinks_optimize_parameters`); with
-          ``margin=None``, exactly the stored blinks are replaced.
+          slower). By default, exactly the stored blinks are replaced (as
+          detected, which includes the transients around the dropout, or
+          as extended by :meth:`blinks_extend_adaptive`); with `margin`,
+          each blink is replaced from its core (its first to its last
+          missing sample; the whole blink if it has none) with `margin`
+          before and after it (see :meth:`blinks_optimize_parameters`).
 
         Each method has its own parameters (see below), passed as keyword
         arguments. Parameters of another method are ignored with a warning,
@@ -2156,7 +2159,7 @@ class PupilNamespace(Namespace["EyeData"]):
             (in ms, or with units, e.g. ``(10, 30) * u.ms``); default
             ``(10, 30)``. ``"kalman"``: time before and after the core of
             each blink that is replaced too (the transients); default
-            ``(50, 150)``; `None`: exactly the stored blinks
+            `None`: exactly the stored blinks
         interp_type : str
             ``"mahot"``: type of interpolation accepted by
             :func:`scipy.interpolate.interp1d()`; default ``"cubic"``. A

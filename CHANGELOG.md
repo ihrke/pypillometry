@@ -19,6 +19,7 @@
 
 ### Changed behaviour
 
+- `d.pupil.blinks_interpolate(method="kalman")`: by default (`margin=None`), exactly the stored blinks are replaced (as detected, or as extended by `blinks_extend_adaptive()`), instead of the cores with 50/150 ms around them
 - remote `pp.Dataset`s keep the recordings as pypillometry files (`<path>/pypil`) and delete the raw files after the conversion (`keep_raw=True` to keep them); converted recordings are downloaded again only with `ds.download(overwrite=True)`
 - `d.plot.plot_intervals()`, `d.plot.plot_blinks()`: one figure with one panel per interval (pages only with `pdf_file=`), time relative to the event or start of the interval; `plot_blinks()` returns None without blinks
 - plots, renamed parameters (the old names are errors): `label_prefix` -> `label`; `show_blinks` (`plot_pupil`), `show_mask_highlight` (`plot_timeseries`), `show_mask` (`plot_intervals`) -> `shade_masked`; `nrow`/`ncol` of `plot_intervals()`/`plot_blinks()` -> `ncols` (and `per_page` with `pdf_file`); legend entries with a label are "label (eye)"

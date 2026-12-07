@@ -369,14 +369,16 @@ class TestBlinksInterpolateKalman(unittest.TestCase):
 
     def test_fills_all_blinks(self):
         from pypillometry.signal.preproc import blink_stretches
-        exact = self.d.pupil.blinks_interpolate(method="kalman", margin=None, inplace=False)
+        margins = self.d.pupil.blinks_interpolate(method="kalman", margin=(50, 150),
+                                                  inplace=False)
         for eye in self.d.eyes:
             iv = self.d.get_blinks(eye, "pupil", units="samples")[f"{eye}_pupil"]
+            # default: exactly the stored blinks
             blinks = iv.to_mask(self.d).astype(bool)
-            # default: the cores with 50/150 ms (25/75 samples) around them
+            # with a margin: the cores with 50/150 ms (25/75 samples) around them
             stretches = pp.Intervals(blink_stretches(self.d.data[eye, "pupil"], iv, (25, 75)).tolist(),
                                      "samples").to_mask(self.d).astype(bool)
-            for k, replaced in ((self.k, stretches), (exact, blinks)):
+            for k, replaced in ((self.k, blinks), (margins, stretches)):
                 interp = k.data.get_layer(f"{eye}_pupil", "interpolated")
                 np.testing.assert_array_equal(interp, replaced)
                 self.assertFalse(np.isnan(k.data[eye, "pupil"]).any())
