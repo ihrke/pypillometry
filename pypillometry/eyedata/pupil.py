@@ -1790,7 +1790,7 @@ class PupilNamespace(Namespace["EyeData"]):
                                clearance: float=1000, kalman_window: float=500,
                                mode: str="multiplicative", max_core: float=500,
                                se: float=1.0,
-                               min_eff: float=10, fallback: bool=False, seed=None,
+                               min_eff: float=10, fallback: bool=True, seed=None,
                                inplace=None) -> "EyeData":
         """
         Extend the blinks to cover slow openings of the lid, with a margin
@@ -1830,8 +1830,8 @@ class PupilNamespace(Namespace["EyeData"]):
         are skipped with a warning, and so are eyes whose data are too
         fragmented for the tuning (no blink with a clean window, or no
         stretch of clean signal long enough for the transplanted blinks;
-        the warning says how much is needed). With `fallback`, such an eye
-        gets the margins tuned on another eye instead.
+        the warning says how much is needed); such an eye gets the margins
+        tuned on another eye instead (`fallback`).
 
         Parameters
         ----------
@@ -1882,7 +1882,8 @@ class PupilNamespace(Namespace["EyeData"]):
         fallback : bool
             an eye whose data are too fragmented for the tuning gets the
             margins tuned on another eye (at the times of its own blinks;
-            with a warning); default False: its blinks are not extended
+            with a warning; default True); False: its blinks are not
+            extended
         seed : int, optional
             seed of the random numbers (places of the transplanted blinks)
         inplace : bool or None
@@ -1959,6 +1960,8 @@ class PupilNamespace(Namespace["EyeData"]):
                          if str(e).startswith("no clean stretch") else [])
                 if not fallback:
                     hints.append("`fallback=True` uses the margins of another eye")
+                elif not tuned:
+                    hints.append("no other eye could be tuned either")
                 logger.warning(f"{key}: blinks not extended, the data are too fragmented "
                                f"for tuning the margins ({e})"
                                + "".join(f"; {h}" for h in hints))

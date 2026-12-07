@@ -186,7 +186,8 @@ class TestFragmentedData:
     def test_one_eye_fragmented(self, warnings):
         d = fragment(binocular(), "right")
         before = blinks_of(d, "right")
-        d2 = d.pupil.blinks_extend_adaptive(kernel=None, inplace=False, **FAST)
+        d2 = d.pupil.blinks_extend_adaptive(kernel=None, inplace=False, fallback=False,
+                                            **FAST)
         assert blinks_of(d2, "right") == before
         assert sum("right_pupil: blinks not extended" in m for m in warnings) == 1
         assert any("fallback=True" in m for m in warnings)
@@ -197,14 +198,15 @@ class TestFragmentedData:
     def test_both_eyes_fragmented(self, warnings):
         d = fragment(fragment(binocular(), "right"), "left")
         before = {eye: blinks_of(d, eye) for eye in ("left", "right")}
-        d2 = d.pupil.blinks_extend_adaptive(kernel=None, inplace=False, fallback=True, **FAST)
+        d2 = d.pupil.blinks_extend_adaptive(kernel=None, inplace=False, **FAST)
         assert {eye: blinks_of(d2, eye) for eye in ("left", "right")} == before
         assert sum("blinks not extended" in m for m in warnings) == 2
+        assert sum("no other eye could be tuned" in m for m in warnings) == 2
 
     def test_fallback(self, warnings):
         d = fragment(binocular(), "right")
         before = np.array(blinks_of(d, "right"))
-        d2 = d.pupil.blinks_extend_adaptive(kernel=None, inplace=False, fallback=True, **FAST)
+        d2 = d.pupil.blinks_extend_adaptive(kernel=None, inplace=False, **FAST)  # default
         after = np.array(blinks_of(d2, "right"))
         assert any("margins of left_pupil" in m for m in warnings)
         # the right blinks are extended by the (single) margin of the left eye
