@@ -50,3 +50,28 @@ def test_debug_log_names_channels():
         d.pupil.lowpass_filter(3, eyes="left")
     assert ("scale", "channels: right_pupil") in records
     assert ("lowpass_filter", "channels: left_pupil") in records
+
+
+def test_level_names():
+    """full names, case ignored, and the short names DBG, WARN, ERR, CRIT"""
+    try:
+        for given, name in [("WARN", "WARNING"), ("warning", "WARNING"), ("ERR", "ERROR"),
+                            ("crit", "CRITICAL"), ("DBG", "DEBUG"), ("Info", "INFO")]:
+            pp.logging_set_level(given)
+            assert pp.logging_get_level() == name
+        with pp.loglevel("WARN"):
+            assert pp.logging_get_level() == "WARNING"
+    finally:
+        pp.logging_set_level("INFO")
+
+
+def test_unknown_level_keeps_logging():
+    """an unknown level is an error, and the current level stays in place"""
+    import pytest
+    pp.logging_set_level("WARNING")
+    try:
+        with pytest.raises(ValueError, match="unknown logging level 'LOUD'.*WARN"):
+            pp.logging_set_level("LOUD")
+        assert pp.logging_get_level() == "WARNING"
+    finally:
+        pp.logging_set_level("INFO")

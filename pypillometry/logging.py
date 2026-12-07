@@ -53,6 +53,22 @@ def _show_progress() -> bool:
     return _enabled and logging_get_level() in ("DEBUG", "INFO")
 
 
+#: the logging levels and short names for them
+_LEVELS = ("TRACE", "DEBUG", "INFO", "SUCCESS", "WARNING", "ERROR", "CRITICAL")
+_LEVEL_ALIASES = {"DBG": "DEBUG", "WARN": "WARNING", "ERR": "ERROR", "CRIT": "CRITICAL"}
+
+
+def _level_name(level) -> str:
+    """The name of the logging level `level` (case ignored, short names such
+    as "WARN" allowed); ValueError if there is none."""
+    name = str(level).strip().upper()
+    name = _LEVEL_ALIASES.get(name, name)
+    if name not in _LEVELS:
+        raise ValueError(f"unknown logging level {level!r}; use one of "
+                         f"{', '.join(_LEVELS)} (or {', '.join(_LEVEL_ALIASES)})")
+    return name
+
+
 def logging_set_level(level="INFO") -> None:
     """
     Set the logging level for all pypillometry submodules.
@@ -62,8 +78,16 @@ def logging_set_level(level="INFO") -> None:
     Parameters
     ----------
     level : str
-        The logging level. Can be one of "DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL".
+        The logging level: "DEBUG", "INFO", "WARNING", "ERROR" or "CRITICAL"
+        (also "TRACE" and "SUCCESS"), case ignored; short names: "DBG",
+        "WARN", "ERR", "CRIT".
+
+    Raises
+    ------
+    ValueError
+        if `level` is not a logging level (the current level is kept)
     """
+    level = _level_name(level)
     logger.remove()
     logger_format = (
         "<green>pp: {time:HH:mm:ss}</green> | "
@@ -115,7 +139,8 @@ def loglevel(level: str) -> Generator[None, None, None]:
     Parameters
     ----------
     level : str
-        The temporary logging level. Can be one of "DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL".
+        The temporary logging level (see :func:`logging_set_level`, e.g.
+        "DEBUG" or "WARN").
 
     Examples
     --------

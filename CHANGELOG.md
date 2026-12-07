@@ -16,6 +16,7 @@
 - plots: several datasets in one plot by calling the plot functions one after the other: `label=` (legend "raw (left)"), `axes=` also takes the figure of an earlier call
 - plots: `highlight=` also takes the name of a mask layer (e.g. `highlight="blink"`)
 - `d.plot.plot_intervals()`: `pad=`, `highlight=True` (the intervals themselves), `units=`, `ncols=`, `sharey=`, line style arguments
+- `pp.logging_set_level()`, `pp.loglevel()`: level names in any case and the short names `"DBG"`, `"WARN"`, `"ERR"`, `"CRIT"`; an unknown name is an error that keeps the current level (logging stopped before)
 
 ### Changed behaviour
 
