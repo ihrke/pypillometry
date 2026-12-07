@@ -86,6 +86,32 @@ class TestPlottingErrorHandling(unittest.TestCase):
         with self.assertRaises(TypeError):
             self.data.plot.plot_intervals(intervals)
 
+    def test_plot_intervals_time_axis(self):
+        """time="absolute": the time of the recording; "relative": from the start"""
+        from pypillometry.intervals import Intervals
+        d = self.data
+        start = float(d.tx[0])
+        iv = Intervals([(start + 1000, start + 2000), (start + 5000, start + 6000)],
+                       units="ms")
+        fig = d.plot.plot_intervals(iv, eyes="left", variables="pupil", units="sec",
+                                    time="absolute")
+        x = fig.axes[1].lines[0].get_xdata()
+        self.assertAlmostEqual(x[0], (start + 5000) / 1000, delta=0.01)
+        fig = d.plot.plot_intervals(iv, eyes="left", variables="pupil", units="sec")
+        self.assertAlmostEqual(fig.axes[1].lines[0].get_xdata()[0], 0, delta=0.01)
+        with self.assertRaises(ValueError):
+            d.plot.plot_intervals(iv, time="abs")
+
+    def test_plot_intervals_absolute_epochs(self):
+        """with Epochs and time="absolute", the onset line is at the event"""
+        n = 1000
+        d = pp.EyeData(left_pupil=np.arange(n) * 1., left_x=np.zeros(n),
+                       left_y=np.zeros(n), sampling_rate=100,
+                       event_onsets=[2000., 6000.], event_labels=["a", "a"])
+        ep = d.get_epochs("a", window=(-200, 500))
+        fig = d.plot.plot_intervals(ep, time="absolute", ncols=2)
+        onset_lines = [ln for ln in fig.axes[1].lines if ln.get_linestyle() == "--"]
+        self.assertEqual(list(onset_lines[0].get_xdata()), [6000., 6000.])
 
 class TestPlottingMinimalData(unittest.TestCase):
     """Test plotting with minimal/simple data"""

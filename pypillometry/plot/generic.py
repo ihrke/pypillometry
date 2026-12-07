@@ -151,7 +151,7 @@ class GenericPlots(Namespace):
 
     def plot_intervals(self, intervals: Intervals,
                        eyes: str|list=[], variables: str|list=[],
-                       pad=0, units: str="ms",
+                       pad=0, units: str="ms", time: str = "relative",
                        highlight=None, highlight_color="lightblue",
                        show_masked: bool=True, shade_masked=False,
                        label: str | None = None, style: dict | None = None,
@@ -167,7 +167,8 @@ class GenericPlots(Namespace):
         :meth:`~pypillometry.EyeData.get_intervals` or
         :meth:`~pypillometry.EyeData.get_blinks`. In each panel, the time
         is relative to the event of the interval (Epochs, e.g. the
-        stimulus; marked by a dashed line) or to the start of the interval.
+        stimulus; marked by a dashed line) or to the start of the interval
+        (or the time of the recording, with ``time="absolute"``).
         All eyes and variables are plotted into each panel.
 
         To compare two versions of the data (e.g., before and after a
@@ -188,6 +189,11 @@ class GenericPlots(Namespace):
             (e.g. ``"300 ms"``, ``(200, 500)``)
         units : str
             units of the time axis ("ms", "sec", "min", "h"); default "ms"
+        time : str
+            time axis of the panels: ``"relative"`` (default) to the event
+            or the start of the interval, or ``"absolute"``: the time of
+            the recording (``d.tx``, as in :meth:`plot_timeseries`), e.g.
+            to compare windows at the start and the end of a recording
         highlight : True, Intervals, Epochs, str or list of them, optional
             periods to shade: True for the intervals themselves (useful with
             `pad`), other intervals, or the name of a mask layer (e.g.
@@ -290,6 +296,8 @@ class GenericPlots(Namespace):
         shade, policy = mask_policy(shade_masked)
         units = normalize_unit(units)
         scale = float(_ms_to(1., units))
+        if time not in ("relative", "absolute"):
+            raise ValueError(f"time must be 'relative' or 'absolute', not {time!r}")
         n = len(ivs)
         if n == 0:
             raise ValueError("no intervals to plot")
@@ -316,7 +324,10 @@ class GenericPlots(Namespace):
                 fig, axs = new_figure(len(page))
             for ax, i in zip(axs, page):
                 start, end = ivs.intervals[i]
-                zero = float(onsets[i]) if onsets is not None else float(start)
+                if time == "absolute":
+                    zero = 0.
+                else:
+                    zero = float(onsets[i]) if onsets is not None else float(start)
                 sel = (obj.tx >= start - before) & (obj.tx <= end + after)
                 x = (obj.tx[sel] - zero) * scale
                 for eye, var in pairs:
@@ -340,8 +351,8 @@ class GenericPlots(Namespace):
                             mask |= obj.data.get_policy_mask(key, policy)[sel]
                         shade_runs(ax, x, mask)
                 if onsets is not None:
-                    ax.axvline(0, color="grey", linestyle="--", linewidth=1, alpha=0.7,
-                               zorder=1)
+                    ax.axvline((float(onsets[i]) - zero) * scale, color="grey",
+                               linestyle="--", linewidth=1, alpha=0.7, zorder=1)
                 if show_index:
                     ax.text(0.02, 0.97, f"{i + 1}", transform=ax.transAxes, fontsize=8,
                             va="top", ha="left", color="0.4")
