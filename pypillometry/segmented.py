@@ -29,6 +29,8 @@ from . import config, state
 from .units import parse_time, _ms_to_samples
 from .convenience import _warn_if_ignores_mask, _check_accepts_axis, _plain_values
 from .eyedata.namespace import Namespace, accessor
+from .eyedata.eyedatadict import (LAYER_DTYPE, MAX_LAYERS, STANDARD_LAYERS, _as_policy,
+                                  _policy_mask)
 from .templates import render, sparkline
 from .table import Table
 
@@ -62,16 +64,18 @@ def _segment_starts(eyedata, t) -> np.ndarray:
 
 
 def _extract_epochs(eyedata, epochs, variable,
-                    policy="default") -> tuple[np.ndarray, ma.MaskedArray]:
+                    policy="default") -> tuple[np.ndarray, ma.MaskedArray, np.ndarray]:
     """
-    Time axis and segments (masked array, time points x epochs) of `variable`,
-    masked where the samples are unusable under the mask `policy`.
+    Time axis, segments (masked array, time points x epochs) of `variable`,
+    masked where the samples are unusable under the mask `policy`, and
+    their layers (bit-fields of the layers of `variable` and the
+    recording-wide layers, in the registry of the data).
 
     The length and the time axis come from the window: ``w0 + arange(n) *
     1000/fs`` ms, with ``n`` the window length in samples (rounded). Each
     segment starts at the sample nearest to ``onset + w0`` (see
     :func:`_segment_starts`). Parts outside the data are masked (their
-    values are NaN).
+    values are NaN, their layers 0).
     """
     if np.isnan(epochs.onsets).any():
         raise ValueError("these epochs have no time (their onsets are NaN, e.g., the "
@@ -86,7 +90,17 @@ def _extract_epochs(eyedata, epochs, variable,
     mask = np.ones(ix.shape, dtype=bool)
     values[inside] = eyedata.data[variable][ix[inside]]
     mask[inside] = eyedata.data.get_policy_mask(variable, policy)[ix[inside]]
-    return tx, ma.masked_array(values, mask=mask)
+    bits = eyedata.data.layers[variable]
+    if eyedata.data.rec_layers is not None:
+        bits = bits | eyedata.data.rec_layers
+    layers = np.zeros(ix.shape, dtype=LAYER_DTYPE)
+    layers[inside] = bits[ix[inside]]
+    return tx, ma.masked_array(values, mask=mask), layers
+
+
+#: internal layer of segments: samples masked by a later step (e.g., a
+#: missing baseline), kept when the mask policy is changed
+_MASKED_LAYER = "_masked"
 
 
 #: suffix of the EyeData variable with the standard deviation (uncertainty)
@@ -193,6 +207,43 @@ def _keep_epochs(epochs, mask) -> "Epochs | Intervals | None":
     return Intervals(pick(list(epochs.intervals)), units=epochs.units, label=epochs.label,
                      event_labels=pick(epochs.event_labels),
                      event_onsets=pick(epochs.event_onsets), event_meta=meta)
+
+
+def _policy_key(policy) -> tuple | None:
+    """What a mask policy masks (its name does not matter), to compare policies."""
+    if policy is None:
+        return None
+    p = _as_policy(policy)
+    return (tuple(p.layers), tuple(p.unless), p.nan, tuple(p.exclude))
+
+
+def _union_layer_names(registries) -> list[str]:
+    """Union of the layer registries `registries` (lists of layer names): the
+    standard layers in their order, then the others in order of appearance.
+
+    Raises
+    ------
+    ValueError
+        if the union has more than `MAX_LAYERS` layers
+    """
+    seen = list(dict.fromkeys(n for names in registries for n in names))
+    names = [n for n in STANDARD_LAYERS if n in seen] + \
+        [n for n in seen if n not in STANDARD_LAYERS]
+    if len(names) > MAX_LAYERS:
+        raise ValueError(f"the segments have {len(names)} different layers together, at "
+                         f"most {MAX_LAYERS} can be combined: {', '.join(names)}")
+    return names
+
+
+def _remap_layers(bits, old_names, new_names) -> np.ndarray:
+    """Layer bit-fields `bits` (registry `old_names`) in the registry
+    `new_names` (which must contain all of `old_names`)."""
+    if list(old_names) == list(new_names)[:len(old_names)]:
+        return bits.astype(LAYER_DTYPE, copy=True)
+    out = np.zeros(bits.shape, dtype=LAYER_DTYPE)
+    for i, name in enumerate(old_names):
+        out[(bits & (1 << i)) != 0] |= LAYER_DTYPE(1 << new_names.index(name))
+    return out
 
 
 def _check_baseline_window(tx, sampling_rate, window) -> None:
@@ -919,6 +970,26 @@ class SegmentedEyeData(state.VersionedState):
     `valid_share` holds the share of its trials that were usable at each
     time point (used for the missing data in :meth:`plot`).
 
+    **Layers and mask policy.** The mask of a channel is that of the mask
+    policy the segments were cut with (`policy`, e.g. ``"default"``, where
+    interpolated samples are usable). The segments also keep the layers of
+    each sample (`layers`, a bit-field per channel with the bits of
+    `layer_names`, as in :class:`~pypillometry.EyeData`), so another
+    policy can be applied afterwards without cutting the segments again:
+    :meth:`missing` gives the share of unusable samples of each segment
+    under a policy, :meth:`drop_missing` drops the segments with too many
+    of them (e.g., trials that are mostly interpolated, with
+    ``policy="strict"``) and :meth:`with_policy` masks the segments under
+    another policy. Samples masked by later steps (e.g., segments whose
+    baseline is missing, see
+    :meth:`SegmentedPupilNamespace.baseline_correct
+    <pypillometry.segmented.SegmentedPupilNamespace.baseline_correct>`)
+    stay masked under every policy. Averages have no layers (only their
+    `valid_share`); neither have channels that are set by hand with a
+    different shape, nor segments from older files.
+    :func:`~pypillometry.concat_segments` combines the layers of several
+    participants.
+
     **Uncertainty of the values.** Reconstructed samples (e.g., by
     :meth:`TimescaleModel.interpolate(sd=True) <pypillometry.TimescaleModel.interpolate>`)
     are not known exactly. If the data have a variable with their standard
@@ -959,13 +1030,23 @@ class SegmentedEyeData(state.VersionedState):
         channel name -> standard error of each value (an array of the shape
         of the channel, 0 for values that are known exactly; see above);
         channels that are not in it are treated as before
+    layers : dict, optional
+        channel name -> layer bit-fields of its samples (unsigned integers,
+        an array of the shape of the channel; bit i is layer
+        ``layer_names[i]``); channels that are not in it have no layers
+    layer_names : list of str, optional
+        the layer of each bit of `layers`
+    policy : str, MaskPolicy or list of str, optional
+        the mask policy of the channels (see
+        :class:`~pypillometry.MaskPolicy`); needed with `layers`
 
     Raises
     ------
     ValueError
         if there are no channels, a channel name does not have the form
         ``"<eye>_<variable>"``, or the shapes of the channels, the time axis,
-        the epochs, `valid_share` and `se` do not match, or `se` is negative
+        the epochs, `valid_share`, `se` and `layers` do not match, `se` is
+        negative, or `layers` are given without `policy`
 
     Examples
     --------
@@ -987,11 +1068,13 @@ class SegmentedEyeData(state.VersionedState):
 
     # state (see pypillometry.state); `epochs` is Epochs or Intervals
     _STATE_FIELDS = ("name", "tx", ("data", "dict:masked"), ("epochs", "tagged"),
-                     "sampling_rate", "valid_share", "se")
+                     "sampling_rate", "valid_share", "se", "layers", "layer_names",
+                     ("policy", "policy"))
 
     def __init__(self, name: str, tx: np.ndarray, data: dict, epochs=None,
                  sampling_rate: float = None, valid_share: dict = None,
-                 se: dict = None) -> None:
+                 se: dict = None, layers: dict = None, layer_names=None,
+                 policy=None) -> None:
         if not isinstance(data, Mapping):
             raise TypeError(f"data must be a dict (channel name -> array of shape "
                             f"(time points, segments)), got {type(data).__name__}")
@@ -1005,6 +1088,9 @@ class SegmentedEyeData(state.VersionedState):
         self.data = {}
         self.valid_share = {}
         self.se = {}
+        self.layers = {}
+        self.layer_names = [str(n) for n in (layer_names or [])]
+        self.policy = None if policy is None else _as_policy(policy)
         for channel, values in data.items():
             self[channel] = values
         if epochs is not None and len(epochs) != self.n_segments:
@@ -1018,6 +1104,21 @@ class SegmentedEyeData(state.VersionedState):
             self.valid_share[channel] = share
         for channel, err in (se or {}).items():
             self.set_se(channel, err)
+        if layers and self.policy is None:
+            raise ValueError("segments with layers need the mask policy of their channels "
+                             "(policy=)")
+        for channel, bits in (layers or {}).items():
+            bits = np.asarray(bits)
+            if bits.shape != self[channel].shape:
+                raise ValueError(f"layers of channel {channel!r} must have the shape of "
+                                 f"the channel {self[channel].shape}, got {bits.shape}")
+            if bits.dtype.kind not in "ui":
+                raise ValueError(f"layers of channel {channel!r} must be integer "
+                                 f"bit-fields, got {bits.dtype}")
+            if bits.size and int(bits.max()) >> len(self.layer_names):
+                raise ValueError(f"layers of channel {channel!r} have bits that are not "
+                                 f"in layer_names ({', '.join(self.layer_names) or 'none'})")
+            self.layers[channel] = bits.astype(LAYER_DTYPE)
 
     def set_se(self, channel: str, se) -> None:
         """
@@ -1118,10 +1219,11 @@ class SegmentedEyeData(state.VersionedState):
                 self.valid_share[channel] = np.where(ma.getmaskarray(values), 0., share)
             else:
                 del self.valid_share[channel]
-        # ... and its standard errors (unless the shape changes)
-        err = self.se.get(channel)
-        if err is not None and err.shape != values.shape:
-            del self.se[channel]
+        # ... and its standard errors and layers (unless the shape changes)
+        for store in (self.se, self.layers):
+            arr = store.get(channel)
+            if arr is not None and arr.shape != values.shape:
+                del store[channel]
 
     def __contains__(self, channel) -> bool:
         return channel in self.data
@@ -1132,6 +1234,8 @@ class SegmentedEyeData(state.VersionedState):
         new.data = dict(self.data)
         new.valid_share = dict(self.valid_share)
         new.se = dict(self.se)
+        new.layers = dict(self.layers)
+        new.layer_names = list(self.layer_names)
         return new
 
     def _with_channels(self, channels) -> Self:
@@ -1141,6 +1245,7 @@ class SegmentedEyeData(state.VersionedState):
         new.valid_share = {ch: share.copy() for ch, share in self.valid_share.items()
                            if ch in channels}
         new.se = {ch: err.copy() for ch, err in self.se.items() if ch in channels}
+        new.layers = {ch: bits.copy() for ch, bits in self.layers.items() if ch in channels}
         return new
 
     def select_channels(self, channels=None, eyes=[], variables=[]) -> 'SegmentedEyeData':
@@ -1224,6 +1329,7 @@ class SegmentedEyeData(state.VersionedState):
         new.data = {ch: arr[:, mask] for ch, arr in self.data.items()}
         new.valid_share = {ch: share[:, mask] for ch, share in self.valid_share.items()}
         new.se = {ch: err[:, mask] for ch, err in self.se.items()}
+        new.layers = {ch: bits[:, mask] for ch, bits in self.layers.items()}
         new.epochs = _keep_epochs(self.epochs, mask)
         return new
 
@@ -1307,6 +1413,215 @@ class SegmentedEyeData(state.VersionedState):
         if not isinstance(self.epochs, Epochs):
             raise ValueError("the segments have no epochs to select from; use keep()")
         return self._take(self.epochs.events._filter_mask(selector, exact, **conditions))
+
+    # ----------------------------------------------------------------------
+    # Mask policies
+    # ----------------------------------------------------------------------
+
+    def _policy_mask(self, channel, policy) -> np.ndarray:
+        """Mask of `channel` under `policy` (True: unusable sample) from its
+        layers; samples masked by later steps stay masked."""
+        arr = self[channel]  # raises a KeyError if missing
+        bits = self.layers.get(channel)
+        if bits is None:
+            raise ValueError(f"channel {channel!r} has no layers (averages, channels set "
+                             f"by hand and segments from older files have none), so no "
+                             f"other mask policy can be applied; policy=None uses its mask")
+        values = ma.getdata(arr)
+        mask = _policy_mask(bits, self.layer_names, policy, values)
+        # masked beyond the policy of the segments (e.g., a missing baseline):
+        # now, or before the policy was changed (layer _MASKED_LAYER)
+        own = _policy_mask(bits, self.layer_names, self.policy, values)
+        mask |= ma.getmaskarray(arr) & ~own
+        if _MASKED_LAYER in self.layer_names:
+            mask |= (bits & (1 << self.layer_names.index(_MASKED_LAYER))) != 0
+        return mask
+
+    def missing(self, channel: str, policy=None, window=None) -> np.ndarray:
+        """
+        Share of the samples of each segment of `channel` that are unusable.
+
+        Without `policy`, these are the masked samples of the channel; with
+        a `policy`, the samples that are unusable under it (from the layers
+        of the samples, see above), e.g., ``policy="strict"`` counts the
+        interpolated samples as missing, too.
+
+        Parameters
+        ----------
+        channel : str
+            channel name (e.g., ``"left_pupil"``)
+        policy : str, MaskPolicy or list of str, optional
+            mask policy (see :class:`~pypillometry.MaskPolicy`); default:
+            the mask of the channel (the policy the segments were cut with,
+            `policy`)
+        window : tuple (start, end), optional
+            time window relative to the event onsets in ms or with units
+            (start inclusive, end exclusive; None as start or end leaves
+            that side open), e.g. ``(-200, 0)`` for the baseline; default:
+            the whole segment
+
+        Returns
+        -------
+        np.ndarray
+            share (0 to 1) of unusable samples, one value per segment
+
+        Raises
+        ------
+        KeyError
+            if there is no channel `channel`
+        ValueError
+            if a `policy` is given and the channel has no layers (e.g.,
+            averages), the policy names an unknown layer, or the window
+            contains no time point
+
+        Examples
+        --------
+        >>> import pypillometry as pp
+        >>> from pypillometry import u
+        >>> d = pp.get_example_data("rlmw_002_short")
+        >>> seg = d.get_segments(d.get_epochs("S_", (-500, 2500) * u.ms))
+        >>> seg.missing("left_pupil", policy="strict").shape
+        (10,)
+        """
+        if policy is None:
+            mask = ma.getmaskarray(self[channel])
+        else:
+            mask = self._policy_mask(channel, policy)
+        return mask[_window_mask(self.tx, window)].mean(axis=0)
+
+    def drop_missing(self, max_share: float, policy=None, window=None, channels=None,
+                     eyes=[], variables=[]) -> 'SegmentedEyeData':
+        """
+        New segments without the segments that have too many unusable samples.
+
+        A segment is dropped if the share of its unusable samples (see
+        :meth:`missing`) is above `max_share` in any of the channels. The
+        number of dropped segments is logged.
+
+        Parameters
+        ----------
+        max_share : float
+            largest share (0 to 1) of unusable samples that is kept
+        policy : str, MaskPolicy or list of str, optional
+            mask policy for the unusable samples, e.g. ``"strict"``
+            (interpolated samples count as missing); default: the mask of
+            the channels (see :meth:`missing`)
+        window : tuple (start, end), optional
+            time window in ms or with units (e.g., ``(-200, 0)`` for the
+            baseline); default: the whole segment
+        channels : str or list of str, optional
+            channels to check (e.g., ``"left_pupil"``); if None, those of
+            `eyes` and `variables`
+        eyes : str or list of str, optional
+            eyes to check if `channels` is None (default: all)
+        variables : str or list of str, optional
+            variables to check if `channels` is None (e.g., ``"pupil"``;
+            default: all)
+
+        Returns
+        -------
+        SegmentedEyeData
+            new object with the remaining segments (all channels)
+
+        Raises
+        ------
+        ValueError
+            if `max_share` is not between 0 and 1, or see :meth:`missing`
+        KeyError
+            if a channel, eye or variable does not exist
+
+        Examples
+        --------
+        Trials whose pupil is more than 50 % missing or interpolated:
+
+        >>> import pypillometry as pp
+        >>> from pypillometry import u
+        >>> d = pp.get_example_data("rlmw_002_short")
+        >>> seg = d.get_segments(d.get_epochs("S_", (-500, 2500) * u.ms))
+        >>> seg = seg.drop_missing(0.5, policy="strict", variables="pupil")
+        """
+        if not 0 <= max_share <= 1:
+            raise ValueError(f"max_share must be between 0 and 1, got {max_share}")
+        if channels is not None:
+            if _as_list(eyes) or _as_list(variables):
+                raise ValueError("give either channels or eyes/variables, not both")
+            channels = _as_list(channels)
+        else:
+            channels = _select_channels(self.channels, eyes, variables)
+        share = np.max([self.missing(ch, policy, window) for ch in channels], axis=0)
+        keep = share <= max_share
+        if policy is not None:
+            how = f"policy {_as_policy(policy).name or _as_policy(policy)}"
+        else:
+            how = "masked"
+        where = "" if window is None else f" in window {window}"
+        logger.info(f"{self.name}: dropped {int((~keep).sum())} of {self.n_segments} "
+                    f"segments with more than {max_share:.0%} unusable samples ({how}"
+                    f"{where}; {', '.join(channels)})")
+        return self._take(keep)
+
+    def with_policy(self, policy) -> 'SegmentedEyeData':
+        """
+        New segments masked under another mask policy.
+
+        The masks are computed from the layers of the samples, as if the
+        segments had been cut with `policy`; the values are not changed
+        (e.g., a baseline correction is not recomputed). Samples that were
+        masked by later steps (e.g., segments whose baseline is missing)
+        stay masked. Channels without layers (see above) keep their mask,
+        with a warning.
+
+        Parameters
+        ----------
+        policy : str, MaskPolicy or list of str
+            the mask policy (see :class:`~pypillometry.MaskPolicy`), e.g.
+            ``"strict"`` (interpolated samples are masked, too)
+
+        Returns
+        -------
+        SegmentedEyeData
+            new object with the masks of `policy`
+
+        Raises
+        ------
+        ValueError
+            if no channel has layers or the policy names an unknown layer
+
+        Examples
+        --------
+        >>> import pypillometry as pp
+        >>> from pypillometry import u
+        >>> d = pp.get_example_data("rlmw_002_short")
+        >>> seg = d.get_segments(d.get_epochs("S_", (-500, 2500) * u.ms))
+        >>> strict = seg.with_policy("strict")
+        """
+        if not self.layers:
+            raise ValueError("the segments have no layers (averages and segments from "
+                             "older files have none), so no other mask policy can be "
+                             "applied")
+        new = self._copy()
+        masks = {ch: self._policy_mask(ch, policy) for ch in self.layers}
+        for ch, mask in masks.items():
+            bits = self.layers[ch]
+            values = ma.getdata(self[ch])
+            # remember the samples masked beyond the policy of the segments
+            later = ma.getmaskarray(self[ch]) & \
+                ~_policy_mask(bits, self.layer_names, self.policy, values)
+            if later.any():
+                if _MASKED_LAYER not in new.layer_names:
+                    if len(new.layer_names) >= MAX_LAYERS:
+                        raise ValueError(f"cannot change the policy: all {MAX_LAYERS} "
+                                         f"layers are used")
+                    new.layer_names.append(_MASKED_LAYER)
+                bit = LAYER_DTYPE(1 << new.layer_names.index(_MASKED_LAYER))
+                bits = np.where(later, bits | bit, bits).astype(LAYER_DTYPE)
+            new.layers[ch] = bits
+            new.data[ch] = ma.masked_array(values.copy(), mask=mask)
+        others = [ch for ch in self.channels if ch not in self.layers]
+        if others:
+            logger.warning(f"channels without layers keep their mask: {', '.join(others)}")
+        new.policy = _as_policy(policy)
+        return new
 
     # ----------------------------------------------------------------------
     # Averages
@@ -1514,7 +1829,10 @@ class SegmentedEyeData(state.VersionedState):
         policy : str, MaskPolicy or list of str
             mask policy of the segments: the samples that are unusable under
             it are masked (see :meth:`~pypillometry.EyeData.mask`);
-            default ``"default"`` (interpolated samples are used)
+            default ``"default"`` (interpolated samples are used). The
+            segments keep the layers of the samples, so that other policies
+            can be applied later (see :meth:`missing`,
+            :meth:`drop_missing` and :meth:`with_policy`).
         eyes : str or list of str, optional
             eyes to extract if `channels` is None (default: all)
         variables : str or list of str, optional
@@ -1553,13 +1871,14 @@ class SegmentedEyeData(state.VersionedState):
             name = epochs.label if epochs.label is not None else "segments"
         if isinstance(epochs, Intervals):
             epochs = _epochs_from_spans(eyedata, epochs)
-        data, se = {}, {}
+        data, se, layers = {}, {}, {}
         for ch in channels:
-            tx, data[ch] = _extract_epochs(eyedata, epochs, ch, policy)
+            tx, data[ch], layers[ch] = _extract_epochs(eyedata, epochs, ch, policy)
             if ch + SD_SUFFIX in eyedata.data:
                 se[ch] = _extract_values(eyedata, epochs, ch + SD_SUFFIX)
         return cls(name=name, tx=tx, data=data, epochs=epochs, sampling_rate=eyedata.fs,
-                   se=se)
+                   se=se, layers=layers, layer_names=eyedata.data.layer_names,
+                   policy=policy)
 
     # ----------------------------------------------------------------------
     # Display
@@ -2074,13 +2393,17 @@ def concat_segments(segments, name: str = None, channels=None,
     Returns
     -------
     SegmentedEyeData
-        the stacked segments
+        the stacked segments; their layers are the union of the layers of
+        all segments (a layer that some segments do not have is not set in
+        their columns). Segments with different mask policies (`policy`)
+        are combined without layers (with a warning).
 
     Raises
     ------
     ValueError
-        if `segments` is empty, the time axes differ, or the epochs already
-        have a metadata column `key`
+        if `segments` is empty, the time axes differ, the epochs already
+        have a metadata column `key`, or the segments have more than 16
+        different layers together
     KeyError
         if segments lack a channel
 
@@ -2142,9 +2465,30 @@ def concat_segments(segments, name: str = None, channels=None,
     se = {ch: np.concatenate([seg.se.get(ch, np.zeros(seg[ch].shape)) for seg in segments],
                              axis=1)
           for ch in channels if any(ch in seg.se for seg in segments)}
+    # layers: the union of the layers of all segments (bits of layers that
+    # a segment does not have are 0); only for the same mask policy
+    same_policy = len({_policy_key(seg.policy) for seg in segments}) == 1
+    policy = first.policy if same_policy else None
+    with_layers = [ch for ch in channels if all(ch in seg.layers for seg in segments)]
+    partly = [ch for ch in channels if ch not in with_layers
+              and any(ch in seg.layers for seg in segments)]
+    layers, layer_names = {}, []
+    if (with_layers or partly) and not same_policy:
+        logger.warning("the segments have different mask policies; the combined segments "
+                       "have no layers (use with_policy() first to combine them)")
+    elif with_layers:
+        layer_names = _union_layer_names([seg.layer_names for seg in segments])
+        layers = {ch: np.concatenate([_remap_layers(seg.layers[ch], seg.layer_names,
+                                                    layer_names) for seg in segments],
+                                     axis=1)
+                  for ch in with_layers}
+    if partly and same_policy:
+        logger.warning(f"some segments have no layers for {', '.join(partly)}; the "
+                       f"combined segments have none for these channels")
     return SegmentedEyeData(name=first.name if name is None else name, tx=first.tx.copy(),
                             data=data, epochs=epochs, sampling_rate=first.sampling_rate,
-                            valid_share=shares, se=se)
+                            valid_share=shares, se=se, layers=layers,
+                            layer_names=layer_names, policy=policy)
 
 
 def group_segments(segments, meanfct=np.mean, name: str = None,

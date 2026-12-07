@@ -3168,7 +3168,11 @@ class EyeData(state.VersionedState):
         policy : str, MaskPolicy or list of str
             mask policy of the segments: the samples that are unusable under
             it are masked (see :meth:`mask`); default ``"default"``
-            (interpolated samples are used)
+            (interpolated samples are used). The segments keep the layers
+            of the samples, so other policies can be applied later (e.g.,
+            ``seg.drop_missing(0.5, policy="strict")``, see
+            :meth:`SegmentedEyeData.drop_missing
+            <pypillometry.SegmentedEyeData.drop_missing>`)
         eyes : str or list of str, optional
             eyes to extract if `channels` is None (default: all)
         variables : str or list of str, optional
