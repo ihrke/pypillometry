@@ -1038,7 +1038,7 @@ class ViewerCanvas(SceneCanvas):
         start_idx = np.searchsorted(time, x_min, side='left')
         end_idx = np.searchsorted(time, x_max, side='right')
         if self.ylim_robust:
-            robust = self._robust_y_range(var_type, start_idx, end_idx)
+            robust = self._robust_y_range(var_type, int(start_idx), int(end_idx))
             if robust is not None:
                 return robust
         

@@ -5,8 +5,11 @@ from vispy import scene
 from vispy.color import Color
 from vispy.geometry import Rect
 from vispy.visuals.text.text import TextVisual, FontManager
-from typing import Iterator, List, Tuple, Dict
+from typing import TYPE_CHECKING, Iterator, List, Tuple, Dict
 import numpy.ma as ma
+
+if TYPE_CHECKING:
+    from vispy.visuals import LineVisual, MeshVisual, RectangleVisual
 
 
 class _AxisWidget(scene.AxisWidget):
@@ -452,7 +455,7 @@ class DynamicEventMarkers:
         self.rgba[3] = self.alpha
         
         self.line = None
-        self.text_visuals: List[scene.Text] = []
+        self.text_visuals: List[TextVisual] = []
         self._last_update_hash = None
         
         if self.show_labels:
@@ -802,7 +805,7 @@ class LayerLanes:
                 vis.visible = visible
 
 
-def _rect_mesh(x0, x1, y0, y1, color, parent, order) -> scene.Mesh:
+def _rect_mesh(x0, x1, y0, y1, color, parent, order) -> "MeshVisual":
     """Rectangles from `x0` to `x1` and `y0` to `y1` (arrays, or scalars
     for y) in one color, as one mesh."""
     x0, x1 = np.asarray(x0, dtype=np.float32), np.asarray(x1, dtype=np.float32)
@@ -823,7 +826,7 @@ def _rect_mesh(x0, x1, y0, y1, color, parent, order) -> scene.Mesh:
     return mesh
 
 
-def _bars(x0, x1, y0, y1, color, parent, order) -> List[scene.Node]:
+def _bars(x0, x1, y0, y1, color, parent, order) -> List["MeshVisual | LineVisual"]:
     """Bars from `x0` to `x1` (arrays) and `y0` to `y1` (scalars): a mesh
     and, so that bars narrower than a pixel do not disappear, a vertical
     line of one pixel in the middle of each."""
@@ -857,7 +860,7 @@ def _label_width(names) -> float:
 
 
 def label_box(parent, name: str, x_right: float, y: float, color,
-              box=None) -> scene.Rectangle:
+              box=None) -> "RectangleVisual":
     """A frame around the name of a set of marks (its text drawn with
     `MARK_FONT_SIZE`, anchored right at `x_right` and centered at `y`, in
     the coordinates of `parent`); moves `box` if given."""
@@ -890,7 +893,7 @@ class OverviewFrame(scene.Widget):
                                    parent=self)
         self.box.order = -10
         self.view = view
-        self.labels: List[Tuple[scene.Text, float]] = []
+        self.labels: List[Tuple[TextVisual, float]] = []
         self.label_width = 0.
         self.active = None          # index of the active label (framed)
         self.active_box = None
