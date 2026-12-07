@@ -46,6 +46,21 @@ __all__ = [
 # Helpers
 # --------------------------------------------------------------------------
 
+def _segment_starts(eyedata, t) -> np.ndarray:
+    """
+    Index of the sample nearest to each time `t` (ms; half-way: the later
+    one), extrapolated outside the data.
+
+    The nearest sample, not the first one at or after `t`, so that the
+    segments are not shifted against their time axis (by half a sample on
+    average, 10 ms at 50 Hz, e.g. after :meth:`EyeData.downsample
+    <pypillometry.EyeData.downsample>`).
+    """
+    dt = 1000. / eyedata.fs
+    t = np.atleast_1d(np.asarray(t, dtype=float))
+    return np.atleast_1d(_ms_to_samples(eyedata, t - dt / 2 + dt * 1e-3))
+
+
 def _extract_epochs(eyedata, epochs, variable,
                     policy="default") -> tuple[np.ndarray, ma.MaskedArray]:
     """
@@ -54,8 +69,9 @@ def _extract_epochs(eyedata, epochs, variable,
 
     The length and the time axis come from the window: ``w0 + arange(n) *
     1000/fs`` ms, with ``n`` the window length in samples (rounded). Each
-    segment starts at the first sample at or after ``onset + w0``. Parts
-    outside the data are masked (their values are NaN).
+    segment starts at the sample nearest to ``onset + w0`` (see
+    :func:`_segment_starts`). Parts outside the data are masked (their
+    values are NaN).
     """
     if np.isnan(epochs.onsets).any():
         raise ValueError("these epochs have no time (their onsets are NaN, e.g., the "
@@ -63,7 +79,7 @@ def _extract_epochs(eyedata, epochs, variable,
     w0, w1 = epochs.window
     n = eyedata._samples(w1 - w0, rounding="nearest")
     tx = w0 + np.arange(n) * 1000. / eyedata.fs
-    starts = np.atleast_1d(_ms_to_samples(eyedata, epochs.onsets + w0))
+    starts = _segment_starts(eyedata, epochs.onsets + w0)
     ix = starts[None, :] + np.arange(n)[:, None]
     inside = (ix >= 0) & (ix < len(eyedata.tx))
     values = np.full(ix.shape, np.nan)
@@ -83,7 +99,7 @@ def _extract_values(eyedata, epochs, channel) -> np.ndarray:
     epochs; NaN outside the data), as :func:`_extract_epochs`."""
     w0, w1 = epochs.window
     n = eyedata._samples(w1 - w0, rounding="nearest")
-    starts = np.atleast_1d(_ms_to_samples(eyedata, epochs.onsets + w0))
+    starts = _segment_starts(eyedata, epochs.onsets + w0)
     ix = starts[None, :] + np.arange(n)[:, None]
     inside = (ix >= 0) & (ix < len(eyedata.tx))
     values = np.full(ix.shape, np.nan)
