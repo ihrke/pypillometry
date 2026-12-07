@@ -631,9 +631,9 @@ class PreprocessedDataset:
             if not raw_eyes:
                 continue
             xlabel = ax.get_xlabel()
-            d.plot.plot_timeseries(variables=var, eyes=raw_eyes, axes=[ax], label_prefix="raw",
+            d.plot.plot_timeseries(variables=var, eyes=raw_eyes, axes=[ax], label="raw",
                               style=RAW_STYLE, show_onsets="none", show_bands=False,
-                              show_mask_highlight=False, **raw_kwargs)
+                              shade_masked=False, **raw_kwargs)
             ax.set_xlabel(xlabel)
         return fig
 

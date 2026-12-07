@@ -79,10 +79,10 @@ class TestPupilPlotParameters(unittest.TestCase):
         self.data.plot.plot_pupil(show_events=False)
         self.assertIsNotNone(plt.gcf())
     
-    def test_plot_pupil_show_blinks_false(self):
+    def test_plot_pupil_shade_masked_false(self):
         """Test plot_pupil without blink highlighting"""
         fig = plt.figure()
-        self.data.plot.plot_pupil(show_blinks=False)
+        self.data.plot.plot_pupil(shade_masked=False)
         self.assertIsNotNone(plt.gcf())
     
     def test_plot_pupil_style_single_dict(self):
@@ -151,24 +151,24 @@ class TestPlotTimeseriesParameters(unittest.TestCase):
         fig = self.data.plot.plot_timeseries(show_masked=False)
         self.assertIsNotNone(plt.gcf())
     
-    def test_show_mask_highlight_true(self):
+    def test_shade_masked_true(self):
         """Test plot_timeseries with mask highlighting enabled"""
-        fig = self.data.plot.plot_timeseries(show_mask_highlight=True)
+        fig = self.data.plot.plot_timeseries(shade_masked=True)
         self.assertIsNotNone(plt.gcf())
     
-    def test_show_mask_highlight_false(self):
+    def test_shade_masked_false(self):
         """Test plot_timeseries with mask highlighting disabled"""
-        fig = self.data.plot.plot_timeseries(show_mask_highlight=False)
+        fig = self.data.plot.plot_timeseries(shade_masked=False)
         self.assertIsNotNone(plt.gcf())
     
     def test_show_masked_false_with_highlight(self):
         """Test plot_timeseries with gaps at masked regions but still highlighting"""
-        fig = self.data.plot.plot_timeseries(show_masked=False, show_mask_highlight=True)
+        fig = self.data.plot.plot_timeseries(show_masked=False, shade_masked=True)
         self.assertIsNotNone(plt.gcf())
     
     def test_show_masked_true_no_highlight(self):
         """Test plot_timeseries with masked data plotted but no highlighting"""
-        fig = self.data.plot.plot_timeseries(show_masked=True, show_mask_highlight=False)
+        fig = self.data.plot.plot_timeseries(show_masked=True, shade_masked=False)
         self.assertIsNotNone(plt.gcf())
     
     def test_units_none(self):
@@ -208,19 +208,16 @@ class TestPlotIntervalsParameters(unittest.TestCase):
         """Clean up after each test"""
         plt.close('all')
     
-    def test_plot_intervals_different_layouts(self):
-        """Test plot_intervals with different nrow/ncol combinations using Intervals"""
+    def test_plot_intervals_layout(self):
+        """the grid has `ncols` columns and one panel per interval"""
         intervals = self.data.get_epochs("F", window=(-200, 200), units="ms")
-        
-        # 2x3 layout
-        figs1 = self.data.plot.plot_intervals(intervals, nrow=2, ncol=3)
-        self.assertGreaterEqual(len(figs1), 1)
-        
-        plt.close('all')
-        
-        # 3x2 layout
-        figs2 = self.data.plot.plot_intervals(intervals, nrow=3, ncol=2)
-        self.assertGreaterEqual(len(figs2), 1)
+        n = len(intervals)
+        fig = self.data.plot.plot_intervals(intervals, ncols=2)
+        self.assertEqual(len(fig.axes), n)
+        cols = {round(ax.get_position().x0, 3) for ax in fig.axes}
+        self.assertEqual(len(cols), min(2, n))
+        with self.assertRaises(Exception):     # old layout arguments
+            self.data.plot.plot_intervals(intervals, nrow=3, ncol=2)
     
     def test_plot_intervals_units(self):
         """Test plot_intervals with different units for display"""
@@ -232,24 +229,24 @@ class TestPlotIntervalsParameters(unittest.TestCase):
             self.assertIsNotNone(figs)
             plt.close('all')
     
-    def test_plot_intervals_show_mask(self):
-        """Test plot_intervals with show_mask option"""
+    def test_plot_intervals_shade_masked(self):
+        """Test plot_intervals with shade_masked option"""
         intervals = self.data.get_epochs("F", window=(-200, 200), units="ms")
-        figs = self.data.plot.plot_intervals(intervals, show_mask=True)
+        figs = self.data.plot.plot_intervals(intervals, shade_masked=True)
         self.assertIsNotNone(figs)
 
     def test_plot_intervals_show_mask_all_variables(self):
-        """show_mask shades masks of all plotted variables, not only the last"""
+        """shade_masked shades masks of all plotted variables, not only the last"""
         d = self.data.copy()
         for key in d.data:
             d.data.set_mask(key, np.zeros(len(d.tx)))
         intervals = d.get_epochs("F", window=(-200, 200), units="ms")
         start, end = intervals.to_intervals("samples", self.data).intervals[0]
         d.data.add_mask("left_pupil", np.s_[int(start) + 10:int(start) + 50])
-        figs = d.plot.plot_intervals(intervals, eyes=["left"],
-                                     variables=["pupil", "x"], show_mask=True)
-        self.assertEqual(len(figs[0].axes[0].patches), 1)
-        self.assertEqual(len(figs[0].axes[1].patches), 0)
+        fig = d.plot.plot_intervals(intervals, eyes=["left"],
+                                    variables=["pupil", "x"], shade_masked=True)
+        self.assertEqual(len(fig.axes[0].patches), 1)
+        self.assertEqual(len(fig.axes[1].patches), 0)
     
     def test_plot_intervals_show_index(self):
         """Test plot_intervals with show_index option"""
@@ -484,7 +481,7 @@ class TestHighlight(unittest.TestCase):
 
     def test_errors(self):
         plt.figure()
-        with self.assertRaisesRegex(TypeError, "Intervals or Epochs"):
+        with self.assertRaisesRegex(TypeError, "Intervals, Epochs or the name of a mask layer"):
             self.d.plot.plot_pupil(highlight=[(1000, 2000)])
         with self.assertRaisesRegex(ValueError, "2 highlight colors for 1"):
             self.d.plot.plot_pupil(highlight=self.iv, highlight_color=["red", "blue"])

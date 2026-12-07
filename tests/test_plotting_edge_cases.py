@@ -34,7 +34,7 @@ class TestPlottingEdgeCases(unittest.TestCase):
     def test_plot_intervals_many_intervals(self):
         """Test plot_intervals with Intervals object containing many intervals"""
         intervals = self.data.get_epochs("F", window=(-200, 200), units="ms")
-        figs = self.data.plot.plot_intervals(intervals, nrow=5, ncol=3)
+        figs = self.data.plot.plot_intervals(intervals, ncols=3)
         self.assertIsNotNone(figs)
     
     def test_plot_pupil_very_short_range(self):

@@ -1,5 +1,6 @@
 from .generic import GenericPlots
-from ._axes import get_ax, get_axes, write_pdf
+from ._axes import (get_ax, get_axes, write_pdf, line_kwargs, mask_policy,
+                    shade_runs)
 from ..units import parse_time, _ms_to
 import warnings
 
@@ -24,12 +25,12 @@ class PupilPlots(GenericPlots):
                    plot_range: Tuple[float,float]=(-np.inf, +np.inf),
                    eyes: str|list=[],
                    show_events: bool=True,
-                   show_blinks: bool=True,
+                   shade_masked="strict",
                    show_layers: bool=False,
                    layers_kw: dict=None,
                    show_bands: bool=True,
                    units: str="sec",
-                   label_prefix: str="",
+                   label: str=None,
                    style: dict=None,
                    highlight=None,
                    highlight_color="lightblue",
@@ -52,9 +53,11 @@ class PupilPlots(GenericPlots):
             eye(s) to plot; if empty, all eyes with pupil data are plotted
         show_events : bool
             plot events as vertical lines with labels
-        show_blinks : bool
-            highlight masked or interpolated regions of the pupil data (e.g.,
-            detected blinks; the ``"strict"`` mask policy) with a red background
+        shade_masked : bool or str
+            shade the masked samples of the pupil with a light red
+            background: a mask policy (default ``"strict"``: masked or
+            interpolated, e.g. detected blinks), True (the default mask
+            policy: interpolated samples are not shaded), or False
         show_layers : bool
             add a panel below the pupil that shows the mask layers of the
             pupil of the plotted eyes and the samples that are unusable
@@ -73,9 +76,9 @@ class PupilPlots(GenericPlots):
         units : str
             units of the time axis: one of "sec"=seconds (default),
             "ms"=millisec, "min"=minutes, "h"=hours
-        label_prefix : str
-            Prefix to add to labels in the legend. Useful for overlaying multiple datasets.
-            Default is "" (no prefix).
+        label : str, optional
+            label of the lines in the legend (before the eye, e.g. "raw
+            (left)"); for several datasets in one plot (see the examples)
         style : dict or dict of dicts
             Styling for plotted lines. Can be:
 
@@ -83,17 +86,19 @@ class PupilPlots(GenericPlots):
             - Dict of dicts: Per-eye styling (e.g., {'left': {'linestyle': '-'}, 'right': {'linestyle': '--'}})
 
             Default is None (uses matplotlib defaults with automatic per-eye colors and linestyles).
-        highlight : Intervals, Epochs or list of them, optional
-            periods to shade in the background (e.g., trials from
-            :meth:`~pypillometry.EyeData.get_intervals`), converted to the
-            units of the time axis
+        highlight : Intervals, Epochs, str or list of them, optional
+            periods to shade in the background: intervals (e.g., trials
+            from :meth:`~pypillometry.EyeData.get_intervals`), converted to
+            the units of the time axis, or the name of a mask layer (e.g.
+            ``"blink"``: where it is set in the pupil of the plotted eyes)
         highlight_color : color or list of colors, optional
             color of the shading: one for all or one per element of
             `highlight`; default "lightblue"
         title : str, optional
             title of the plot
         ax : matplotlib.axes.Axes, optional
-            axes to plot on; default: the current axes
+            axes to plot on (e.g., returned by an earlier call, to plot
+            several datasets together); default: the current axes
         layers_ax : matplotlib.axes.Axes, optional
             axes for the layer panel (`show_layers`); default: new axes
             below `ax`
@@ -137,7 +142,7 @@ class PupilPlots(GenericPlots):
            >>> trials = d.get_intervals(start="F_", end="R_")
            >>> stim = d.get_epochs("S_", (0, 1000) * u.ms)
            >>> fig, ax = plt.subplots(figsize=(10, 3))
-           >>> ax = d.plot.plot_pupil(plot_range=(0, 20) * u.sec, show_blinks=False,
+           >>> ax = d.plot.plot_pupil(plot_range=(0, 20) * u.sec, shade_masked=False,
            ...                        highlight=[trials, stim],
            ...                        highlight_color=["lightgrey", "green"], ax=ax)
 
@@ -194,45 +199,9 @@ class PupilPlots(GenericPlots):
         tx=tx[startix:endix]
         ax = get_ax(ax)
 
-        # Determine if style is per-eye or global
-        per_eye_style = (style is not None and 
-                         isinstance(style, dict) and 
-                         any(isinstance(v, dict) for v in style.values()))
-        
-        # Define differentiation properties for multiple eyes
-        # These cycle through different linestyles to keep eyes distinguishable
-        linestyles = ['-', '--', '-.', ':']
-        
         # plot timeseries
         for idx, eye in enumerate(eyes):
-            # Build label with optional prefix
-            if label_prefix:
-                label = f"{label_prefix}_{eye}"
-            else:
-                label = eye
-            
-            # Prepare plot kwargs with style
-            plot_kwargs = {'label': label}
-            
-            if style is not None:
-                if per_eye_style:
-                    # Per-eye styling: use eye-specific style if available
-                    if eye in style:
-                        plot_kwargs.update(style[eye])
-                else:
-                    # Global style: apply to all, but add differentiation for multiple eyes
-                    plot_kwargs.update(style)
-                    
-                    # If multiple eyes and no explicit differentiation, vary linestyle
-                    if len(eyes) > 1:
-                        # Only add differentiation if not explicitly set in style
-                        if 'linestyle' not in style and 'ls' not in style:
-                            plot_kwargs['linestyle'] = linestyles[idx % len(linestyles)]
-            elif len(eyes) > 1:
-                # No style provided but multiple eyes: use default colors with varied linestyles
-                plot_kwargs['linestyle'] = linestyles[idx % len(linestyles)]
-            plot_kwargs.update(kwargs)
-
+            plot_kwargs = line_kwargs(eye, idx, len(eyes), label, style, kwargs)
             line, = ax.plot(tx, self._d.data[eye,"pupil"][startix:endix], **plot_kwargs)
             band = band_keys(self._d.data, f"{eye}_pupil") if show_bands else None
             if band is not None:
@@ -247,34 +216,17 @@ class PupilPlots(GenericPlots):
             for ev,lab in zip(evon,evlab):
                 ax.text(ev, ll+(ul-ll)/2., "%s"%lab, fontsize=8, rotation=90)
         
-        # highlight if a blink in any of the eyes
-        if show_blinks:
+        shade, policy = mask_policy(shade_masked)
+        if shade:
+            mask = np.zeros(len(tx), dtype=bool)
             for eye in eyes:
-                if f"{eye}_pupil" not in self._d.data:
-                    continue
-                mask = self._d.data.get_policy_mask(f"{eye}_pupil", "strict")
-                masked_segment = mask[startix:endix]
-                blink_spans = []
-                in_blink = False
-                span_start = 0
-                for idx, value in enumerate(masked_segment):
-                    if value and not in_blink:
-                        in_blink = True
-                        span_start = idx
-                    elif not value and in_blink:
-                        blink_spans.append((span_start, idx))
-                        in_blink = False
-                if in_blink:
-                    blink_spans.append((span_start, len(masked_segment)))
-
-                for sblink, eblink in blink_spans:
-                    ax.axvspan(tx[sblink], tx[min(eblink - 1, len(tx) - 1)], color="red", alpha=0.1,
-                               lw=0, zorder=0)
-
+                if f"{eye}_pupil" in self._d.data:
+                    mask |= self._d.data.get_policy_mask(f"{eye}_pupil", policy)[startix:endix]
+            shade_runs(ax, tx, mask)
 
         if len(tx):
             self._draw_highlight([ax], highlight, highlight_color, units,
-                                 (tx[0], tx[-1]))
+                                 (tx[0], tx[-1]), [f"{eye}_pupil" for eye in eyes])
 
         ax.legend()
         if show_layers:
@@ -386,41 +338,47 @@ class PupilPlots(GenericPlots):
         return figs
 
     def plot_blinks(self, eyes: str|list = [], variables: str|list = "pupil",
-                   pdf_file: str|None = None, nrow: int = 5, ncol: int = 3, 
-                   figsize: tuple = (10, 10),
-                   pre_blink: float = 200, post_blink: float = 200, 
-                   units: str = "sec", show_index: bool = True) -> list["Figure"]:
+                    pre_blink=200, post_blink=200, units: str = "ms",
+                    show_index: bool = True, label: str = None, style: dict = None,
+                    ncols: int = None, title: str = None, axes=None,
+                    figsize: tuple = None, pdf_file: str|None = None,
+                    per_page: int = 15, **kwargs) -> "Figure | list[Figure] | None":
         """
-        Plot detected blinks in separate subplots.
-        
+        Plot the detected blinks, one panel per blink (shaded), with the
+        data before and after.
+
+        Built on :meth:`plot_intervals` (the blinks of
+        :meth:`~pypillometry.EyeData.get_blinks`, of all `eyes` and
+        `variables`, with `pre_blink` and `post_blink` as `pad` and
+        ``highlight=True``); see there for the parameters. To compare the
+        data before and after a correction, plot both onto one figure
+        (`axes`, see the examples).
+
         Parameters
         ----------
         eyes : str or list
-            Eyes to plot
+            eyes to plot (and whose blinks are shown); default all
         variables : str or list
-            Variables to plot
-        pdf_file : str or None
-            Save to PDF file if provided
-        nrow : int
-            Number of rows per figure
-        ncol : int
-            Number of columns per figure
-        figsize : tuple
-            Figure size (width, height)
-        pre_blink : float
-            Time before blink to include (in ms)
-        post_blink : float
-            Time after blink to include (in ms)
+            variables to plot; default "pupil"
+        pre_blink, post_blink : float or str
+            time before and after each blink that is plotted too (plain
+            numbers in ms); default 200 ms
         units : str
-            Display units for time axis; default "sec"
+            units of the time axis (relative to the start of the blink);
+            default "ms"
         show_index : bool
-            Show blink index numbers
-            
+            number the panels (the blink index, from 1); default True
+        label, style, ncols, title, axes, figsize, pdf_file, per_page
+            see :meth:`plot_intervals`
+        **kwargs
+            passed to :meth:`matplotlib.axes.Axes.plot` for all lines (e.g.
+            ``color``)
+
         Returns
         -------
-        list of matplotlib.figure.Figure
-            one figure per `nrow` x `ncol` blinks (also returned when
-            `pdf_file` is given; the figures are then closed)
+        matplotlib.figure.Figure, list of Figure or None
+            the figure (with `pdf_file`: the list of pages); None if there
+            are no blinks (with a warning)
 
         Raises
         ------
@@ -429,39 +387,29 @@ class PupilPlots(GenericPlots):
 
         Examples
         --------
-        Check the detected blinks of the left eye (the numbers are the blink
-        indices):
+        The blinks of the left eye before (grey) and after the interpolation:
 
         .. plot::
 
            >>> import pypillometry as pp
-           >>> from pypillometry import u
-           >>> import matplotlib.pyplot as plt
-           >>> d = pp.get_example_data("rlmw_002_short")
-           >>> d = d.pupil.blinks_detect()
-           >>> figs = d.plot.plot_blinks(eyes="left", nrow=3, ncol=5, figsize=(12, 6),
-           ...                           units="sec")
+           >>> d = pp.get_example_data("rlmw_002_short").pupil.blinks_detect()
+           >>> d2 = d.pupil.blinks_interpolate(inplace=False)
+           >>> fig = d.plot.plot_blinks(eyes="left", label="raw", color="0.6")
+           >>> fig = d2.plot.plot_blinks(eyes="left", label="interpolated", axes=fig)
         """
         self._d._require(*([variables] if isinstance(variables, str) else variables))
-        # Get blinks for specified eyes and variables (in ms for consistent padding)
         blinks_result = self._d.get_blinks(eyes=eyes, variables=variables, units="ms")
-        
-        # Merge all blinks from dict
         from ..intervals import concat_intervals
-        all_blinks_list = [b for b in blinks_result.values() if len(b) > 0]
-        if not all_blinks_list:
+        all_blinks = [b for b in blinks_result.values() if len(b) > 0]
+        if not all_blinks:
             logger.warning("No blinks to plot")
-            return []
-        blinks = concat_intervals(*all_blinks_list)
-        
-        # Pad blinks with pre/post time (pre_blink and post_blink are in ms)
-        padded_blinks = blinks.pad(left=pre_blink, right=post_blink)
-        
-        # Convert to desired display units
-        intervals = padded_blinks.to_units(units, self._d)
-        
-        return self.plot_intervals(intervals, eyes, variables,
-                                  pdf_file, nrow, ncol, figsize, show_index=show_index)
+            return None
+        blinks = concat_intervals(*all_blinks)
+        return self.plot_intervals(blinks, eyes, variables, pad=(pre_blink, post_blink),
+                                   units=units, highlight=True, label=label, style=style,
+                                   ncols=ncols, show_index=show_index, title=title,
+                                   axes=axes, figsize=figsize, pdf_file=pdf_file,
+                                   per_page=per_page, **kwargs)
 
     def plot_pupil_spectrum(self, eyes: str|list = [], variable: str = "pupil",
                             window="200 s", scale: str = "log%", per_decade: int = 20,

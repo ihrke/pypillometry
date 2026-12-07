@@ -277,8 +277,8 @@ class TestIncompletePlots:
         import pypillometry as pp
         d = incomplete_eyedata
         iv = pp.Intervals([(100, 200), (300, 400)], units="samples")
-        figs = d.plot.plot_intervals(iv, show_mask=True)
-        labels = [line.get_label() for line in figs[0].axes[0].get_lines()]
+        fig = d.plot.plot_intervals(iv, shade_masked=True)
+        labels = [line.get_label() for line in fig.axes[0].get_lines()]
         assert labels == ["left_x", "left_y", "left_pupil", "right_pupil"]
 
     def test_plot_timeseries(self, incomplete_eyedata):

@@ -96,7 +96,7 @@ class TestPlottingSmokePupil(unittest.TestCase):
     def test_plot_pupil_no_blinks(self):
         """Test plot_pupil without blink highlighting"""
         fig = plt.figure()
-        self.data.plot.plot_pupil(show_blinks=False)
+        self.data.plot.plot_pupil(shade_masked=False)
         self.assertIsNotNone(plt.gcf())
     
     def test_plot_pupil_segments_runs(self):
@@ -106,8 +106,8 @@ class TestPlottingSmokePupil(unittest.TestCase):
     
     def test_plot_blinks_runs(self):
         """Test that plot_blinks completes without error"""
-        figs = self.data.plot.plot_blinks()
-        self.assertIsNotNone(figs)
+        fig = self.data.pupil.blinks_detect(inplace=False).plot.plot_blinks()
+        self.assertIsNotNone(fig)
 
 
 class TestPlottingSmokeSimpleData(unittest.TestCase):

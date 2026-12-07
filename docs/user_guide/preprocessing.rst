@@ -170,9 +170,9 @@ A 4 Hz low-pass filter removes the fast noise:
    filtered = d.pupil.lowpass_filter(cutoff=4, inplace=False)
 
    fig, ax = plt.subplots(figsize=(8, 3))
-   kw = dict(eyes="left", plot_range=(12, 17), show_events=False, show_blinks=False, ax=ax)
-   d.plot.plot_pupil(label_prefix="before", style=dict(color="0.6", lw=1), **kw)
-   filtered.plot.plot_pupil(label_prefix="low-pass 4 Hz", style=dict(color="C0", lw=1.5), **kw)
+   kw = dict(eyes="left", plot_range=(12, 17), show_events=False, shade_masked=False, ax=ax)
+   d.plot.plot_pupil(label="before", style=dict(color="0.6", lw=1), **kw)
+   filtered.plot.plot_pupil(label="low-pass 4 Hz", style=dict(color="C0", lw=1.5), **kw)
    fig.tight_layout()
 
 Downsampling to 50 Hz keeps the slow changes of the pupil:
@@ -183,9 +183,9 @@ Downsampling to 50 Hz keeps the slow changes of the pupil:
    low = d.downsample(50, inplace=False)          # 500 Hz -> 50 Hz
 
    fig, ax = plt.subplots(figsize=(8, 3))
-   kw = dict(eyes="left", plot_range=(12, 14), show_events=False, show_blinks=False, ax=ax)
-   d.plot.plot_pupil(label_prefix="500 Hz", style=dict(color="0.6", lw=1), **kw)
-   low.plot.plot_pupil(label_prefix="50 Hz", style=dict(color="C1", marker="o", ms=3, lw=1), **kw)
+   kw = dict(eyes="left", plot_range=(12, 14), show_events=False, shade_masked=False, ax=ax)
+   d.plot.plot_pupil(label="500 Hz", style=dict(color="0.6", lw=1), **kw)
+   low.plot.plot_pupil(label="50 Hz", style=dict(color="C1", marker="o", ms=3, lw=1), **kw)
    fig.tight_layout()
 
 

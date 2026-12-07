@@ -4,7 +4,9 @@ The plotting conventions of the package (see pypillometry/plot/_axes.py):
 - single-panel plots draw on `ax` (no new figure) and return it
 - multi-panel plots draw on the given `axes` or make their own figure and
   return the figure
-- plots with several figures return the list of figures
+- plots with several figures return the list of figures; plot_intervals
+  and plot_blinks are multi-panel plots, which make several figures (pages)
+  only with a PDF file
 """
 import unittest
 
@@ -228,8 +230,6 @@ class TestMultiFigure(ConventionTest):
         import tempfile, os
         epochs = self.d.get_epochs("S_", (-500, 1000) * u.ms)
         plots = {
-            "plot_intervals": lambda **kw: self.d.plot.plot_intervals(epochs, **kw),
-            "plot_blinks": lambda **kw: self.d.plot.plot_blinks(eyes="left", **kw),
             "plot_timeseries_segments": lambda **kw: self.d.plot.plot_timeseries_segments(
                 interv=20 * u.sec, **kw),
             "plot_pupil_segments": lambda **kw: self.d.plot.plot_pupil_segments(
@@ -252,3 +252,35 @@ class TestMultiFigure(ConventionTest):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestIntervalPanels(ConventionTest):
+    """plot_intervals and plot_blinks: one panel per interval in one figure
+    (multi-panel convention), pages only with a PDF file"""
+
+    def test_multi_panel(self):
+        epochs = self.d.get_epochs("S_", (-500, 1000) * u.ms)
+        n = len(epochs.to_intervals())
+        self.assertMultiPanel(lambda **kw: self.d.plot.plot_intervals(epochs, **kw), n)
+        nb = len(self.d.get_blinks("left", "pupil")["left_pupil"])
+        self.assertMultiPanel(lambda **kw: self.d.plot.plot_blinks(eyes="left", **kw), nb)
+
+    def test_overlay_on_figure(self):
+        fig = self.d.plot.plot_blinks(eyes="left", label="a", figsize=(4, 3))
+        np.testing.assert_allclose(fig.get_size_inches(), (4, 3))
+        self.assertIs(self.d.plot.plot_blinks(eyes="left", label="b", axes=fig), fig)
+        labels = [t.get_text() for t in fig.axes[0].get_legend().get_texts()]
+        self.assertEqual(labels, ["a (left)", "b (left)"])
+
+    def test_pdf_pages(self):
+        import tempfile, os
+        epochs = self.d.get_epochs("S_", (-500, 1000) * u.ms)
+        n = len(epochs.to_intervals())
+        with tempfile.TemporaryDirectory() as tmp:
+            pdf = os.path.join(tmp, "sub", "plots.pdf")
+            figs = self.d.plot.plot_intervals(epochs, pdf_file=pdf, per_page=4)
+            self.assertEqual(len(figs), int(np.ceil(n / 4)))
+            self.assertTrue(os.path.exists(pdf))
+            self.assertFalse(set(f.number for f in figs) & set(plt.get_fignums()))
+            with self.assertRaisesRegex(ValueError, "either axes or pdf_file"):
+                self.d.plot.plot_intervals(epochs, pdf_file=pdf, axes=figs[0])

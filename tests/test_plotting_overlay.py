@@ -1,6 +1,6 @@
 """
 Tests for overlay plotting functionality.
-These tests verify that label_prefix and style parameters work correctly for overlaying data.
+These tests verify that label and style parameters work correctly for overlaying data.
 """
 import unittest
 import matplotlib
@@ -13,7 +13,7 @@ import numpy as np
 
 
 class TestPlottingOverlay(unittest.TestCase):
-    """Test overlay plotting with label_prefix and style parameters"""
+    """Test overlay plotting with label and style parameters"""
     
     def setUp(self):
         """Create test data"""
@@ -26,11 +26,11 @@ class TestPlottingOverlay(unittest.TestCase):
         """Clean up after each test"""
         plt.close('all')
     
-    def test_plot_timeseries_with_label_prefix(self):
-        """Test plot_timeseries with label_prefix"""
+    def test_plot_timeseries_with_label(self):
+        """Test plot_timeseries with label"""
         fig = self.data.plot.plot_timeseries(
             variables=['pupil'],
-            label_prefix="original"
+            label="original"
         )
         
         # Check that lines were created with correct labels
@@ -44,13 +44,13 @@ class TestPlottingOverlay(unittest.TestCase):
         # Plot original data
         fig = self.data.plot.plot_timeseries(
             variables=['pupil'],
-            label_prefix="original"
+            label="original"
         )
         
         # Plot modified data on same axes
         self.data2.plot.plot_timeseries(axes=fig.axes,
             variables=['pupil'],
-            label_prefix="processed"
+            label="processed"
         )
         
         # Check that both datasets are plotted
@@ -82,7 +82,7 @@ class TestPlottingOverlay(unittest.TestCase):
         fig = self.data.plot.plot_timeseries(
             variables=['pupil'],
             eyes=['left'],
-            label_prefix="solid",
+            label="solid",
             style={'linestyle': '-', 'color': 'blue'}
         )
         
@@ -90,7 +90,7 @@ class TestPlottingOverlay(unittest.TestCase):
         self.data2.plot.plot_timeseries(axes=fig.axes,
             variables=['pupil'],
             eyes=['left'],
-            label_prefix="dashed",
+            label="dashed",
             style={'linestyle': '--', 'color': 'red'}
         )
         
@@ -100,11 +100,11 @@ class TestPlottingOverlay(unittest.TestCase):
         self.assertEqual(lines[0].get_linestyle(), '-')
         self.assertEqual(lines[1].get_linestyle(), '--')
     
-    def test_plot_pupil_with_label_prefix(self):
-        """Test plot_pupil with label_prefix"""
+    def test_plot_pupil_with_label(self):
+        """Test plot_pupil with label"""
         fig = plt.figure()
         self.data.plot.plot_pupil(
-            label_prefix="v1"
+            label="v1"
         )
         
         # Check that labels have prefix
@@ -116,12 +116,12 @@ class TestPlottingOverlay(unittest.TestCase):
         fig = plt.figure()
         
         self.data.plot.plot_pupil(
-            label_prefix="original",
+            label="original",
             style={'alpha': 0.8}
         )
         
         self.data2.plot.plot_pupil(
-            label_prefix="interpolated",
+            label="interpolated",
             style={'alpha': 0.6, 'linestyle': '--'}
         )
         
@@ -178,21 +178,21 @@ class TestPlottingOverlayMultipleEyes(unittest.TestCase):
         
         self.data.plot.plot_pupil(
             eyes=['left', 'right'],
-            label_prefix="v1"
+            label="v1"
         )
         
         self.data2.plot.plot_pupil(
             eyes=['left', 'right'],
-            label_prefix="v2"
+            label="v2"
         )
         
         labels = [line.get_label() for line in plt.gca().get_lines()]
-        # Should have 4 lines: v1_left, v1_right, v2_left, v2_right
+        # Should have 4 lines: v1 (left), v1 (right), v2 (left), v2 (right)
         self.assertEqual(len(labels), 4)
-        self.assertTrue('v1_left' in labels)
-        self.assertTrue('v1_right' in labels)
-        self.assertTrue('v2_left' in labels)
-        self.assertTrue('v2_right' in labels)
+        self.assertTrue('v1 (left)' in labels)
+        self.assertTrue('v1 (right)' in labels)
+        self.assertTrue('v2 (left)' in labels)
+        self.assertTrue('v2 (right)' in labels)
 
 
 class TestPlottingOverlayMultipleVariables(unittest.TestCase):
@@ -218,12 +218,12 @@ class TestPlottingOverlayMultipleVariables(unittest.TestCase):
             
             fig = self.data.plot.plot_timeseries(
                 variables=vars_to_plot,
-                label_prefix="original"
+                label="original"
             )
             
             self.data2.plot.plot_timeseries(axes=fig.axes,
                 variables=vars_to_plot,
-                label_prefix="modified"
+                label="modified"
             )
             
             # Check each subplot has overlaid data
@@ -236,3 +236,58 @@ class TestPlottingOverlayMultipleVariables(unittest.TestCase):
 if __name__ == '__main__':
     unittest.main()
 
+
+
+class TestOverlayByCalls(unittest.TestCase):
+    """Several datasets in one plot: the second call draws on the axes (or
+    figure) of the first, and the legend lists all lines."""
+
+    def setUp(self):
+        self.d = pp.get_example_data("rlmw_002_short")
+        self.d2 = self.d.pupil.blinks_detect(inplace=False).pupil.blinks_interpolate(
+            inplace=False)
+
+    def tearDown(self):
+        plt.close("all")
+
+    def test_plot_timeseries_figure(self):
+        fig = self.d.plot.plot_timeseries(variables=["pupil", "x"], eyes="left",
+                                          label="raw", color="0.7")
+        fig2 = self.d2.plot.plot_timeseries(variables=["pupil", "x"], eyes="left",
+                                            label="interpolated", axes=fig)
+        self.assertIs(fig2, fig)
+        self.assertEqual(len(fig.axes), 2)
+        legend = [t.get_text() for t in fig.axes[0].get_legend().get_texts()]
+        self.assertEqual(legend, ["raw (left_pupil)", "interpolated (left_pupil)"])
+        with self.assertRaisesRegex(ValueError, "axes needed"):
+            self.d2.plot.plot_timeseries(variables="pupil", eyes="left", axes=fig)
+
+    def test_plot_pupil_axes(self):
+        ax = self.d.plot.plot_pupil(eyes="left", label="raw", color="0.7")
+        self.d2.plot.plot_pupil(eyes="left", label="interpolated", ax=ax)
+        legend = [t.get_text() for t in ax.get_legend().get_texts()]
+        self.assertEqual(legend, ["raw (left)", "interpolated (left)"])
+        self.assertEqual(ax.lines[0].get_color(), "0.7")
+
+
+class TestHighlightLayer(unittest.TestCase):
+    """highlight= with the name of a mask layer."""
+
+    def setUp(self):
+        self.d = pp.get_example_data("rlmw_002_short").pupil.blinks_detect(inplace=False)
+
+    def tearDown(self):
+        plt.close("all")
+
+    def test_layer_name(self):
+        ax = self.d.plot.plot_pupil(eyes="left", shade_masked=False, highlight="blink",
+                                    show_events=False)
+        n = len(self.d.get_blinks(eyes="left", variables="pupil")["left_pupil"])
+        self.assertEqual(len(ax.patches), n)
+        fig = self.d.plot.plot_timeseries(variables="pupil", eyes="left",
+                                          shade_masked=False, highlight="blink")
+        self.assertEqual(len(fig.axes[0].patches), n)
+
+    def test_unknown_layer(self):
+        with self.assertRaisesRegex(ValueError, "no mask layer 'blnk'"):
+            self.d.plot.plot_pupil(highlight="blnk")

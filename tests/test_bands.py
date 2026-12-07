@@ -48,7 +48,7 @@ def test_helpers():
 
 def test_plot_timeseries():
     d = data()
-    fig = d.plot.plot_timeseries(show_mask_highlight=False, show_onsets="none")
+    fig = d.plot.plot_timeseries(shade_masked=False, show_onsets="none")
     assert [ax.get_title() for ax in fig.axes] == ["pupil", "pupilsmooth"]
     pupil_ax, smooth_ax = fig.axes
     assert not bands(pupil_ax) and len(bands(smooth_ax)) == 1
@@ -71,7 +71,7 @@ def test_plot_timeseries():
 
 def test_plot_pupil():
     d = data(store_as="pupil")
-    ax = d.plot.plot_pupil(show_blinks=False, show_events=False)
+    ax = d.plot.plot_pupil(shade_masked=False, show_events=False)
     assert len(bands(ax)) == 1                  # only the left eye has one
     assert ax.get_ylim()[1] < 1e3 + 100
     plt.figure()

@@ -42,10 +42,10 @@ def main():
     # raw vs. cleaned pupil, detected blinks shaded
     plt.sca(ax1)
     raw.plot.plot_pupil(eyes=EYE, plot_range=WINDOW, units="sec",
-                        show_events=False, show_blinks=False,
+                        show_events=False, shade_masked=False,
                         style={"color": "0.7", "linewidth": 1, "label": "raw"})
     d.plot.plot_pupil(eyes=EYE, plot_range=WINDOW, units="sec",
-                      show_events=False, show_blinks=True,
+                      show_events=False, shade_masked="strict",
                       style={"color": "C0", "linewidth": 2, "label": "cleaned"})
     ax1.set_title("Blinks detected, interpolated and filtered", loc="left")
     ax1.legend(loc="lower left", frameon=False)
