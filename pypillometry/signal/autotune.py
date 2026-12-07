@@ -20,7 +20,8 @@ from .transplant import BlinkTransplant, blink_cores
 from ..logging import _show_progress
 
 __all__ = ["transplant_error_mahot", "tune_blinks_mahot", "transplant_error_kalman",
-           "tune_blinks_kalman", "BlinkTuneResult", "tune_post_margins", "PostMarginResult"]
+           "tune_blinks_kalman", "BlinkTuneResult", "tune_post_margins", "PostMarginResult",
+           "NoCleanSignal"]
 
 # the tuned values: the parameters of interpolate_blinks_mahot(), with both
 # margins
@@ -718,6 +719,15 @@ def _weighted_median(x, w) -> np.ndarray:
     return xs[k, np.arange(x.shape[1])]
 
 
+class NoCleanSignal(ValueError):
+    """
+    The data are too fragmented to tune the margins after the blinks
+    (:func:`tune_post_margins`): no blink has its window free of missing
+    samples, or there is no stretch of clean signal long enough for the
+    transplanted blinks. The message says how much clean signal is needed.
+    """
+
+
 @dataclass(repr=False)
 class PostMarginResult:
     """
@@ -876,6 +886,13 @@ def tune_post_margins(sy, blinks, fs, grid, window, kernel=None, centres=None, s
     -------
     PostMarginResult
         the margins of the blinks and the errors
+
+    Raises
+    ------
+    NoCleanSignal
+        if the data are too fragmented: no blink can be used, or no clean
+        stretch is long enough for the transplanted blinks (the message
+        gives the length needed and the longest clean stretch)
     """
     from .transplant import (_missing, _mask, _pair, extract_blink_artifacts, clean_stretches,
                              place_blink_artifacts, insert_blink_artifacts, transplant_error)
@@ -914,7 +931,7 @@ def tune_post_margins(sy, blinks, fs, grid, window, kernel=None, centres=None, s
     ok &= (nbad[a.clip(0, n)] - nbad[aa] == 0) & (nbad[bb] - nbad[b.clip(0, n)] == 0)
     donors = blinks[ok]
     if len(donors) == 0:
-        raise ValueError("no blink can be used: each needs the window around it without "
+        raise NoCleanSignal("no blink can be used: each needs the window around it without "
                          "missing samples, other blinks or masks")
     holes = np.where(inblink, np.nan, sy)
     arts = extract_blink_artifacts(holes, donors, (pre, post), mode=mode, blink_val=blink_val)
@@ -948,7 +965,14 @@ def tune_post_margins(sy, blinks, fs, grid, window, kernel=None, centres=None, s
     stretches = clean_stretches(dirty, 0, size + 2 * pad)
     places = place_blink_artifacts(stretches, [size], sites, pad, rng)[:, 0]
     if len(places) == 0:
-        raise ValueError("no clean stretch for the transplanted blinks")
+        need = size + 2 * pad + 2 * clearance
+        runs = np.diff(np.flatnonzero(np.diff(np.r_[1, unusable.astype(np.int8), 1])))
+        longest = int(runs[::2].max()) if len(runs) else 0     # runs of usable signal
+        raise NoCleanSignal(
+            f"no clean stretch for the transplanted blinks: needs {need / fs:.1f} s "
+            f"without missing samples or blinks ({size / fs:.1f} s of artifact, "
+            f"{pad / fs:.1f} s pad and {clearance / fs:.1f} s clearance on each side), "
+            f"the longest clean stretch is {longest / fs:.1f} s")
     if len(places) < sites:
         logger.warning(f"only {len(places)} places in clean signal for the transplanted "
                        f"blinks ({sites} wanted)")
