@@ -113,6 +113,19 @@ class TestPlottingErrorHandling(unittest.TestCase):
         onset_lines = [ln for ln in fig.axes[1].lines if ln.get_linestyle() == "--"]
         self.assertEqual(list(onset_lines[0].get_xdata()), [6000., 6000.])
 
+    def test_plot_pupil_show_masked(self):
+        """show_masked=False leaves gaps at the masked samples"""
+        d = self.data.pupil.blinks_detect()
+        ax = d.plot.plot_pupil(eyes="left", show_events=False, show_masked=False)
+        y = ax.lines[0].get_ydata()
+        mask = d.data.mask["left_pupil"].astype(bool)
+        self.assertTrue(np.ma.isMaskedArray(y))
+        self.assertTrue(np.all(np.ma.getmaskarray(y) == mask[:len(y)]))
+        plt.figure()
+        ax = d.plot.plot_pupil(eyes="left", show_events=False)
+        self.assertFalse(np.ma.getmaskarray(ax.lines[0].get_ydata()).any())
+
+
 class TestPlottingMinimalData(unittest.TestCase):
     """Test plotting with minimal/simple data"""
     

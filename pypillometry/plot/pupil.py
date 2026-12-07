@@ -25,6 +25,7 @@ class PupilPlots(GenericPlots):
                    plot_range: Tuple[float,float]=(-np.inf, +np.inf),
                    eyes: str|list=[],
                    show_events: bool=True,
+                   show_masked: bool=True,
                    shade_masked="strict",
                    show_layers: bool=False,
                    layers_kw: dict=None,
@@ -53,6 +54,10 @@ class PupilPlots(GenericPlots):
             eye(s) to plot; if empty, all eyes with pupil data are plotted
         show_events : bool
             plot events as vertical lines with labels
+        show_masked : bool
+            plot the values of the masked samples (default True), or leave
+            gaps (e.g., after a filter, which keeps the raw values of the
+            masked samples)
         shade_masked : bool or str
             shade the masked samples of the pupil with a light red
             background: a mask policy (default ``"strict"``: masked or
@@ -202,7 +207,8 @@ class PupilPlots(GenericPlots):
         # plot timeseries
         for idx, eye in enumerate(eyes):
             plot_kwargs = line_kwargs(eye, idx, len(eyes), label, style, kwargs)
-            line, = ax.plot(tx, self._d.data[eye,"pupil"][startix:endix], **plot_kwargs)
+            y = self._d.data[eye, "pupil"] if show_masked else self._d[eye, "pupil"]
+            line, = ax.plot(tx, y[startix:endix], **plot_kwargs)
             band = band_keys(self._d.data, f"{eye}_pupil") if show_bands else None
             if band is not None:
                 fill_band(ax, tx, self._d.data[band[0]][startix:endix],
