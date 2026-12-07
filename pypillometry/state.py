@@ -61,6 +61,14 @@ Version history
 4
     all eyedata objects have additional channels (`aux`, an EyeDataDict
     state; before, only HeadMountedEyeData had them)
+5
+    segments have the standard errors of their values (`se`, channel ->
+    array)
+6
+    segments keep the layers of their samples (`layers`: channel -> uint16
+    bit-field of the shape of the channel, `layer_names`: layer i is bit i)
+    and the mask policy they were cut with (`policy`: dict with `layers`,
+    `unless`, `nan`, `name` and `exclude`, or None)
 """
 
 import contextlib
@@ -74,7 +82,7 @@ from loguru import logger
 __all__ = []
 
 #: version of the state written by this version of pypillometry
-FORMAT_VERSION = 5
+FORMAT_VERSION = 6
 
 # classes that moved: (old module, old name) -> (new module, new name),
 # used when reading pickle files (see _Unpickler) and states (see _find_class)
@@ -338,6 +346,17 @@ def _masked_from_state(st):
     return np.ma.masked_array(st["values"], mask=st["mask"])
 
 
+def _policy_to_state(policy):
+    return {"layers": list(policy.layers), "unless": list(policy.unless),
+            "nan": policy.nan, "name": policy.name, "exclude": list(policy.exclude)}
+
+
+def _policy_from_state(st):
+    from .eyedata.eyedatadict import MaskPolicy
+    return MaskPolicy(list(st["layers"]), list(st["unless"]), bool(st["nan"]),
+                      name=st["name"], exclude=list(st["exclude"]))
+
+
 # kind -> (value to state, state to value)
 _KINDS = {
     # whole object with its own format_version and class (e.g., `original`)
@@ -346,6 +365,8 @@ _KINDS = {
     "pairs": (_pairs_to_state, _pairs_from_state),
     # masked array <-> {"values": ..., "mask": ...}
     "masked": (_masked_to_state, _masked_from_state),
+    # MaskPolicy <-> dict of its attributes
+    "policy": (_policy_to_state, _policy_from_state),
     # steps of a Simulation <-> list of {"step": name, "params": dict}
     "simsteps": (_steps_to_state, _steps_from_state),
     # object of one of the classes in _nested_class() <-> its state with
@@ -770,6 +791,17 @@ def _migrate_4_to_5(state, class_name):
     return state
 
 
+def _migrate_5_to_6(state, class_name):
+    """Version 5 -> 6: segments keep the layers of their samples (`layers`,
+    `layer_names`) and their mask policy (`policy`); none for the older ones."""
+    state = dict(state)
+    if class_name in _SEGMENTED_CLASSES:
+        state.setdefault("layers", {})
+        state.setdefault("layer_names", [])
+        state.setdefault("policy", None)
+    return state
+
+
 _MIGRATIONS = [_migrate_0_to_1, _migrate_1_to_2, _migrate_2_to_3, _migrate_3_to_4,
-               _migrate_4_to_5]
+               _migrate_4_to_5, _migrate_5_to_6]
 assert len(_MIGRATIONS) == FORMAT_VERSION
