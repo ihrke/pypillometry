@@ -112,15 +112,15 @@ def write_pdf(figs, pdf_file) -> None:
 EYE_LINESTYLES = ("-", "--", "-.", ":")
 
 
-def line_label(eye: str, label: str = None, var: str = None) -> str:
+def line_label(eye: str, label: str | None = None, var: str | None = None) -> str:
     """The legend entry of a line: ``"left"``, ``"left_pupil"`` (with the
     variable), ``"raw (left)"`` (with a label)."""
     name = eye if var is None else f"{eye}_{var}"
     return name if not label else f"{label} ({name})"
 
 
-def line_kwargs(eye: str, idx: int, n_eyes: int, label: str = None, style=None,
-                kwargs: dict = None, var: str = None) -> dict:
+def line_kwargs(eye: str, idx: int, n_eyes: int, label: str | None = None, style=None,
+                kwargs: dict | None = None, var: str | None = None) -> dict:
     """
     Keyword arguments for :meth:`matplotlib.axes.Axes.plot` of the line of
     one eye.
@@ -155,7 +155,7 @@ def line_kwargs(eye: str, idx: int, n_eyes: int, label: str = None, style=None,
     return out
 
 
-def mask_policy(shade_masked):
+def mask_policy(shade_masked) -> tuple[bool, str | None]:
     """The mask policy of `shade_masked` (False: none; True: the default
     policy; or a policy, e.g. ``"strict"``) as ``(shade, policy)``."""
     if shade_masked is None or shade_masked is False:

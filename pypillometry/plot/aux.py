@@ -2,7 +2,7 @@
 Plots that use the additional channels of a data object (``d.aux``, see
 :attr:`EyeData.aux <pypillometry.EyeData.aux>`).
 """
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
@@ -24,7 +24,7 @@ class AuxPlots(GenericPlots):
 
     def plot_timeseries(self,
             plot_range: tuple=(-np.inf, +np.inf),
-            variables: list=[],
+            variables: str | list=[],
             eyes: list=[],
             units: str="sec",
             show_onsets: str="line",
@@ -33,7 +33,7 @@ class AuxPlots(GenericPlots):
             show_layers: bool=False,
             layers_kw: dict=None,
             show_bands: bool=True,
-            label: str=None,
+            label: str | None = None,
             style: dict=None,
             highlight=None,
             highlight_color="lightblue",
@@ -193,8 +193,8 @@ class AuxPlots(GenericPlots):
             if channels is None:
                 continue
             for key in channels:
-                ax.plot(tx[sel], obj.aux[key][sel], **{"label": line_label(key, label),
-                                                       **kwargs})
+                line_kw: dict[str, Any] = {"label": line_label(key, label), **kwargs}
+                ax.plot(tx[sel], obj.aux[key][sel], **line_kw)
             if sel.any():
                 eye_keys = ["_".join(p) for p in obj.data.select(eyes, eye_vars)]
                 self._draw_highlight([ax], highlight, highlight_color, units,

@@ -30,7 +30,7 @@ class PupilPlots(GenericPlots):
                    layers_kw: dict=None,
                    show_bands: bool=True,
                    units: str="sec",
-                   label: str=None,
+                   label: str | None = None,
                    style: dict=None,
                    highlight=None,
                    highlight_color="lightblue",
@@ -339,9 +339,9 @@ class PupilPlots(GenericPlots):
 
     def plot_blinks(self, eyes: str|list = [], variables: str|list = "pupil",
                     pre_blink=200, post_blink=200, units: str = "ms",
-                    show_index: bool = True, label: str = None, style: dict = None,
-                    ncols: int = None, title: str = None, axes=None,
-                    figsize: tuple = None, pdf_file: str|None = None,
+                    show_index: bool = True, label: str | None = None, style: dict | None = None,
+                    ncols: int | None = None, title: str | None = None, axes=None,
+                    figsize: tuple | None = None, pdf_file: str|None = None,
                     per_page: int = 15, **kwargs) -> "Figure | list[Figure] | None":
         """
         Plot the detected blinks, one panel per blink (shaded), with the

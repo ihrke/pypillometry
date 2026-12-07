@@ -1,4 +1,4 @@
-from typing import TYPE_CHECKING, Iterable, Optional, Tuple
+from typing import TYPE_CHECKING, Iterable, Optional, Tuple, cast
 
 if TYPE_CHECKING:     # imported where used (slow)
     import matplotlib
@@ -154,10 +154,10 @@ class GenericPlots(Namespace):
                        pad=0, units: str="ms",
                        highlight=None, highlight_color="lightblue",
                        show_masked: bool=True, shade_masked=False,
-                       label: str=None, style: dict=None,
-                       ncols: int=None, sharey: bool=False,
-                       show_index: bool=False, title: str=None,
-                       axes=None, figsize: Tuple[float,float]=None,
+                       label: str | None = None, style: dict | None = None,
+                       ncols: int | None = None, sharey: bool=False,
+                       show_index: bool=False, title: str | None = None,
+                       axes=None, figsize: Tuple[float,float] | None = None,
                        pdf_file: Optional[str]=None, per_page: int=15,
                        **kwargs) -> "Figure | list[Figure]":
         """
@@ -283,8 +283,8 @@ class GenericPlots(Namespace):
         eyes_ = list(dict.fromkeys(e for e, _ in pairs))
         vars_ = list(dict.fromkeys(v for _, v in pairs))
         keys = ["_".join(p) for p in pairs]
-        before, after = (pad, pad) if np.ndim(pad) == 0 and not isinstance(pad, tuple) \
-            else pad
+        before, after = cast(tuple, (pad, pad) if np.ndim(pad) == 0
+                             and not isinstance(pad, tuple) else pad)
         before, after = float(parse_time(before)), float(parse_time(after))
         onsets = ivs.event_onsets
         shade, policy = mask_policy(shade_masked)
@@ -367,7 +367,7 @@ class GenericPlots(Namespace):
 
     def plot_timeseries(self, 
             plot_range: tuple=(-np.inf, +np.inf),
-            variables: list=[], 
+            variables: str | list=[],
             eyes: list=[],
             units: str="sec",
             show_onsets: str="line",
@@ -376,7 +376,7 @@ class GenericPlots(Namespace):
             show_layers: bool=False,
             layers_kw: dict=None,
             show_bands: bool=True,
-            label: str=None,
+            label: str | None = None,
             style: dict=None,
             highlight=None,
             highlight_color="lightblue",
