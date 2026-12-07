@@ -387,6 +387,24 @@ def test_blinks():
     assert 150 < np.median(gap[a == 1]) < 350
 
 
+def test_blink_tail():
+    """tau_s: time constant of the slow tail of the reopening (at least tau_o)"""
+    sim = Simulation("3 min", fs=250, seed=2).pupil().units(800)
+    te = sim.blinks(rate="20/min", w=0.4, tau_s="300 ms").run().truth_events
+    assert np.all(te.meta["tau_s"] == 300) and np.all(te.meta["w"] == 0.4)
+    te = sim.blinks(rate="20/min", tau_s="1 ms").run().truth_events
+    np.testing.assert_array_equal(te.meta["tau_s"], te.meta["tau_o"])
+    # default: about 130 ms
+    te = sim.blinks(rate="20/min").run().truth_events
+    assert 90 < np.median(te.meta["tau_s"]) < 170
+    # a slow tail leaves the pupil too small for longer after the gap
+    def covered_after(tau_s):
+        d = sim.blinks(rate="20/min", w=0.4, tau_s=tau_s).run()
+        g, miss = d.truth["left", "occlusion"], np.isnan(d.data["left_pupil"])
+        return ((g > 0.05) & ~miss).mean()
+    assert covered_after("300 ms") > 2 * covered_after("50 ms")
+
+
 def test_tracker_loss():
     sim = Simulation("10 min", fs=100, eyes=["left", "right"], seed=3).pupil().units()
     ind = sim.loss(rate="5/min").run()

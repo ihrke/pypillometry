@@ -20,6 +20,7 @@
 
 ### Changed behaviour
 
+- `pp.sim.Blinks`, `Simulation.blinks()`: the time constant of the slow tail of the reopening is a parameter of its own, `tau_s` (ms, a distribution; default about 130 ms as before), instead of `rho` (a multiple of `tau_o`), which is removed
 - `d.pupil.blinks_interpolate(method="kalman")`: by default (`margin=None`), exactly the stored blinks are replaced (as detected, or as extended by `blinks_extend_adaptive()`), instead of the cores with 50/150 ms around them
 - remote `pp.Dataset`s keep the recordings as pypillometry files (`<path>/pypil`) and delete the raw files after the conversion (`keep_raw=True` to keep them); converted recordings are downloaded again only with `ds.download(overwrite=True)`
 - `d.plot.plot_intervals()`, `d.plot.plot_blinks()`: one figure with one panel per interval (pages only with `pdf_file=`), time relative to the event or start of the interval; `plot_blinks()` returns None without blinks

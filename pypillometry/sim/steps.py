@@ -518,9 +518,12 @@ class Blinks(SimStep):
     tau_c, tau_o : float, str or distribution
         time scales of the closing and of the fast reopening
     w : float or distribution
-        weight of the slow tail of the reopening
-    rho : float or distribution
-        time constant of the tail relative to :math:`\\tau_o`
+        weight of the slow tail of the reopening: the share of the pupil
+        that is still covered when the fast reopening is over
+    tau_s : float, str or distribution
+        time constant of the slow tail (at least :math:`\\tau_o`): with a
+        large `w` and `tau_s` (e.g. ``w=0.4, tau_s="300 ms"``), the lid
+        opens slowly after the blinks
     p_partial : float
         share of partial blinks
     partial : float or distribution
@@ -560,7 +563,7 @@ class Blinks(SimStep):
     tau_c: str = "lognormal(3 ms, 1 ms)"
     tau_o: str = "lognormal(22 ms, 8 ms)"
     w: float = 0.15
-    rho: float = 6.0
+    tau_s: str = "lognormal(130 ms, 50 ms)"
     p_partial: float = 0.02
     partial: str = "uniform(0.1, 0.4)"
     visibility: float = 0.5
@@ -573,7 +576,7 @@ class Blinks(SimStep):
         from .dist import parse_dist, parse_rate
         parse_rate(self.rate)
         for spec in (self.min_interval, self.closed, self.tau_c, self.tau_o, self.w,
-                     self.rho, self.partial, self.jitter):
+                     self.tau_s, self.partial, self.jitter):
             parse_dist(spec)
         if not 0 < self.visibility < 1:
             raise ValueError("visibility must be between 0 and 1")
@@ -589,17 +592,17 @@ class Blinks(SimStep):
                              run.n * dt, rng)
         g = {e: np.zeros(run.n) for e in eyes}
         D = {k: parse_dist(getattr(self, k)) for k in
-             ("closed", "tau_c", "tau_o", "w", "rho", "partial", "jitter")}
+             ("closed", "tau_c", "tau_o", "w", "tau_s", "partial", "jitter")}
         for tc0 in times:
-            p = {k: float(D[k].sample(rng)) for k in ("closed", "tau_c", "tau_o", "w", "rho")}
+            p = {k: float(D[k].sample(rng)) for k in ("closed", "tau_c", "tau_o", "w", "tau_s")}
             p["tau_c"], p["tau_o"] = max(p["tau_c"], 0.1), max(p["tau_o"], 0.1)
-            p["closed"], p["rho"] = max(p["closed"], 0.0), max(p["rho"], 1.0)
+            p["closed"], p["tau_s"] = max(p["closed"], 0.0), max(p["tau_s"], p["tau_o"])
             p["w"] = min(max(p["w"], 0.0), 1.0)
             partial = rng.random() < self.p_partial
             a = min(max(float(D["partial"].sample(rng)), 0.0), 1.0) if partial else 1.0
             for e in eyes:
                 tc = tc0 + (float(D["jitter"].sample(rng)) if len(eyes) > 1 else 0.0)
-                to, tau_s = tc + p["closed"], p["rho"] * p["tau_o"]
+                to, tau_s = tc + p["closed"], p["tau_s"]
                 lo = np.searchsorted(t, tc - 20 * p["tau_c"] - 20)
                 hi = np.searchsorted(t, to + max(10 * p["tau_o"], 8 * tau_s) + 20)
                 gk = blink_occlusion(t[lo:hi], tc, p["tau_c"], to, p["tau_o"], a, p["w"], tau_s)
