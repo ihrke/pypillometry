@@ -1,5 +1,5 @@
 from .generic import GenericPlots
-from ._axes import (get_ax, get_axes, write_pdf, pop_renamed, line_kwargs, mask_policy,
+from ._axes import (get_ax, get_axes, write_pdf, line_kwargs, mask_policy,
                     shade_runs)
 from ..units import parse_time, _ms_to
 import warnings
@@ -159,10 +159,6 @@ class PupilPlots(GenericPlots):
            >>> ax = d.plot.plot_pupil(plot_range=(0, 20) * u.sec, show_layers=True, ax=ax)
         """
         from ._bands import band_keys, fill_band
-        label = pop_renamed(kwargs, "label_prefix", "label", label, "plot_pupil")
-        shade_masked = pop_renamed(kwargs, "show_blinks", "shade_masked", shade_masked,
-                                   "plot_pupil",
-                                   convert=lambda v: "strict" if v else False)
         self._d._require("pupil")
         eyes = self._d._eyes_with(eyes, "pupil")
         logger.debug("Plotting eyes %s"%eyes)
@@ -402,13 +398,6 @@ class PupilPlots(GenericPlots):
            >>> fig = d2.plot.plot_blinks(eyes="left", label="interpolated", axes=fig)
         """
         self._d._require(*([variables] if isinstance(variables, str) else variables))
-        if "nrow" in kwargs or "ncol" in kwargs:
-            nrow, ncol = kwargs.pop("nrow", None), kwargs.pop("ncol", None)
-            warnings.warn("plot_blinks(): `nrow` and `ncol` are deprecated, use `ncols` "
-                          "(and `per_page` with `pdf_file`)", FutureWarning, stacklevel=2)
-            ncols = ncols or ncol
-            if pdf_file is not None and nrow and ncol:
-                per_page = nrow * ncol
         blinks_result = self._d.get_blinks(eyes=eyes, variables=variables, units="ms")
         from ..intervals import concat_intervals
         all_blinks = [b for b in blinks_result.values() if len(b) > 0]

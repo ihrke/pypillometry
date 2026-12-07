@@ -216,9 +216,8 @@ class TestPlotIntervalsParameters(unittest.TestCase):
         self.assertEqual(len(fig.axes), n)
         cols = {round(ax.get_position().x0, 3) for ax in fig.axes}
         self.assertEqual(len(cols), min(2, n))
-        with self.assertWarnsRegex(FutureWarning, "nrow.*ncol"):
-            fig = self.data.plot.plot_intervals(intervals, nrow=3, ncol=2)
-        self.assertEqual(len(fig.axes), n)
+        with self.assertRaises(Exception):     # old layout arguments
+            self.data.plot.plot_intervals(intervals, nrow=3, ncol=2)
     
     def test_plot_intervals_units(self):
         """Test plot_intervals with different units for display"""

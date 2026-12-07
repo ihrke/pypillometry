@@ -12,7 +12,7 @@ from ..epochs import Epochs
 from ..units import parse_time, normalize_unit, parse_angle, u, _ms_to
 import numpy as np
 from loguru import logger
-from ._axes import (get_ax, get_axes, write_pdf, pop_renamed, line_kwargs,
+from ._axes import (get_ax, get_axes, write_pdf, line_kwargs,
                     mask_policy, shade_runs)
 
 
@@ -275,17 +275,6 @@ class GenericPlots(Namespace):
         """
         import matplotlib.pyplot as plt
         from ._axes import line_kwargs as _line_kwargs
-        nrow, ncol = kwargs.pop("nrow", None), kwargs.pop("ncol", None)
-        if nrow is not None or ncol is not None:
-            import warnings
-            warnings.warn("plot_intervals(): `nrow` and `ncol` are deprecated, use "
-                          "`ncols` (and `per_page` with `pdf_file`)", FutureWarning,
-                          stacklevel=2)
-            ncols = ncols or ncol
-            if pdf_file is not None and nrow and ncol:
-                per_page = nrow * ncol
-        shade_masked = pop_renamed(kwargs, "show_mask", "shade_masked", shade_masked,
-                                   "plot_intervals")
         if axes is not None and pdf_file is not None:
             raise ValueError("give either axes or pdf_file")
         obj = self._d
@@ -521,9 +510,6 @@ class GenericPlots(Namespace):
            ...                              show_layers=True, figsize=(10, 5))
         """
         from ._bands import band_keys, fill_band, without_band_variables
-        label = pop_renamed(kwargs, "label_prefix", "label", label, "plot_timeseries")
-        shade_masked = pop_renamed(kwargs, "show_mask_highlight", "shade_masked",
-                                   shade_masked, "plot_timeseries")
         obj = self._d
         pairs = obj.data.select(eyes, variables)
         eyes = list(dict.fromkeys(eye for eye, _ in pairs))

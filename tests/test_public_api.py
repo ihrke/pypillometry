@@ -29,7 +29,7 @@ INTERNAL = {
                                         "read_token_file", "auth_headers",
                                         "manifest_source"},
     # helpers of the plotting functions
-    "pypillometry.plot._axes": {"get_ax", "get_axes", "write_pdf", "pop_renamed",
+    "pypillometry.plot._axes": {"get_ax", "get_axes", "write_pdf",
                                 "line_label", "line_kwargs", "mask_policy", "shade_runs"},
     "pypillometry.plot._layers": {"LayerRow", "runs_of", "layer_rows", "lanes",
                                   "channel_colors", "draw_rows"},

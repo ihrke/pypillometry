@@ -19,7 +19,6 @@ draw lines take `label` (in the legend, before the eye) and `style` or
 keyword arguments of :meth:`matplotlib.axes.Axes.plot` (e.g. ``color``);
 the legend then lists the lines of all calls (:func:`line_kwargs`).
 """
-import warnings
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -107,18 +106,6 @@ def write_pdf(figs, pdf_file) -> None:
             pdf.savefig(fig)
     for fig in figs:
         plt.close(fig)
-
-
-def pop_renamed(kwargs: dict, old: str, new: str, value, where: str, convert=None):
-    """`value`, or the value of the deprecated argument `old` in `kwargs`
-    (removed from `kwargs`, with a FutureWarning that `new` replaces it;
-    converted with `convert` if given)."""
-    if old not in kwargs:
-        return value
-    warnings.warn(f"{where}(): `{old}` is deprecated, use `{new}`", FutureWarning,
-                  stacklevel=3)
-    old_value = kwargs.pop(old)
-    return convert(old_value) if convert is not None else old_value
 
 
 #: line styles that tell the eyes apart in a plot with several eyes

@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 from ..units import _ms_to
-from ._axes import get_ax, get_axes, line_label, pop_renamed
+from ._axes import get_ax, get_axes, line_label
 from .generic import GenericPlots
 
 if TYPE_CHECKING:
@@ -141,9 +141,6 @@ class AuxPlots(GenericPlots):
         >>> fig = d.plot.plot_timeseries((60, 90), variables=["pupil", "luminance",
         ...                                                   "head_speed", "gyro"])  # doctest: +SKIP
         """
-        label = pop_renamed(kwargs, "label_prefix", "label", label, "plot_timeseries")
-        shade_masked = pop_renamed(kwargs, "show_mask_highlight", "shade_masked",
-                                   shade_masked, "plot_timeseries")
         obj = self._d
         variables = [variables] if isinstance(variables, str) else list(variables)
         common = dict(eyes=eyes, units=units, show_onsets=show_onsets, show_masked=show_masked,

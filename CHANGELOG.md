@@ -21,10 +21,7 @@
 
 - remote `pp.Dataset`s keep the recordings as pypillometry files (`<path>/pypil`) and delete the raw files after the conversion (`keep_raw=True` to keep them); converted recordings are downloaded again only with `ds.download(overwrite=True)`
 - `d.plot.plot_intervals()`, `d.plot.plot_blinks()`: one figure with one panel per interval (pages only with `pdf_file=`), time relative to the event or start of the interval; `plot_blinks()` returns None without blinks
-
-### Deprecated
-
-- plots: `label_prefix` (use `label`), `show_blinks`, `show_mask_highlight`, `show_mask` (use `shade_masked`), `nrow`/`ncol` of `plot_intervals()`/`plot_blinks()` (use `ncols`, `per_page`)
+- plots, renamed parameters (the old names are errors): `label_prefix` -> `label`; `show_blinks` (`plot_pupil`), `show_mask_highlight` (`plot_timeseries`), `show_mask` (`plot_intervals`) -> `shade_masked`; `nrow`/`ncol` of `plot_intervals()`/`plot_blinks()` -> `ncols` (and `per_page` with `pdf_file`); legend entries with a label are "label (eye)"
 
 ### Fixed
 

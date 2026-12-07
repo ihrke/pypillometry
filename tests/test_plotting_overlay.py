@@ -238,35 +238,6 @@ if __name__ == '__main__':
 
 
 
-class TestDeprecatedNames(unittest.TestCase):
-    """The old names of the parameters still work, with a FutureWarning."""
-
-    def setUp(self):
-        self.data = pp.get_example_data("rlmw_002_short")
-
-    def tearDown(self):
-        plt.close("all")
-
-    def test_label_prefix(self):
-        with self.assertWarnsRegex(FutureWarning, "label_prefix.*use `label`"):
-            ax = self.data.plot.plot_pupil(eyes="left", label_prefix="v1")
-        self.assertEqual(ax.lines[0].get_label(), "v1 (left)")
-        with self.assertWarnsRegex(FutureWarning, "label_prefix"):
-            fig = self.data.plot.plot_timeseries(variables="pupil", eyes="left",
-                                                 label_prefix="v1")
-        self.assertEqual(fig.axes[0].lines[0].get_label(), "v1 (left)")
-
-    def test_mask_shading(self):
-        d = self.data.pupil.blinks_detect(inplace=False)
-        with self.assertWarnsRegex(FutureWarning, "show_blinks.*use `shade_masked`"):
-            ax = d.plot.plot_pupil(eyes="left", show_blinks=False)
-        self.assertFalse(ax.patches)
-        with self.assertWarnsRegex(FutureWarning, "show_mask_highlight"):
-            fig = d.plot.plot_timeseries(variables="pupil", eyes="left",
-                                         show_mask_highlight=False)
-        self.assertFalse(fig.axes[0].patches)
-
-
 class TestOverlayByCalls(unittest.TestCase):
     """Several datasets in one plot: the second call draws on the axes (or
     figure) of the first, and the legend lists all lines."""
