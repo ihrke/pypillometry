@@ -30,6 +30,7 @@
 
 - `d.pupil.blinks_extend_adaptive()`: an eye whose data are too fragmented for the tuning (no clean stretch for the transplanted blinks, or no blink with a clean window) stopped the whole method with an error; it now gets the margins of the other eye (`fallback=True`, default) or, if no eye can be tuned (or with `fallback=False`), is skipped; with a warning that says how much clean signal is needed (`pp.signal.tune_post_margins()` raises `NoCleanSignal`)
 - `pp.view()`: time axis did not match the plots (ticks off by several seconds after the layout)
+- `d.get_segments()`, `ds.segments()`: segments started at the first sample after onset + window start, so they were shifted against their time axis by half a sample on average (10 ms after `downsample(50)`); now the nearest sample
 - binocular `TimescaleModel`: SD of the merged eye `"mean"` grew without limit in long gaps of one eye (now at most that of the other eye), and was absurd in segments without data of one eye (merged eye is then the other eye)
 
 ## 2.4.0 (2026-12-04)
