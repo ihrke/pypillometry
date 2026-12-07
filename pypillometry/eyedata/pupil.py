@@ -1790,7 +1790,8 @@ class PupilNamespace(Namespace["EyeData"]):
                                clearance: float=1000, kalman_window: float=500,
                                mode: str="multiplicative", max_core: float=500,
                                se: float=1.0,
-                               min_eff: float=10, seed=None, inplace=None) -> "EyeData":
+                               min_eff: float=10, fallback: bool=True, seed=None,
+                               inplace=None) -> "EyeData":
         """
         Extend the blinks to cover slow openings of the lid, with a margin
         tuned for each part of the recording.
@@ -1826,7 +1827,11 @@ class PupilNamespace(Namespace["EyeData"]):
         ``blinks_interpolate(method="kalman", margin=None)``). Running it
         again extends the blinks only a little more (their ends are then
         after the slow openings). Eyes whose pupil has interpolated samples
-        are skipped with a warning.
+        are skipped with a warning, and so are eyes whose data are too
+        fragmented for the tuning (no blink with a clean window, or no
+        stretch of clean signal long enough for the transplanted blinks;
+        the warning says how much is needed); such an eye gets the margins
+        tuned on another eye instead (`fallback`).
 
         Parameters
         ----------
@@ -1874,6 +1879,11 @@ class PupilNamespace(Namespace["EyeData"]):
         min_eff : float
             a warning is given where fewer blinks (effective number, with
             the weights of the kernel) are around
+        fallback : bool
+            an eye whose data are too fragmented for the tuning gets the
+            margins tuned on another eye (at the times of its own blinks;
+            with a warning; default True); False: its blinks are not
+            extended
         seed : int, optional
             seed of the random numbers (places of the transplanted blinks)
         inplace : bool or None
@@ -1904,6 +1914,7 @@ class PupilNamespace(Namespace["EyeData"]):
         max_core_ix = None if max_core is None else obj._samples(max_core)
         rng = np.random.default_rng(seed)
         excl = obj._excluded_mask()
+        tuned, failed = {}, []      # eye -> result; (eye, blinks, error)
         for eye in eyes:
             key = f"{eye}_pupil"
             if obj.data.get_layer(key, "interpolated").any():
@@ -1917,25 +1928,55 @@ class PupilNamespace(Namespace["EyeData"]):
                 logger.warning(f"{key}: no blinks to extend (detect them first)")
                 continue
             blinks = blinks[np.argsort(blinks[:, 0])]
-            res = autotune.tune_post_margins(
-                obj.data[key], blinks, obj.fs, grid, (pre, post), kernel=kernel_ix,
-                sites=sites, pad=obj._samples(pad, rounding="up"),
-                clearance=obj._samples(clearance, rounding="up"),
-                kalman_window=obj._samples(kalman_window), mode=mode,
-                missing=self._other_unusable(obj, eye), max_core=max_core_ix,
-                min_eff=min_eff, se=se, seed=rng)
-            # through the mask: clipped to the data, without excluded
-            # periods, overlapping blinks merged
-            extended = Intervals(np.c_[blinks[:, 0], blinks[:, 1] + res.margins].tolist(),
-                                 "samples").to_mask(obj).astype(bool)
-            obj.set_blinks(Intervals(Intervals.from_mask(extended & ~excl).intervals,
-                                     "samples", label=f"{eye}_pupil_blinks"),
-                           eyes=[eye], variables=["pupil"])
+            try:
+                res = autotune.tune_post_margins(
+                    obj.data[key], blinks, obj.fs, grid, (pre, post), kernel=kernel_ix,
+                    sites=sites, pad=obj._samples(pad, rounding="up"),
+                    clearance=obj._samples(clearance, rounding="up"),
+                    kalman_window=obj._samples(kalman_window), mode=mode,
+                    missing=self._other_unusable(obj, eye), max_core=max_core_ix,
+                    min_eff=min_eff, se=se, seed=rng)
+            except autotune.NoCleanSignal as e:
+                failed.append((eye, blinks, e))
+                continue
+            tuned[eye] = res
+            self._extend_blinks(obj, eye, blinks, res.margins, excl)
             m = res.centre_margins * 1000 / obj.fs
             logger.info(f"{key}: blinks extended by {m.min():.0f}-{m.max():.0f} ms after "
                         f"them (median {np.median(res.margins) * 1000 / obj.fs:.0f} ms; "
                         f"from {res.n_donors} blinks at {res.n_sites} places)")
+        for eye, blinks, e in failed:
+            key = f"{eye}_pupil"
+            if fallback and tuned:
+                other, res = next(iter(tuned.items()))
+                # the margins of the other eye at the ends of these blinks
+                margins = np.round(np.interp(blinks[:, 1], res.centres,
+                                             res.centre_margins)).astype(int)
+                self._extend_blinks(obj, eye, blinks, margins, excl)
+                logger.warning(f"{key}: data too fragmented for tuning the margins ({e}); "
+                               f"blinks extended with the margins of {other}_pupil")
+            else:
+                hints = (["a smaller `clearance` needs less clean signal"]
+                         if str(e).startswith("no clean stretch") else [])
+                if not fallback:
+                    hints.append("`fallback=True` uses the margins of another eye")
+                elif not tuned:
+                    hints.append("no other eye could be tuned either")
+                logger.warning(f"{key}: blinks not extended, the data are too fragmented "
+                               f"for tuning the margins ({e})"
+                               + "".join(f"; {h}" for h in hints))
         return obj
+
+    @staticmethod
+    def _extend_blinks(obj, eye, blinks, margins, excl) -> None:
+        """Store the `blinks` (samples) of `eye` extended by `margins` after
+        them: through the mask, clipped to the data, without the excluded
+        periods `excl`, overlapping blinks merged."""
+        extended = Intervals(np.c_[blinks[:, 0], blinks[:, 1] + margins].tolist(),
+                             "samples").to_mask(obj).astype(bool)
+        obj.set_blinks(Intervals(Intervals.from_mask(extended & ~excl).intervals,
+                                 "samples", label=f"{eye}_pupil_blinks"),
+                       eyes=[eye], variables=["pupil"])
 
     def _interpolate_kalman(self, obj, eye, blinkwindow_ix, optimize, margin,
                             partial=False) -> tuple[np.ndarray, np.ndarray]:
