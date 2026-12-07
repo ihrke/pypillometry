@@ -1043,6 +1043,32 @@ class TestComb:
         found = detect_comb(y, 15, 30)
         assert not found[3000:3030].any() and not found[3500:3510].any()
 
+    def test_short_gaps(self):
+        """a low sample at the edge of a short gap is a tooth (with max_gap);
+        the flank next to a long gap (a blink) is not"""
+        from pypillometry.signal.preproc import detect_comb
+        rng = np.random.default_rng(2)
+        x = 1000 + rng.normal(0, 1, 2000)
+        x[500:530] = np.nan                 # a 30-sample gap with low edges
+        x[499] = x[530] = 950
+        x[1000:1300] = np.nan               # a blink with steep flanks
+        x[990:1000] = np.linspace(1000, 800, 10)
+        x[1300:1310] = np.linspace(800, 1000, 10)
+        old = detect_comb(x, 15, 30)
+        new = detect_comb(x, 15, 30, max_gap=50)
+        assert not old[499] and not old[530]
+        assert new[499] and new[530]
+        assert not new[985:1315].any()      # the blink is left alone
+        assert new.sum() == 2
+        # a dense comb: low samples between dropouts closer than the closing
+        y = 1000 + rng.normal(0, 1, 400)
+        for s in range(100, 300, 8):
+            y[s:s + 3] = np.nan
+            y[s - 1] = y[s + 3] = 950
+        found = detect_comb(y, 15, 30, max_gap=50)
+        low = np.isfinite(y) & (y < 960)
+        assert found[low].all() and not found[np.isfinite(y) & ~low].any()
+
     def test_mask_comb(self):
         x, teeth = self.signal()
         d = pp.EyeData(left_pupil=x, sampling_rate=1000, inplace=False)

@@ -982,7 +982,7 @@ def find_islands(usable, min_len, max_gap=0, min_density=None) -> np.ndarray:
     return out
 
 
-def detect_comb(sy, width, depth) -> np.ndarray:
+def detect_comb(sy, width, depth, max_gap=0) -> np.ndarray:
     """
     Comb artifacts: short drops of the signal that come back up within a few
     samples (the teeth of a comb).
@@ -991,6 +991,13 @@ def detect_comb(sy, width, depth) -> np.ndarray:
     followed by a running minimum) over `width` samples, which fills in
     drops narrower than `width`. A sample is a tooth if it lies more than
     `depth` below the envelope.
+
+    Gaps (unusable samples) of at most `max_gap` samples do not pull the
+    envelope down: for the envelope, they are filled with the highest usable
+    sample within `width` around them, so that the low samples at the edges
+    of the dropouts of a comb (or of masked samples between them) are found.
+    Next to longer gaps (e.g., blinks), the envelope falls to the gap and
+    nothing is found, so that the flanks of blinks are not taken for teeth.
 
     Parameters
     ----------
@@ -1001,6 +1008,9 @@ def detect_comb(sy, width, depth) -> np.ndarray:
     depth : float
         how far below the envelope a sample has to lie (in units of the
         signal)
+    max_gap : int
+        longest gap (in samples) that does not count for the envelope;
+        default 0 (all gaps count)
 
     Returns
     -------
@@ -1010,7 +1020,18 @@ def detect_comb(sy, width, depth) -> np.ndarray:
     from scipy.ndimage import grey_closing
     x = np.asarray(sy, dtype=float)
     ok = np.isfinite(x)
-    env = grey_closing(np.where(ok, x, 0), size=int(width))
+    width = int(width)
+    fill = np.zeros(len(x))
+    if max_gap > 0:
+        d = np.diff(np.r_[0, (~ok).astype(np.int8), 0])
+        for a, b in zip(np.flatnonzero(d == 1), np.flatnonzero(d == -1)):
+            if b - a <= max_gap:
+                # short gap: the highest usable sample around it
+                around = x[max(a - width, 0):b + width]
+                around = around[np.isfinite(around)]
+                if len(around):
+                    fill[a:b] = around.max()
+    env = grey_closing(np.where(ok, x, fill), size=width)
     return ok & (env - np.where(ok, x, 0) > depth)
 
 

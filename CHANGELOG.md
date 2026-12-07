@@ -28,6 +28,7 @@
 
 ### Fixed
 
+- `d.pupil.mask_comb()`: teeth at the edges of gaps longer than `width` (e.g., merged dropouts of a dense comb, or masked off-screen gaze) were missed; gaps up to `max_gap` (new, default 50 ms) no longer pull the envelope down (also `max_gap=` in `pp.signal.preproc.detect_comb()`); next to longer gaps (blinks) nothing changes
 - `d.pupil.blinks_extend_adaptive()`: an eye whose data are too fragmented for the tuning (no clean stretch for the transplanted blinks, or no blink with a clean window) stopped the whole method with an error; it now gets the margins of the other eye (`fallback=True`, default) or, if no eye can be tuned (or with `fallback=False`), is skipped; with a warning that says how much clean signal is needed (`pp.signal.tune_post_margins()` raises `NoCleanSignal`)
 - `pp.view()`: time axis did not match the plots (ticks off by several seconds after the layout)
 - `d.get_segments()`, `ds.segments()`: segments started at the first sample after onset + window start, so they were shifted against their time axis by half a sample on average (10 ms after `downsample(50)`); now the nearest sample

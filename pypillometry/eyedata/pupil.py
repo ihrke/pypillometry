@@ -1194,7 +1194,7 @@ class PupilNamespace(Namespace["EyeData"]):
 
     @step
     @keephistory
-    def mask_comb(self, eyes=[], width: float=15, depth="3%", margin=2,
+    def mask_comb(self, eyes=[], width: float=15, depth="3%", margin=2, max_gap=50,
                   policy="default", inplace=None) -> "EyeData":
         """
         Mask comb artifacts: short drops of the pupil that come back up within
@@ -1205,7 +1205,11 @@ class PupilNamespace(Namespace["EyeData"]):
         running maximum followed by a running minimum), which fills in the
         teeth of the comb; samples more than `depth` below it are masked (see
         :func:`~pypillometry.signal.preproc.detect_comb`), with `margin`
-        before and after each tooth.
+        before and after each tooth. Short gaps (unusable samples, at most
+        `max_gap`; e.g., the dropouts of the comb or masked off-screen gaze)
+        do not count for the envelope, so that the low samples at their
+        edges are found too; next to longer gaps (blinks), nothing is
+        masked.
 
         The teeth are stored as the ``"comb"`` layer of the pupil (read them
         with ``get_layer_intervals("comb")``, remove them with
@@ -1227,6 +1231,9 @@ class PupilNamespace(Namespace["EyeData"]):
         margin : float, str, Quantity or tuple
             time masked before and after each tooth (plain numbers in ms; a
             tuple ``(before, after)`` for different margins); default 2 ms
+        max_gap : float, str or Quantity
+            longest gap that does not count for the envelope (in ms, or with
+            units; default 50 ms); 0: all gaps count
         policy : str or MaskPolicy
             samples unusable under this policy (default ``"default"``; the
             ``"comb"`` layer itself does not count) are not used, neither for
@@ -1253,6 +1260,7 @@ class PupilNamespace(Namespace["EyeData"]):
         obj = self._d._get_inplace(inplace)
         eyes = self._d._eyes_with(eyes, "pupil")
         width_ix = max(1, self._d._samples(width, rounding="nearest"))
+        max_gap_ix = self._d._samples(max_gap, rounding="nearest") if max_gap else 0
         before, after = self._d._margin_samples(margin)
         policy = _without_layer(policy, "comb")
         from .eyedata import _dilate_mask
@@ -1264,7 +1272,7 @@ class PupilNamespace(Namespace["EyeData"]):
                 continue
             pupil_data = obj.get_values(eye, "pupil", policy)
             depth_units = self._comb_depth(key, pupil_data, depth)
-            teeth = preproc.detect_comb(pupil_data, width_ix, depth_units)
+            teeth = preproc.detect_comb(pupil_data, width_ix, depth_units, max_gap_ix)
             n_teeth = len(Intervals.from_mask(teeth))
             mask = _dilate_mask(teeth, before, after) & ~obj._excluded_mask()
             obj.data.set_layer(key, "comb", mask, replace=True)
