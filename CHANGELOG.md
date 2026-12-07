@@ -16,6 +16,7 @@
 - plots: several datasets in one plot by calling the plot functions one after the other: `label=` (legend "raw (left)"), `axes=` also takes the figure of an earlier call
 - plots: `highlight=` also takes the name of a mask layer (e.g. `highlight="blink"`)
 - `d.plot.plot_intervals()`: `pad=`, `highlight=True` (the intervals themselves), `units=`, `ncols=`, `sharey=`, line style arguments
+- `SegmentedEyeData` keeps the mask layers of its samples (`layers`, `layer_names`) and its mask policy (`policy`): `seg.missing(channel, policy=, window=)` (share of unusable samples per segment), `seg.drop_missing(max_share, policy=, window=)` and `seg.with_policy()` apply another policy without cutting the segments again (e.g., drop trials that are mostly interpolated); `concat_segments()` combines the layers of all participants (file format 6)
 - `pp.logging_set_level()`, `pp.loglevel()`: level names in any case and the short names `"DBG"`, `"WARN"`, `"ERR"`, `"CRIT"`; an unknown name is an error that keeps the current level (logging stopped before)
 
 ### Changed behaviour
