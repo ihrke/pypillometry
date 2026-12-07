@@ -127,6 +127,59 @@ def _without_layer(policy, name: str) -> MaskPolicy:
                       exclude=policy.exclude + (name,))
 
 
+def _layer_bits(layer_names, names) -> int:
+    """Bit mask of the layers `names` in the registry `layer_names` (layer i
+    is bit i; 0 for layers that are not registered)."""
+    if isinstance(names, str):
+        names = [names]
+    return sum(1 << layer_names.index(n) for n in dict.fromkeys(names) if n in layer_names)
+
+
+def _masking_bits(layer_names, policy) -> int:
+    """Bit mask of the layers that make a sample unusable under `policy`
+    (``"*"`` resolved to the layers in `layer_names`, without `exclude`)."""
+    policy = _as_policy(policy)
+    names = [n for n in policy.layers if n != ALL_LAYERS]
+    if ALL_LAYERS in policy.layers:
+        names += [n for n in layer_names if not n.startswith("_")]
+    return _layer_bits(layer_names, [n for n in names if n not in policy.exclude])
+
+
+def _policy_mask(layers, layer_names, policy="default", values=None,
+                 rec_layers=None) -> NDArray:
+    """
+    Boolean mask (True: unusable sample) of the layer bit-fields `layers`
+    (registry `layer_names`) under `policy` (see :class:`MaskPolicy`);
+    `values` are masked where they are NaN (if the policy says so) and the
+    recording-wide layers `rec_layers` mask regardless of `unless`.
+
+    Raises
+    ------
+    ValueError
+        if the policy names a layer that is neither a standard layer nor
+        in `layer_names`
+    """
+    policy = _as_policy(policy)
+    unknown = [name for name in policy.layers + policy.unless
+               if name not in STANDARD_LAYERS and name not in layer_names
+               and name != ALL_LAYERS
+               and not name.startswith("_")]  # internal layers
+    if unknown:
+        raise ValueError(f"unknown layer(s) {', '.join(unknown)}; registered layers: "
+                         f"{', '.join(layer_names) or 'none'}")
+    bits = _masking_bits(layer_names, policy)
+    masked = (layers & bits) != 0
+    unless = _layer_bits(layer_names, policy.unless)
+    if unless:
+        masked &= (layers & unless) == 0
+    # recording-wide layers (e.g., excluded): `unless` does not apply
+    if rec_layers is not None:
+        masked |= (rec_layers & bits) != 0
+    if policy.nan and values is not None:
+        masked |= np.isnan(values)
+    return masked
+
+
 class _PolicyMask(Mapping):
     """
     Read-only mapping key -> int mask (1: masked) of an :class:`EyeDataDict`
@@ -659,11 +712,7 @@ class EyeDataDict(MutableMapping, Stateful):
     def _masking_bits(self, policy) -> int:
         """Bit mask of the layers that make a sample unusable under `policy`
         (``"*"`` resolved to the registered layers, without `exclude`)."""
-        policy = _as_policy(policy)
-        names = [n for n in policy.layers if n != ALL_LAYERS]
-        if ALL_LAYERS in policy.layers:
-            names += [n for n in self.layer_names if not n.startswith("_")]
-        return self.layer_bits([n for n in names if n not in policy.exclude])
+        return _masking_bits(self.layer_names, policy)
 
     def get_layer(self, key: str, name: str) -> NDArray:
         """Boolean array that is True where layer `name` is set for `key`."""
@@ -757,25 +806,8 @@ class EyeDataDict(MutableMapping, Stateful):
             if the policy names a layer that is neither a standard layer
             nor registered
         """
-        policy = _as_policy(policy)
-        unknown = [name for name in policy.layers + policy.unless
-                   if name not in STANDARD_LAYERS and name not in self.layer_names
-                   and name != ALL_LAYERS
-                   and not name.startswith("_")]  # internal layers
-        if unknown:
-            raise ValueError(f"unknown layer(s) {', '.join(unknown)}; registered layers: "
-                             f"{', '.join(self.layer_names) or 'none'}")
-        layers = self.layers[key]
-        bits = self._masking_bits(policy)
-        masked = (layers & bits) != 0
-        unless = self.layer_bits(policy.unless)
-        if unless:
-            masked &= (layers & unless) == 0
-        # recording-wide layers (e.g., excluded): `unless` does not apply
-        masked |= (self.rec_layers & bits) != 0
-        if policy.nan:
-            masked |= np.isnan(self.data[key])
-        return masked
+        return _policy_mask(self.layers[key], self.layer_names, policy, self.data[key],
+                            self.rec_layers)
 
     def _set_state(self, st: dict) -> None:
         """Set data and layers from a state; length and shape follow from them."""
