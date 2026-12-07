@@ -1364,7 +1364,6 @@ class ViewerCanvas(SceneCanvas):
         """Compute the rows of the layer panel and create its axis, view
         and visuals (not yet in the grid); False if there are no rows."""
         from ..plot._layers import layer_rows
-        from ..plot.generic import GenericPlots
         kw = dict(self._layers_kw)
         colors = kw.pop("colors", None)
         self.layer_rows = layer_rows(self.eyedata, self.layer_keys, **kw)
@@ -1377,10 +1376,14 @@ class ViewerCanvas(SceneCanvas):
         y_axis, viewbox = self._add_subplot(self._layer_row, '', 'layers')
         y_axis.axis.ticker = _RowTicker(y_axis.axis, np.arange(n - 1, -1, -1),
                                         [_short_label(r) for r in self.layer_rows])
-        # a bit lower than in matplotlib (the viewer's panels are tall)
-        ratio = 0.7 * GenericPlots._layer_panel_ratio(n, len(self.layer_keys))
-        viewbox.stretch = (1, ratio)
-        y_axis.stretch = (0.08, ratio)
+        # fixed height in pixels: thin rows (a bit taller with more lanes),
+        # just enough for the labels; the data panels take the rest
+        row_px = max(14, 6 + 3 * len(self.layer_keys))
+        height = int(row_px * (n + 0.2)) + 4
+        for widget in (y_axis, viewbox):
+            widget.height_min = widget.height_max = height
+        viewbox.stretch = (1, 0.0001)
+        y_axis.stretch = (0.08, 0.0001)
         self.layer_panel = (y_axis, viewbox)
         self.layer_lanes = LayerLanes(viewbox, self.time_seconds, self.layer_rows,
                                       self.layer_keys, self.layer_colors)
