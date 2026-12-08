@@ -577,7 +577,8 @@ class PupilNamespace(Namespace["EyeData"]):
                       z: float=4, scales=(10, 300), smooth: float=5,
                       flank_rate_min="2sd", flank_min_duration: float=10.0,
                       max_gap: float=5, winsize: float=45, margin=0, level=None,
-                      policy="strict", inplace=None) -> "EyeData":
+                      policy="strict", max_fragment: float=100, max_fragment_dev: float=0.4,
+                      inplace=None) -> "EyeData":
         """
         Detect blinks in the pupillary signal.
 
@@ -613,7 +614,18 @@ class PupilNamespace(Namespace["EyeData"]):
         beyond them, and on a side without a flank the blink ends with the
         missing samples. A masked stretch without missing samples is not a
         blink.
-        
+
+        During a long closure, the tracker often finds a "pupil" for a few ms
+        at a time between the missing samples (e.g., the part the lid leaves
+        free), far from the size of the pupil. Such fragments (up to
+        `max_fragment` long, with a median off from the local pupil size by
+        more than `max_fragment_dev`; see
+        :meth:`~pypillometry.EyeData.local_level`) join the dropouts on both
+        sides into one, which is then a blink if it has the flanks of one;
+        the blink includes the fragments. Fragments of a plausible size end
+        the dropout, so blinks with a short opening between them stay
+        apart.
+
         Detected blinks are stored in the object, as the ``"blink"``
         layer of the pupil (retrieve them with
         :meth:`~pypillometry.EyeData.get_blinks`), and are masked
@@ -720,6 +732,14 @@ class PupilNamespace(Namespace["EyeData"]):
             the flanks themselves); detect blinks before them, or leave
             their layers out, e.g. ``MaskPolicy("*", exclude=["offscreen",
             "transient"])``.
+        max_fragment : float, str, Quantity or None
+            longest stretch of data between two dropouts (in ms, or with
+            units; default 100 ms) that joins them if it is far from the
+            pupil size (see above); 0 or `None`: dropouts are not joined
+        max_fragment_dev : float
+            how far the median of such a fragment has to be from the local
+            pupil size, as a fraction of it (default 0.4: below 60 % or
+            above 140 %); the local pupil size has the settings `level`
         inplace : bool or None
             if `True`, make change in-place and return the object
             if `False`, make and return copy before making changes                                                    
@@ -763,7 +783,10 @@ class PupilNamespace(Namespace["EyeData"]):
             flank_rate = "5sd" if method == "velocity" else "0.1%/ms"
         smooth_ix, min_scale_ix, max_scale_ix = _excess_settings(self._d, smooth, scales)
         tolerance_ix = self._d._samples(10, rounding="nearest")
+        max_fragment_ix = (0 if max_fragment is None
+                           else self._d._samples(max_fragment, rounding="nearest"))
 
+        found = {}
         for eye in eyes:
             if obj.data.get_layer(f"{eye}_pupil", "interpolated").any():
                 logger.warning(f"{eye}_pupil has interpolated samples; blink detection "
@@ -787,14 +810,21 @@ class PupilNamespace(Namespace["EyeData"]):
             raw = np.asarray(obj.data[eye, "pupil"], dtype=float)
             raw = np.where(raw == 0, np.nan, raw)
             unusable = np.isnan(pupil_data)
-            blinks, other = preproc.detect_blinks(
+            ratio = (self._size_ratio(f"{eye}_pupil", raw, pupil_data, level)
+                     if max_fragment_ix > 0 else None)
+            blinks, other, cands = preproc.detect_blinks(
                 raw, winsize_ix, flank_low, flank_high, min_duration_ix, max_duration_ix,
                 flank_min_samples, require=require,
                 tolerance=tolerance_ix, unusable=unusable, max_gap=max_gap_ix,
                 method=method, noise=_sample_noise(raw), smooth=smooth_ix,
-                min_scale=min_scale_ix, max_scale=max_scale_ix, z=z)
+                min_scale=min_scale_ix, max_scale=max_scale_ix, z=z,
+                ratio=ratio, max_fragment=max_fragment_ix,
+                max_fragment_dev=max_fragment_dev, candidates=True)
             logger.debug(f"{eye}_pupil: {len(blinks)} blinks, {len(other)} dropouts "
                          "that are not blinks")
+            found[eye] = (blinks, other, cands)
+
+        for eye, (blinks, other, cands) in found.items():
             if len(other):
                 logger.info(f"{eye}_pupil: {len(other)} dropouts are not blinks (no "
                             "closing or reopening next to them, or too long); they "
@@ -822,7 +852,20 @@ class PupilNamespace(Namespace["EyeData"]):
             
             obj.set_blinks(intervals_obj, eyes=[eye], variables=["pupil"])
         return obj
-    
+
+    def _size_ratio(self, key, raw, pupil_data, level=None) -> np.ndarray | None:
+        """`raw` relative to the local pupil size of `key` (for the fragments
+        of :meth:`blinks_detect`), or None if the data have no pupil size
+        (e.g., baseline-corrected)."""
+        try:
+            size = self._pupil_size(key, pupil_data, level)
+        except ValueError:
+            logger.warning(f"{key}: no pupil size (e.g., baseline-corrected data); "
+                           "fragments between dropouts are not joined")
+            return None
+        scale, center = self._d._unscale_params(key)
+        return (raw * scale + center) / (size * scale)
+
     @step
     @keephistory
     def blinks_detect_partial(self, eyes=[], rate=None, method: str="excess",
