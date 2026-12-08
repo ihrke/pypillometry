@@ -38,7 +38,7 @@ INTERVAL_COLORS = [
 class TweakCanvas(SceneCanvas):
     """GPU-accelerated canvas for parameter tweaking with original data + overlay."""
     
-    def __init__(self, time_seconds: np.ndarray, original_data: np.ndarray,
+    def __init__(self, time_axis: np.ndarray, original_data: np.ndarray,
                  original_mask: np.ndarray = None,
                  overlay_data: Union[np.ndarray, Dict[str, np.ndarray]] = None,
                  overlay_mask: np.ndarray = None,
@@ -49,7 +49,7 @@ class TweakCanvas(SceneCanvas):
         
         Parameters
         ----------
-        time_seconds : ndarray
+        time_axis : ndarray
             Time vector in seconds.
         original_data : ndarray
             Original data to display (1D array).
@@ -78,13 +78,13 @@ class TweakCanvas(SceneCanvas):
         
         self.unfreeze()
         
-        self.time_seconds = time_seconds.astype(np.float32)
+        self.time_axis = time_axis.astype(np.float32)
         self.original_data = original_data.astype(np.float32)
         self.original_mask = original_mask
         self.overlay_mask = overlay_mask
         self.sampling_rate = sampling_rate
-        self.data_min = float(self.time_seconds[0])
-        self.data_max = float(self.time_seconds[-1])
+        self.data_min = float(self.time_axis[0])
+        self.data_max = float(self.time_axis[-1])
         
         # Store overlay data (can be dict or single array)
         self._overlay_data_dict: Dict[str, np.ndarray] = {}
@@ -100,7 +100,7 @@ class TweakCanvas(SceneCanvas):
         self._overlay_intervals_dict: Dict[str, List[Tuple[float, float]]] = overlay_intervals or {}
         
         # LOD factors based on data length
-        n_points = len(time_seconds)
+        n_points = len(time_axis)
         if n_points > 1000000:
             self.lod_factors = (1, 10, 100, 1000)
         elif n_points > 100000:
@@ -184,8 +184,8 @@ class TweakCanvas(SceneCanvas):
         
         # X-axis
         is_sample_index = (
-            len(self.time_seconds) > 1 and
-            np.allclose(self.time_seconds, np.arange(len(self.time_seconds)))
+            len(self.time_axis) > 1 and
+            np.allclose(self.time_axis, np.arange(len(self.time_axis)))
         )
         x_label = 'Sample' if is_sample_index else 'Time (s)'
         
@@ -216,7 +216,7 @@ class TweakCanvas(SceneCanvas):
         # Create mask region for original data
         if self.original_mask is not None and np.any(self.original_mask):
             mask_vis = DynamicMaskRegions(
-                self.viewbox, self.time_seconds, self.original_mask,
+                self.viewbox, self.time_axis, self.original_mask,
                 color='#FFA500', alpha=0.25
             )
             self.mask_regions.append(mask_vis)
@@ -227,7 +227,7 @@ class TweakCanvas(SceneCanvas):
             if self.original_mask is None or not np.array_equal(self.original_mask, self.overlay_mask):
                 # Use a slightly different color for overlay mask
                 mask_vis = DynamicMaskRegions(
-                    self.viewbox, self.time_seconds, self.overlay_mask,
+                    self.viewbox, self.time_axis, self.overlay_mask,
                     color='#FF6600', alpha=0.2
                 )
                 self.mask_regions.append(mask_vis)
@@ -261,7 +261,7 @@ class TweakCanvas(SceneCanvas):
         
         self.original_line = LODLine(
             self.viewbox,
-            self.time_seconds,
+            self.time_axis,
             self.original_data,
             color='#0066CC',  # Blue
             mask=mask,
@@ -294,7 +294,7 @@ class TweakCanvas(SceneCanvas):
             
             line = LODLine(
                 self.viewbox,
-                self.time_seconds,
+                self.time_axis,
                 data,
                 color=color,
                 mask=mask,
@@ -487,7 +487,7 @@ class TweakCanvas(SceneCanvas):
     
     def _get_y_range(self, x_min: float, x_max: float) -> tuple[float, float]:
         """Get Y range for visible data."""
-        time = self.time_seconds
+        time = self.time_axis
         start_idx = np.searchsorted(time, x_min, side='left')
         end_idx = np.searchsorted(time, x_max, side='right')
         

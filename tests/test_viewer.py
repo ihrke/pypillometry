@@ -880,7 +880,7 @@ class TestMarks(unittest.TestCase):
         bad[95:] = True
         marks = self.check({"user": "user", "iv": pp.Intervals([(1., 2.)], "sec"),
                             "arr": bad})
-        canvas = SimpleNamespace(_marks_spec=marks, time_seconds=self.time,
+        canvas = SimpleNamespace(_marks_spec=marks, time_axis=self.time,
                                  sample_index=False, eyedata=self.d,
                                  layer_keys=["left_pupil", "right_pupil"],
                                  _color=lambda keys, default: default)
@@ -993,7 +993,7 @@ class TestRobustYLim(unittest.TestCase):
         from pypillometry.viewer.canvas import ViewerCanvas
         n = len(arrays[0])
         c = SimpleNamespace(mode="arrays", plot_spec={"a": arrays},
-                            time_seconds=np.arange(n) / 100. if time is None else time,
+                            time_axis=np.arange(n) / 100. if time is None else time,
                             sample_index=False, _robust_cache={},
                             ROBUST_K=4., ROBUST_SCALES=ViewerCanvas.ROBUST_SCALES,
                             robust_k={},
@@ -1078,7 +1078,7 @@ class TestRobustYLim(unittest.TestCase):
         x[100:200] = 1e6
         d = pp.EyeData(left_pupil=x, sampling_rate=100)
         d.mask_intervals(pp.Intervals([(100, 200)], "samples"), eyes="left")
-        c = SimpleNamespace(mode="eyedata", eyedata=d, time_seconds=d.tx / 1000.,
+        c = SimpleNamespace(mode="eyedata", eyedata=d, time_axis=d.tx / 1000.,
                             available_modalities={"pupil": ["left_pupil"]},
                             overlays={"pupil": {"o": np.full(1000, 7.)}})
         arrays = ViewerCanvas._panel_arrays(c, "pupil")

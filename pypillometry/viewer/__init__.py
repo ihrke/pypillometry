@@ -413,7 +413,7 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
     import vispy
     
     # Normalize input to common format
-    mode, plot_spec, time_seconds = _normalize_input(data, time)
+    mode, plot_spec, time_axis = _normalize_input(data, time)
     for name, value in (("overlay_pupil", overlay_pupil), ("overlay_x", overlay_x),
                         ("overlay_y", overlay_y)):
         if value is not None and not isinstance(value, dict):
@@ -427,7 +427,7 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
     behind = [overlay_behind] if isinstance(overlay_behind, str) else list(overlay_behind or [])
     if show_layers and mode != 'eyedata':
         raise TypeError("show_layers= can only be used when viewing an EyeData object")
-    marks = _check_marks(marks, mode, plot_spec, time_seconds,
+    marks = _check_marks(marks, mode, plot_spec, time_axis,
                          sample_index=(mode == 'arrays' and time is None))
     if layers_kw:
         from ..plot.generic import GenericPlots
@@ -505,7 +505,7 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
         canvas = ViewerCanvas(
             plot_spec,  # EyeData object
             mode='eyedata',
-            time_seconds=time_seconds,
+            time_axis=time_axis,
             variables=variables,
             eyes=eyes,
             overlays=overlays,
@@ -528,7 +528,7 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
         canvas = ViewerCanvas(
             plot_spec,  # dict of {label: [arrays]}
             mode='arrays',
-            time_seconds=time_seconds,
+            time_axis=time_axis,
             variables=None,
             overlays=None, 
             highlight=highlight, 
@@ -613,7 +613,7 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
     return _selections_to_intervals(selections, sample_index=(mode == 'arrays' and time is None))
 
 
-def _check_marks(marks, mode, data, time_seconds,
+def _check_marks(marks, mode, data, time_axis,
                  sample_index=False) -> list[tuple[str, Any]]:
     """`marks` of `view` as a list of (name, set), checked before the
     window opens; a set is a layer name, Intervals or a boolean array.
@@ -648,28 +648,28 @@ def _check_marks(marks, mode, data, time_seconds,
                 raise ValueError(f"marks {name!r}: unknown layer {spec!r}; registered "
                                  f"layers: {', '.join(data.data.layer_names) or 'none'}")
         elif isinstance(spec, Intervals):
-            _intervals_to_axis(spec, time_seconds, sample_index)  # raises if not possible
+            _intervals_to_axis(spec, time_axis, sample_index)  # raises if not possible
         else:
             arr = np.asarray(spec)
             if arr.dtype != bool:
                 raise TypeError(f"marks {name!r}: expected a layer name, Intervals or a "
                                 f"boolean array, got {type(spec).__name__}"
                                 + (f" of {arr.dtype}" if arr.ndim else ""))
-            if arr.shape != (len(time_seconds),):
+            if arr.shape != (len(time_axis),):
                 raise ValueError(f"marks {name!r}: boolean array of shape {arr.shape}, "
-                                 f"expected ({len(time_seconds)},)")
+                                 f"expected ({len(time_axis)},)")
             spec = arr
         out.append((name, spec))
     return out
 
 
-def _intervals_to_axis(intervals, time_seconds,
+def _intervals_to_axis(intervals, time_axis,
                       sample_index=False) -> list[tuple[float, float]]:
     """Convert Intervals to a list of (start, end) in x-axis units.
 
     The x-axis is in seconds, or in sample indices if `sample_index` is True
     (raw arrays without `time`). Index Intervals (``units="samples"``) are placed
-    using `time_seconds` (end indices are exclusive). `intervals` is not
+    using `time_axis` (end indices are exclusive). `intervals` is not
     modified.
     """
     if sample_index:
@@ -678,7 +678,7 @@ def _intervals_to_axis(intervals, time_seconds,
                              "sample indices (no time vector); give them in samples")
         return list(intervals.intervals)
     # the time vector as data object for the conversion from sample indices
-    t = np.asarray(time_seconds, dtype=float)
+    t = np.asarray(time_axis, dtype=float)
     fs = 1.0 / np.median(np.diff(t)) if len(t) > 1 else 1.0
     base = SimpleNamespace(tx=t * 1000., fs=fs)
     return [(float(s), float(e)) for s, e in intervals.to_units('sec', base).intervals]
@@ -1287,7 +1287,7 @@ def tweak(data, func, params, variable=None, time=None,
     
     # Create canvas with mask and intervals support
     canvas = TweakCanvas(
-        time_seconds=time_vec,
+        time_axis=time_vec,
         original_data=data_array,
         original_mask=original_mask,
         overlay_data=initial_arrays if initial_arrays else None,
