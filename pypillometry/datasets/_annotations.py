@@ -1,6 +1,6 @@
 """
 Annotations of the recordings of a dataset: regions selected in the viewer
-(or given in code), with a label, kept in a table on disk.
+(or given in code), kept in a table on disk.
 
 The table is shared by a dataset and its preprocessed versions. The times
 in it are on the clock of the recording (before
@@ -24,21 +24,11 @@ if TYPE_CHECKING:
     from ..intervals import Intervals
 
 ANNOTATIONS_FILE = "annotations.csv"
-COLUMNS = ["subject", "task", "label", "start", "end", "plot", "added"]
+COLUMNS = ["subject", "task", "start", "end", "plot", "added"]
 #: the mask layer of :meth:`load` with `annotations`
 LAYER = "annotated"
-
-
-def _lane(label: str) -> str:
-    """The name of the marks lane of a label in the viewer."""
-    return f"note:{label}" if label else "note"
-
-
-def _labels(labels) -> Optional[list[str]]:
-    """`labels` as a list (None: all)."""
-    if labels is None:
-        return None
-    return [labels] if isinstance(labels, str) else [str(x) for x in labels]
+#: the marks lane of the annotations in the viewer
+LANE = "annotations"
 
 
 def _to_recording(d: "EyeData", periods) -> list[tuple[float, float]]:
@@ -99,12 +89,11 @@ class AnnotationsMixin:
     def _write_annotations(self, df: "pd.DataFrame") -> None:
         fname = self._annotations_path
         os.makedirs(os.path.dirname(fname), exist_ok=True)
-        df = df.sort_values(["subject", "task", "label", "start", "end"], kind="stable")
+        df = df.sort_values(["subject", "task", "start", "end"], kind="stable")
         df[COLUMNS].to_csv(fname + ".part", index=False)
         os.replace(fname + ".part", fname)
 
-    def _rows(self, df: "pd.DataFrame", subjects=None, tasks=None, labels=None
-              ) -> np.ndarray:
+    def _rows(self, df: "pd.DataFrame", subjects=None, tasks=None) -> np.ndarray:
         """Which rows of `df` match (None: all)."""
         keep = np.ones(len(df), dtype=bool)
         if subjects is not None:
@@ -112,47 +101,48 @@ class AnnotationsMixin:
         if tasks is not None:
             tasks = [tasks] if isinstance(tasks, str) else list(tasks)
             keep &= df["task"].isin(tasks).to_numpy()
-        if labels is not None:
-            keep &= df["label"].isin(_labels(labels)).to_numpy()
         return keep
+
+    def _rows_of(self, df: "pd.DataFrame", subject: str, task: Optional[str]
+                 ) -> "pd.DataFrame":
+        """The rows of `df` of one recording."""
+        return df[(df["subject"] == subject) & (df["task"] == (task or ""))]
 
     # ------------------------------------------------------------------
     # public methods
 
-    def annotations(self, subjects=None, tasks=None, labels=None) -> "pd.DataFrame":
-        """The stored annotations: regions of the recordings with a label.
+    def annotations(self, subjects=None, tasks=None) -> "pd.DataFrame":
+        """The stored annotations: regions of the recordings.
 
-        Annotations are added by :meth:`view` (with `annotate`) or
-        :meth:`annotate`, and kept in the file ``annotations.csv`` in the
-        folder of the dataset (`path`; or the file `annotations_file` of
-        the dataset class). A dataset and its preprocessed versions
+        The regions selected in :meth:`view` are stored (and those given to
+        :meth:`annotate`), in the file ``annotations.csv`` in the folder of
+        the dataset (`path`; or the file `annotations_file` of the dataset
+        class). A dataset and its preprocessed versions
         (:meth:`Dataset.preprocessed`) share them.
 
         Parameters
         ----------
         subjects, tasks : str, int or list, optional
             only these subjects and tasks (default all)
-        labels : str or list, optional
-            only these labels (default all)
 
         Returns
         -------
         pandas.DataFrame
             one row per stored region: ``subject``, ``task`` (empty without
-            tasks), ``label``, ``start`` and ``end`` (ms, on the clock of
-            the recording: before :meth:`~pypillometry.EyeData.reset_time`
-            and :meth:`~pypillometry.EyeData.remove_intervals`; see
+            tasks), ``start`` and ``end`` (ms, on the clock of the
+            recording: before :meth:`~pypillometry.EyeData.reset_time` and
+            :meth:`~pypillometry.EyeData.remove_intervals`; see
             :meth:`annotation_intervals` for the clock of the loaded
             recording), ``plot`` (the plot of the viewer it was selected
             in) and ``added`` (date and time). Overlapping regions are
             separate rows until :meth:`merge_annotations`.
         """
         df = self._read_annotations()
-        return df[self._rows(df, subjects, tasks, labels)].reset_index(drop=True)
+        return df[self._rows(df, subjects, tasks)].reset_index(drop=True)
 
-    def annotation_intervals(self, subject, task: Optional[str] = None, labels=None,
-                             merge: bool = True) -> dict[str, "Intervals"]:
-        """The annotations of one recording as Intervals, one per label.
+    def annotation_intervals(self, subject, task: Optional[str] = None,
+                             merge: bool = True) -> "Intervals":
+        """The annotations of one recording as Intervals.
 
         On the clock of the recording as :meth:`load` gives it (parts that
         the preprocessing removed are left out).
@@ -163,30 +153,28 @@ class AnnotationsMixin:
             subject ID
         task : str, optional
             task; can be left out if the dataset has only one task (or none)
-        labels : str or list, optional
-            only these labels (default all)
         merge : bool
             merge overlapping regions (default True)
 
         Returns
         -------
-        dict
-            label -> :class:`~pypillometry.Intervals` (ms)
+        Intervals
+            in ms (empty if there are none)
         """
+        from ..intervals import Intervals
         subject, task = self._annotation_key(subject, task)
-        df = self._read_annotations()
-        df = df[self._rows(df, subject, [task or ""], labels)]
+        df = self._rows_of(self._read_annotations(), subject, task)
         if not len(df):
-            return {}
+            return Intervals([], units="ms", label=LANE)
         return self._intervals_of(df, self._annotation_clock(subject, task), merge)
 
-    def annotate(self, subject, intervals, task: Optional[str] = None, label: str = "",
+    def annotate(self, subject, intervals, task: Optional[str] = None,
                  plot: str = "") -> None:
         """Store regions of a recording as annotations.
 
         They are added to the stored annotations (also if they overlap with
         these; see :meth:`merge_annotations` and
-        :meth:`remove_annotations`).
+        :meth:`remove_annotations`); the same region again is stored once.
 
         Parameters
         ----------
@@ -196,63 +184,51 @@ class AnnotationsMixin:
             the regions, on the clock of the recording as :meth:`load` gives
             it: :class:`~pypillometry.Intervals` (with units), ``(start,
             end)`` pairs (ms, or with units), or a dict plot -> Intervals
-            as returned by :meth:`view`
+            as returned by :func:`pypillometry.view`
         task : str, optional
             task; can be left out if the dataset has only one task (or none)
-        label : str
-            what they are (e.g., ``"artifact"``)
         plot : str
             the plot they were selected in (for a dict: its keys)
 
         Examples
         --------
-        >>> ds.annotate("002", [(10_000, 12_500)], label="artifact")  # doctest: +SKIP
-        >>> sel = ds.view("002")  # doctest: +SKIP
-        >>> ds.annotate("002", sel, label="check")  # doctest: +SKIP
+        >>> ds.annotate("002", [(10_000, 12_500)])  # doctest: +SKIP
         """
         subject, task = self._annotation_key(subject, task)
         d = self._annotation_clock(subject, task)
-        self._add_annotations(subject, task, d, intervals, label, plot)
+        self._add_annotations(subject, task, d, intervals, plot)
 
-    def remove_annotations(self, subject=None, task: Optional[str] = None, labels=None,
+    def remove_annotations(self, subject, task: Optional[str] = None,
                            within=None) -> int:
-        """Remove stored annotations.
+        """Remove stored annotations of a subject.
 
         Parameters
         ----------
-        subject : str or int, optional
-            only of this subject
+        subject : str or int
+            subject ID
         task : str, optional
-            only of this task
-        labels : str or list, optional
-            only with these labels; `subject` or `labels` is needed
+            only of this task (default all tasks; with `within`, it can be
+            left out only if the dataset has one task or none)
         within : tuple, optional
             ``(start, end)`` on the clock of the recording as :meth:`load`
             gives it (ms or with units): remove only what is in it (regions
-            that reach out of it are cut); needs `subject` (and `task` if
-            the dataset has several tasks)
+            that reach out of it are cut)
 
         Returns
         -------
         int
             the number of regions removed or cut
         """
-        if subject is None and labels is None:
-            raise ValueError("Give the subject or the labels of the annotations "
-                             "to remove")
         df = self._read_annotations()
         if within is None:
-            tasks = None if task is None else [str(task)]
-            hit = self._rows(df, subject, tasks, labels)
+            hit = self._rows(df, subject, None if task is None else [str(task)])
             if hit.any():
                 self._write_annotations(df[~hit])
             return int(hit.sum())
-        if subject is None:
-            raise ValueError("within= needs the subject (one recording)")
         subject, task = self._annotation_key(subject, task)
         d = self._annotation_clock(subject, task)
         cuts = _to_recording(d, _ms(d, [within]))
-        hit = self._rows(df, subject, [task or ""], labels)
+        hit = self._rows(df, subject, [task or ""])
         rows, n = [], 0
         for (_, row), h in zip(df.iterrows(), hit):
             parts = [(row["start"], row["end"])] if not h else \
@@ -265,9 +241,9 @@ class AnnotationsMixin:
             self._write_annotations(pd.DataFrame(rows, columns=COLUMNS))
         return n
 
-    def merge_annotations(self, subjects=None, tasks=None, labels=None) -> int:
+    def merge_annotations(self, subjects=None, tasks=None) -> int:
         """Merge the overlapping (or touching) stored regions of each
-        recording and label into one.
+        recording into one.
 
         The merged region keeps the plots of all (``"pupil,x"``) and the
         time of the last one that was added.
@@ -276,8 +252,6 @@ class AnnotationsMixin:
         ----------
         subjects, tasks : str, int or list, optional
             only these subjects and tasks (default all)
-        labels : str or list, optional
-            only these labels (default all)
 
         Returns
         -------
@@ -286,14 +260,13 @@ class AnnotationsMixin:
         """
         import pandas as pd
         df = self._read_annotations()
-        hit = self._rows(df, subjects, tasks, labels)
+        hit = self._rows(df, subjects, tasks)
         rows = []
-        for _, group in df[hit].groupby(["subject", "task", "label"], sort=False):
+        for _, group in df[hit].groupby(["subject", "task"], sort=False):
+            first = len(rows)
             for _, row in group.sort_values(["start", "end"]).iterrows():
-                last = rows[-1] if rows else None
-                if last is not None and all(last[k] == row[k] for k in
-                                            ("subject", "task", "label")) \
-                        and row["start"] <= last["end"]:
+                last = rows[-1] if len(rows) > first else None
+                if last is not None and row["start"] <= last["end"]:
                     last["end"] = max(last["end"], row["end"])
                     plots = set(filter(None, last["plot"].split(","))) | \
                         set(filter(None, row["plot"].split(",")))
@@ -309,102 +282,83 @@ class AnnotationsMixin:
     # ------------------------------------------------------------------
     # for view() and load()
 
-    def _intervals_of(self, df: "pd.DataFrame", d: "EyeData", merge: bool,
-                      lanes: bool = False) -> dict[str, "Intervals"]:
-        """The rows `df` (of one recording) as Intervals on the clock of
-        `d`, one per label (named as the lanes of the viewer if `lanes`)."""
+    def _intervals_of(self, df: "pd.DataFrame", d: "EyeData", merge: bool
+                      ) -> "Intervals":
+        """The rows `df` (of one recording) as Intervals on the clock of `d`."""
         from ..intervals import Intervals
-        out = {}
-        for label, group in df.groupby("label", sort=True):
-            periods = _from_recording(d, zip(group["start"], group["end"]))
-            if not periods:
-                continue
-            name = _lane(label) if lanes else label
-            iv = Intervals(periods, units="ms", label=name)
-            out[name] = iv.merge() if merge else iv
-        return out
+        periods = _from_recording(d, zip(df["start"], df["end"]))
+        iv = Intervals(periods, units="ms", label=LANE)
+        return iv.merge() if merge and periods else iv
 
     def _add_annotations(self, subject: str, task: Optional[str], d: "EyeData",
-                         intervals, label: str, plot: str = "") -> int:
+                         intervals, plot: str = "") -> int:
         """Add the regions `intervals` (on the clock of `d`; a dict: plot ->
         regions) to the file; the number of regions added."""
         import pandas as pd
         per_plot = intervals if isinstance(intervals, dict) else {plot: intervals}
         added = datetime.datetime.now().isoformat(timespec="seconds")
-        rows = [{"subject": subject, "task": task or "", "label": str(label),
-                 "start": round(a, 3), "end": round(b, 3), "plot": str(key),
-                 "added": added}
+        rows = [{"subject": subject, "task": task or "", "start": round(a, 3),
+                 "end": round(b, 3), "plot": str(key), "added": added}
                 for key, iv in per_plot.items()
                 for a, b in _to_recording(d, _ms(d, iv))]
         if not rows:
             return 0
         df = self._read_annotations()
         new = pd.DataFrame(rows, columns=COLUMNS)
-        # the same region again (same plot and label): stored once
-        mine = df[(df["subject"] == subject) & (df["task"] == (task or ""))]
-        old = set(zip(mine["label"], mine["start"], mine["end"], mine["plot"]))
-        new = new[[k not in old for k in
-                   zip(new["label"], new["start"], new["end"], new["plot"])]]
-        new = new.drop_duplicates(["label", "start", "end", "plot"])
+        # the same region again (same plot): stored once
+        mine = self._rows_of(df, subject, task)
+        old = set(zip(mine["start"], mine["end"], mine["plot"]))
+        new = new[[k not in old for k in zip(new["start"], new["end"], new["plot"])]]
+        new = new.drop_duplicates(["start", "end", "plot"])
         if len(new):
             self._write_annotations(pd.concat([df, new]) if len(df) else new)
-        logger.info(f"Stored {len(new)} annotations '{label}' of "
-                    f"{self._recording_name(subject, task)}")
+        logger.info(f"Stored {len(new)} annotations of "
+                    f"{self._recording_name(subject, task)} in {self._annotations_path}")
         return len(new)
 
     def _marks_with_annotations(self, subject: str, task: Optional[str], d: "EyeData",
-                                annotations, marks) -> Any:
-        """`marks` for the viewer with lanes for the stored annotations
-        (`annotations`: True for all labels, False/None for none, or
-        labels)."""
-        if annotations is None or annotations is False:
-            return marks
-        df = self._read_annotations()
-        df = df[self._rows(df, subject, [task or ""],
-                           None if annotations is True else annotations)]
+                                marks) -> Any:
+        """`marks` for the viewer with a lane for the stored annotations."""
+        df = self._rows_of(self._read_annotations(), subject, task)
         if not len(df):
             return marks
-        lanes = self._intervals_of(df, d, merge=True, lanes=True)
-        if not lanes:
+        lane = self._intervals_of(df, d, merge=True)
+        if not len(lane):
             return marks
         if marks is None:
-            return lanes
+            return {LANE: lane}
         if isinstance(marks, dict):
-            return {**marks, **lanes}
+            return {**marks, LANE: lane}
         from ..intervals import Intervals
         name = marks if isinstance(marks, str) else \
             (marks.label or "marks") if isinstance(marks, Intervals) else "marks"
-        return {name: marks, **lanes}
+        return {name: marks, LANE: lane}
 
     def _view_and_annotate(self, subject: str, task: Optional[str], d: "EyeData",
-                           annotate, annotations, view_fn, *args, **kwargs):
-        """Open the viewer (``view_fn(*args, **kwargs)``) with the stored
-        annotations as marks; store the selections with label `annotate`."""
-        if annotate is not None and not isinstance(annotate, str):
-            raise TypeError(f"annotate must be the label (a str), not {annotate!r}")
-        kwargs["marks"] = self._marks_with_annotations(subject, task, d, annotations,
-                                                       kwargs.get("marks"))
-        if kwargs["marks"] is None:
-            del kwargs["marks"]
+                           annotate: bool, annotations: bool, view_fn, *args, **kwargs):
+        """Open the viewer (``view_fn(*args, **kwargs)``), with the stored
+        annotations as marks if `annotations`; store the selections if
+        `annotate`."""
+        if annotations:
+            marks = self._marks_with_annotations(subject, task, d, kwargs.get("marks"))
+            if marks is not None:
+                kwargs["marks"] = marks
         sel = view_fn(*args, **kwargs)
-        if annotate is not None and sel:
-            self._add_annotations(subject, task, d, sel, annotate)
+        if annotate and sel:
+            self._add_annotations(subject, task, d, sel)
         return sel
 
     def _mask_annotated(self, subject: str, task: Optional[str], d: "EyeData",
-                        annotations) -> "EyeData":
+                        annotations: bool) -> "EyeData":
         """Mask the annotated regions of `d` (all channels) in the layer
-        ``"annotated"`` (`annotations`: True for all labels, or labels)."""
-        if annotations is None or annotations is False:
+        ``"annotated"`` if `annotations`."""
+        if not annotations:
             return d
-        df = self._read_annotations()
-        df = df[self._rows(df, subject, [task or ""],
-                           None if annotations is True else annotations)]
+        df = self._rows_of(self._read_annotations(), subject, task)
         n = len(d.tx)
         mask = np.zeros(n, dtype=bool)
-        for iv in self._intervals_of(df, d, merge=True).values():
-            for a, b in iv.to_units("samples", d).intervals:
-                mask[min(max(int(a), 0), n):min(max(int(b), 0), n)] = True
+        for a, b in self._intervals_of(df, d, merge=True).to_units("samples", d).intervals:
+            mask[min(max(int(a), 0), n):min(max(int(b), 0), n)] = True
         for key in d.data.keys():
             d.data.set_layer(key, LAYER, mask)
         return d

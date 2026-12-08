@@ -634,7 +634,7 @@ class TestRawAndPreprocessed:
     """dsp.view(), dsp.plot(): the preprocessed recording with the raw data"""
 
     def view(self, dsp, *args, **kwargs):
-        with mock.patch("pypillometry.viewer.view") as view:
+        with mock.patch("pypillometry.viewer.view", return_value=None) as view:
             dsp.view(*args, **kwargs)
         return view.call_args
 
@@ -714,73 +714,64 @@ class Shifted(Dummy):
 
 
 class TestAnnotations:
-    """ds.annotate(), annotations(), view(annotate=...), ...: regions with a
-    label, stored on the clock of the raw recording"""
+    """ds.view() stores the selected regions; annotate(), annotations(), ...:
+    stored on the clock of the raw recording"""
 
     def view(self, ds, *args, selections=None, **kwargs):
         with mock.patch("pypillometry.viewer.view", return_value=selections) as view:
             out = ds.view(*args, **kwargs)
         return view.call_args, out
 
+    @staticmethod
+    def spans(df):
+        return list(df[["start", "end"]].itertuples(index=False, name=None))
+
     def test_annotate(self, remote):
         ds = remote[0]()
         assert ds._annotations_path == os.path.join(ds.path, "annotations.csv")
         assert len(ds.annotations()) == 0
-        ds.annotate(2, [(100, 300)], "a", label="artifact")
-        # overlapping and the same again (stored once), another label
-        ds.annotate("2", pp.Intervals([(0.2, 0.5), (0.1, 0.3)], units="sec"), "a",
-                    label="artifact")
-        ds.annotate(1, [(0, 100)], "b", label="check")
+        assert len(ds.annotation_intervals(2, "a")) == 0
+        ds.annotate(2, [(100, 300)], "a")
+        # overlapping and the same again (stored once)
+        ds.annotate("2", pp.Intervals([(0.2, 0.5), (0.1, 0.3)], units="sec"), "a")
+        ds.annotate(1, [(0, 100)], "b")
         df = ds.annotations()
-        assert list(df.columns) == ["subject", "task", "label", "start", "end",
-                                    "plot", "added"]
+        assert list(df.columns) == ["subject", "task", "start", "end", "plot", "added"]
         assert len(df) == 3
-        assert list(ds.annotations(labels="artifact")[["start", "end"]].itertuples(
-            index=False, name=None)) == [(100, 300), (200, 500)]
-        assert list(ds.annotations(subjects=1)["label"]) == ["check"]
-        assert list(ds.annotations(tasks="a")["subject"]) == ["2", "2"]
+        assert self.spans(ds.annotations(subjects=2)) == [(100, 300), (200, 500)]
+        assert list(ds.annotations(tasks="b")["subject"]) == ["1"]
         # given merged, on the clock of the recording
-        iv = ds.annotation_intervals(2, "a")
-        assert list(iv) == ["artifact"] and iv["artifact"].intervals == [(100, 500)]
-        assert ds.annotation_intervals(2, "b") == {}
+        assert ds.annotation_intervals(2, "a").intervals == [(100, 500)]
+        assert ds.annotation_intervals(2, "b").intervals == []
 
     def test_merge_and_remove(self, remote):
         ds = remote[0]()
-        ds.annotate(2, {"pupil": [(100, 300)], "x": [(300, 400), (800, 900)]}, "a",
-                    label="artifact")
-        ds.annotate(2, [(100, 300)], "a", label="check")
-        assert ds.merge_annotations(labels="artifact") == 1
-        df = ds.annotations(labels="artifact")
+        ds.annotate(2, {"pupil": [(100, 300)], "x": [(300, 400), (800, 900)]}, "a")
+        ds.annotate(1, [(100, 300)], "a")
+        assert ds.merge_annotations(subjects=2) == 1
+        df = ds.annotations(subjects=2)
         assert list(df[["start", "end", "plot"]].itertuples(index=False, name=None)) \
             == [(100, 400, "pupil,x"), (800, 900, "x")]
-        with pytest.raises(ValueError, match="subject or the labels"):
-            ds.remove_annotations()
-        with pytest.raises(ValueError, match="needs the subject"):
-            ds.remove_annotations(labels="check", within=(0, 1))
-        # an eraser: cut, split (both labels)
-        assert ds.remove_annotations(2, "a", within=(200, 250)) == 2
-        assert list(ds.annotations(labels="artifact")[["start", "end"]].itertuples(
-            index=False, name=None)) == [(100, 200), (250, 400), (800, 900)]
-        assert len(ds.annotations(labels="check")) == 2
-        assert ds.remove_annotations(2, labels="check") == 2
-        assert ds.remove_annotations(labels="artifact") == 3
-        assert len(ds.annotations()) == 0
+        # an eraser: cut, split
+        assert ds.remove_annotations(2, "a", within=(200, 250)) == 1
+        assert self.spans(ds.annotations(subjects=2)) == [(100, 200), (250, 400),
+                                                          (800, 900)]
+        assert ds.remove_annotations(2, "b") == 0
+        assert ds.remove_annotations(2) == 3
+        assert self.spans(ds.annotations()) == [(100, 300)]
 
     def test_preprocessed(self, remote):
         ds = remote[0]()
         ds.__class__ = Shifted
         dsp = ds.preprocessed(cache=str(ds.path) + "/prep")
         # on the clock of the preprocessed recording: across the gap
-        dsp.annotate(2, [(-100, 100)], "a", label="artifact")
-        df = ds.annotations()
-        assert list(df[["start", "end"]].itertuples(index=False, name=None)) == \
-            [(400, 500), (700, 800)]
-        assert dsp.annotation_intervals(2, "a")["artifact"].intervals == [(-100, 100)]
-        assert ds.annotation_intervals(2, "a")["artifact"].intervals == \
-            [(400, 500), (700, 800)]
+        dsp.annotate(2, [(-100, 100)], "a")
+        assert self.spans(ds.annotations()) == [(400, 500), (700, 800)]
+        assert dsp.annotation_intervals(2, "a").intervals == [(-100, 100)]
+        assert ds.annotation_intervals(2, "a").intervals == [(400, 500), (700, 800)]
         # a region in the removed gap is not shown in the preprocessed one
-        ds.annotate(2, [(550, 650)], "a", label="gap")
-        assert set(dsp.annotation_intervals(2, "a")) == {"artifact"}
+        ds.annotate(2, [(550, 650)], "a")
+        assert dsp.annotation_intervals(2, "a").intervals == [(-100, 100)]
         # kept when preprocessing again
         dsp = ds.preprocessed(cache=str(ds.path) + "/prep", overwrite=True)
         assert len(dsp.annotations()) == 3
@@ -792,7 +783,7 @@ class TestAnnotations:
         call, out = self.view(dsp, 2, "a")
         assert "marks" not in call.kwargs and out is None
         sel = {"pupil": pp.Intervals([(0.0, 0.1)], units="sec")}
-        call, out = self.view(dsp, 2, "a", annotate="artifact", selections=sel)
+        call, out = self.view(dsp, 2, "a", selections=sel)
         assert out is sel
         df = ds.annotations()
         assert list(df[["start", "end", "plot"]].itertuples(index=False, name=None)) \
@@ -800,26 +791,23 @@ class TestAnnotations:
         # shown as marks, next to other marks
         call, _ = self.view(dsp, 2, "a", marks="blink")
         marks = call.kwargs["marks"]
-        assert set(marks) == {"blink", "note:artifact"}
-        assert marks["note:artifact"].intervals == [(0, 100)]
+        assert set(marks) == {"blink", "annotations"}
+        assert marks["annotations"].intervals == [(0, 100)]
         assert "marks" not in self.view(dsp, 2, "a", annotations=False)[0].kwargs
-        assert "marks" not in self.view(dsp, 2, "a", annotations="other")[0].kwargs
+        # not stored
+        self.view(dsp, 2, "a", annotate=False,
+                  selections={"pupil": pp.Intervals([(0.3, 0.4)], units="sec")})
+        assert len(ds.annotations()) == 1
         # the raw dataset: on its clock
-        call, _ = self.view(ds, 2, "a", annotate="check",
-                            selections={"pupil": pp.Intervals([(1.0, 1.2)], units="sec")})
-        assert call.kwargs["marks"]["note:artifact"].intervals == [(700, 800)]
-        assert set(ds.annotations()["label"]) == {"artifact", "check"}
-        with pytest.raises(TypeError, match="label"):
-            self.view(ds, 2, "a", annotate=True)
+        call, _ = self.view(ds, 2, "a",
+                            selections={"x": pp.Intervals([(1.0, 1.2)], units="sec")})
+        assert call.kwargs["marks"]["annotations"].intervals == [(700, 800)]
+        assert self.spans(ds.annotations()) == [(700, 800), (1000, 1200)]
 
     def test_load(self, remote):
         ds = remote[0]()
-        ds.annotate(2, [(100, 300)], "a", label="artifact")
-        ds.annotate(2, [(1000, 1200)], "a", label="check")
+        ds.annotate(2, [(100, 300), (1000, 1200)], "a")
         assert "annotated" not in ds.load(2, "a").data.layer_names
-        d = ds.load(2, "a", annotations="artifact")
-        mask = d.mask("left", "pupil")
-        assert np.flatnonzero(mask).tolist() == [1, 2]
         d = ds.load(2, "a", annotations=True)
         assert np.flatnonzero(d.mask("left", "pupil")).tolist() == [1, 2, 10, 11]
 

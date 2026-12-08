@@ -148,8 +148,8 @@ class PreprocessedDataset(AnnotationsMixin):
     tuned parameters) is collected for all recordings: see
     :meth:`preprocess_info`.
 
-    The annotations (:meth:`annotations`, :meth:`annotate`, ``view(...,
-    annotate=...)``) are those of the dataset: stored on the clock of the
+    The annotations (regions selected in :meth:`view`; see
+    :meth:`annotations`) are those of the dataset: stored on the clock of the
     raw recording, so that they stay valid when the preprocessing changes
     (also after ``overwrite=True``), and given on the clock of the
     preprocessed recordings.
@@ -399,7 +399,8 @@ class PreprocessedDataset(AnnotationsMixin):
     def _subject_ids(self, subjects) -> Optional[list[str]]:
         return self.raw._subject_ids(subjects)
 
-    def load(self, subject, task: Optional[str] = None, annotations=None) -> "EyeData":
+    def load(self, subject, task: Optional[str] = None,
+             annotations: bool = False) -> "EyeData":
         """Load one preprocessed recording.
 
         From the cache folder if it is there, else the raw recording is
@@ -412,10 +413,9 @@ class PreprocessedDataset(AnnotationsMixin):
         task : str, optional
             task (see :attr:`tasks`); can be left out if the dataset has
             only one task (or none)
-        annotations : bool, str or list, optional
+        annotations : bool
             mask the annotated regions (see :meth:`annotations`) in all
-            channels, in the mask layer ``"annotated"``: True for all
-            labels, or the labels; default none
+            channels, in the mask layer ``"annotated"`` (default False)
 
         Returns
         -------
@@ -547,7 +547,7 @@ class PreprocessedDataset(AnnotationsMixin):
         return out
 
     def view(self, subject, task: Optional[str] = None, excluded: bool = False,
-             annotate: Optional[str] = None, annotations=True,
+             annotate: bool = True, annotations: bool = True,
              **kwargs) -> Optional[dict[str, "Intervals"]]:
         """Show a preprocessed recording with the raw data in the viewer.
 
@@ -559,6 +559,8 @@ class PreprocessedDataset(AnnotationsMixin):
         :meth:`~pypillometry.EyeData.remove_intervals`). If the time axes
         differ (e.g., downsampled or cropped while preprocessing), the raw
         data are interpolated onto that of the preprocessed recording.
+        The regions selected in the viewer are stored as annotations (see
+        :meth:`annotations`), and the stored ones are shown as marks.
 
         Parameters
         ----------
@@ -571,14 +573,13 @@ class PreprocessedDataset(AnnotationsMixin):
             also show an excluded recording (else an error): preprocessed
             as with the other recordings; if the preprocessing excludes it
             (or fails), only the raw data
-        annotate : str, optional
-            store the selected regions (``S`` key in the viewer) as
-            annotations with this label (added to those stored already;
-            see :meth:`annotations`)
-        annotations : bool, str or list
-            show the stored annotations as marks, one lane per label
-            (``note:<label>``): True (default) all labels, False none, or
-            the labels
+        annotate : bool
+            store the regions selected in the viewer (``S`` key, then
+            drag) as annotations (default True; added to those stored
+            already, see :meth:`annotations`)
+        annotations : bool
+            show the stored annotations as marks (lane ``annotations``;
+            default True)
         **kwargs
             passed on to :func:`pypillometry.view` (e.g., `variables`,
             `eyes`, `marks`); more overlays in `overlay` are added to the
@@ -595,7 +596,6 @@ class PreprocessedDataset(AnnotationsMixin):
         >>> dsp = ds.preprocessed(cache="prep")  # doctest: +SKIP
         >>> dsp.view("002", variables="pupil")  # doctest: +SKIP
         >>> dsp.view(10, excluded=True)  # doctest: +SKIP
-        >>> dsp.view("002", annotate="artifact")  # doctest: +SKIP
         """
         from ..viewer import view
         subject, task = self.raw._subject_ids(subject)[0], self.raw._task(task)
