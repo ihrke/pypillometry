@@ -714,8 +714,8 @@ class Shifted(Dummy):
 
 
 class TestAnnotations:
-    """ds.view() stores the selected regions; annotate(), annotations(), ...:
-    stored on the clock of the raw recording"""
+    """ds.view() stores the selected regions (with a label if given);
+    annotate(), annotations(), ...: stored on the clock of the raw recording"""
 
     def view(self, ds, *args, selections=None, **kwargs):
         with mock.patch("pypillometry.viewer.view", return_value=selections) as view:
@@ -736,13 +736,52 @@ class TestAnnotations:
         ds.annotate("2", pp.Intervals([(0.2, 0.5), (0.1, 0.3)], units="sec"), "a")
         ds.annotate(1, [(0, 100)], "b")
         df = ds.annotations()
-        assert list(df.columns) == ["subject", "task", "start", "end", "plot", "added"]
+        assert list(df.columns) == ["subject", "task", "label", "start", "end",
+                                    "plot", "added"]
+        assert set(df["label"]) == {""}
         assert len(df) == 3
         assert self.spans(ds.annotations(subjects=2)) == [(100, 300), (200, 500)]
         assert list(ds.annotations(tasks="b")["subject"]) == ["1"]
         # given merged, on the clock of the recording
         assert ds.annotation_intervals(2, "a").intervals == [(100, 500)]
         assert ds.annotation_intervals(2, "b").intervals == []
+
+    def test_labels(self, remote):
+        ds = remote[0]()
+        ds.annotate(2, [(100, 300)], "a")
+        ds.annotate(2, [(100, 300), (250, 400)], "a", label="rater2")
+        ds.annotate(1, [(0, 100)], "b", label="agent")
+        # the same region with another label is stored again
+        assert len(ds.annotations()) == 4
+        assert self.spans(ds.annotations(labels="rater2")) == [(100, 300), (250, 400)]
+        assert self.spans(ds.annotations(labels="")) == [(100, 300)]
+        assert list(ds.annotations(labels=["agent", ""])["label"]) == ["agent", ""]
+        iv = ds.annotation_intervals(2, "a", labels="rater2")
+        assert iv.intervals == [(100, 400)] and iv.label == "annotations:rater2"
+        assert ds.annotation_intervals(2, "a", labels="agent").intervals == []
+        # merged per label
+        assert ds.merge_annotations() == 1
+        assert self.spans(ds.annotations(2)) == [(100, 300), (100, 400)]
+        # removed by label, of all subjects
+        with pytest.raises(ValueError, match="subject or the labels"):
+            ds.remove_annotations()
+        with pytest.raises(ValueError, match="needs the subject"):
+            ds.remove_annotations(labels="agent", within=(0, 1))
+        assert ds.remove_annotations(2, "a", labels="rater2", within=(0, 200)) == 1
+        assert self.spans(ds.annotations(labels="rater2")) == [(200, 400)]
+        assert ds.remove_annotations(labels=["agent", "rater2"]) == 2
+        assert list(ds.annotations()["label"]) == [""]
+
+    def test_file_without_labels(self, remote):
+        ds = remote[0]()
+        os.makedirs(ds.path, exist_ok=True)
+        with open(ds._annotations_path, "w") as f:
+            f.write("subject,task,start,end,plot,added\n"
+                    "002,a,100.0,300.0,pupil,2026-12-08T10:00:00\n")
+        df = ds.annotations()
+        assert list(df["label"]) == [""]
+        ds.annotate(2, [(500, 600)], "a", label="rater2")
+        assert list(ds.annotations()["label"]) == ["", "rater2"]
 
     def test_merge_and_remove(self, remote):
         ds = remote[0]()
@@ -803,6 +842,18 @@ class TestAnnotations:
                             selections={"x": pp.Intervals([(1.0, 1.2)], units="sec")})
         assert call.kwargs["marks"]["annotations"].intervals == [(700, 800)]
         assert self.spans(ds.annotations()) == [(700, 800), (1000, 1200)]
+        # with a label: a lane per label; only some labels shown
+        call, _ = self.view(ds, 2, "a", annotate="rater2",
+                            selections={"x": pp.Intervals([(1.5, 1.6)], units="sec")})
+        assert ds.annotations(labels="rater2")["start"].tolist() == [1500]
+        call, _ = self.view(ds, 2, "a")
+        assert set(call.kwargs["marks"]) == {"annotations", "annotations:rater2"}
+        assert call.kwargs["marks"]["annotations:rater2"].intervals == [(1500, 1600)]
+        call, _ = self.view(ds, 2, "a", annotations="rater2")
+        assert set(call.kwargs["marks"]) == {"annotations:rater2"}
+        assert "marks" not in self.view(ds, 2, "a", annotations="other")[0].kwargs
+        with pytest.raises(TypeError, match="label"):
+            self.view(ds, 2, "a", annotate=1)
 
     def test_load(self, remote):
         ds = remote[0]()
@@ -810,6 +861,9 @@ class TestAnnotations:
         assert "annotated" not in ds.load(2, "a").data.layer_names
         d = ds.load(2, "a", annotations=True)
         assert np.flatnonzero(d.mask("left", "pupil")).tolist() == [1, 2, 10, 11]
+        ds.annotate(2, [(500, 600)], "a", label="rater2")
+        d = ds.load(2, "a", annotations="rater2")
+        assert np.flatnonzero(d.mask("left", "pupil")).tolist() == [5]
 
     def test_periods_from_original_time(self):
         d = pp.EyeData(left_pupil=np.arange(100.), time=np.arange(100) * 10.,

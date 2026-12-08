@@ -179,7 +179,7 @@ class Dataset(AnnotationsMixin):
       dataset has one; :meth:`preprocessed`: the dataset with all recordings
       preprocessed (and cached)
     - :meth:`view`: look at a recording; the regions selected there are
-      kept on disk (:meth:`annotations`)
+      kept on disk, with a label if given (:meth:`annotations`)
     - :meth:`download`: download and convert the recordings,
       :meth:`convert`: write pypillometry files
     - :meth:`cite`, :meth:`info`
@@ -1204,7 +1204,7 @@ class Dataset(AnnotationsMixin):
         return f"sub-{subject}" + (f"_task-{task}" if task is not None else "")
 
     def load(self, subject, task: Optional[str] = None,
-             annotations: bool = False) -> "EyeData":
+             annotations=False) -> "EyeData":
         """Load one recording (raw, not preprocessed).
 
         Loaded from its pypillometry file in `cache` if it is converted;
@@ -1220,9 +1220,10 @@ class Dataset(AnnotationsMixin):
         task : str, optional
             task (see :attr:`tasks`); can be left out if the dataset has
             only one task (or none)
-        annotations : bool
+        annotations : bool, str or list
             mask the annotated regions (see :meth:`annotations`) in all
-            channels, in the mask layer ``"annotated"`` (default False)
+            channels, in the mask layer ``"annotated"``: True for all
+            labels, or the labels (default False: none)
 
         Returns
         -------
@@ -1235,14 +1236,14 @@ class Dataset(AnnotationsMixin):
                                     annotations)
 
     def view(self, subject, task: Optional[str] = None, excluded: bool = False,
-             annotate: bool = True, annotations: bool = True,
+             annotate=True, annotations=True,
              **kwargs) -> Optional[dict[str, "Intervals"]]:
         """Show a recording in the viewer (:func:`pypillometry.view`).
 
         The regions selected in the viewer (``S`` key, then drag) are
         stored as annotations of the recording (see :meth:`annotations`),
-        and the stored annotations are shown as marks (lane
-        ``annotations``).
+        and the stored annotations are shown as marks, one lane per label
+        (``annotations``, ``annotations:<label>``).
 
         Parameters
         ----------
@@ -1253,11 +1254,13 @@ class Dataset(AnnotationsMixin):
             only one task (or none)
         excluded : bool
             also show an excluded recording (else an error)
-        annotate : bool
-            store the selected regions (default True), in addition to those
-            stored already
-        annotations : bool
-            show the stored annotations (default True)
+        annotate : bool or str
+            store the selected regions, in addition to those stored already:
+            True (default) without a label, a str with this label (e.g.,
+            who annotates), False not
+        annotations : bool, str or list
+            show the stored annotations: True (default) all labels, False
+            none, or the labels
         **kwargs
             passed on to :func:`pypillometry.view` (e.g., `variables`,
             `eyes`, `marks`)
@@ -1270,6 +1273,7 @@ class Dataset(AnnotationsMixin):
         Examples
         --------
         >>> ds.view("002", variables="pupil")  # doctest: +SKIP
+        >>> ds.view("002", annotate="rater2", annotations="rater2")  # doctest: +SKIP
         """
         from ..viewer import view
         subject, task = self._subject_ids(subject)[0], self._task(task)

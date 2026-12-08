@@ -400,7 +400,7 @@ class PreprocessedDataset(AnnotationsMixin):
         return self.raw._subject_ids(subjects)
 
     def load(self, subject, task: Optional[str] = None,
-             annotations: bool = False) -> "EyeData":
+             annotations=False) -> "EyeData":
         """Load one preprocessed recording.
 
         From the cache folder if it is there, else the raw recording is
@@ -413,9 +413,10 @@ class PreprocessedDataset(AnnotationsMixin):
         task : str, optional
             task (see :attr:`tasks`); can be left out if the dataset has
             only one task (or none)
-        annotations : bool
+        annotations : bool, str or list
             mask the annotated regions (see :meth:`annotations`) in all
-            channels, in the mask layer ``"annotated"`` (default False)
+            channels, in the mask layer ``"annotated"``: True for all
+            labels, or the labels (default False: none)
 
         Returns
         -------
@@ -547,7 +548,7 @@ class PreprocessedDataset(AnnotationsMixin):
         return out
 
     def view(self, subject, task: Optional[str] = None, excluded: bool = False,
-             annotate: bool = True, annotations: bool = True,
+             annotate=True, annotations=True,
              **kwargs) -> Optional[dict[str, "Intervals"]]:
         """Show a preprocessed recording with the raw data in the viewer.
 
@@ -573,13 +574,15 @@ class PreprocessedDataset(AnnotationsMixin):
             also show an excluded recording (else an error): preprocessed
             as with the other recordings; if the preprocessing excludes it
             (or fails), only the raw data
-        annotate : bool
+        annotate : bool or str
             store the regions selected in the viewer (``S`` key, then
-            drag) as annotations (default True; added to those stored
-            already, see :meth:`annotations`)
-        annotations : bool
-            show the stored annotations as marks (lane ``annotations``;
-            default True)
+            drag) as annotations (added to those stored already, see
+            :meth:`annotations`): True (default) without a label, a str
+            with this label (e.g., who annotates), False not
+        annotations : bool, str or list
+            show the stored annotations as marks, one lane per label
+            (``annotations``, ``annotations:<label>``): True (default) all
+            labels, False none, or the labels
         **kwargs
             passed on to :func:`pypillometry.view` (e.g., `variables`,
             `eyes`, `marks`); more overlays in `overlay` are added to the
@@ -596,6 +599,7 @@ class PreprocessedDataset(AnnotationsMixin):
         >>> dsp = ds.preprocessed(cache="prep")  # doctest: +SKIP
         >>> dsp.view("002", variables="pupil")  # doctest: +SKIP
         >>> dsp.view(10, excluded=True)  # doctest: +SKIP
+        >>> dsp.view("002", annotate="rater2")  # doctest: +SKIP
         """
         from ..viewer import view
         subject, task = self.raw._subject_ids(subject)[0], self.raw._task(task)
