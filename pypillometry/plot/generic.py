@@ -182,7 +182,13 @@ class GenericPlots(Namespace):
         eyes : str or list
             eyes to plot; if empty, all available eyes are plotted
         variables : str or list
-            variables to plot; if empty, all available variables are plotted
+            variables to plot; if empty, all available variables of the
+            eyes are plotted. Channels in ``d.aux`` can be given as well
+            (by name or the first or last part of the names of several
+            channels, as in :meth:`plot_timeseries
+            <pypillometry.plot.PlotNamespace.plot_timeseries>`); they have
+            no masks, so `show_masked`, `shade_masked` and mask layers in
+            `highlight` apply only to the variables of the eyes
         pad : float, str or tuple, optional
             time before and after each interval that is plotted too: one
             value for both or ``(before, after)``; plain numbers in ms
@@ -249,8 +255,10 @@ class GenericPlots(Namespace):
             if `intervals` is not an :class:`~pypillometry.Intervals` or
             :class:`~pypillometry.Epochs` object
         ValueError
-            if there are no intervals, if `axes` does not have one axes per
-            interval, or if `axes` and `pdf_file` are both given
+            if there are no intervals, if a name in `variables` is neither
+            a variable of the eyes nor a channel in ``d.aux``, if `axes`
+            does not have one axes per interval, or if `axes` and
+            `pdf_file` are both given
 
         Examples
         --------
@@ -280,15 +288,26 @@ class GenericPlots(Namespace):
            ...                              highlight=True, axes=fig)
         """
         import matplotlib.pyplot as plt
-        from ._axes import line_kwargs as _line_kwargs
+        from ._axes import line_kwargs as _line_kwargs, line_label as _line_label
         if axes is not None and pdf_file is not None:
             raise ValueError("give either axes or pdf_file")
         obj = self._d
         ivs = _as_intervals(intervals).to_units("ms", obj)
-        pairs = obj.data.select(eyes, variables)
+        names = [variables] if isinstance(variables, str) else list(variables)
+        aux_keys: list[str] = []
+        if names:       # variables of the eyes and channels in d.aux
+            panels, unknown = obj._resolve_variables(names, eyes)
+            if unknown:
+                raise ValueError(obj._unknown_variables_message(unknown))
+            eye_vars = [v for v, ch in panels if ch is None]
+            aux_keys = [k for _, ch in panels if ch is not None for k in ch]
+            pairs = obj.data.select(eyes, eye_vars) if eye_vars else []
+        else:
+            pairs = obj.data.select(eyes, variables)
         eyes_ = list(dict.fromkeys(e for e, _ in pairs))
         vars_ = list(dict.fromkeys(v for _, v in pairs))
         keys = ["_".join(p) for p in pairs]
+        ylabel = ", ".join(vars_ + [v for v in names if v not in vars_])
         before, after = cast(tuple, (pad, pad) if np.ndim(pad) == 0
                              and not isinstance(pad, tuple) else pad)
         before, after = float(parse_time(before)), float(parse_time(after))
@@ -335,6 +354,9 @@ class GenericPlots(Namespace):
                     ax.plot(x, y[sel], **_line_kwargs(
                         eye, eyes_.index(eye), len(eyes_), label, style, kwargs,
                         var if len(vars_) > 1 else None))
+                for key in aux_keys:
+                    ax.plot(x, obj.aux[key][sel], **{"label": _line_label(key, label),
+                                                     **kwargs})
                 if len(x):
                     xr = (x[0], x[-1])
                     if highlight is True:
@@ -361,7 +383,7 @@ class GenericPlots(Namespace):
                 if j + nc >= len(axs):          # no panel below
                     ax.set_xlabel(f"time ({units})")
                 if j % nc == 0:
-                    ax.set_ylabel(", ".join(vars_))
+                    ax.set_ylabel(ylabel)
             if sharey and axs:
                 lims = np.array([ax.get_ylim() for ax in axs])
                 for ax in axs:

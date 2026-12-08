@@ -398,6 +398,27 @@ def test_plot_intervals_past_the_end():
     plt.close("all")
 
 
+def test_plot_intervals_aux():
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    n = 1000
+    d = pp.EyeData(left_pupil=np.arange(n) * 1., right_pupil=np.ones(n), sampling_rate=100,
+                   event_onsets=[2000., 6000.], event_labels=["a", "a"])
+    d.aux["diff_pupil"] = d["left_pupil"] - d["right_pupil"]
+    ep = d.get_epochs("a", window=(-200, 500))
+    fig = d.plot.plot_intervals(ep, variables="diff_pupil", shade_masked=True)
+    lines = fig.axes[0].get_lines()
+    assert [ln.get_label() for ln in lines[:1]] == ["diff_pupil"]
+    np.testing.assert_allclose(lines[0].get_ydata(), np.arange(180, 251) - 1.)
+    assert fig.axes[0].get_ylabel() == "diff_pupil"
+    fig = d.plot.plot_intervals(ep, variables=["pupil", "diff_pupil"], eyes="left")
+    assert [ln.get_label() for ln in fig.axes[0].get_lines()[:2]] == ["left", "diff_pupil"]
+    with pytest.raises(ValueError, match="no variable or aux channel 'nope'"):
+        d.plot.plot_intervals(ep, variables="nope")
+    plt.close("all")
+
+
 class TestStatPerEventOutside:
     """Windows partly or entirely outside the data (not clipped in get_epochs)."""
 
