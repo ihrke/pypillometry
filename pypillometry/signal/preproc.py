@@ -361,7 +361,9 @@ def flank_run(vel, unusable, edge, direction, low, high, min_len=1,
 def detect_blinks(sy, smooth_winsize, flank_low, flank_high, min_len, max_len=None,
                   flank_min_len=5, require="either", tolerance=0,
                   unusable=None, max_gap=0, method="velocity", noise=None, smooth=5,
-                  min_scale=10, max_scale=300, z=4.0) -> tuple[np.ndarray, np.ndarray]:
+                  min_scale=10, max_scale=300, z=4.0, ratio=None, max_fragment=0,
+                  max_fragment_dev=0.4, candidates=False
+                  ) -> tuple[np.ndarray, np.ndarray] | tuple[np.ndarray, np.ndarray, np.ndarray]:
     """
     Blinks in the pupil signal `sy`: runs of missing samples (NaN) whose
     flanks look like a blink (for dips without missing samples, see
@@ -382,6 +384,17 @@ def detect_blinks(sy, smooth_winsize, flank_low, flank_high, min_len, max_len=No
     for beyond them. A stretch of masked samples without missing ones is
     not a blink. On a side without a flank, the blink ends with the missing
     samples (the masked ones stay masked by their own layer).
+
+    During a long closure, the tracker often finds a "pupil" between the
+    missing samples for a few ms at a time (e.g., the part that the lid
+    leaves free), far from the size of the pupil. With `ratio` and
+    `max_fragment`, such fragments join the dropouts on both sides into
+    one: a stretch of data between two dropouts of at most `max_fragment`
+    samples whose median `ratio` (the signal relative to the local pupil
+    size) is off from 1 by more than `max_fragment_dev`. The flanks are
+    then looked for at the outer edges of the joined dropout, and a blink
+    includes the fragments. A fragment of a plausible size ends the
+    dropout, so that blinks with a short opening between them stay apart.
 
     Parameters
     ----------
@@ -428,6 +441,19 @@ def detect_blinks(sy, smooth_winsize, flank_low, flank_high, min_len, max_len=No
         ``method="excess"``, see :func:`excess_flank`)
     z : float
         threshold of the excess change (``method="excess"``)
+    ratio : np.ndarray, optional
+        the signal relative to the local pupil size (1: the usual size),
+        for the fragments between dropouts (see above); None: no fragments
+        are joined
+    max_fragment : int
+        longest stretch of data (samples) between two dropouts that can
+        join them (default 0: none)
+    max_fragment_dev : float
+        how far the median `ratio` of a fragment has to be from 1 to join
+        the dropouts (default 0.4: outside 60-140 % of the pupil size)
+    candidates : bool
+        also return the dropouts that are not blinks for lack of a flank
+        (see Returns)
 
     Returns
     -------
@@ -436,6 +462,12 @@ def detect_blinks(sy, smooth_winsize, flank_low, flank_high, min_len, max_len=No
         (sorted; with their flanks, i.e. from the start of the closing to
         the end of the reopening), and the runs of missing samples that are
         not blinks
+    candidates : np.ndarray, only with `candidates`
+        array (n x 4) of the dropouts in `other` that are no blinks only
+        because no flank (or not both, with ``require="both"``) was found,
+        i.e. not too long: first/last missing sample and first/last sample
+        with the flanks that were found (all inclusive). Evidence from
+        elsewhere (e.g., a blink of the other eye) can make them blinks.
     """
     if require not in ("either", "both", "none"):
         raise ValueError(f"require must be 'either', 'both' or 'none', got {require!r}")
@@ -451,20 +483,11 @@ def detect_blinks(sy, smooth_winsize, flank_low, flank_high, min_len, max_len=No
               else np.asarray(unusable, dtype=bool) & ~missing)
     vel_back, vel_fwd, _ = _velocity_profiles(np.where(masked, np.nan, sy), smooth_winsize)
     if vel_back is None:
-        return empty, empty
+        return (empty, empty, np.zeros((0, 4), dtype=int)) if candidates else (empty, empty)
     no_data = missing | masked
 
-    blinks, other = [], []
-    # dropouts: runs of missing or masked samples with at least one missing
-    # sample; the flanks are looked for beyond the masked samples next to
-    # the missing ones (e.g., the margin of another mask), the blink itself
-    # is about the missing samples (s to e)
-    run_starts, run_ends = _threshold_runs(no_data, 1)
-    for rs, re_ in zip(run_starts.tolist(), run_ends.tolist()):
-        miss = np.flatnonzero(missing[rs:re_ + 1])
-        if miss.size == 0:
-            continue                               # masked only: no blink
-        s, e = rs + int(miss[0]), rs + int(miss[-1])
+    blinks, other, cands = [], [], []
+    for rs, re_, s, e in _dropouts(missing, no_data, ratio, max_fragment, max_fragment_dev):
         dur = e - s + 1
         if max_len is not None and dur > max_len:
             other.append((s, e))
@@ -493,19 +516,62 @@ def detect_blinks(sy, smooth_winsize, flank_low, flank_high, min_len, max_len=No
         else:
             is_blink = all(evidence)
         # the blink includes its flanks (the closing and the reopening)
-        first = before[0] if is_blink and before is not None and before[2] else s
-        last = after[1] if is_blink and after is not None and after[2] else e
+        first = before[0] if before is not None and before[2] else s
+        last = after[1] if after is not None and after[2] else e
         length = last - first + 1
-        if is_blink and (max_len is None or length <= max_len):
+        if max_len is not None and length > max_len:
+            if dur >= min_len:
+                other.append((s, e))
+        elif is_blink:
             if length >= min_len:
                 blinks.append((first, last))
         elif dur >= min_len:
             other.append((s, e))
+            if length >= min_len:
+                cands.append((s, e, first, last))
 
     blinks = np.array(sorted(blinks), dtype=int).reshape(-1, 2)
     if len(blinks) > 1:                 # flanks of close blinks can overlap
         blinks = _merge_overlapping(blinks)
-    return blinks, np.array(other, dtype=int).reshape(-1, 2)
+    other = np.array(other, dtype=int).reshape(-1, 2)
+    if candidates:
+        return blinks, other, np.array(cands, dtype=int).reshape(-1, 4)
+    return blinks, other
+
+
+def _dropouts(missing, no_data, ratio=None, max_fragment=0, max_dev=0.4):
+    """
+    The dropouts of :func:`detect_blinks`: runs of missing or masked samples
+    with at least one missing sample, joined across fragments of data far
+    from the pupil size (`ratio` off from 1 by more than `max_dev`, at most
+    `max_fragment` samples). Yields ``(rs, re, s, e)``: first and last
+    sample of the dropout (with the masked samples at its ends, beyond which
+    the flanks are looked for) and its first and last missing sample (all
+    inclusive).
+    """
+    run_starts, run_ends = _threshold_runs(no_data, 1)
+    runs = []
+    for rs, re_ in zip(run_starts.tolist(), run_ends.tolist()):
+        miss = np.flatnonzero(missing[rs:re_ + 1])
+        if miss.size:                              # masked only: no dropout
+            runs.append([rs, re_, rs + int(miss[0]), rs + int(miss[-1])])
+    if ratio is None or max_fragment <= 0 or not runs:
+        yield from map(tuple, runs)
+        return
+    ratio = np.asarray(ratio, dtype=float)
+    cur = runs[0]
+    for nxt in runs[1:]:
+        # the data between two dropouts (masked-only runs may lie in it)
+        span = slice(cur[1] + 1, nxt[0])
+        data = ratio[span][~no_data[span]]
+        data = data[np.isfinite(data)]
+        far = data.size > 0 and abs(np.median(data) - 1) > max_dev
+        if nxt[0] - cur[1] - 1 <= max_fragment and far:
+            cur = [cur[0], nxt[1], cur[2], nxt[3]]
+        else:
+            yield tuple(cur)
+            cur = nxt
+    yield tuple(cur)
 
 
 def detect_transients(sy, smooth_winsize, low, high, min_len=5, free_high=None,
@@ -932,7 +998,8 @@ def local_level(x, scales, usable=None, min_coverage=0.5, max_dev=0.2,
     return level, scale
 
 
-def find_islands(usable, min_len, max_gap=0, min_density=None) -> np.ndarray:
+def find_islands(usable, max_len, max_gap=0, min_density=None, ratio=None,
+                 min_dev=None) -> np.ndarray:
     """
     Islands: short stretches of usable data between unusable ones.
 
@@ -940,21 +1007,29 @@ def find_islands(usable, min_len, max_gap=0, min_density=None) -> np.ndarray:
     single missing samples every few samples in otherwise good data); the
     usable data then fall into segments, separated by longer unusable
     stretches (or the start and end of the data). A segment is an island if
-    its span (from its first to its last usable sample) is shorter than
-    `min_len`, or, with `min_density`, if less than this fraction of its
-    span is usable.
+    its span (from its first to its last usable sample) is at most
+    `max_len`, or, with `min_density`, if less than this fraction of its
+    span is usable. With `min_dev`, it is an island only if, in addition,
+    the median of `ratio` over its usable samples (the signal relative to
+    its usual size) is off from 1 by more than `min_dev`.
 
     Parameters
     ----------
     usable : np.ndarray of bool
         the usable samples
-    min_len : int
-        minimum span of a segment (in samples)
+    max_len : int
+        longest span of an island (in samples); longer segments are kept
     max_gap : int
         longest unusable stretch that does not separate segments
     min_density : float, optional
         minimum fraction (0-1) of usable samples in a segment; None: no
         minimum
+    ratio : np.ndarray, optional
+        the signal relative to its usual size (e.g., the local level), for
+        `min_dev`
+    min_dev : float, optional
+        a segment is an island only if its median `ratio` is off from 1 by
+        more than this; None: no condition
 
     Returns
     -------
@@ -974,9 +1049,18 @@ def find_islands(usable, min_len, max_gap=0, min_density=None) -> np.ndarray:
     lasts = idx[np.r_[breaks, idx.size - 1]]
     counts = np.diff(np.r_[0, breaks + 1, idx.size])
     span = lasts - firsts + 1
-    bad = span < min_len
+    bad = span <= max_len
     if min_density is not None:
         bad |= counts / span < min_density
+    if min_dev is not None:
+        if ratio is None:
+            raise ValueError("find_islands: min_dev needs ratio")
+        ratio = np.asarray(ratio, dtype=float)
+        for i in np.flatnonzero(bad).tolist():
+            a, b = firsts[i], lasts[i]
+            r = ratio[a:b + 1][usable[a:b + 1]]
+            r = r[np.isfinite(r)]
+            bad[i] = r.size > 0 and abs(np.median(r) - 1) > min_dev
     for a, b in zip(firsts[bad].tolist(), lasts[bad].tolist()):
         out[a:b + 1] = usable[a:b + 1]
     return out

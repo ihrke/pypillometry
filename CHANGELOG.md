@@ -4,6 +4,7 @@
 
 ### Added
 
+- `d.mask_islands(min_dev=..., layer=...)`: islands only if they are also far from the local pupil size (e.g., `min_dev=0.4`: below 60 % or above 140 %), and in a layer of their own, so that two settings can be combined (also `ratio=`, `min_dev=` in `pp.signal.preproc.find_islands()`)
 - `pp.view()`: overview band at the bottom (whole recording, current view; click to go there; `V` key, `show_overview=`)
 - `pp.view(marks=...)`: layers, intervals or boolean arrays as lanes above the plots and in the overview band; `K` selects a set, `N`/`P` go to the next/previous mark
 - `pp.view()`: robust y-limits (local level ± 4 robust SDs downwards/upwards, within the data; `Y` key)
@@ -26,6 +27,8 @@
 
 ### Changed behaviour
 
+- `d.mask_islands()`: `min_duration` is renamed to `max_duration` (the longest island; a segment of exactly this span is now an island too); `pp.signal.preproc.find_islands()`: `min_len` -> `max_len`
+- `d.pupil.blinks_detect()`: short fragments of data between dropouts that are far from the pupil size (e.g., the part of the pupil the lid leaves free during a long closure) join the dropouts into one, which is then tested for the flanks of a blink as a whole (`max_fragment=100` ms, `max_fragment_dev=0.4`; `max_fragment=0` as before); a dropout without flanks becomes a blink if at least half of it lies in a blink of the other eye (`binocular=True`, `binocular_tolerance=50` ms; `binocular=False` as before). Both change the blinks of existing pipelines: fewer, longer blinks with the artifacts of the closure inside them
 - `pp.sim.Blinks`, `Simulation.blinks()`: the time constant of the slow tail of the reopening is a parameter of its own, `tau_s` (ms, a distribution; default about 130 ms as before), instead of `rho` (a multiple of `tau_o`), which is removed
 - `d.pupil.blinks_interpolate(method="kalman")`: by default (`margin=None`), exactly the stored blinks are replaced (as detected, or as extended by `blinks_extend_adaptive()`), instead of the cores with 50/150 ms around them
 - remote `pp.Dataset`s keep the recordings as pypillometry files (`<path>/pypil`) and delete the raw files after the conversion (`keep_raw=True` to keep them); converted recordings are downloaded again only with `ds.download(overwrite=True)`
