@@ -67,6 +67,27 @@ def _velocity_window(d, winsize) -> int:
     return max(_MIN_VELOCITY_WINDOW, int(2 * np.floor((x - 1) / 2 + 0.5) + 1))
 
 
+def _confirmed_by(blinks, candidates, tolerance, min_overlap=0.5) -> list:
+    """
+    The `candidates` of one eye (n x 4 from
+    :func:`~pypillometry.signal.preproc.detect_blinks`: first/last missing
+    sample, first/last sample with the flanks) that the `blinks` of the
+    other eye make blinks: at least `min_overlap` of a candidate (from its
+    first to its last missing sample) lies in a blink of the other eye,
+    extended by `tolerance` samples on both sides. Returns their extents
+    ``(first, last)`` (with their own flanks).
+    """
+    out = set()
+    cands = np.asarray(candidates, dtype=int).reshape(-1, 4).tolist()
+    for on, off in np.asarray(blinks, dtype=int).reshape(-1, 2).tolist():
+        lo, hi = on - tolerance, off + tolerance
+        for s, e, first, last in cands:
+            overlap = min(e, hi) - max(s, lo) + 1
+            if overlap >= min_overlap * (e - s + 1):
+                out.add((first, last))
+    return sorted(out)
+
+
 def _sample_noise(raw) -> float:
     """Standard deviation of the noise of a sample of `raw` (NaN: missing):
     the robust standard deviation (1.4826 MAD) of the differences of
@@ -578,6 +599,7 @@ class PupilNamespace(Namespace["EyeData"]):
                       flank_rate_min="2sd", flank_min_duration: float=10.0,
                       max_gap: float=5, winsize: float=45, margin=0, level=None,
                       policy="strict", max_fragment: float=100, max_fragment_dev: float=0.4,
+                      binocular=True, binocular_tolerance: float=50,
                       inplace=None) -> "EyeData":
         """
         Detect blinks in the pupillary signal.
@@ -626,6 +648,17 @@ class PupilNamespace(Namespace["EyeData"]):
         the dropout, so blinks with a short opening between them stay
         apart.
 
+        Blinks happen in both eyes at the same time. With `binocular`, the
+        blinks of one eye are a second sign for the dropouts of the other:
+        a dropout that is not a blink only for lack of a flank becomes a
+        blink if at least half of it (from its first to its last missing
+        sample) lies in a blink of the other eye, extended by
+        `binocular_tolerance` on both sides. Its extent comes from its
+        own data (the missing samples and the flanks that were found), not
+        from the other eye. Only the blinks that each eye shows on its own
+        count as a sign (no chains), so the result does not depend on the
+        order of the eyes. Dropouts that are too long stay no blinks.
+        
         Detected blinks are stored in the object, as the ``"blink"``
         layer of the pupil (retrieve them with
         :meth:`~pypillometry.EyeData.get_blinks`), and are masked
@@ -740,6 +773,15 @@ class PupilNamespace(Namespace["EyeData"]):
             how far the median of such a fragment has to be from the local
             pupil size, as a fraction of it (default 0.4: below 60 % or
             above 140 %); the local pupil size has the settings `level`
+        binocular : bool or tuple
+            use the blinks of one eye as a sign for the dropouts of the
+            other (see above): `True` (default) for ``"left"`` and
+            ``"right"`` if both are processed, a pair of eyes, e.g.
+            ``("left", "mean")``, or `False`. Other eyes in `eyes` are
+            processed on their own (with a warning).
+        binocular_tolerance : float, str or Quantity
+            time (in ms, or with units; default 50 ms) by which the blinks of
+            the other eye are extended on both sides for `binocular`
         inplace : bool or None
             if `True`, make change in-place and return the object
             if `False`, make and return copy before making changes                                                    
@@ -785,7 +827,10 @@ class PupilNamespace(Namespace["EyeData"]):
         tolerance_ix = self._d._samples(10, rounding="nearest")
         max_fragment_ix = (0 if max_fragment is None
                            else self._d._samples(max_fragment, rounding="nearest"))
+        binocular_ix = self._d._samples(binocular_tolerance, rounding="nearest")
+        pair = self._binocular_pair(binocular, eyes)
 
+        # pass 1: each eye on its own data
         found = {}
         for eye in eyes:
             if obj.data.get_layer(f"{eye}_pupil", "interpolated").any():
@@ -824,9 +869,23 @@ class PupilNamespace(Namespace["EyeData"]):
                          "that are not blinks")
             found[eye] = (blinks, other, cands)
 
+        # pass 2: the blinks of each eye (pass 1) are a sign for the
+        # dropouts of the other; both directions from pass 1, then applied
+        added = {eye: [] for eye in found}
+        if pair is not None and all(e in found for e in pair):
+            a, b = pair
+            for this, that in ((a, b), (b, a)):
+                added[that] = _confirmed_by(found[this][0], found[that][2], binocular_ix)
+                logger.debug(f"{that}_pupil: {len(added[that])} dropouts are blinks "
+                             f"by the blinks of {this}_pupil")
+
         for eye, (blinks, other, cands) in found.items():
-            if len(other):
-                logger.info(f"{eye}_pupil: {len(other)} dropouts are not blinks (no "
+            if added[eye]:
+                blinks = preproc._merge_overlapping(
+                    np.array(sorted(list(map(tuple, blinks)) + added[eye]), dtype=int))
+            n_other = len(other) - len(added[eye])
+            if n_other:
+                logger.info(f"{eye}_pupil: {n_other} dropouts are not blinks (no "
                             "closing or reopening next to them, or too long); they "
                             "stay missing")
 
@@ -852,6 +911,27 @@ class PupilNamespace(Namespace["EyeData"]):
             
             obj.set_blinks(intervals_obj, eyes=[eye], variables=["pupil"])
         return obj
+
+    def _binocular_pair(self, binocular, eyes) -> tuple[str, str] | None:
+        """The two eyes of :meth:`blinks_detect` whose blinks are a sign for
+        each other (`binocular`), or None; warns about the eyes in `eyes`
+        that are processed on their own."""
+        if binocular is False or binocular is None:
+            return None
+        if binocular is True:
+            if not {"left", "right"} <= set(eyes):
+                return None
+            pair = ("left", "right")
+        else:
+            pair = tuple(binocular)
+            if len(pair) != 2 or pair[0] == pair[1] or not set(pair) <= set(eyes):
+                raise ValueError(f"binocular={binocular!r}: give True, False or two "
+                                 f"different eyes of {list(eyes)}")
+        rest = [e for e in eyes if e not in pair]
+        if rest:
+            logger.warning(f"blinks of {', '.join(rest)} are detected without the "
+                           f"other eye (binocular uses {pair[0]} and {pair[1]})")
+        return pair
 
     def _size_ratio(self, key, raw, pupil_data, level=None) -> np.ndarray | None:
         """`raw` relative to the local pupil size of `key` (for the fragments

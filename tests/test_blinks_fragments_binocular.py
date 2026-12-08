@@ -1,6 +1,8 @@
-"""blinks_detect(): fragments far from the pupil size between dropouts."""
+"""blinks_detect(): fragments far from the pupil size between dropouts, and the
+blinks of one eye as a sign for the dropouts of the other (binocular)."""
 import numpy as np
 import pytest
+from loguru import logger
 
 import pypillometry as pp
 from pypillometry.signal.preproc import _dropouts, detect_blinks
@@ -88,3 +90,74 @@ def test_dropout_without_flanks_is_a_candidate():
     _, other, cands = detect_blinks(y, 45, 0, 1.0, 10, max_len=100, method="excess",
                                     noise=1.0, candidates=True)
     assert len(other) == 1 and len(cands) == 0
+
+
+# --- binocular ------------------------------------------------------------
+
+def two_eyes(left, right):
+    return pp.EyeData(left_pupil=left, right_pupil=right, sampling_rate=FS, inplace=False)
+
+
+def test_blink_of_the_other_eye_makes_a_dropout_a_blink():
+    left = add_blink(flat(seed=1), 5000, 200)
+    right = add_dropout(flat(seed=2), 4990, 5210)
+    d = two_eyes(left, right)
+    assert blinks(d.pupil.blinks_detect(binocular=False), "right") == []
+    on = d.pupil.blinks_detect()
+    # the extent of the right eye's own dropout, not that of the left blink
+    assert blinks(on, "right") == [(4990, 5210)]
+    assert blinks(on, "left") == blinks(d.pupil.blinks_detect(binocular=False), "left")
+
+
+def test_symmetric():
+    left = add_blink(flat(seed=1), 5000, 200)
+    right = add_dropout(flat(seed=2), 4990, 5210)
+    a = two_eyes(left, right).pupil.blinks_detect()
+    b = two_eyes(right, left).pupil.blinks_detect()
+    assert blinks(a, "left") == blinks(b, "right")
+    assert blinks(a, "right") == blinks(b, "left")
+
+
+def test_no_dropout_or_far_away_nothing_happens():
+    left = add_blink(flat(seed=1), 5000, 200)
+    d = two_eyes(left, flat(seed=2))
+    assert blinks(d.pupil.blinks_detect(), "right") == []
+    right = add_dropout(flat(seed=2), 8000, 8200)
+    assert blinks(two_eyes(left, right).pupil.blinks_detect(), "right") == []
+
+
+def test_overlap_has_to_be_at_least_half():
+    left = add_blink(flat(seed=1), 5000, 200)       # with flanks: 4960-5279
+    right = add_dropout(flat(seed=2), 5200, 5600)   # 5200-5329 in it (+50 ms): 130/400
+    assert blinks(two_eyes(left, right).pupil.blinks_detect(), "right") == []
+
+
+def test_no_chains():
+    left = add_blink(flat(seed=1), 5000, 200)
+    left = add_dropout(left, 5340, 5390)            # only within the right eye's new blink
+    right = add_dropout(flat(seed=2), 4990, 5400)
+    d = two_eyes(left, right).pupil.blinks_detect()
+    assert covered(blinks(d, "right"), 5000, 5399)
+    assert not covered(blinks(d, "left"), 5350)
+
+
+def test_pairs_and_other_eyes():
+    left = add_blink(flat(seed=1), 5000, 200)
+    right = add_dropout(flat(seed=2), 4990, 5210)
+    d = two_eyes(left, right)
+    # one eye: no cross-check
+    assert blinks(d.pupil.blinks_detect(eyes=["right"]), "right") == []
+    for bad in [("left", "left"), ("left", "nose"), ("left",)]:
+        with pytest.raises(ValueError, match="binocular"):
+            d.pupil.blinks_detect(binocular=bad)
+    assert blinks(d.pupil.blinks_detect(binocular=("right", "left")), "right") == [(4990, 5210)]
+    # a third eye is processed on its own, with a warning
+    dm = d.merge_eyes(eyes=["left", "right"], variables=["pupil"], inplace=False)
+    messages = []
+    handler = logger.add(lambda m: messages.append(m), level="WARNING")
+    try:
+        out = dm.pupil.blinks_detect()
+    finally:
+        logger.remove(handler)
+    assert any("detected without the other eye" in m for m in messages)
+    assert blinks(out, "right") == [(4990, 5210)]
