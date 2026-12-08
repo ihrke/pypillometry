@@ -53,6 +53,40 @@ class TestViewerHighlight(unittest.TestCase):
         self.assertEqual(iv.intervals, [(10, 20)])
 
 
+class TestViewerUnits(unittest.TestCase):
+    """units= of view: the time axis, Intervals and selections in that unit"""
+
+    def test_eyedata_axis(self):
+        from types import SimpleNamespace
+        from pypillometry.viewer import _normalize_input
+        d = SimpleNamespace(tx=np.array([0., 60000., 120000.]), data={})
+        _, _, t = _normalize_input(d, units="min")
+        np.testing.assert_allclose(t, [0., 1., 2.])
+        _, _, t = _normalize_input(d)
+        np.testing.assert_allclose(t, [0., 60., 120.])
+
+    def test_intervals_on_minute_axis(self):
+        t = np.arange(1200) / 600.           # 2 min, 10 Hz
+        iv = Intervals([(30, 90)], units="sec")
+        np.testing.assert_allclose(_intervals_to_axis(iv, t, units="min"),
+                                   [(0.5, 1.5)])
+        iv = Intervals([(300, 900)], units="samples")
+        np.testing.assert_allclose(_intervals_to_axis(iv, t, units="min"),
+                                   [(0.5, 1.5)])
+
+    def test_selections(self):
+        res = _selections_to_intervals({"pupil": [(1.0, 2.0)]}, units="min")
+        self.assertEqual(res["pupil"].units, "min")
+        self.assertEqual(res["pupil"].to_units("sec").intervals, [(60.0, 120.0)])
+
+    def test_samples_refused(self):
+        import pypillometry as pp
+        with self.assertRaises(ValueError):
+            pp.view(np.zeros(10), units="samples")
+        with self.assertRaises(ValueError):
+            pp.view(np.zeros(10), units="weeks")
+
+
 class TestHighlightByPanel(unittest.TestCase):
     PANELS = ["pupil", "x", "extra_vel"]
 
@@ -880,7 +914,7 @@ class TestMarks(unittest.TestCase):
         bad[95:] = True
         marks = self.check({"user": "user", "iv": pp.Intervals([(1., 2.)], "sec"),
                             "arr": bad})
-        canvas = SimpleNamespace(_marks_spec=marks, time_seconds=self.time,
+        canvas = SimpleNamespace(_marks_spec=marks, time_axis=self.time, units="sec",
                                  sample_index=False, eyedata=self.d,
                                  layer_keys=["left_pupil", "right_pupil"],
                                  _color=lambda keys, default: default)
@@ -993,7 +1027,7 @@ class TestRobustYLim(unittest.TestCase):
         from pypillometry.viewer.canvas import ViewerCanvas
         n = len(arrays[0])
         c = SimpleNamespace(mode="arrays", plot_spec={"a": arrays},
-                            time_seconds=np.arange(n) / 100. if time is None else time,
+                            time_axis=np.arange(n) / 100. if time is None else time,
                             sample_index=False, _robust_cache={},
                             ROBUST_K=4., ROBUST_SCALES=ViewerCanvas.ROBUST_SCALES,
                             robust_k={},
@@ -1078,7 +1112,7 @@ class TestRobustYLim(unittest.TestCase):
         x[100:200] = 1e6
         d = pp.EyeData(left_pupil=x, sampling_rate=100)
         d.mask_intervals(pp.Intervals([(100, 200)], "samples"), eyes="left")
-        c = SimpleNamespace(mode="eyedata", eyedata=d, time_seconds=d.tx / 1000.,
+        c = SimpleNamespace(mode="eyedata", eyedata=d, time_axis=d.tx / 1000., units="sec",
                             available_modalities={"pupil": ["left_pupil"]},
                             overlays={"pupil": {"o": np.full(1000, 7.)}})
         arrays = ViewerCanvas._panel_arrays(c, "pupil")

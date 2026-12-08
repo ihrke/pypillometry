@@ -25,7 +25,7 @@ The simplest use case is viewing an :class:`EyeData` object directly:
    :alt: Viewer showing EyeData with pupil, x, and y subplots
    :width: 100%
 
-The viewer automatically creates subplots for each modality (pupil, x, y) and shows both left (blue) and right (red) eye data. Masked regions (here, the detected blinks) are highlighted in orange. Event labels are shown when you zoom in far enough that at most ten events are visible.
+The viewer automatically creates subplots for each modality (pupil, x, y) and shows both left (blue) and right (red) eye data. Masked regions (here, the detected blinks) are highlighted in orange. Event labels are shown when you zoom in far enough that at most ten events are visible. The time axis is in seconds; ``units="min"`` (or ``"ms"``, ``"h"``) changes that.
 
 
 Viewing Numpy Arrays
@@ -187,7 +187,7 @@ To use another color or to highlight different intervals in each subplot:
     d = eyedata.pupil.blinks_detect()
     pp.view(d, highlight=d.get_blinks())
 
-``highlight`` is either a single :class:`Intervals` object (shown in all subplots) or a dict mapping subplot keys to :class:`Intervals`. The keys are ``'pupil'``, ``'x'``, ``'y'`` and ``'extra_<label>'`` for ``extra_plots`` (EyeData), or the plot labels (arrays); keys like ``'left_pupil'`` (as from :meth:`~EyeData.get_blinks`) go to the subplot of the variable, with the intervals of both eyes together. Keys that match no subplot are ignored with a warning. Intervals in time units are converted to seconds, sample-index Intervals are placed using the time vector.
+``highlight`` is either a single :class:`Intervals` object (shown in all subplots) or a dict mapping subplot keys to :class:`Intervals`. The keys are ``'pupil'``, ``'x'``, ``'y'`` and ``'extra_<label>'`` for ``extra_plots`` (EyeData), or the plot labels (arrays); keys like ``'left_pupil'`` (as from :meth:`~EyeData.get_blinks`) go to the subplot of the variable, with the intervals of both eyes together. Keys that match no subplot are ignored with a warning. Intervals in time units are converted to the unit of the time axis, sample-index Intervals are placed using the time vector.
 
 
 Interactive Selection
@@ -213,7 +213,7 @@ The viewer supports interactive region selection:
     if selections:
         print(selections)
 
-The returned dict has the same keys as ``highlight`` (``'pupil'``, ``'x'``, ``'y'``, ``'extra_<label>'`` or the plot labels for arrays). The Intervals are in seconds (``units='sec'``); for raw arrays without ``time`` they are sample indices (``units="samples"``). If no region was selected, :func:`view` returns ``None``.
+The returned dict has the same keys as ``highlight`` (``'pupil'``, ``'x'``, ``'y'``, ``'extra_<label>'`` or the plot labels for arrays). The Intervals are in the unit of the time axis (seconds by default); for raw arrays without ``time`` they are sample indices (``units="samples"``). If no region was selected, :func:`view` returns ``None``.
 
 
 API reference

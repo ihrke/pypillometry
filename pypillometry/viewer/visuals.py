@@ -565,7 +565,7 @@ class SelectionRegion:
         self.viewbox = viewbox
         self.color = color
         self.alpha = alpha
-        self.intervals: List[Tuple[float, float]] = []  # (start, end) in seconds
+        self.intervals: List[Tuple[float, float]] = []  # (start, end) in x-axis units
         self.mesh = None
     
     def add_interval(self, start: float, end: float) -> None:
@@ -630,7 +630,7 @@ class SelectionRegion:
             self.mesh.visible = True
     
     def get_intervals(self) -> List[Tuple[float, float]]:
-        """Return list of (start, end) intervals in seconds."""
+        """Return list of (start, end) intervals in x-axis units."""
         return list(self.intervals)
 
 
@@ -647,7 +647,7 @@ class HighlightRegion:
         viewbox : scene.ViewBox
             The viewbox to draw highlights in
         intervals : list of tuples
-            List of (start, end) tuples in seconds
+            List of (start, end) tuples in x-axis units
         color : str
             Color for highlight regions (default 'lightblue')
         alpha : float

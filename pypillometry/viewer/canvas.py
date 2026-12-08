@@ -12,6 +12,10 @@ from .visuals import (LODLine, LODBand, DynamicMaskRegions, DynamicEventMarkers,
                       _share_fonts, layer_lane_colors)
 from .navigation import NavigationHandler
 from . import _qt
+from ..units import _ms_to
+
+# the unit in the label of the time axis
+_AXIS_UNITS = {"sec": "s"}
 
 
 # Color palette for eyes - each eye gets a distinct color
@@ -68,11 +72,12 @@ def _short_label(row) -> str:
 class ViewerCanvas(SceneCanvas):
     """GPU-accelerated viewer canvas with Level of Detail support."""
     
-    def __init__(self, data, mode='eyedata', time_seconds=None, variables=None,
+    def __init__(self, data, mode='eyedata', time_axis=None, variables=None,
                  eyes=None, overlays=None, extra_plots=None, extra_labels=None, highlight=None, highlight_color='lightblue',
                  sample_index=False, show_layers=False, layers_kw=None,
                  overlay_arrays=None, colors=None, show_bands=True,
-                 overlay_behind=None, show_overview=True, marks=None) -> None:
+                 overlay_behind=None, show_overview=True, marks=None,
+                 units="sec") -> None:
         """Initialize the viewer canvas.
         
         Parameters
@@ -82,8 +87,8 @@ class ViewerCanvas(SceneCanvas):
             In 'arrays' mode: dict mapping plot labels to lists of arrays.
         mode : str
             'eyedata' for EyeData objects, 'arrays' for raw numpy arrays.
-        time_seconds : ndarray
-            Time vector in seconds.
+        time_axis : ndarray
+            Time vector (in `units`).
         variables : list of str, optional
             For EyeData mode: filter modalities to display ('pupil', 'x', 'y').
         eyes : list of str, optional
@@ -172,9 +177,10 @@ class ViewerCanvas(SceneCanvas):
             variables = without_band_variables(list(variables))
         self.variables_filter = variables  # Store the filter for later use
         
-        self.time_seconds = time_seconds
-        self.data_min = float(self.time_seconds[0])
-        self.data_max = float(self.time_seconds[-1])
+        self.time_axis = time_axis
+        self.units = units
+        self.data_min = float(self.time_axis[0])
+        self.data_max = float(self.time_axis[-1])
         
         if mode == 'eyedata':
             self.available_modalities = self._detect_modalities()
@@ -422,12 +428,13 @@ class ViewerCanvas(SceneCanvas):
         if self.viewboxes:
             # Determine x-axis label based on whether time was provided
             # If time is just sample indices (0, 1, 2, ...), label as "Sample"
-            # Otherwise label as "Time (s)"
+            # Otherwise label as "Time (<units>)"
             is_sample_index = (
-                len(self.time_seconds) > 1 and 
-                np.allclose(self.time_seconds, np.arange(len(self.time_seconds)))
+                len(self.time_axis) > 1 and 
+                np.allclose(self.time_axis, np.arange(len(self.time_axis)))
             )
-            x_label = 'Sample' if is_sample_index else 'Time (s)'
+            x_label = 'Sample' if is_sample_index else \
+                f'Time ({_AXIS_UNITS.get(self.units, self.units)})'
             
             x_axis = _AxisWidget(
                 orientation='bottom',
@@ -456,7 +463,7 @@ class ViewerCanvas(SceneCanvas):
         from ..plot._layers import LAYER_COLORS, runs_of
         from ..eyedata.eyedatadict import REC_LAYERS
         from . import _intervals_to_axis
-        time = np.asarray(self.time_seconds, dtype=np.float64)
+        time = np.asarray(self.time_axis, dtype=np.float64)
         step = time[-1] - time[-2] if len(time) > 1 else 1.
         edges = np.append(time, time[-1] + step)
         out, i = [], 0
@@ -471,7 +478,8 @@ class ViewerCanvas(SceneCanvas):
                         mask |= np.asarray(dd.get_layer(k, spec), dtype=bool)
                 default = LAYER_COLORS.get(spec)
             elif hasattr(spec, 'intervals'):
-                spans = _intervals_to_axis(spec, self.time_seconds, self.sample_index)
+                spans = _intervals_to_axis(spec, self.time_axis, self.sample_index,
+                                           self.units)
                 mask, default = None, None
             else:
                 mask, default = np.asarray(spec, dtype=bool), None
@@ -641,7 +649,7 @@ class ViewerCanvas(SceneCanvas):
         return y_axis, viewbox
     
     def _plot_all_data(self) -> None:
-        time = self.time_seconds
+        time = self.time_axis
         
         n_points = len(time)
         lod_factors = self._get_lod_factors(n_points)
@@ -668,7 +676,7 @@ class ViewerCanvas(SceneCanvas):
         event_times = None
         event_labels = None
         if self.has_events:
-            event_times = self.eyedata.events.onsets.astype(np.float32) * 0.001
+            event_times = _ms_to(self.eyedata.events.onsets, self.units).astype(np.float32)
             event_labels = list(self.eyedata.events.labels)
         
         for idx, (viewbox, var_type) in enumerate(zip(self.viewboxes, self.view_types)):
@@ -792,7 +800,7 @@ class ViewerCanvas(SceneCanvas):
         if not self.overlays:
             return
         
-        time = self.time_seconds
+        time = self.time_axis
         n_points = len(time)
         
         # Determine LOD factors based on data length
@@ -976,9 +984,11 @@ class ViewerCanvas(SceneCanvas):
             x_max = self.data_max
         else:
             # For EyeData mode, show a reasonable window for long recordings
-            initial_window = min(30.0, total_duration * 0.05)
-            if total_duration > 10.0:
-                initial_window = max(initial_window, 10.0)
+            # 10-30 s, in the units of the axis
+            short, long = _ms_to([10000., 30000.], self.units)
+            initial_window = min(long, total_duration * 0.05)
+            if total_duration > short:
+                initial_window = max(initial_window, short)
             x_min = self.data_min
             x_max = x_min + initial_window
         
@@ -1034,7 +1044,7 @@ class ViewerCanvas(SceneCanvas):
                      x_max: float) -> tuple[float, float]:
         if var_type == 'layers':
             return (-0.6, len(self.layer_rows) - 0.4)
-        time = self.time_seconds
+        time = self.time_axis
         start_idx = np.searchsorted(time, x_min, side='left')
         end_idx = np.searchsorted(time, x_max, side='right')
         if self.ylim_robust:
@@ -1095,7 +1105,7 @@ class ViewerCanvas(SceneCanvas):
                 usable &= ~masked
             return (key, x, usable)
 
-        n = len(self.time_seconds)
+        n = len(self.time_axis)
         if self.mode != 'eyedata':
             return [entry((var_type, i), a) for i, a in enumerate(self.plot_spec.get(var_type, []))]
         if var_type.startswith('extra_'):
@@ -1215,7 +1225,7 @@ class ViewerCanvas(SceneCanvas):
     def _get_y_range_eyedata(self, var_type: str, start_idx: int, end_idx: int, 
                               y_min: float, y_max: float) -> tuple[float, float]:
         """Get y-range for EyeData mode."""
-        time = self.time_seconds
+        time = self.time_axis
         modalities = self.available_modalities.get(var_type, [])
         
         for modality in modalities:
@@ -1385,11 +1395,11 @@ class ViewerCanvas(SceneCanvas):
         viewbox.stretch = (1, 0.0001)
         y_axis.stretch = (0.08, 0.0001)
         self.layer_panel = (y_axis, viewbox)
-        self.layer_lanes = LayerLanes(viewbox, self.time_seconds, self.layer_rows,
+        self.layer_lanes = LayerLanes(viewbox, self.time_axis, self.layer_rows,
                                       self.layer_keys, self.layer_colors)
         if self.has_events:
             markers = DynamicEventMarkers(
-                viewbox, self.eyedata.events.onsets.astype(np.float32) * 0.001,
+                viewbox, _ms_to(self.eyedata.events.onsets, self.units).astype(np.float32),
                 list(self.eyedata.events.labels), show_labels=False)
             markers.set_visible(self.events_visible)
             self.event_markers.append(markers)
@@ -1398,7 +1408,8 @@ class ViewerCanvas(SceneCanvas):
             from . import _highlight_by_panel, _intervals_to_axis
             iv = _highlight_by_panel(self.highlight, ['layers']).get('layers')
             if iv is not None:
-                spans = _intervals_to_axis(iv, self.time_seconds, self.sample_index)
+                spans = _intervals_to_axis(iv, self.time_axis, self.sample_index,
+                                           self.units)
                 if spans:
                     self.highlight_regions['layers'] = HighlightRegion(
                         viewbox, spans, color=self.highlight_color)
@@ -1493,10 +1504,10 @@ class ViewerCanvas(SceneCanvas):
         traces, bad = self._overview_traces()
         events = None
         if self.has_events:
-            events = self.eyedata.events.onsets.astype(np.float32) * 0.001
+            events = _ms_to(self.eyedata.events.onsets, self.units).astype(np.float32)
         hl = self.highlight_regions.get(self.view_types[0])
         self.overview = OverviewBand(
-            view, self.time_seconds, traces, bad=bad, event_times=events,
+            view, self.time_axis, traces, bad=bad, event_times=events,
             highlight=hl.intervals if hl is not None else None,
             highlight_color=self.highlight_color, marks=self.marks)
         frame.set_labels([(name, color, (y0 + y1) / 2) for (name, _, color), (y0, y1)
@@ -1596,11 +1607,11 @@ class ViewerCanvas(SceneCanvas):
             if hasattr(intervals, 'intervals') and hasattr(intervals, 'to_units'):
                 from . import _intervals_to_axis
                 interval_list = _intervals_to_axis(
-                    intervals, self.time_seconds, self.sample_index)
+                    intervals, self.time_axis, self.sample_index, self.units)
             elif hasattr(intervals, 'intervals'):
                 interval_list = intervals.intervals
             else:
-                # Assume it's already a list of tuples in seconds
+                # Assume it's already a list of tuples in x-axis units
                 interval_list = list(intervals)
             
             if interval_list:
@@ -1865,7 +1876,8 @@ class ViewerCanvas(SceneCanvas):
         return False
     
     def get_selections(self) -> dict[str, list[tuple[float, float]]]:
-        """Get all selections as dict of var_type -> list of (start, end) tuples in seconds."""
+        """Get all selections as dict of var_type -> list of (start, end) tuples
+        in the units of the axis."""
         result = {}
         for var_type, region in self.selection_regions.items():
             if region.intervals:
