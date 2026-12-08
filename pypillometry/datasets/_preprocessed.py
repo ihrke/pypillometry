@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Any, Iterator, NoReturn, Optional, Self
 from loguru import logger
 
 from .. import __version__
+from ._annotations import AnnotationsMixin
 from ._base import Dataset, Exclude
 
 if TYPE_CHECKING:
@@ -123,7 +124,7 @@ def _job(shared, job):
         return subject, task, (f"error: {e}", "error"), None
 
 
-class PreprocessedDataset:
+class PreprocessedDataset(AnnotationsMixin):
     """A dataset with all recordings preprocessed.
 
     Made by :meth:`Dataset.preprocessed
@@ -146,6 +147,12 @@ class PreprocessedDataset:
     What the preprocessing stores in ``d.info["preprocess"]`` (a dict, e.g.
     tuned parameters) is collected for all recordings: see
     :meth:`preprocess_info`.
+
+    The annotations (:meth:`annotations`, :meth:`annotate`, ``view(...,
+    annotate=...)``) are those of the dataset: stored on the clock of the
+    raw recording, so that they stay valid when the preprocessing changes
+    (also after ``overwrite=True``), and given on the clock of the
+    preprocessed recordings.
     """
 
     raw: Dataset
@@ -389,7 +396,10 @@ class PreprocessedDataset:
     def _recording_name(self, subject, task) -> str:
         return self.raw._recording_name(subject, task)
 
-    def load(self, subject, task: Optional[str] = None) -> "EyeData":
+    def _subject_ids(self, subjects) -> Optional[list[str]]:
+        return self.raw._subject_ids(subjects)
+
+    def load(self, subject, task: Optional[str] = None, annotations=None) -> "EyeData":
         """Load one preprocessed recording.
 
         From the cache folder if it is there, else the raw recording is
@@ -402,6 +412,10 @@ class PreprocessedDataset:
         task : str, optional
             task (see :attr:`tasks`); can be left out if the dataset has
             only one task (or none)
+        annotations : bool, str or list, optional
+            mask the annotated regions (see :meth:`annotations`) in all
+            channels, in the mask layer ``"annotated"``: True for all
+            labels, or the labels; default none
 
         Returns
         -------
@@ -409,9 +423,15 @@ class PreprocessedDataset:
             ``d.info["preprocess_args"]`` holds the arguments of the
             preprocessing
         """
-        from ..eyedata import EyeData
         raw = self.raw
         subject, task = raw._subject_ids(subject)[0], raw._task(task)
+        return self._mask_annotated(subject, task, self._load_prep(subject, task),
+                                    annotations)
+
+    def _load_prep(self, subject: str, task: Optional[str]) -> "EyeData":
+        """:meth:`load` with the subject ID and task."""
+        from ..eyedata import EyeData
+        raw = self.raw
         raw._recording_files(subject, task)     # error if excluded or unknown
         fname = self._file(subject, task)
         if fname is not None and os.path.exists(fname):
@@ -421,6 +441,19 @@ class PreprocessedDataset:
             raise ValueError(f"{self._recording_name(subject, task)} of '{self.name}' "
                              f"is excluded: {hit[0]}")
         return d
+
+    @property
+    def _annotations_path(self) -> str:
+        return self.raw._annotations_path
+
+    def _annotation_key(self, subject, task) -> tuple[str, Optional[str]]:
+        return self.raw._annotation_key(subject, task)
+
+    def _annotation_clock(self, subject: str, task: Optional[str]) -> "EyeData":
+        """The preprocessed recording (also an excluded one; only the raw
+        one if the preprocessing excludes it or fails)."""
+        d, prep, _ = self._raw_and_preprocessed(subject, task, excluded=True)
+        return d if prep is None else prep
 
     def iterload(self, subjects=None, tasks=None, on_error: str = "raise"
                  ) -> Iterator[tuple[str, str | None, "EyeData"]]:
@@ -472,7 +505,7 @@ class PreprocessedDataset:
         d = raw._load(subject, task, excluded=True)
         title = d.name
         if hit is None:
-            return d, self.load(subject, task), title
+            return d, self._load_prep(subject, task), title
         title += f" (excluded: {hit[0]})"
         fname = self._file(subject, task)
         if fname is not None and os.path.exists(fname):
@@ -514,6 +547,7 @@ class PreprocessedDataset:
         return out
 
     def view(self, subject, task: Optional[str] = None, excluded: bool = False,
+             annotate: Optional[str] = None, annotations=True,
              **kwargs) -> Optional[dict[str, "Intervals"]]:
         """Show a preprocessed recording with the raw data in the viewer.
 
@@ -537,10 +571,19 @@ class PreprocessedDataset:
             also show an excluded recording (else an error): preprocessed
             as with the other recordings; if the preprocessing excludes it
             (or fails), only the raw data
+        annotate : str, optional
+            store the selected regions (``S`` key in the viewer) as
+            annotations with this label (added to those stored already;
+            see :meth:`annotations`)
+        annotations : bool, str or list
+            show the stored annotations as marks, one lane per label
+            (``note:<label>``): True (default) all labels, False none, or
+            the labels
         **kwargs
             passed on to :func:`pypillometry.view` (e.g., `variables`,
-            `eyes`); more overlays in `overlay` are added to the raw data,
-            `colors` can change the color of the raw data (key ``"raw"``)
+            `eyes`, `marks`); more overlays in `overlay` are added to the
+            raw data, `colors` can change the color of the raw data (key
+            ``"raw"``)
 
         Returns
         -------
@@ -552,11 +595,14 @@ class PreprocessedDataset:
         >>> dsp = ds.preprocessed(cache="prep")  # doctest: +SKIP
         >>> dsp.view("002", variables="pupil")  # doctest: +SKIP
         >>> dsp.view(10, excluded=True)  # doctest: +SKIP
+        >>> dsp.view("002", annotate="artifact")  # doctest: +SKIP
         """
         from ..viewer import view
+        subject, task = self.raw._subject_ids(subject)[0], self.raw._task(task)
         d, prep, _ = self._raw_and_preprocessed(subject, task, excluded)
         if prep is None:
-            return view(d, **kwargs)
+            return self._view_and_annotate(subject, task, d, annotate, annotations,
+                                           view, d, **kwargs)
         d = self._aligned_raw(d, prep)
         d.name = "raw"
         overlay = kwargs.pop("overlay", None)
@@ -565,8 +611,9 @@ class PreprocessedDataset:
         colors = {"raw": RAW_COLOR, **(kwargs.pop("colors", None) or {})}
         behind = kwargs.pop("overlay_behind", None)
         behind = ["raw"] + ([behind] if isinstance(behind, str) else list(behind or []))
-        return view(prep, overlay=[d] + others, colors=colors, overlay_behind=behind,
-                    **kwargs)
+        return self._view_and_annotate(subject, task, prep, annotate, annotations,
+                                       view, prep, overlay=[d] + others, colors=colors,
+                                       overlay_behind=behind, **kwargs)
 
     def plot(self, subject, task: Optional[str] = None, excluded: bool = False,
              variables=None, eyes=None, **kwargs) -> "Figure":

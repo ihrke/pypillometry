@@ -22,6 +22,7 @@ import numpy as np
 from loguru import logger
 
 from ..convenience import _user_cache_dir
+from ._annotations import ANNOTATIONS_FILE, AnnotationsMixin
 from ._manifest import (MANIFEST_DIR, auth_headers, is_rclone, make_manifest,
                         manifest_source, rclone_fetch, read_manifest,
                         resolve_token)
@@ -30,6 +31,7 @@ if TYPE_CHECKING:
     import pandas as pd
 
     from ..eyedata import EyeData
+    from ..intervals import Intervals
     from ..quality import QualityReports
     from ..segmented import SegmentedEyeData
     from ._preprocessed import PreprocessedDataset
@@ -161,7 +163,7 @@ class Exclude(Exception):
     """
 
 
-class Dataset:
+class Dataset(AnnotationsMixin):
     """A study with many recordings: download, load and convert them.
 
     All datasets have the same methods:
@@ -176,6 +178,9 @@ class Dataset:
     - :meth:`preprocess`: suggested preprocessing of one recording, if the
       dataset has one; :meth:`preprocessed`: the dataset with all recordings
       preprocessed (and cached)
+    - :meth:`view`: look at a recording; :meth:`annotate`,
+      :meth:`annotations`: regions of the recordings with a label (e.g.,
+      artifacts selected in the viewer), kept on disk
     - :meth:`download`: download and convert the recordings,
       :meth:`convert`: write pypillometry files
     - :meth:`cite`, :meth:`info`
@@ -333,6 +338,9 @@ class Dataset:
         a file with the personal token for a private `source` (its first
         line; e.g. ``"~/.config/figshare/token"``, readable only by you);
         used if no `token` is given
+    annotations_file : str
+        the file with the annotations (see :meth:`annotations`); default
+        ``<path>/annotations.csv``
     """
 
     name: str = ""
@@ -356,6 +364,7 @@ class Dataset:
     exclusions: dict = {}
     cache_recordings: bool = True
     token_file: Optional[str] = None
+    annotations_file: Optional[str] = None
 
     def __init__(self, path: Optional[str] = None, cache: Optional[str] = None,
                  keep_raw: bool = False, source: Optional[str] = None,
@@ -1195,7 +1204,7 @@ class Dataset:
     def _recording_name(self, subject, task) -> str:
         return f"sub-{subject}" + (f"_task-{task}" if task is not None else "")
 
-    def load(self, subject, task: Optional[str] = None) -> "EyeData":
+    def load(self, subject, task: Optional[str] = None, annotations=None) -> "EyeData":
         """Load one recording (raw, not preprocessed).
 
         Loaded from its pypillometry file in `cache` if it is converted;
@@ -1211,6 +1220,10 @@ class Dataset:
         task : str, optional
             task (see :attr:`tasks`); can be left out if the dataset has
             only one task (or none)
+        annotations : bool, str or list, optional
+            mask the annotated regions (see :meth:`annotations`) in all
+            channels, in the mask layer ``"annotated"``: True for all
+            labels, or the labels; default none
 
         Returns
         -------
@@ -1219,7 +1232,64 @@ class Dataset:
             (``<dataset>_sub-<subject>`` without tasks)
         """
         subject, task = self._subject_ids(subject)[0], self._task(task)
-        return self._load(subject, task)
+        return self._mask_annotated(subject, task, self._load(subject, task),
+                                    annotations)
+
+    def view(self, subject, task: Optional[str] = None, excluded: bool = False,
+             annotate: Optional[str] = None, annotations=True,
+             **kwargs) -> Optional[dict[str, "Intervals"]]:
+        """Show a recording in the viewer (:func:`pypillometry.view`).
+
+        The stored annotations of the recording (see :meth:`annotations`)
+        are shown as marks, one lane per label (``note:<label>``). With
+        `annotate`, the regions selected in the viewer are stored as
+        annotations with that label.
+
+        Parameters
+        ----------
+        subject : str or int
+            subject ID (see :meth:`subjects`)
+        task : str, optional
+            task (see :attr:`tasks`); can be left out if the dataset has
+            only one task (or none)
+        excluded : bool
+            also show an excluded recording (else an error)
+        annotate : str, optional
+            store the selected regions (``S`` key in the viewer) as
+            annotations with this label (added to those stored already)
+        annotations : bool, str or list
+            show the stored annotations: True (default) all labels, False
+            none, or the labels
+        **kwargs
+            passed on to :func:`pypillometry.view` (e.g., `variables`,
+            `eyes`, `marks`)
+
+        Returns
+        -------
+        dict or None
+            the selections made in the viewer (see :func:`pypillometry.view`)
+
+        Examples
+        --------
+        >>> ds.view("002", variables="pupil", annotate="artifact")  # doctest: +SKIP
+        """
+        from ..viewer import view
+        subject, task = self._subject_ids(subject)[0], self._task(task)
+        d = self._load(subject, task, excluded=excluded)
+        return self._view_and_annotate(subject, task, d, annotate, annotations,
+                                       view, d, **kwargs)
+
+    @property
+    def _annotations_path(self) -> str:
+        if self.annotations_file is not None:
+            return os.path.abspath(os.path.expanduser(self.annotations_file))
+        return os.path.join(self.path, ANNOTATIONS_FILE)
+
+    def _annotation_key(self, subject, task) -> tuple[str, Optional[str]]:
+        return self._subject_ids(subject)[0], self._task(task)
+
+    def _annotation_clock(self, subject: str, task: Optional[str]) -> "EyeData":
+        return self._load(subject, task, excluded=True)
 
     def _load(self, subject: str, task: Optional[str], excluded: bool = False,
               from_raw: bool = False) -> "EyeData":
