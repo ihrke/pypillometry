@@ -4010,7 +4010,7 @@ class EyeData(state.VersionedState):
 
     @step
     @keephistory
-    def mask_islands(self, min_duration=50, max_gap=5, min_density: Optional[float] = None,
+    def mask_islands(self, max_duration=50, max_gap=5, min_density: Optional[float] = None,
                      min_dev: Optional[float] = None, eyes=[], variables=["pupil"],
                      policy="default", layer: str = "island", inplace=None) -> Self:
         """
@@ -4025,12 +4025,12 @@ class EyeData(state.VersionedState):
         The usable data then fall into segments, separated by longer
         unusable stretches (or the start and end of the recording); a
         segment is an island if its span (from its first to its last usable
-        sample) is shorter than `min_duration`, or, with `min_density`, if
+        sample) is at most `max_duration`, or, with `min_density`, if
         less than this fraction of it is usable (e.g., flickering data).
         With `min_dev`, such a segment is an island only if its median is
         also far from the local pupil size (see :meth:`local_level`), e.g.
         the "pupil" a tracker finds while the lid covers most of it; this
-        allows a longer `min_duration` without masking short stretches of
+        allows a longer `max_duration` without masking short stretches of
         good data.
 
         Islands are found from all other masks, so this is best done after
@@ -4040,14 +4040,15 @@ class EyeData(state.VersionedState):
         layer (masking islands does not make new ones, so running it again
         gives the same result). To combine two settings, store the second
         in a layer of its own, e.g. ``d.mask_islands(min_density=0.5)
-        .mask_islands(min_duration=150, min_dev=0.4, layer="island_far")``;
+        .mask_islands(max_duration=150, min_dev=0.4, layer="island_far")``;
         the islands of the first call then separate the segments of the
         second like the other masks.
 
         Parameters
         ----------
-        min_duration : float, str or Quantity
-            minimum span of a segment (in ms, or with units; default 50 ms)
+        max_duration : float, str or Quantity
+            longest span of an island (in ms, or with units; default 50 ms);
+            longer segments are kept
         max_gap : float, str or Quantity
             longest unusable stretch that does not separate segments (in ms,
             or with units; default 5 ms)
@@ -4098,7 +4099,7 @@ class EyeData(state.VersionedState):
         if layer in REC_LAYERS or layer == "interpolated" or layer.startswith("_"):
             raise ValueError(f"mask_islands: layer {layer!r} is not allowed")
         obj = self._get_inplace(inplace)
-        min_ix = max(1, obj._samples(min_duration, rounding="nearest"))
+        max_ix = obj._samples(max_duration, rounding="nearest")
         max_gap_ix = obj._samples(max_gap, rounding="nearest")
         policy = _without_layer(policy, layer)
         targets = obj.data.select(eyes, variables)
@@ -4110,7 +4111,7 @@ class EyeData(state.VersionedState):
             key = f"{eye}_{var}"
             usable = ~obj.data.get_policy_mask(key, policy).astype(bool)
             ratio = None if min_dev is None else obj._pupil_ratio(key, usable)
-            islands = find_islands(usable, min_ix, max_gap_ix, min_density, ratio, min_dev)
+            islands = find_islands(usable, max_ix, max_gap_ix, min_density, ratio, min_dev)
             obj.data.set_layer(key, layer, islands, replace=True)
             n = len(Intervals.from_mask(islands))
             notes.append(f"{key}: {n} islands ({100 * islands.mean():.2f}%)")

@@ -981,18 +981,18 @@ class TestIslands:
         u[33:60] = False                      # 30-32: an island
         u[70:72] = False                      # a gap of 2: bridged
         u[80::3] = False                      # thinned out
-        np.testing.assert_array_equal(np.flatnonzero(find_islands(u, 10, 2)), [30, 31, 32])
+        np.testing.assert_array_equal(np.flatnonzero(find_islands(u, 9, 2)), [30, 31, 32])
         # without bridging, the thinned-out data fall apart
-        assert find_islands(u, 10, 0)[80:].sum() > 0
+        assert find_islands(u, 9, 0)[80:].sum() > 0
         # sparse segments with min_density (60-99: 78% usable)
-        dense = find_islands(u, 10, 2, min_density=0.8)
+        dense = find_islands(u, 9, 2, min_density=0.8)
         assert dense[60:].sum() == u[60:].sum() and dense[30:33].all()
-        assert not find_islands(u, 10, 2, min_density=0.7)[60:].any()
+        assert not find_islands(u, 9, 2, min_density=0.7)[60:].any()
         # at the start and the end
         v = np.zeros(50, dtype=bool)
         v[:3] = v[47:] = True
-        assert find_islands(v, 10).sum() == 6
-        assert not find_islands(np.zeros(5, dtype=bool), 3).any()
+        assert find_islands(v, 9).sum() == 6
+        assert not find_islands(np.zeros(5, dtype=bool), 2).any()
 
     def test_mask_islands(self):
         x = 1000 + np.random.default_rng(1).normal(0, 1, 2000)
@@ -1021,12 +1021,12 @@ class TestIslands:
         ratio = np.ones(100)
         ratio[30:35] = 0.3                             # far out
         ratio[60:65] = 0.9                             # plausible
-        np.testing.assert_array_equal(np.flatnonzero(find_islands(u, 10, ratio=ratio,
+        np.testing.assert_array_equal(np.flatnonzero(find_islands(u, 9, ratio=ratio,
                                                                   min_dev=0.4)),
                                       [30, 31, 32, 33, 34])
-        assert find_islands(u, 10)[60:65].all()        # without min_dev: both
+        assert find_islands(u, 9)[60:65].all()        # without min_dev: both
         with pytest.raises(ValueError, match="ratio"):
-            find_islands(u, 10, min_dev=0.4)
+            find_islands(u, 9, min_dev=0.4)
 
     def test_mask_islands_min_dev_and_layer(self):
         x = 1000 + np.random.default_rng(1).normal(0, 1, 5000)
@@ -1035,12 +1035,12 @@ class TestIslands:
         x[3000:3100] = x[3160:3300] = np.nan           # 3100-3159 at the usual size
         x[2000:2100] = x[2120:2200] = np.nan           # 2100-2119 (20 ms) at the usual size
         d = pp.EyeData(left_pupil=x, sampling_rate=1000, inplace=False)
-        far = d.mask_islands(min_duration=100, min_dev=0.4).data.get_layer(
+        far = d.mask_islands(max_duration=100, min_dev=0.4).data.get_layer(
             "left_pupil", "island")
         np.testing.assert_array_equal(np.flatnonzero(far), np.arange(1100, 1160))
         # two settings in two layers: each call replaces only its own layer
-        e = (d.mask_islands(min_duration=50)
-             .mask_islands(min_duration=100, min_dev=0.4, layer="island_far"))
+        e = (d.mask_islands(max_duration=50)
+             .mask_islands(max_duration=100, min_dev=0.4, layer="island_far"))
         short = e.data.get_layer("left_pupil", "island")
         np.testing.assert_array_equal(np.flatnonzero(short), np.arange(2100, 2120))
         np.testing.assert_array_equal(e.data.get_layer("left_pupil", "island_far"), far)

@@ -998,7 +998,7 @@ def local_level(x, scales, usable=None, min_coverage=0.5, max_dev=0.2,
     return level, scale
 
 
-def find_islands(usable, min_len, max_gap=0, min_density=None, ratio=None,
+def find_islands(usable, max_len, max_gap=0, min_density=None, ratio=None,
                  min_dev=None) -> np.ndarray:
     """
     Islands: short stretches of usable data between unusable ones.
@@ -1007,8 +1007,8 @@ def find_islands(usable, min_len, max_gap=0, min_density=None, ratio=None,
     single missing samples every few samples in otherwise good data); the
     usable data then fall into segments, separated by longer unusable
     stretches (or the start and end of the data). A segment is an island if
-    its span (from its first to its last usable sample) is shorter than
-    `min_len`, or, with `min_density`, if less than this fraction of its
+    its span (from its first to its last usable sample) is at most
+    `max_len`, or, with `min_density`, if less than this fraction of its
     span is usable. With `min_dev`, it is an island only if, in addition,
     the median of `ratio` over its usable samples (the signal relative to
     its usual size) is off from 1 by more than `min_dev`.
@@ -1017,8 +1017,8 @@ def find_islands(usable, min_len, max_gap=0, min_density=None, ratio=None,
     ----------
     usable : np.ndarray of bool
         the usable samples
-    min_len : int
-        minimum span of a segment (in samples)
+    max_len : int
+        longest span of an island (in samples); longer segments are kept
     max_gap : int
         longest unusable stretch that does not separate segments
     min_density : float, optional
@@ -1049,7 +1049,7 @@ def find_islands(usable, min_len, max_gap=0, min_density=None, ratio=None,
     lasts = idx[np.r_[breaks, idx.size - 1]]
     counts = np.diff(np.r_[0, breaks + 1, idx.size])
     span = lasts - firsts + 1
-    bad = span < min_len
+    bad = span <= max_len
     if min_density is not None:
         bad |= counts / span < min_density
     if min_dev is not None:
