@@ -60,7 +60,7 @@ def _validate_array_lengths(arrays: List[np.ndarray]) -> None:
         raise ValueError(f"All arrays must have the same length, got: {lengths}")
 
 
-def _normalize_input(data, time=None) -> tuple[str, Any, np.ndarray]:
+def _normalize_input(data, time=None, units="sec") -> tuple[str, Any, np.ndarray]:
     """Normalize input data to a common format.
     
     Parameters
@@ -69,6 +69,8 @@ def _normalize_input(data, time=None) -> tuple[str, Any, np.ndarray]:
         Input data: EyeData object, ndarray, list of ndarrays, or dict.
     time : ndarray, optional
         Time vector for raw arrays.
+    units : str
+        time unit of the axis of EyeData objects
         
     Returns
     -------
@@ -76,11 +78,12 @@ def _normalize_input(data, time=None) -> tuple[str, Any, np.ndarray]:
         (mode, plot_spec, time_vector) where:
         - mode is 'eyedata' or 'arrays'
         - plot_spec is EyeData object or dict of {label: [arrays]}
-        - time_vector is the time axis in seconds
+        - time_vector is the time axis (EyeData: in `units`)
     """
     # Check for EyeData-like object (has tx and data attributes)
     if hasattr(data, 'tx') and hasattr(data, 'data'):
-        return 'eyedata', data, data.tx.astype(np.float32) * 0.001
+        from ..units import _ms_to
+        return 'eyedata', data, _ms_to(data.tx, units).astype(np.float32)
     
     # Helper to convert to array while preserving MaskedArrays
     def _to_array(a) -> np.ndarray:
@@ -132,7 +135,8 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
          highlight=None, highlight_color='lightblue',
          show_layers=False, layers_kw=None,
          show_bands=True, overlay_behind=None,
-         show_overview=True, marks=None) -> Optional[Dict[str, 'Intervals']]:
+         show_overview=True, marks=None,
+         units="sec") -> Optional[Dict[str, 'Intervals']]:
     """View eye-tracking data or numpy arrays with GPU-accelerated rendering.
     
     Opens an interactive viewer window using VisPy for fast GPU-based
@@ -178,10 +182,10 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
         Example: ``eyes=['left']`` shows only left eye data.
         If not provided, all available eyes are detected and displayed.
     time : ndarray, optional
-        Time vector for raw array viewing. If not provided, uses sample
-        index (0, 1, 2, ...). Should have same length as data arrays.
-        Ignored for EyeData objects, where `data.tx` (converted to seconds)
-        is used.
+        Time vector for raw array viewing (in `units`). If not provided,
+        uses sample index (0, 1, 2, ...). Should have same length as data
+        arrays. Ignored for EyeData objects, where `data.tx` (converted to
+        `units`) is used.
     overlay : EyeData, dict of arrays or a list of them, optional
         (EyeData only) other versions of the data to overlay:
 
@@ -254,7 +258,7 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
           go to the plot of the variable; the intervals of both eyes are
           shown together.
 
-        Intervals in time units are converted to seconds; Intervals in
+        Intervals in time units are converted to `units`; Intervals in
         sample indices (``units="samples"``) are placed using the time vector.
         For raw arrays without `time`, the x-axis is in sample indices and
         only Intervals in sample indices can be shown.
@@ -315,6 +319,10 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
         can give them by name. The ``K`` key makes the next set the active
         one (its name is framed), ``N`` and ``P`` center the next and
         previous mark of the active set (same width of the view).
+    units : str, optional
+        time unit of the x-axis: "ms", "sec" (default), "min" or "h" (or
+        an alias such as "s" or "minutes"). Also the unit of `time` and
+        of the returned selections.
 
     Returns
     -------
@@ -322,7 +330,7 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
         If regions were selected (``S`` key, then drag with the left mouse
         button), returns a dict mapping plot key (same keys as for
         `highlight`) to :class:`~pypillometry.Intervals` objects containing
-        the selected regions with ``units='sec'``; for raw arrays without
+        the selected regions in `units`; for raw arrays without
         `time` the values are sample indices (``units="samples"``). Returns None
         if no selections were made.
     
@@ -413,7 +421,12 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
     import vispy
     
     # Normalize input to common format
-    mode, plot_spec, time_axis = _normalize_input(data, time)
+    from ..units import normalize_unit
+    units = normalize_unit(units)
+    if units == "samples":
+        raise ValueError('units="samples" is not possible; view raw arrays '
+                         'without `time` for an axis of sample indices')
+    mode, plot_spec, time_axis = _normalize_input(data, time, units)
     for name, value in (("overlay_pupil", overlay_pupil), ("overlay_x", overlay_x),
                         ("overlay_y", overlay_y)):
         if value is not None and not isinstance(value, dict):
@@ -428,7 +441,8 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
     if show_layers and mode != 'eyedata':
         raise TypeError("show_layers= can only be used when viewing an EyeData object")
     marks = _check_marks(marks, mode, plot_spec, time_axis,
-                         sample_index=(mode == 'arrays' and time is None))
+                         sample_index=(mode == 'arrays' and time is None),
+                         units=units)
     if layers_kw:
         from ..plot.generic import GenericPlots
         unknown = [k for k in layers_kw if k not in GenericPlots._LAYERS_KW]
@@ -522,6 +536,7 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
             overlay_behind=behind,
             show_overview=show_overview,
             marks=marks,
+            units=units,
         )
     else:
         # Array mode
@@ -537,6 +552,7 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
             colors=colors,
             show_overview=show_overview,
             marks=marks,
+            units=units,
         )
     
     # For array mode, set the view range before showing to avoid
@@ -610,11 +626,12 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
     if not selections:
         return None
     
-    return _selections_to_intervals(selections, sample_index=(mode == 'arrays' and time is None))
+    return _selections_to_intervals(selections, sample_index=(mode == 'arrays' and time is None),
+                                    units=units)
 
 
 def _check_marks(marks, mode, data, time_axis,
-                 sample_index=False) -> list[tuple[str, Any]]:
+                 sample_index=False, units="sec") -> list[tuple[str, Any]]:
     """`marks` of `view` as a list of (name, set), checked before the
     window opens; a set is a layer name, Intervals or a boolean array.
 
@@ -648,7 +665,7 @@ def _check_marks(marks, mode, data, time_axis,
                 raise ValueError(f"marks {name!r}: unknown layer {spec!r}; registered "
                                  f"layers: {', '.join(data.data.layer_names) or 'none'}")
         elif isinstance(spec, Intervals):
-            _intervals_to_axis(spec, time_axis, sample_index)  # raises if not possible
+            _intervals_to_axis(spec, time_axis, sample_index, units)  # raises if not possible
         else:
             arr = np.asarray(spec)
             if arr.dtype != bool:
@@ -663,11 +680,11 @@ def _check_marks(marks, mode, data, time_axis,
     return out
 
 
-def _intervals_to_axis(intervals, time_axis,
-                      sample_index=False) -> list[tuple[float, float]]:
+def _intervals_to_axis(intervals, time_axis, sample_index=False,
+                       units="sec") -> list[tuple[float, float]]:
     """Convert Intervals to a list of (start, end) in x-axis units.
 
-    The x-axis is in seconds, or in sample indices if `sample_index` is True
+    The x-axis is in `units`, or in sample indices if `sample_index` is True
     (raw arrays without `time`). Index Intervals (``units="samples"``) are placed
     using `time_axis` (end indices are exclusive). `intervals` is not
     modified.
@@ -678,10 +695,11 @@ def _intervals_to_axis(intervals, time_axis,
                              "sample indices (no time vector); give them in samples")
         return list(intervals.intervals)
     # the time vector as data object for the conversion from sample indices
-    t = np.asarray(time_axis, dtype=float)
-    fs = 1.0 / np.median(np.diff(t)) if len(t) > 1 else 1.0
-    base = SimpleNamespace(tx=t * 1000., fs=fs)
-    return [(float(s), float(e)) for s, e in intervals.to_units('sec', base).intervals]
+    from ..units import _to_ms
+    tx = _to_ms(time_axis, units)
+    fs = 1000.0 / np.median(np.diff(tx)) if len(tx) > 1 else 1.0
+    base = SimpleNamespace(tx=tx, fs=fs)
+    return [(float(s), float(e)) for s, e in intervals.to_units(units, base).intervals]
 
 
 def _tweak_fields(method, pars) -> tuple[dict[str, float], dict[str, Any]]:
@@ -989,16 +1007,16 @@ def _highlight_by_panel(highlight, panels) -> dict[str, "Intervals"]:
     return out
 
 
-def _selections_to_intervals(selections,
-                             sample_index=False) -> dict[str, "Intervals"]:
+def _selections_to_intervals(selections, sample_index=False,
+                             units="sec") -> dict[str, "Intervals"]:
     """Convert selections (dict of lists of (start, end)) to Intervals.
 
-    The selections are in seconds, or in sample indices if `sample_index`
+    The selections are in `units`, or in sample indices if `sample_index`
     is True (raw arrays without `time`); these get ``units="samples"``.
     """
     # Import Intervals here to avoid circular imports
     from ..intervals import Intervals
-    units = 'samples' if sample_index else 'sec'
+    units = 'samples' if sample_index else units
     return {var_type: Intervals(intervals_list, units=units, label=f'selected_{var_type}')
             for var_type, intervals_list in selections.items()}
 
