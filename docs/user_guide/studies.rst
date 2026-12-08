@@ -187,6 +187,9 @@ preprocessed data:
 
 :meth:`~PreprocessedDataset.view` and :meth:`~PreprocessedDataset.plot`
 show what the preprocessing did, with the raw data in gray.
+The regions you select in the viewer are stored as annotations, kept on
+disk for the dataset and its preprocessed versions and shown in the next
+views (see :meth:`~Dataset.annotations`).
 
 All recordings are preprocessed when :meth:`~Dataset.preprocessed` is
 called, because the preprocessing can exclude recordings (e.g., if too much

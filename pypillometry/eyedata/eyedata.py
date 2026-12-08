@@ -1535,6 +1535,27 @@ class EyeData(state.VersionedState):
                 out.append((x + shift, y + shift))
         return out
 
+    def _periods_from_original_time(self, periods) -> list[tuple[float, float]]:
+        """
+        Periods ``(start, end)`` (ms) in original time -> current clock.
+
+        The inverse of :meth:`_periods_to_original_time`: the parts of a
+        period that fall into a gap closed by :meth:`remove_intervals` are
+        dropped, a period across such a gap is split at the join.
+        """
+        table = self.params.get("removed_shifts") or []
+        if not table:
+            return [(float(a), float(b)) for a, b in periods]
+        ts = [t for t, _ in table]
+        bounds = [-np.inf] + ts[1:] + [np.inf]   # segments on the current clock
+        out = []
+        for a, b in periods:
+            for (_, shift), lo, hi in zip(table, bounds[:-1], bounds[1:]):
+                x, y = max(a, lo + shift), min(b, hi + shift)
+                if x < y or (a == b and x == y):
+                    out.append((float(x - shift), float(y - shift)))
+        return out
+
     def _map_sample_aligned(self, fct) -> None:
         """Replace each sample-aligned EyeDataDict `d` (see `_SAMPLE_ALIGNED`)
         by ``fct(d)`` (in place)."""
