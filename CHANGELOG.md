@@ -26,6 +26,7 @@
 
 ### Changed behaviour
 
+- `d.pupil.blinks_detect()`: short fragments of data between dropouts that are far from the pupil size (e.g., the part of the pupil the lid leaves free during a long closure) join the dropouts into one, which is then tested for the flanks of a blink as a whole (`max_fragment=100` ms, `max_fragment_dev=0.4`; `max_fragment=0` as before); a dropout without flanks becomes a blink if at least half of it lies in a blink of the other eye (`binocular=True`, `binocular_tolerance=50` ms; `binocular=False` as before). Both change the blinks of existing pipelines: fewer, longer blinks with the artifacts of the closure inside them
 - `pp.sim.Blinks`, `Simulation.blinks()`: the time constant of the slow tail of the reopening is a parameter of its own, `tau_s` (ms, a distribution; default about 130 ms as before), instead of `rho` (a multiple of `tau_o`), which is removed
 - `d.pupil.blinks_interpolate(method="kalman")`: by default (`margin=None`), exactly the stored blinks are replaced (as detected, or as extended by `blinks_extend_adaptive()`), instead of the cores with 50/150 ms around them
 - remote `pp.Dataset`s keep the recordings as pypillometry files (`<path>/pypil`) and delete the raw files after the conversion (`keep_raw=True` to keep them); converted recordings are downloaded again only with `ds.download(overwrite=True)`

@@ -60,7 +60,8 @@ A typical sequence is
 the marks of the lid next to them (a fall of the pupil before and a rise
 after the dropout, faster than the pupil itself can change); other
 dropouts (e.g., loss of tracking) stay
-missing but are not blinks. The detected blinks are stored in the
+missing but are not blinks, unless the other eye blinks at the same time
+(blinks happen in both eyes). The detected blinks are stored in the
 object (the ``"blink"`` layer, which masks them) and the object is
 returned (``d.pupil.blinks_detect()`` works in place). Check them with
 :meth:`~EyeData.get_blinks` (a dict with one :class:`Intervals`
