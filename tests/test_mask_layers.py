@@ -588,7 +588,8 @@ def test_detect_returns_the_stored_blinks():
     d = blink_data()
     with mock.patch.object(preproc, "detect_blinks",
                            return_value=(np.array([[100, 109], [110, 130]]),
-                                         np.zeros((0, 2), dtype=int))):
+                                         np.zeros((0, 2), dtype=int),
+                                         np.zeros((0, 4), dtype=int))):
         d.pupil.blinks_detect(min_duration=10)
     assert d.get_blinks("left", "pupil", units="samples")["left_pupil"].intervals == [(100, 131)]
 
