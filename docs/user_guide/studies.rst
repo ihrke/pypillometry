@@ -189,7 +189,9 @@ preprocessed data:
 show what the preprocessing did, with the raw data in gray.
 The regions you select in the viewer are stored as annotations, kept on
 disk for the dataset and its preprocessed versions and shown in the next
-views (see :meth:`~Dataset.annotations`).
+views (see :meth:`~Dataset.annotations`); with
+``dsp.view("01", "rl", annotate="rater2")`` they get a label, e.g. to keep
+the annotations of different raters apart.
 
 All recordings are preprocessed when :meth:`~Dataset.preprocessed` is
 called, because the preprocessing can exclude recordings (e.g., if too much
