@@ -998,7 +998,8 @@ def local_level(x, scales, usable=None, min_coverage=0.5, max_dev=0.2,
     return level, scale
 
 
-def find_islands(usable, min_len, max_gap=0, min_density=None) -> np.ndarray:
+def find_islands(usable, min_len, max_gap=0, min_density=None, ratio=None,
+                 min_dev=None) -> np.ndarray:
     """
     Islands: short stretches of usable data between unusable ones.
 
@@ -1008,7 +1009,9 @@ def find_islands(usable, min_len, max_gap=0, min_density=None) -> np.ndarray:
     stretches (or the start and end of the data). A segment is an island if
     its span (from its first to its last usable sample) is shorter than
     `min_len`, or, with `min_density`, if less than this fraction of its
-    span is usable.
+    span is usable. With `min_dev`, it is an island only if, in addition,
+    the median of `ratio` over its usable samples (the signal relative to
+    its usual size) is off from 1 by more than `min_dev`.
 
     Parameters
     ----------
@@ -1021,6 +1024,12 @@ def find_islands(usable, min_len, max_gap=0, min_density=None) -> np.ndarray:
     min_density : float, optional
         minimum fraction (0-1) of usable samples in a segment; None: no
         minimum
+    ratio : np.ndarray, optional
+        the signal relative to its usual size (e.g., the local level), for
+        `min_dev`
+    min_dev : float, optional
+        a segment is an island only if its median `ratio` is off from 1 by
+        more than this; None: no condition
 
     Returns
     -------
@@ -1043,6 +1052,15 @@ def find_islands(usable, min_len, max_gap=0, min_density=None) -> np.ndarray:
     bad = span < min_len
     if min_density is not None:
         bad |= counts / span < min_density
+    if min_dev is not None:
+        if ratio is None:
+            raise ValueError("find_islands: min_dev needs ratio")
+        ratio = np.asarray(ratio, dtype=float)
+        for i in np.flatnonzero(bad).tolist():
+            a, b = firsts[i], lasts[i]
+            r = ratio[a:b + 1][usable[a:b + 1]]
+            r = r[np.isfinite(r)]
+            bad[i] = r.size > 0 and abs(np.median(r) - 1) > min_dev
     for a, b in zip(firsts[bad].tolist(), lasts[bad].tolist()):
         out[a:b + 1] = usable[a:b + 1]
     return out

@@ -4011,7 +4011,8 @@ class EyeData(state.VersionedState):
     @step
     @keephistory
     def mask_islands(self, min_duration=50, max_gap=5, min_density: Optional[float] = None,
-                     eyes=[], variables=["pupil"], policy="default", inplace=None) -> Self:
+                     min_dev: Optional[float] = None, eyes=[], variables=["pupil"],
+                     policy="default", layer: str = "island", inplace=None) -> Self:
         """
         Mask islands: short stretches of usable data between unusable ones.
 
@@ -4026,12 +4027,22 @@ class EyeData(state.VersionedState):
         segment is an island if its span (from its first to its last usable
         sample) is shorter than `min_duration`, or, with `min_density`, if
         less than this fraction of it is usable (e.g., flickering data).
+        With `min_dev`, such a segment is an island only if its median is
+        also far from the local pupil size (see :meth:`local_level`), e.g.
+        the "pupil" a tracker finds while the lid covers most of it; this
+        allows a longer `min_duration` without masking short stretches of
+        good data.
 
         Islands are found from all other masks, so this is best done after
         the other masking steps (and before interpolating). Each channel is
-        treated separately. The islands are stored as the ``"island"``
-        layer; they replace the ones masked before (masking islands does
-        not make new ones, so running it again gives the same result).
+        treated separately. The islands are stored as the layer `layer`
+        (default ``"island"``); they replace the ones masked before in this
+        layer (masking islands does not make new ones, so running it again
+        gives the same result). To combine two settings, store the second
+        in a layer of its own, e.g. ``d.mask_islands(min_density=0.5)
+        .mask_islands(min_duration=150, min_dev=0.4, layer="island_far")``;
+        the islands of the first call then separate the segments of the
+        second like the other masks.
 
         Parameters
         ----------
@@ -4043,14 +4054,23 @@ class EyeData(state.VersionedState):
         min_density : float, optional
             minimum fraction (0-1) of usable samples in a segment; default
             None (no minimum)
+        min_dev : float, optional
+            a segment is an island only if its median is off from the local
+            pupil size by more than this fraction of it (e.g., 0.4: below
+            60 % or above 140 %); default None (no condition). Only for the
+            pupil, and not for data without a pupil size (e.g.,
+            baseline-corrected).
         eyes : str or list
             eyes to process (default: all)
         variables : str or list
             variables to process (default: the pupil)
         policy : str or MaskPolicy
             samples that are unusable under this policy (default
-            ``"default"``; the ``"island"`` layer itself does not count)
+            ``"default"``; the layer `layer` itself does not count)
             separate the segments
+        layer : str
+            name of the layer of the islands (default ``"island"``); not
+            ``"interpolated"`` or ``"excluded"``
         inplace : bool or None
             if `True`, make change in-place and return the object;
             if `False`, make and return copy before making changes;
@@ -4073,21 +4093,43 @@ class EyeData(state.VersionedState):
         from ..signal.preproc import find_islands
         if min_density is not None and not 0 <= min_density <= 1:
             raise ValueError(f"min_density must be between 0 and 1, got {min_density}")
+        if min_dev is not None and not min_dev > 0:
+            raise ValueError(f"min_dev must be positive, got {min_dev}")
+        if layer in REC_LAYERS or layer == "interpolated" or layer.startswith("_"):
+            raise ValueError(f"mask_islands: layer {layer!r} is not allowed")
         obj = self._get_inplace(inplace)
         min_ix = max(1, obj._samples(min_duration, rounding="nearest"))
         max_gap_ix = obj._samples(max_gap, rounding="nearest")
-        policy = _without_layer(policy, "island")
+        policy = _without_layer(policy, layer)
+        targets = obj.data.select(eyes, variables)
+        if min_dev is not None and any(var != "pupil" for _, var in targets):
+            raise ValueError("mask_islands: min_dev is only for the pupil (the local "
+                             f"pupil size), got variables {sorted({v for _, v in targets})}")
         notes = []
-        for eye, var in obj.data.select(eyes, variables):
+        for eye, var in targets:
             key = f"{eye}_{var}"
             usable = ~obj.data.get_policy_mask(key, policy).astype(bool)
-            islands = find_islands(usable, min_ix, max_gap_ix, min_density)
-            obj.data.set_layer(key, "island", islands, replace=True)
+            ratio = None if min_dev is None else obj._pupil_ratio(key, usable)
+            islands = find_islands(usable, min_ix, max_gap_ix, min_density, ratio, min_dev)
+            obj.data.set_layer(key, layer, islands, replace=True)
             n = len(Intervals.from_mask(islands))
             notes.append(f"{key}: {n} islands ({100 * islands.mean():.2f}%)")
             logger.debug(f"mask_islands: {notes[-1]}")
         obj._history_note = "; ".join(notes)
         return obj
+
+    def _pupil_ratio(self, key, usable) -> np.ndarray:
+        """The pupil `key` relative to its local size, from the `usable`
+        samples (for :meth:`mask_islands`); an error if the data have no
+        pupil size (e.g., baseline-corrected)."""
+        x = np.asarray(self.data[key], dtype=float)
+        try:
+            size = self.pupil._pupil_size(key, np.where(usable, x, np.nan))
+        except ValueError as err:
+            raise ValueError(f"mask_islands: min_dev needs the pupil size of {key}, but "
+                             "the data have none (e.g., baseline-corrected)") from err
+        scale, center = self._unscale_params(key)
+        return (x * scale + center) / (size * scale)
 
     def _unscale_params(self, key) -> tuple[float, float]:
         """(scale, center) of `key` if the data were scaled with
