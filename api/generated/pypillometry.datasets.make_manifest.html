@@ -26,8 +26,8 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
-<link href="../../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+  <link href="../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../../_static/plot_directive.css" />
@@ -37,10 +37,10 @@
     <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=e89b0eda" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
-<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
     <script src="../../_static/documentation_options.js?v=b627b0b9"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
@@ -724,18 +724,22 @@
 <dt class="sig sig-object py" id="pypillometry.datasets.make_manifest">
 <span class="sig-prename descclassname"><span class="pre">pypillometry.datasets.</span></span><span class="sig-name descname"><span class="pre">make_manifest</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">source</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fname</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">token</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/datasets/_manifest.html#make_manifest"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.datasets.make_manifest" title="Link to this definition">#</a></dt>
 <dd><p>Write the manifest of a dataset (for adding a new dataset).</p>
-<p>Lists all files of an OSF project or a figshare item, with their size,
-checksum and download URL, and writes them to <cite>fname</cite> (a TSV file).
+<p>Lists all files of an OSF project, a figshare item or a folder of an
+rclone remote, with their size, checksum and download URL (rclone: the
+rclone path), and writes them to <cite>fname</cite> (a TSV file).
 Datasets in pypillometry keep their manifest in
 <code class="docutils literal notranslate"><span class="pre">pypillometry/datasets/manifests/&lt;name&gt;.tsv</span></code>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>source</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – <code class="docutils literal notranslate"><span class="pre">&quot;osf:&lt;project</span> <span class="pre">id&gt;&quot;</span></code> (e.g., <code class="docutils literal notranslate"><span class="pre">&quot;osf:db8qh&quot;</span></code>) or
-<code class="docutils literal notranslate"><span class="pre">&quot;figshare:&lt;item</span> <span class="pre">id&gt;[/&lt;version&gt;]&quot;</span></code> (e.g., <code class="docutils literal notranslate"><span class="pre">&quot;figshare:28776617/1&quot;</span></code>)</p></li>
+<code class="docutils literal notranslate"><span class="pre">&quot;figshare:&lt;item</span> <span class="pre">id&gt;[/&lt;version&gt;]&quot;</span></code> (e.g., <code class="docutils literal notranslate"><span class="pre">&quot;figshare:28776617/1&quot;</span></code>)
+or <code class="docutils literal notranslate"><span class="pre">&quot;rclone:&lt;remote&gt;:&lt;folder&gt;&quot;</span></code> (e.g., <code class="docutils literal notranslate"><span class="pre">&quot;rclone:teams:General/data&quot;</span></code>;
+any storage that rclone can read, such as MS Teams/SharePoint, with
+the login of the remote; needs <a class="reference external" href="https://rclone.org">rclone</a>)</p></li>
 <li><p><strong>fname</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – the TSV file to write</p></li>
 <li><p><strong>token</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span>) – personal token for a private OSF project or figshare item (not
-written to the manifest); default: none (public)</p></li>
+written to the manifest); default: none (public); not for rclone</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
@@ -843,8 +847,8 @@ written to the manifest); default: none (public)</p></li>
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
-<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -877,7 +881,7 @@ written to the manifest); default: none (public)</p></li>
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.24.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
 </p></div>
       
     </div>

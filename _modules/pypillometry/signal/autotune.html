@@ -25,8 +25,8 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../../../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
-<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+  <link href="../../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../../../_static/plot_directive.css" />
@@ -36,10 +36,10 @@
     <link rel="stylesheet" type="text/css" href="../../../_static/custom.css?v=e89b0eda" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../../../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
-<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
     <script src="../../../_static/documentation_options.js?v=b627b0b9"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
@@ -821,7 +821,8 @@ window.runMermaid = runMermaid;</script>
 <span class="kn">from</span><span class="w"> </span><span class="nn">..logging</span><span class="w"> </span><span class="kn">import</span> <span class="n">_show_progress</span>
 
 <span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"transplant_error_mahot"</span><span class="p">,</span> <span class="s2">"tune_blinks_mahot"</span><span class="p">,</span> <span class="s2">"transplant_error_kalman"</span><span class="p">,</span>
-           <span class="s2">"tune_blinks_kalman"</span><span class="p">,</span> <span class="s2">"BlinkTuneResult"</span><span class="p">,</span> <span class="s2">"tune_post_margins"</span><span class="p">,</span> <span class="s2">"PostMarginResult"</span><span class="p">]</span>
+           <span class="s2">"tune_blinks_kalman"</span><span class="p">,</span> <span class="s2">"BlinkTuneResult"</span><span class="p">,</span> <span class="s2">"tune_post_margins"</span><span class="p">,</span> <span class="s2">"PostMarginResult"</span><span class="p">,</span>
+           <span class="s2">"NoCleanSignal"</span><span class="p">]</span>
 
 <span class="c1"># the tuned values: the parameters of interpolate_blinks_mahot(), with both</span>
 <span class="c1"># margins</span>
@@ -1534,6 +1535,15 @@ window.runMermaid = runMermaid;</script>
     <span class="k">return</span> <span class="n">xs</span><span class="p">[</span><span class="n">k</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">x</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">])]</span>
 
 
+<span class="k">class</span><span class="w"> </span><span class="nc">NoCleanSignal</span><span class="p">(</span><span class="ne">ValueError</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    The data are too fragmented to tune the margins after the blinks</span>
+<span class="sd">    (:func:`tune_post_margins`): no blink has its window free of missing</span>
+<span class="sd">    samples, or there is no stretch of clean signal long enough for the</span>
+<span class="sd">    transplanted blinks. The message says how much clean signal is needed.</span>
+<span class="sd">    """</span>
+
+
 <div class="viewcode-block" id="PostMarginResult">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.signal.PostMarginResult.html#pypillometry.signal.PostMarginResult">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="nb">repr</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
@@ -1697,6 +1707,13 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    -------</span>
 <span class="sd">    PostMarginResult</span>
 <span class="sd">        the margins of the blinks and the errors</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    NoCleanSignal</span>
+<span class="sd">        if the data are too fragmented: no blink can be used, or no clean</span>
+<span class="sd">        stretch is long enough for the transplanted blinks (the message</span>
+<span class="sd">        gives the length needed and the longest clean stretch)</span>
 <span class="sd">    """</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">.transplant</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">_missing</span><span class="p">,</span> <span class="n">_mask</span><span class="p">,</span> <span class="n">_pair</span><span class="p">,</span> <span class="n">extract_blink_artifacts</span><span class="p">,</span> <span class="n">clean_stretches</span><span class="p">,</span>
                              <span class="n">place_blink_artifacts</span><span class="p">,</span> <span class="n">insert_blink_artifacts</span><span class="p">,</span> <span class="n">transplant_error</span><span class="p">)</span>
@@ -1735,7 +1752,7 @@ window.runMermaid = runMermaid;</script>
     <span class="n">ok</span> <span class="o">&amp;=</span> <span class="p">(</span><span class="n">nbad</span><span class="p">[</span><span class="n">a</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">n</span><span class="p">)]</span> <span class="o">-</span> <span class="n">nbad</span><span class="p">[</span><span class="n">aa</span><span class="p">]</span> <span class="o">==</span> <span class="mi">0</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">nbad</span><span class="p">[</span><span class="n">bb</span><span class="p">]</span> <span class="o">-</span> <span class="n">nbad</span><span class="p">[</span><span class="n">b</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">n</span><span class="p">)]</span> <span class="o">==</span> <span class="mi">0</span><span class="p">)</span>
     <span class="n">donors</span> <span class="o">=</span> <span class="n">blinks</span><span class="p">[</span><span class="n">ok</span><span class="p">]</span>
     <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">donors</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"no blink can be used: each needs the window around it without "</span>
+        <span class="k">raise</span> <span class="n">NoCleanSignal</span><span class="p">(</span><span class="s2">"no blink can be used: each needs the window around it without "</span>
                          <span class="s2">"missing samples, other blinks or masks"</span><span class="p">)</span>
     <span class="n">holes</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">inblink</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span> <span class="n">sy</span><span class="p">)</span>
     <span class="n">arts</span> <span class="o">=</span> <span class="n">extract_blink_artifacts</span><span class="p">(</span><span class="n">holes</span><span class="p">,</span> <span class="n">donors</span><span class="p">,</span> <span class="p">(</span><span class="n">pre</span><span class="p">,</span> <span class="n">post</span><span class="p">),</span> <span class="n">mode</span><span class="o">=</span><span class="n">mode</span><span class="p">,</span> <span class="n">blink_val</span><span class="o">=</span><span class="n">blink_val</span><span class="p">)</span>
@@ -1769,7 +1786,14 @@ window.runMermaid = runMermaid;</script>
     <span class="n">stretches</span> <span class="o">=</span> <span class="n">clean_stretches</span><span class="p">(</span><span class="n">dirty</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">size</span> <span class="o">+</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">pad</span><span class="p">)</span>
     <span class="n">places</span> <span class="o">=</span> <span class="n">place_blink_artifacts</span><span class="p">(</span><span class="n">stretches</span><span class="p">,</span> <span class="p">[</span><span class="n">size</span><span class="p">],</span> <span class="n">sites</span><span class="p">,</span> <span class="n">pad</span><span class="p">,</span> <span class="n">rng</span><span class="p">)[:,</span> <span class="mi">0</span><span class="p">]</span>
     <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">places</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"no clean stretch for the transplanted blinks"</span><span class="p">)</span>
+        <span class="n">need</span> <span class="o">=</span> <span class="n">size</span> <span class="o">+</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">pad</span> <span class="o">+</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">clearance</span>
+        <span class="n">runs</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">diff</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">diff</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">r_</span><span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="n">unusable</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">int8</span><span class="p">),</span> <span class="mi">1</span><span class="p">])))</span>
+        <span class="n">longest</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">runs</span><span class="p">[::</span><span class="mi">2</span><span class="p">]</span><span class="o">.</span><span class="n">max</span><span class="p">())</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">runs</span><span class="p">)</span> <span class="k">else</span> <span class="mi">0</span>     <span class="c1"># runs of usable signal</span>
+        <span class="k">raise</span> <span class="n">NoCleanSignal</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"no clean stretch for the transplanted blinks: needs </span><span class="si">{</span><span class="n">need</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">fs</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> s "</span>
+            <span class="sa">f</span><span class="s2">"without missing samples or blinks (</span><span class="si">{</span><span class="n">size</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">fs</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> s of artifact, "</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">pad</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">fs</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> s pad and </span><span class="si">{</span><span class="n">clearance</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">fs</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> s clearance on each side), "</span>
+            <span class="sa">f</span><span class="s2">"the longest clean stretch is </span><span class="si">{</span><span class="n">longest</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">fs</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> s"</span><span class="p">)</span>
     <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">places</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">sites</span><span class="p">:</span>
         <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="sa">f</span><span class="s2">"only </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">places</span><span class="p">)</span><span class="si">}</span><span class="s2"> places in clean signal for the transplanted "</span>
                        <span class="sa">f</span><span class="s2">"blinks (</span><span class="si">{</span><span class="n">sites</span><span class="si">}</span><span class="s2"> wanted)"</span><span class="p">)</span>
@@ -1870,8 +1894,8 @@ window.runMermaid = runMermaid;</script>
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
-<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -1904,7 +1928,7 @@ window.runMermaid = runMermaid;</script>
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.24.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
 </p></div>
       
     </div>

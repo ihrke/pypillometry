@@ -16,6 +16,9 @@
    .. autosummary::
       :nosignatures:
    
+      ~RobisonBrewer2022.annotate
+      ~RobisonBrewer2022.annotation_intervals
+      ~RobisonBrewer2022.annotations
       ~RobisonBrewer2022.cite
       ~RobisonBrewer2022.convert
       ~RobisonBrewer2022.download
@@ -28,6 +31,7 @@
       ~RobisonBrewer2022.load
       ~RobisonBrewer2022.load_all
       ~RobisonBrewer2022.local_path
+      ~RobisonBrewer2022.merge_annotations
       ~RobisonBrewer2022.participants
       ~RobisonBrewer2022.preprocess
       ~RobisonBrewer2022.preprocessed
@@ -36,11 +40,13 @@
       ~RobisonBrewer2022.read_recording
       ~RobisonBrewer2022.recordings
       ~RobisonBrewer2022.refresh
+      ~RobisonBrewer2022.remove_annotations
       ~RobisonBrewer2022.segments
       ~RobisonBrewer2022.select
       ~RobisonBrewer2022.subjects
       ~RobisonBrewer2022.table
       ~RobisonBrewer2022.trials
+      ~RobisonBrewer2022.view
    
    
 

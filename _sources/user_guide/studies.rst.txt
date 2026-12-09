@@ -74,7 +74,9 @@ when needed into ``path`` (default ``~/.cache/pypillometry/datasets/<name>``).
 Private projects and items (e.g., data not yet published) are read with a
 personal token: ``MyStudy(source="osf:abcde", token=...)``, or a file with
 the token in the attribute ``token_file`` (see
-:class:`~pypillometry.datasets.Dataset`).
+:class:`~pypillometry.datasets.Dataset`). Data on MS Teams, OneDrive and
+other storage are read with `rclone <https://rclone.org>`_:
+``source = "rclone:<remote>:<folder>"``.
 
 What is in a study
 ------------------
@@ -185,6 +187,11 @@ preprocessed data:
 
 :meth:`~PreprocessedDataset.view` and :meth:`~PreprocessedDataset.plot`
 show what the preprocessing did, with the raw data in gray.
+The regions you select in the viewer are stored as annotations, kept on
+disk for the dataset and its preprocessed versions and shown in the next
+views (see :meth:`~Dataset.annotations`); with
+``dsp.view("01", "rl", annotate="rater2")`` they get a label, e.g. to keep
+the annotations of different raters apart.
 
 All recordings are preprocessed when :meth:`~Dataset.preprocessed` is
 called, because the preprocessing can exclude recordings (e.g., if too much

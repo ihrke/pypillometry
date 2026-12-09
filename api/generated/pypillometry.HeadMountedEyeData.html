@@ -26,8 +26,8 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
-<link href="../../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+  <link href="../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../../_static/plot_directive.css" />
@@ -37,10 +37,10 @@
     <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=e89b0eda" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
-<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
     <script src="../../_static/documentation_options.js?v=b627b0b9"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
@@ -2068,7 +2068,10 @@ the same length (time axis from 0 at their starts)</p></li>
 <cite>epochs</cite> or “segments”</p></li>
 <li><p><strong>policy</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><a class="reference internal" href="pypillometry.MaskPolicy.html#pypillometry.MaskPolicy" title="pypillometry.MaskPolicy"><em>MaskPolicy</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em> of </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – mask policy of the segments: the samples that are unusable under
 it are masked (see <a class="reference internal" href="#pypillometry.HeadMountedEyeData.mask" title="pypillometry.HeadMountedEyeData.mask"><code class="xref py py-meth docutils literal notranslate"><span class="pre">mask()</span></code></a>); default <code class="docutils literal notranslate"><span class="pre">&quot;default&quot;</span></code>
-(interpolated samples are used)</p></li>
+(interpolated samples are used). The segments keep the layers
+of the samples, so other policies can be applied later (e.g.,
+<code class="docutils literal notranslate"><span class="pre">seg.drop_missing(0.5,</span> <span class="pre">policy=&quot;strict&quot;)</span></code>, see
+<a class="reference internal" href="pypillometry.SegmentedEyeData.html#pypillometry.SegmentedEyeData.drop_missing" title="pypillometry.SegmentedEyeData.drop_missing"><code class="xref py py-meth docutils literal notranslate"><span class="pre">SegmentedEyeData.drop_missing</span></code></a>)</p></li>
 <li><p><strong>eyes</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em> of </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – eyes to extract if <cite>channels</cite> is None (default: all)</p></li>
 <li><p><strong>variables</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em> of </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – variables to extract if <cite>channels</cite> is None (e.g., <code class="docutils literal notranslate"><span class="pre">&quot;pupil&quot;</span></code>;
 default: all)</p></li>
@@ -2547,7 +2550,7 @@ if <cite>None</cite>, use the object-level setting (specified in the constructor
 
 <dl class="py method">
 <dt class="sig sig-object py" id="pypillometry.HeadMountedEyeData.mask_islands">
-<span class="sig-name descname"><span class="pre">mask_islands</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">min_duration</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">50</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_gap</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_density</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eyes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">[]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">variables</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">['pupil']</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">policy</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'default'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">inplace</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pypillometry.HeadMountedEyeData.mask_islands" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">mask_islands</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">max_duration</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">50</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_gap</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_density</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_dev</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eyes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">[]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">variables</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">['pupil']</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">policy</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'default'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">layer</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'island'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">inplace</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pypillometry.HeadMountedEyeData.mask_islands" title="Link to this definition">#</a></dt>
 <dd><p>Mask islands: short stretches of usable data between unusable ones.</p>
 <p>After masking (dropouts, transients, off-screen gaze, quality
 signals, …), single fragments of data often remain between the
@@ -2558,26 +2561,44 @@ otherwise good data), so that thinned-out data are not taken apart.
 The usable data then fall into segments, separated by longer
 unusable stretches (or the start and end of the recording); a
 segment is an island if its span (from its first to its last usable
-sample) is shorter than <cite>min_duration</cite>, or, with <cite>min_density</cite>, if
-less than this fraction of it is usable (e.g., flickering data).</p>
+sample) is at most <cite>max_duration</cite>, or, with <cite>min_density</cite>, if
+less than this fraction of it is usable (e.g., flickering data).
+With <cite>min_dev</cite>, such a segment is an island only if its median is
+also far from the local pupil size (see <a class="reference internal" href="#pypillometry.HeadMountedEyeData.local_level" title="pypillometry.HeadMountedEyeData.local_level"><code class="xref py py-meth docutils literal notranslate"><span class="pre">local_level()</span></code></a>), e.g.
+the “pupil” a tracker finds while the lid covers most of it; this
+allows a longer <cite>max_duration</cite> without masking short stretches of
+good data.</p>
 <p>Islands are found from all other masks, so this is best done after
 the other masking steps (and before interpolating). Each channel is
-treated separately. The islands are stored as the <code class="docutils literal notranslate"><span class="pre">&quot;island&quot;</span></code>
-layer; they replace the ones masked before (masking islands does
-not make new ones, so running it again gives the same result).</p>
+treated separately. The islands are stored as the layer <cite>layer</cite>
+(default <code class="docutils literal notranslate"><span class="pre">&quot;island&quot;</span></code>); they replace the ones masked before in this
+layer (masking islands does not make new ones, so running it again
+gives the same result). To combine two settings, store the second
+in a layer of its own, e.g. <code class="docutils literal notranslate"><span class="pre">d.mask_islands(min_density=0.5)</span>
+<span class="pre">.mask_islands(max_duration=150,</span> <span class="pre">min_dev=0.4,</span> <span class="pre">layer=&quot;island_far&quot;)</span></code>;
+the islands of the first call then separate the segments of the
+second like the other masks.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>min_duration</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference internal" href="pypillometry.Quantity.html#pypillometry.Quantity" title="pypillometry.Quantity"><em>Quantity</em></a>) – minimum span of a segment (in ms, or with units; default 50 ms)</p></li>
+<li><p><strong>max_duration</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference internal" href="pypillometry.Quantity.html#pypillometry.Quantity" title="pypillometry.Quantity"><em>Quantity</em></a>) – longest span of an island (in ms, or with units; default 50 ms);
+longer segments are kept</p></li>
 <li><p><strong>max_gap</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference internal" href="pypillometry.Quantity.html#pypillometry.Quantity" title="pypillometry.Quantity"><em>Quantity</em></a>) – longest unusable stretch that does not separate segments (in ms,
 or with units; default 5 ms)</p></li>
 <li><p><strong>min_density</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a>]</span>) – minimum fraction (0-1) of usable samples in a segment; default
 None (no minimum)</p></li>
+<li><p><strong>min_dev</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a>]</span>) – a segment is an island only if its median is off from the local
+pupil size by more than this fraction of it (e.g., 0.4: below
+60 % or above 140 %); default None (no condition). Only for the
+pupil, and not for data without a pupil size (e.g.,
+baseline-corrected).</p></li>
 <li><p><strong>eyes</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a>) – eyes to process (default: all)</p></li>
 <li><p><strong>variables</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a>) – variables to process (default: the pupil)</p></li>
 <li><p><strong>policy</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference internal" href="pypillometry.MaskPolicy.html#pypillometry.MaskPolicy" title="pypillometry.MaskPolicy"><em>MaskPolicy</em></a>) – samples that are unusable under this policy (default
-<code class="docutils literal notranslate"><span class="pre">&quot;default&quot;</span></code>; the <code class="docutils literal notranslate"><span class="pre">&quot;island&quot;</span></code> layer itself does not count)
+<code class="docutils literal notranslate"><span class="pre">&quot;default&quot;</span></code>; the layer <cite>layer</cite> itself does not count)
 separate the segments</p></li>
+<li><p><strong>layer</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – name of the layer of the islands (default <code class="docutils literal notranslate"><span class="pre">&quot;island&quot;</span></code>); not
+<code class="docutils literal notranslate"><span class="pre">&quot;interpolated&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;excluded&quot;</span></code></p></li>
 <li><p><strong>inplace</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em> or </em><em>None</em>) – if <cite>True</cite>, make change in-place and return the object;
 if <cite>False</cite>, make and return copy before making changes;
 if <cite>None</cite>, use the object-level setting</p></li>
@@ -3593,8 +3614,8 @@ change the time (e.g., <a class="reference internal" href="pypillometry.crop.htm
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
-<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -3627,7 +3648,7 @@ change the time (e.g., <a class="reference internal" href="pypillometry.crop.htm
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.24.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
 </p></div>
       
     </div>

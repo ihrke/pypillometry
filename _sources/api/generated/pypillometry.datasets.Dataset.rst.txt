@@ -16,6 +16,9 @@
    .. autosummary::
       :nosignatures:
    
+      ~Dataset.annotate
+      ~Dataset.annotation_intervals
+      ~Dataset.annotations
       ~Dataset.cite
       ~Dataset.convert
       ~Dataset.download
@@ -28,6 +31,7 @@
       ~Dataset.load
       ~Dataset.load_all
       ~Dataset.local_path
+      ~Dataset.merge_annotations
       ~Dataset.participants
       ~Dataset.preprocess
       ~Dataset.preprocessed
@@ -36,11 +40,13 @@
       ~Dataset.read_recording
       ~Dataset.recordings
       ~Dataset.refresh
+      ~Dataset.remove_annotations
       ~Dataset.segments
       ~Dataset.select
       ~Dataset.subjects
       ~Dataset.table
       ~Dataset.trials
+      ~Dataset.view
    
    
 

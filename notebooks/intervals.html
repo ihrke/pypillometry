@@ -26,8 +26,8 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
-<link href="../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+  <link href="../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../_static/plot_directive.css" />
@@ -38,10 +38,10 @@
     <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=e89b0eda" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
-<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
     <script src="../_static/documentation_options.js?v=b627b0b9"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
@@ -763,7 +763,7 @@ Epochs &#39;S_&#39; | 10 epochs, window (-200, 1000) ms
 </div>
 <div class="output_area docutils container">
 <div class="highlight"><pre>
-Intervals &#39;left_pupil_blinks&#39; | 12 intervals (total duration: 1768.00 ms), 147.33 ms +/- 41.19 ms, [68.00 ms, 198.00 ms]
+Intervals &#39;left_pupil_blinks&#39; | 11 intervals (total duration: 1776.00 ms), 161.45 ms +/- 33.94 ms, [90.00 ms, 198.00 ms]
 </pre></div></div>
 </div>
 <p>Blinks stored in the object can be retrieved with <code class="docutils literal notranslate"><span class="pre">get_blinks()</span></code>, and masked samples with <code class="docutils literal notranslate"><span class="pre">mask_as_intervals()</span></code>. You can also create intervals directly:</p>
@@ -901,22 +901,22 @@ Intervals &#39;bad data&#39; | 2 intervals (total duration: 3.50 sec), 1.75 sec 
     <tr>
       <th>0</th>
       <td>2704</td>
-      <td>2748</td>
-      <td>44</td>
+      <td>2749</td>
+      <td>45</td>
       <td>samples</td>
     </tr>
     <tr>
       <th>1</th>
       <td>3781</td>
-      <td>3832</td>
-      <td>51</td>
+      <td>3839</td>
+      <td>58</td>
       <td>samples</td>
     </tr>
     <tr>
       <th>2</th>
-      <td>4065</td>
-      <td>4138</td>
-      <td>73</td>
+      <td>4066</td>
+      <td>4146</td>
+      <td>80</td>
       <td>samples</td>
     </tr>
   </tbody>
@@ -988,22 +988,22 @@ Intervals &#39;F_ to R_&#39; | 7 intervals (total duration: 13445.00 ms), 1920.7
     <tr>
       <th>0</th>
       <td>5358.0</td>
-      <td>5596.0</td>
-      <td>238.0</td>
+      <td>5598.0</td>
+      <td>240.0</td>
       <td>ms</td>
     </tr>
     <tr>
       <th>1</th>
       <td>7512.0</td>
-      <td>7764.0</td>
-      <td>252.0</td>
+      <td>7778.0</td>
+      <td>266.0</td>
       <td>ms</td>
     </tr>
     <tr>
       <th>2</th>
-      <td>8080.0</td>
-      <td>8376.0</td>
-      <td>296.0</td>
+      <td>8082.0</td>
+      <td>8392.0</td>
+      <td>310.0</td>
       <td>ms</td>
     </tr>
   </tbody>
@@ -1024,7 +1024,7 @@ Intervals &#39;F_ to R_&#39; | 7 intervals (total duration: 13445.00 ms), 1920.7
 </div>
 <div class="output_area docutils container">
 <div class="highlight"><pre>
-12 -&gt; 12
+11 -&gt; 11
 </pre></div></div>
 </div>
 </section>
@@ -1047,7 +1047,7 @@ Intervals &#39;F_ to R_&#39; | 7 intervals (total duration: 13445.00 ms), 1920.7
 </div>
 <div class="output_area docutils container">
 <div class="highlight"><pre>
-Intervals &#39;combined&#39; | 12 intervals (total duration: 1768.00 ms), 147.33 ms +/- 41.19 ms, [68.00 ms, 198.00 ms]
+Intervals &#39;combined&#39; | 11 intervals (total duration: 1776.00 ms), 161.45 ms +/- 33.94 ms, [90.00 ms, 198.00 ms]
 </pre></div></div>
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">-</span></code> removes the parts of one set of intervals that overlap with another. Here, the parts of each trial without blinks in either eye:</p>
@@ -1099,9 +1099,9 @@ Intervals &#39;combined&#39; | 12 intervals (total duration: 1768.00 ms), 147.33
     </tr>
     <tr>
       <th>1</th>
-      <td>5496.0</td>
+      <td>5498.0</td>
       <td>7010.0</td>
-      <td>1514.0</td>
+      <td>1512.0</td>
       <td>ms</td>
     </tr>
     <tr>
@@ -1139,7 +1139,7 @@ Intervals &#39;combined&#39; | 12 intervals (total duration: 1768.00 ms), 147.33
 </pre></div>
 </div>
 <div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">plt</span><span class="o">.</span><span class="n">figure</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">12</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
-<span class="n">d</span><span class="o">.</span><span class="n">plot</span><span class="o">.</span><span class="n">plot_pupil</span><span class="p">(</span><span class="n">plot_range</span><span class="o">=</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">20</span><span class="p">)</span> <span class="o">*</span> <span class="n">u</span><span class="o">.</span><span class="n">sec</span><span class="p">,</span> <span class="n">show_blinks</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+<span class="n">d</span><span class="o">.</span><span class="n">plot</span><span class="o">.</span><span class="n">plot_pupil</span><span class="p">(</span><span class="n">plot_range</span><span class="o">=</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">20</span><span class="p">)</span> <span class="o">*</span> <span class="n">u</span><span class="o">.</span><span class="n">sec</span><span class="p">,</span> <span class="n">shade_masked</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
                   <span class="n">show_events</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">highlight</span><span class="o">=</span><span class="p">[</span><span class="n">trials</span><span class="p">,</span> <span class="n">both_eyes</span><span class="p">],</span>
                   <span class="n">highlight_color</span><span class="o">=</span><span class="p">[</span><span class="s2">"green"</span><span class="p">,</span> <span class="s2">"red"</span><span class="p">]);</span>
 </pre></div>
@@ -1158,7 +1158,7 @@ Intervals &#39;combined&#39; | 12 intervals (total duration: 1768.00 ms), 147.33
 </pre></div>
 </div>
 <div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">d</span><span class="o">.</span><span class="n">plot</span><span class="o">.</span><span class="n">plot_intervals</span><span class="p">(</span><span class="n">stim</span><span class="p">,</span> <span class="n">eyes</span><span class="o">=</span><span class="s2">"left"</span><span class="p">,</span>
-                      <span class="n">variables</span><span class="o">=</span><span class="s2">"pupil"</span><span class="p">,</span> <span class="n">nrow</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">ncol</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">14</span><span class="p">,</span> <span class="mi">5</span><span class="p">));</span>
+                      <span class="n">variables</span><span class="o">=</span><span class="s2">"pupil"</span><span class="p">,</span> <span class="n">ncols</span><span class="o">=</span><span class="mi">5</span><span class="p">);</span>
 </pre></div>
 </div>
 </div>
@@ -1190,7 +1190,7 @@ Intervals &#39;combined&#39; | 12 intervals (total duration: 1768.00 ms), 147.33
 </div>
 <div class="output_area docutils container">
 <div class="highlight"><pre>
-1784
+1713
 </pre></div></div>
 </div>
 <p><strong>One value per interval</strong>: <code class="docutils literal notranslate"><span class="pre">stat_per_event()</span></code> applies a function to the data in each interval, e.g., the mean pupil size after each stimulus:</p>
@@ -1208,10 +1208,10 @@ Intervals &#39;combined&#39; | 12 intervals (total duration: 1768.00 ms), 147.33
 </div>
 <div class="output_area docutils container">
 <div class="highlight"><pre>
-{&#39;left_pupil&#39;: array([1003.03142329, 1185.765     , 1281.70833333, 1160.34333333,
+{&#39;left_pupil&#39;: array([1003.00925926, 1185.765     , 1281.70833333, 1160.34333333,
         1100.505     , 1095.62833333,  993.23      , 1088.62333333,
          963.89      , 1065.74666667]),
- &#39;right_pupil&#39;: array([ 830.89833641,  974.38833333, 1095.90166667,  969.57833333,
+ &#39;right_pupil&#39;: array([ 830.9037037 ,  974.38833333, 1095.90166667,  969.57833333,
          916.80833333,  920.22833333,  843.105     ,  905.38      ,
          808.16333333,  889.60166667])}
 </pre></div></div>
@@ -1230,51 +1230,33 @@ Intervals &#39;combined&#39; | 12 intervals (total duration: 1768.00 ms), 147.33
 </pre></div>
 </div>
 <div class="output_area rendered_html docutils container">
-<div style="font-family:system-ui, sans-serif; border:1px solid #ddd; border-radius:6px; padding:12px; max-width: min(600px, 50vw); min-width: 300px;">
-  <h3 style="margin-top:0;">SegmentedEyeData — <span style="color:#555;">S_</span></h3>
+<div style="font-family:system-ui, sans-serif; border:1px solid #ddd; border-radius:6px; padding:6px 10px; font-size:13px; line-height:1.35; box-sizing:border-box; width:100%; min-width:0;">
+  <div style="font-size:1.1em; font-weight:700; margin:0 0 4px 0;">SegmentedEyeData — <span style="color:#555;">S_</span></div>
 
-    <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:8px; margin-bottom:10px;">
-    <div style="background:#f6f6f6; border-radius:4px; padding:6px 8px; border:1px solid #e0e0e0;">
-      <div style="font-size:0.85em; color:#666; text-transform:uppercase;">Epochs</div>
-      <div style="font-weight:600;">S_</div>
-    </div>
-    <div style="background:#f6f6f6; border-radius:4px; padding:6px 8px; border:1px solid #e0e0e0;">
-      <div style="font-size:0.85em; color:#666; text-transform:uppercase;">Segments</div>
-      <div style="font-weight:600;">10</div>
-    </div>
-    <div style="background:#f6f6f6; border-radius:4px; padding:6px 8px; border:1px solid #e0e0e0;">
-      <div style="font-size:0.85em; color:#666; text-transform:uppercase;">Time points</div>
-      <div style="font-weight:600;">600</div>
-    </div>
-    <div style="background:#f6f6f6; border-radius:4px; padding:6px 8px; border:1px solid #e0e0e0;">
-      <div style="font-size:0.85em; color:#666; text-transform:uppercase;">Window</div>
-      <div style="font-weight:600;">-200 to 998 ms</div>
-    </div>
-    <div style="background:#f6f6f6; border-radius:4px; padding:6px 8px; border:1px solid #e0e0e0;">
-      <div style="font-size:0.85em; color:#666; text-transform:uppercase;">Missing</div>
-      <div style="font-weight:600;">1.0%</div>
-    </div>
-    <div style="background:#f6f6f6; border-radius:4px; padding:6px 8px; border:1px solid #e0e0e0;">
-      <div style="font-size:0.85em; color:#666; text-transform:uppercase;">Sampling rate</div>
-      <div style="font-weight:600;">500 Hz</div>
-    </div>
+    <div style="display:flex; flex-wrap:wrap; gap:2px 16px; margin-bottom:6px;">
+    <div style="white-space:nowrap;"><span style="font-size:0.8em; color:#777; text-transform:uppercase; letter-spacing:0.02em;">Epochs</span> <span style="font-weight:600;">S_</span></div>
+    <div style="white-space:nowrap;"><span style="font-size:0.8em; color:#777; text-transform:uppercase; letter-spacing:0.02em;">Segments</span> <span style="font-weight:600;">10</span></div>
+    <div style="white-space:nowrap;"><span style="font-size:0.8em; color:#777; text-transform:uppercase; letter-spacing:0.02em;">Time points</span> <span style="font-weight:600;">600</span></div>
+    <div style="white-space:nowrap;"><span style="font-size:0.8em; color:#777; text-transform:uppercase; letter-spacing:0.02em;">Window</span> <span style="font-weight:600;">-200 to 998 ms</span></div>
+    <div style="white-space:nowrap;"><span style="font-size:0.8em; color:#777; text-transform:uppercase; letter-spacing:0.02em;">Missing</span> <span style="font-weight:600;">1.0%</span></div>
+    <div style="white-space:nowrap;"><span style="font-size:0.8em; color:#777; text-transform:uppercase; letter-spacing:0.02em;">Sampling rate</span> <span style="font-weight:600;">500 Hz</span></div>
   </div>
 
 
-    <details open style="margin-bottom:8px;">
+    <details open style="margin-bottom:4px;">
     <summary style="cursor:pointer; font-weight:600;">Channels (mean over segments; red line = event onset)</summary>
-    <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:8px; margin-top:8px;">
-      <div style="background:#f6f6f6; border-radius:4px; padding:6px 8px; border:1px solid #e0e0e0; text-align:center;">
-        <div style="font-size:0.85em; color:#666; margin-bottom:4px;">left_pupil (1.0% missing)</div>
-        <img src="data:image/png;base64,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" alt="left_pupil (1.0% missing) sparkline" style="height:60px; width:100%; object-fit:cover;">
+    <div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr)); gap:4px; margin-top:4px;">
+      <div style="background:#f6f6f6; border:1px solid #e6e6e6; border-radius:3px; padding:1px 4px 2px 4px;">
+        <div style="font-size:0.8em; color:#666; line-height:1.3;">left_pupil (1.0% missing)</div>
+        <img src="data:image/png;base64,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" alt="left_pupil (1.0% missing) sparkline" style="display:block; height:32px; width:100%; object-fit:fill;">
       </div>
     </div>
   </details>
 
 
-  <details style="margin-top:8px;">
+  <details style="margin-top:2px;">
     <summary style="cursor:pointer; font-weight:600;">Epochs</summary>
-    <pre style="margin-top:8px; background:#f9f9f9; padding:8px; border-radius:4px;">Epochs &#39;S_&#39; | 10 epochs, window (-200, 1000) ms</pre>
+    <pre style="margin:4px 0; font-size:0.9em; overflow-x:auto; background:#f9f9f9; padding:6px; border-radius:4px;">Epochs &#39;S_&#39; | 10 epochs, window (-200, 1000) ms</pre>
   </details>
 </div></div>
 </div>
@@ -1298,7 +1280,7 @@ Intervals &#39;combined&#39; | 12 intervals (total duration: 1768.00 ms), 147.33
 </div>
 <div class="output_area docutils container">
 <div class="highlight"><pre>
-(20465,) 884 samples in blinks
+(20465,) 888 samples in blinks
 </pre></div></div>
 </div>
 <div class="nboutput nblast docutils container">
@@ -1307,7 +1289,7 @@ Intervals &#39;combined&#39; | 12 intervals (total duration: 1768.00 ms), 147.33
 </div>
 <div class="output_area docutils container">
 <div class="highlight"><pre>
-Intervals | 12 intervals (total duration: 1768.00 ms), 147.33 ms +/- 41.19 ms, [68.00 ms, 198.00 ms]
+Intervals | 11 intervals (total duration: 1776.00 ms), 161.45 ms +/- 33.94 ms, [90.00 ms, 198.00 ms]
 </pre></div></div>
 </div>
 </section>
@@ -1410,8 +1392,8 @@ Intervals | 12 intervals (total duration: 1768.00 ms), 147.33 ms +/- 41.19 ms, [
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
-<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -1444,7 +1426,7 @@ Intervals | 12 intervals (total duration: 1768.00 ms), 147.33 ms +/- 41.19 ms, [
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.24.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
 </p></div>
       
     </div>

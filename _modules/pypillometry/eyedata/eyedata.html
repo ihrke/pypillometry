@@ -25,8 +25,8 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../../../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
-<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+  <link href="../../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../../../_static/plot_directive.css" />
@@ -36,10 +36,10 @@
     <link rel="stylesheet" type="text/css" href="../../../_static/custom.css?v=e89b0eda" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../../../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
-<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
     <script src="../../../_static/documentation_options.js?v=b627b0b9"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
@@ -2389,6 +2389,27 @@ window.runMermaid = runMermaid;</script>
                 <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">x</span> <span class="o">+</span> <span class="n">shift</span><span class="p">,</span> <span class="n">y</span> <span class="o">+</span> <span class="n">shift</span><span class="p">))</span>
         <span class="k">return</span> <span class="n">out</span>
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">_periods_from_original_time</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">periods</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]]:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Periods ``(start, end)`` (ms) in original time -&gt; current clock.</span>
+
+<span class="sd">        The inverse of :meth:`_periods_to_original_time`: the parts of a</span>
+<span class="sd">        period that fall into a gap closed by :meth:`remove_intervals` are</span>
+<span class="sd">        dropped, a period across such a gap is split at the join.</span>
+<span class="sd">        """</span>
+        <span class="n">table</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">params</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"removed_shifts"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[]</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">table</span><span class="p">:</span>
+            <span class="k">return</span> <span class="p">[(</span><span class="nb">float</span><span class="p">(</span><span class="n">a</span><span class="p">),</span> <span class="nb">float</span><span class="p">(</span><span class="n">b</span><span class="p">))</span> <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">periods</span><span class="p">]</span>
+        <span class="n">ts</span> <span class="o">=</span> <span class="p">[</span><span class="n">t</span> <span class="k">for</span> <span class="n">t</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">table</span><span class="p">]</span>
+        <span class="n">bounds</span> <span class="o">=</span> <span class="p">[</span><span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">]</span> <span class="o">+</span> <span class="n">ts</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span> <span class="o">+</span> <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">]</span>   <span class="c1"># segments on the current clock</span>
+        <span class="n">out</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">periods</span><span class="p">:</span>
+            <span class="k">for</span> <span class="p">(</span><span class="n">_</span><span class="p">,</span> <span class="n">shift</span><span class="p">),</span> <span class="n">lo</span><span class="p">,</span> <span class="n">hi</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">table</span><span class="p">,</span> <span class="n">bounds</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">bounds</span><span class="p">[</span><span class="mi">1</span><span class="p">:]):</span>
+                <span class="n">x</span><span class="p">,</span> <span class="n">y</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">lo</span> <span class="o">+</span> <span class="n">shift</span><span class="p">),</span> <span class="nb">min</span><span class="p">(</span><span class="n">b</span><span class="p">,</span> <span class="n">hi</span> <span class="o">+</span> <span class="n">shift</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">x</span> <span class="o">&lt;</span> <span class="n">y</span> <span class="ow">or</span> <span class="p">(</span><span class="n">a</span> <span class="o">==</span> <span class="n">b</span> <span class="ow">and</span> <span class="n">x</span> <span class="o">==</span> <span class="n">y</span><span class="p">):</span>
+                    <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="nb">float</span><span class="p">(</span><span class="n">x</span> <span class="o">-</span> <span class="n">shift</span><span class="p">),</span> <span class="nb">float</span><span class="p">(</span><span class="n">y</span> <span class="o">-</span> <span class="n">shift</span><span class="p">)))</span>
+        <span class="k">return</span> <span class="n">out</span>
+
     <span class="k">def</span><span class="w"> </span><span class="nf">_map_sample_aligned</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">fct</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Replace each sample-aligned EyeDataDict `d` (see `_SAMPLE_ALIGNED`)</span>
 <span class="sd">        by ``fct(d)`` (in place)."""</span>
@@ -4078,7 +4099,11 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        policy : str, MaskPolicy or list of str</span>
 <span class="sd">            mask policy of the segments: the samples that are unusable under</span>
 <span class="sd">            it are masked (see :meth:`mask`); default ``"default"``</span>
-<span class="sd">            (interpolated samples are used)</span>
+<span class="sd">            (interpolated samples are used). The segments keep the layers</span>
+<span class="sd">            of the samples, so other policies can be applied later (e.g.,</span>
+<span class="sd">            ``seg.drop_missing(0.5, policy="strict")``, see</span>
+<span class="sd">            :meth:`SegmentedEyeData.drop_missing</span>
+<span class="sd">            &lt;pypillometry.SegmentedEyeData.drop_missing&gt;`)</span>
 <span class="sd">        eyes : str or list of str, optional</span>
 <span class="sd">            eyes to extract if `channels` is None (default: all)</span>
 <span class="sd">        variables : str or list of str, optional</span>
@@ -4925,8 +4950,9 @@ window.runMermaid = runMermaid;</script>
 <a class="viewcode-back" href="../../../api/generated/pypillometry.EyeData.html#pypillometry.EyeData.mask_islands">[docs]</a>
     <span class="nd">@step</span>
     <span class="nd">@keephistory</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">mask_islands</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">min_duration</span><span class="o">=</span><span class="mi">50</span><span class="p">,</span> <span class="n">max_gap</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">min_density</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-                     <span class="n">eyes</span><span class="o">=</span><span class="p">[],</span> <span class="n">variables</span><span class="o">=</span><span class="p">[</span><span class="s2">"pupil"</span><span class="p">],</span> <span class="n">policy</span><span class="o">=</span><span class="s2">"default"</span><span class="p">,</span> <span class="n">inplace</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Self</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">mask_islands</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">max_duration</span><span class="o">=</span><span class="mi">50</span><span class="p">,</span> <span class="n">max_gap</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">min_density</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+                     <span class="n">min_dev</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">eyes</span><span class="o">=</span><span class="p">[],</span> <span class="n">variables</span><span class="o">=</span><span class="p">[</span><span class="s2">"pupil"</span><span class="p">],</span>
+                     <span class="n">policy</span><span class="o">=</span><span class="s2">"default"</span><span class="p">,</span> <span class="n">layer</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"island"</span><span class="p">,</span> <span class="n">inplace</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Self</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Mask islands: short stretches of usable data between unusable ones.</span>
 
@@ -4939,33 +4965,53 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        The usable data then fall into segments, separated by longer</span>
 <span class="sd">        unusable stretches (or the start and end of the recording); a</span>
 <span class="sd">        segment is an island if its span (from its first to its last usable</span>
-<span class="sd">        sample) is shorter than `min_duration`, or, with `min_density`, if</span>
+<span class="sd">        sample) is at most `max_duration`, or, with `min_density`, if</span>
 <span class="sd">        less than this fraction of it is usable (e.g., flickering data).</span>
+<span class="sd">        With `min_dev`, such a segment is an island only if its median is</span>
+<span class="sd">        also far from the local pupil size (see :meth:`local_level`), e.g.</span>
+<span class="sd">        the "pupil" a tracker finds while the lid covers most of it; this</span>
+<span class="sd">        allows a longer `max_duration` without masking short stretches of</span>
+<span class="sd">        good data.</span>
 
 <span class="sd">        Islands are found from all other masks, so this is best done after</span>
 <span class="sd">        the other masking steps (and before interpolating). Each channel is</span>
-<span class="sd">        treated separately. The islands are stored as the ``"island"``</span>
-<span class="sd">        layer; they replace the ones masked before (masking islands does</span>
-<span class="sd">        not make new ones, so running it again gives the same result).</span>
+<span class="sd">        treated separately. The islands are stored as the layer `layer`</span>
+<span class="sd">        (default ``"island"``); they replace the ones masked before in this</span>
+<span class="sd">        layer (masking islands does not make new ones, so running it again</span>
+<span class="sd">        gives the same result). To combine two settings, store the second</span>
+<span class="sd">        in a layer of its own, e.g. ``d.mask_islands(min_density=0.5)</span>
+<span class="sd">        .mask_islands(max_duration=150, min_dev=0.4, layer="island_far")``;</span>
+<span class="sd">        the islands of the first call then separate the segments of the</span>
+<span class="sd">        second like the other masks.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
-<span class="sd">        min_duration : float, str or Quantity</span>
-<span class="sd">            minimum span of a segment (in ms, or with units; default 50 ms)</span>
+<span class="sd">        max_duration : float, str or Quantity</span>
+<span class="sd">            longest span of an island (in ms, or with units; default 50 ms);</span>
+<span class="sd">            longer segments are kept</span>
 <span class="sd">        max_gap : float, str or Quantity</span>
 <span class="sd">            longest unusable stretch that does not separate segments (in ms,</span>
 <span class="sd">            or with units; default 5 ms)</span>
 <span class="sd">        min_density : float, optional</span>
 <span class="sd">            minimum fraction (0-1) of usable samples in a segment; default</span>
 <span class="sd">            None (no minimum)</span>
+<span class="sd">        min_dev : float, optional</span>
+<span class="sd">            a segment is an island only if its median is off from the local</span>
+<span class="sd">            pupil size by more than this fraction of it (e.g., 0.4: below</span>
+<span class="sd">            60 % or above 140 %); default None (no condition). Only for the</span>
+<span class="sd">            pupil, and not for data without a pupil size (e.g.,</span>
+<span class="sd">            baseline-corrected).</span>
 <span class="sd">        eyes : str or list</span>
 <span class="sd">            eyes to process (default: all)</span>
 <span class="sd">        variables : str or list</span>
 <span class="sd">            variables to process (default: the pupil)</span>
 <span class="sd">        policy : str or MaskPolicy</span>
 <span class="sd">            samples that are unusable under this policy (default</span>
-<span class="sd">            ``"default"``; the ``"island"`` layer itself does not count)</span>
+<span class="sd">            ``"default"``; the layer `layer` itself does not count)</span>
 <span class="sd">            separate the segments</span>
+<span class="sd">        layer : str</span>
+<span class="sd">            name of the layer of the islands (default ``"island"``); not</span>
+<span class="sd">            ``"interpolated"`` or ``"excluded"``</span>
 <span class="sd">        inplace : bool or None</span>
 <span class="sd">            if `True`, make change in-place and return the object;</span>
 <span class="sd">            if `False`, make and return copy before making changes;</span>
@@ -4988,22 +5034,44 @@ window.runMermaid = runMermaid;</script>
         <span class="kn">from</span><span class="w"> </span><span class="nn">..signal.preproc</span><span class="w"> </span><span class="kn">import</span> <span class="n">find_islands</span>
         <span class="k">if</span> <span class="n">min_density</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">min_density</span> <span class="o">&lt;=</span> <span class="mi">1</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"min_density must be between 0 and 1, got </span><span class="si">{</span><span class="n">min_density</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">min_dev</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">min_dev</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"min_dev must be positive, got </span><span class="si">{</span><span class="n">min_dev</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">layer</span> <span class="ow">in</span> <span class="n">REC_LAYERS</span> <span class="ow">or</span> <span class="n">layer</span> <span class="o">==</span> <span class="s2">"interpolated"</span> <span class="ow">or</span> <span class="n">layer</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"_"</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"mask_islands: layer </span><span class="si">{</span><span class="n">layer</span><span class="si">!r}</span><span class="s2"> is not allowed"</span><span class="p">)</span>
         <span class="n">obj</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_inplace</span><span class="p">(</span><span class="n">inplace</span><span class="p">)</span>
-        <span class="n">min_ix</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">obj</span><span class="o">.</span><span class="n">_samples</span><span class="p">(</span><span class="n">min_duration</span><span class="p">,</span> <span class="n">rounding</span><span class="o">=</span><span class="s2">"nearest"</span><span class="p">))</span>
+        <span class="n">max_ix</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">_samples</span><span class="p">(</span><span class="n">max_duration</span><span class="p">,</span> <span class="n">rounding</span><span class="o">=</span><span class="s2">"nearest"</span><span class="p">)</span>
         <span class="n">max_gap_ix</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">_samples</span><span class="p">(</span><span class="n">max_gap</span><span class="p">,</span> <span class="n">rounding</span><span class="o">=</span><span class="s2">"nearest"</span><span class="p">)</span>
-        <span class="n">policy</span> <span class="o">=</span> <span class="n">_without_layer</span><span class="p">(</span><span class="n">policy</span><span class="p">,</span> <span class="s2">"island"</span><span class="p">)</span>
+        <span class="n">policy</span> <span class="o">=</span> <span class="n">_without_layer</span><span class="p">(</span><span class="n">policy</span><span class="p">,</span> <span class="n">layer</span><span class="p">)</span>
+        <span class="n">targets</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="n">eyes</span><span class="p">,</span> <span class="n">variables</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">min_dev</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">any</span><span class="p">(</span><span class="n">var</span> <span class="o">!=</span> <span class="s2">"pupil"</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">var</span> <span class="ow">in</span> <span class="n">targets</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"mask_islands: min_dev is only for the pupil (the local "</span>
+                             <span class="sa">f</span><span class="s2">"pupil size), got variables </span><span class="si">{</span><span class="nb">sorted</span><span class="p">({</span><span class="n">v</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">_</span><span class="p">,</span><span class="w"> </span><span class="n">v</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">targets</span><span class="p">})</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
         <span class="n">notes</span> <span class="o">=</span> <span class="p">[]</span>
-        <span class="k">for</span> <span class="n">eye</span><span class="p">,</span> <span class="n">var</span> <span class="ow">in</span> <span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="n">eyes</span><span class="p">,</span> <span class="n">variables</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">eye</span><span class="p">,</span> <span class="n">var</span> <span class="ow">in</span> <span class="n">targets</span><span class="p">:</span>
             <span class="n">key</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">eye</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">var</span><span class="si">}</span><span class="s2">"</span>
             <span class="n">usable</span> <span class="o">=</span> <span class="o">~</span><span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get_policy_mask</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">policy</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">bool</span><span class="p">)</span>
-            <span class="n">islands</span> <span class="o">=</span> <span class="n">find_islands</span><span class="p">(</span><span class="n">usable</span><span class="p">,</span> <span class="n">min_ix</span><span class="p">,</span> <span class="n">max_gap_ix</span><span class="p">,</span> <span class="n">min_density</span><span class="p">)</span>
-            <span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">set_layer</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="s2">"island"</span><span class="p">,</span> <span class="n">islands</span><span class="p">,</span> <span class="n">replace</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+            <span class="n">ratio</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">min_dev</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">obj</span><span class="o">.</span><span class="n">_pupil_ratio</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">usable</span><span class="p">)</span>
+            <span class="n">islands</span> <span class="o">=</span> <span class="n">find_islands</span><span class="p">(</span><span class="n">usable</span><span class="p">,</span> <span class="n">max_ix</span><span class="p">,</span> <span class="n">max_gap_ix</span><span class="p">,</span> <span class="n">min_density</span><span class="p">,</span> <span class="n">ratio</span><span class="p">,</span> <span class="n">min_dev</span><span class="p">)</span>
+            <span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">set_layer</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">layer</span><span class="p">,</span> <span class="n">islands</span><span class="p">,</span> <span class="n">replace</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
             <span class="n">n</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">Intervals</span><span class="o">.</span><span class="n">from_mask</span><span class="p">(</span><span class="n">islands</span><span class="p">))</span>
             <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2"> islands (</span><span class="si">{</span><span class="mi">100</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">islands</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">%)"</span><span class="p">)</span>
             <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">"mask_islands: </span><span class="si">{</span><span class="n">notes</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
         <span class="n">obj</span><span class="o">.</span><span class="n">_history_note</span> <span class="o">=</span> <span class="s2">"; "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">notes</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">obj</span></div>
 
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_pupil_ratio</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="n">usable</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""The pupil `key` relative to its local size, from the `usable`</span>
+<span class="sd">        samples (for :meth:`mask_islands`); an error if the data have no</span>
+<span class="sd">        pupil size (e.g., baseline-corrected)."""</span>
+        <span class="n">x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="n">key</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">size</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">pupil</span><span class="o">.</span><span class="n">_pupil_size</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">usable</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">))</span>
+        <span class="k">except</span> <span class="ne">ValueError</span> <span class="k">as</span> <span class="n">err</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"mask_islands: min_dev needs the pupil size of </span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">, but "</span>
+                             <span class="s2">"the data have none (e.g., baseline-corrected)"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">err</span>
+        <span class="n">scale</span><span class="p">,</span> <span class="n">center</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_unscale_params</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+        <span class="k">return</span> <span class="p">(</span><span class="n">x</span> <span class="o">*</span> <span class="n">scale</span> <span class="o">+</span> <span class="n">center</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">size</span> <span class="o">*</span> <span class="n">scale</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_unscale_params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""(scale, center) of `key` if the data were scaled with</span>
@@ -5739,8 +5807,8 @@ window.runMermaid = runMermaid;</script>
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
-<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -5773,7 +5841,7 @@ window.runMermaid = runMermaid;</script>
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.24.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
 </p></div>
       
     </div>

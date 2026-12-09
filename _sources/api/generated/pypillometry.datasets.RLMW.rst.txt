@@ -16,6 +16,9 @@
    .. autosummary::
       :nosignatures:
    
+      ~RLMW.annotate
+      ~RLMW.annotation_intervals
+      ~RLMW.annotations
       ~RLMW.cite
       ~RLMW.convert
       ~RLMW.download
@@ -28,6 +31,7 @@
       ~RLMW.load
       ~RLMW.load_all
       ~RLMW.local_path
+      ~RLMW.merge_annotations
       ~RLMW.participants
       ~RLMW.preprocess
       ~RLMW.preprocessed
@@ -36,11 +40,13 @@
       ~RLMW.read_recording
       ~RLMW.recordings
       ~RLMW.refresh
+      ~RLMW.remove_annotations
       ~RLMW.segments
       ~RLMW.select
       ~RLMW.subjects
       ~RLMW.table
       ~RLMW.trials
+      ~RLMW.view
    
    
 

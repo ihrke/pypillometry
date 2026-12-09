@@ -26,8 +26,8 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
-<link href="../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+  <link href="../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../_static/plot_directive.css" />
@@ -37,10 +37,10 @@
     <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=e89b0eda" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
-<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
     <script src="../_static/documentation_options.js?v=b627b0b9"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
@@ -548,7 +548,9 @@ when needed into <code class="docutils literal notranslate"><span class="pre">pa
 Private projects and items (e.g., data not yet published) are read with a
 personal token: <code class="docutils literal notranslate"><span class="pre">MyStudy(source=&quot;osf:abcde&quot;,</span> <span class="pre">token=...)</span></code>, or a file with
 the token in the attribute <code class="docutils literal notranslate"><span class="pre">token_file</span></code> (see
-<a class="reference internal" href="../api/generated/pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset" title="pypillometry.datasets.Dataset"><code class="xref py py-class docutils literal notranslate"><span class="pre">Dataset</span></code></a>).</p>
+<a class="reference internal" href="../api/generated/pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset" title="pypillometry.datasets.Dataset"><code class="xref py py-class docutils literal notranslate"><span class="pre">Dataset</span></code></a>). Data on MS Teams, OneDrive and
+other storage are read with <a class="reference external" href="https://rclone.org">rclone</a>:
+<code class="docutils literal notranslate"><span class="pre">source</span> <span class="pre">=</span> <span class="pre">&quot;rclone:&lt;remote&gt;:&lt;folder&gt;&quot;</span></code>.</p>
 </section>
 <section id="what-is-in-a-study">
 <h2>What is in a study<a class="headerlink" href="#what-is-in-a-study" title="Link to this heading">#</a></h2>
@@ -641,7 +643,12 @@ preprocessed data:</p>
 </pre></div>
 </div>
 <p><a class="reference internal" href="../api/generated/pypillometry.datasets.PreprocessedDataset.html#pypillometry.datasets.PreprocessedDataset.view" title="pypillometry.datasets.PreprocessedDataset.view"><code class="xref py py-meth docutils literal notranslate"><span class="pre">view()</span></code></a> and <a class="reference internal" href="../api/generated/pypillometry.datasets.PreprocessedDataset.html#pypillometry.datasets.PreprocessedDataset.plot" title="pypillometry.datasets.PreprocessedDataset.plot"><code class="xref py py-meth docutils literal notranslate"><span class="pre">plot()</span></code></a>
-show what the preprocessing did, with the raw data in gray.</p>
+show what the preprocessing did, with the raw data in gray.
+The regions you select in the viewer are stored as annotations, kept on
+disk for the dataset and its preprocessed versions and shown in the next
+views (see <a class="reference internal" href="../api/generated/pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.annotations" title="pypillometry.datasets.Dataset.annotations"><code class="xref py py-meth docutils literal notranslate"><span class="pre">annotations()</span></code></a>); with
+<code class="docutils literal notranslate"><span class="pre">dsp.view(&quot;01&quot;,</span> <span class="pre">&quot;rl&quot;,</span> <span class="pre">annotate=&quot;rater2&quot;)</span></code> they get a label, e.g. to keep
+the annotations of different raters apart.</p>
 <p>All recordings are preprocessed when <a class="reference internal" href="../api/generated/pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.preprocessed" title="pypillometry.datasets.Dataset.preprocessed"><code class="xref py py-meth docutils literal notranslate"><span class="pre">preprocessed()</span></code></a> is
 called, because the preprocessing can exclude recordings (e.g., if too much
 data are missing afterwards); then <a class="reference internal" href="../api/generated/pypillometry.datasets.PreprocessedDataset.html#pypillometry.datasets.PreprocessedDataset.subjects" title="pypillometry.datasets.PreprocessedDataset.subjects"><code class="xref py py-meth docutils literal notranslate"><span class="pre">subjects()</span></code></a>,
@@ -800,8 +807,8 @@ converted (by <a class="reference internal" href="../api/generated/pypillometry.
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
-<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -834,7 +841,7 @@ converted (by <a class="reference internal" href="../api/generated/pypillometry.
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.24.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
 </p></div>
       
     </div>

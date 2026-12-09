@@ -25,8 +25,8 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
-<link href="../../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+  <link href="../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../../_static/plot_directive.css" />
@@ -36,10 +36,10 @@
     <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=e89b0eda" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
-<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
     <script src="../../_static/documentation_options.js?v=b627b0b9"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
@@ -861,7 +861,7 @@ window.runMermaid = runMermaid;</script>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"All arrays must have the same length, got: </span><span class="si">{</span><span class="n">lengths</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_normalize_input</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">time</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_normalize_input</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">time</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">units</span><span class="o">=</span><span class="s2">"sec"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""Normalize input data to a common format.</span>
 <span class="sd">    </span>
 <span class="sd">    Parameters</span>
@@ -870,6 +870,8 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        Input data: EyeData object, ndarray, list of ndarrays, or dict.</span>
 <span class="sd">    time : ndarray, optional</span>
 <span class="sd">        Time vector for raw arrays.</span>
+<span class="sd">    units : str</span>
+<span class="sd">        time unit of the axis of EyeData objects</span>
 <span class="sd">        </span>
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
@@ -877,11 +879,12 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        (mode, plot_spec, time_vector) where:</span>
 <span class="sd">        - mode is 'eyedata' or 'arrays'</span>
 <span class="sd">        - plot_spec is EyeData object or dict of {label: [arrays]}</span>
-<span class="sd">        - time_vector is the time axis in seconds</span>
+<span class="sd">        - time_vector is the time axis (EyeData: in `units`)</span>
 <span class="sd">    """</span>
     <span class="c1"># Check for EyeData-like object (has tx and data attributes)</span>
     <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="s1">'tx'</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="s1">'data'</span><span class="p">):</span>
-        <span class="k">return</span> <span class="s1">'eyedata'</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">data</span><span class="o">.</span><span class="n">tx</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span> <span class="o">*</span> <span class="mf">0.001</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">..units</span><span class="w"> </span><span class="kn">import</span> <span class="n">_ms_to</span>
+        <span class="k">return</span> <span class="s1">'eyedata'</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">_ms_to</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">tx</span><span class="p">,</span> <span class="n">units</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
     
     <span class="c1"># Helper to convert to array while preserving MaskedArrays</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_to_array</span><span class="p">(</span><span class="n">a</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
@@ -935,7 +938,8 @@ window.runMermaid = runMermaid;</script>
          <span class="n">highlight</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">highlight_color</span><span class="o">=</span><span class="s1">'lightblue'</span><span class="p">,</span>
          <span class="n">show_layers</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">layers_kw</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
          <span class="n">show_bands</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">overlay_behind</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-         <span class="n">show_overview</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">marks</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="s1">'Intervals'</span><span class="p">]]:</span>
+         <span class="n">show_overview</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">marks</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+         <span class="n">units</span><span class="o">=</span><span class="s2">"sec"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="s1">'Intervals'</span><span class="p">]]:</span>
 <span class="w">    </span><span class="sd">"""View eye-tracking data or numpy arrays with GPU-accelerated rendering.</span>
 <span class="sd">    </span>
 <span class="sd">    Opens an interactive viewer window using VisPy for fast GPU-based</span>
@@ -981,10 +985,10 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        Example: ``eyes=['left']`` shows only left eye data.</span>
 <span class="sd">        If not provided, all available eyes are detected and displayed.</span>
 <span class="sd">    time : ndarray, optional</span>
-<span class="sd">        Time vector for raw array viewing. If not provided, uses sample</span>
-<span class="sd">        index (0, 1, 2, ...). Should have same length as data arrays.</span>
-<span class="sd">        Ignored for EyeData objects, where `data.tx` (converted to seconds)</span>
-<span class="sd">        is used.</span>
+<span class="sd">        Time vector for raw array viewing (in `units`). If not provided,</span>
+<span class="sd">        uses sample index (0, 1, 2, ...). Should have same length as data</span>
+<span class="sd">        arrays. Ignored for EyeData objects, where `data.tx` (converted to</span>
+<span class="sd">        `units`) is used.</span>
 <span class="sd">    overlay : EyeData, dict of arrays or a list of them, optional</span>
 <span class="sd">        (EyeData only) other versions of the data to overlay:</span>
 
@@ -1057,7 +1061,7 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">          go to the plot of the variable; the intervals of both eyes are</span>
 <span class="sd">          shown together.</span>
 
-<span class="sd">        Intervals in time units are converted to seconds; Intervals in</span>
+<span class="sd">        Intervals in time units are converted to `units`; Intervals in</span>
 <span class="sd">        sample indices (``units="samples"``) are placed using the time vector.</span>
 <span class="sd">        For raw arrays without `time`, the x-axis is in sample indices and</span>
 <span class="sd">        only Intervals in sample indices can be shown.</span>
@@ -1118,6 +1122,10 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        can give them by name. The ``K`` key makes the next set the active</span>
 <span class="sd">        one (its name is framed), ``N`` and ``P`` center the next and</span>
 <span class="sd">        previous mark of the active set (same width of the view).</span>
+<span class="sd">    units : str, optional</span>
+<span class="sd">        time unit of the x-axis: "ms", "sec" (default), "min" or "h" (or</span>
+<span class="sd">        an alias such as "s" or "minutes"). Also the unit of `time` and</span>
+<span class="sd">        of the returned selections.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
@@ -1125,7 +1133,7 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        If regions were selected (``S`` key, then drag with the left mouse</span>
 <span class="sd">        button), returns a dict mapping plot key (same keys as for</span>
 <span class="sd">        `highlight`) to :class:`~pypillometry.Intervals` objects containing</span>
-<span class="sd">        the selected regions with ``units='sec'``; for raw arrays without</span>
+<span class="sd">        the selected regions in `units`; for raw arrays without</span>
 <span class="sd">        `time` the values are sample indices (``units="samples"``). Returns None</span>
 <span class="sd">        if no selections were made.</span>
 <span class="sd">    </span>
@@ -1216,7 +1224,12 @@ window.runMermaid = runMermaid;</script>
     <span class="kn">import</span><span class="w"> </span><span class="nn">vispy</span>
     
     <span class="c1"># Normalize input to common format</span>
-    <span class="n">mode</span><span class="p">,</span> <span class="n">plot_spec</span><span class="p">,</span> <span class="n">time_seconds</span> <span class="o">=</span> <span class="n">_normalize_input</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">time</span><span class="p">)</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">..units</span><span class="w"> </span><span class="kn">import</span> <span class="n">normalize_unit</span>
+    <span class="n">units</span> <span class="o">=</span> <span class="n">normalize_unit</span><span class="p">(</span><span class="n">units</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">units</span> <span class="o">==</span> <span class="s2">"samples"</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'units="samples" is not possible; view raw arrays '</span>
+                         <span class="s1">'without `time` for an axis of sample indices'</span><span class="p">)</span>
+    <span class="n">mode</span><span class="p">,</span> <span class="n">plot_spec</span><span class="p">,</span> <span class="n">time_axis</span> <span class="o">=</span> <span class="n">_normalize_input</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">time</span><span class="p">,</span> <span class="n">units</span><span class="p">)</span>
     <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="p">((</span><span class="s2">"overlay_pupil"</span><span class="p">,</span> <span class="n">overlay_pupil</span><span class="p">),</span> <span class="p">(</span><span class="s2">"overlay_x"</span><span class="p">,</span> <span class="n">overlay_x</span><span class="p">),</span>
                         <span class="p">(</span><span class="s2">"overlay_y"</span><span class="p">,</span> <span class="n">overlay_y</span><span class="p">)):</span>
         <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
@@ -1230,8 +1243,9 @@ window.runMermaid = runMermaid;</script>
     <span class="n">behind</span> <span class="o">=</span> <span class="p">[</span><span class="n">overlay_behind</span><span class="p">]</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">overlay_behind</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">else</span> <span class="nb">list</span><span class="p">(</span><span class="n">overlay_behind</span> <span class="ow">or</span> <span class="p">[])</span>
     <span class="k">if</span> <span class="n">show_layers</span> <span class="ow">and</span> <span class="n">mode</span> <span class="o">!=</span> <span class="s1">'eyedata'</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">"show_layers= can only be used when viewing an EyeData object"</span><span class="p">)</span>
-    <span class="n">marks</span> <span class="o">=</span> <span class="n">_check_marks</span><span class="p">(</span><span class="n">marks</span><span class="p">,</span> <span class="n">mode</span><span class="p">,</span> <span class="n">plot_spec</span><span class="p">,</span> <span class="n">time_seconds</span><span class="p">,</span>
-                         <span class="n">sample_index</span><span class="o">=</span><span class="p">(</span><span class="n">mode</span> <span class="o">==</span> <span class="s1">'arrays'</span> <span class="ow">and</span> <span class="n">time</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">))</span>
+    <span class="n">marks</span> <span class="o">=</span> <span class="n">_check_marks</span><span class="p">(</span><span class="n">marks</span><span class="p">,</span> <span class="n">mode</span><span class="p">,</span> <span class="n">plot_spec</span><span class="p">,</span> <span class="n">time_axis</span><span class="p">,</span>
+                         <span class="n">sample_index</span><span class="o">=</span><span class="p">(</span><span class="n">mode</span> <span class="o">==</span> <span class="s1">'arrays'</span> <span class="ow">and</span> <span class="n">time</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">),</span>
+                         <span class="n">units</span><span class="o">=</span><span class="n">units</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">layers_kw</span><span class="p">:</span>
         <span class="kn">from</span><span class="w"> </span><span class="nn">..plot.generic</span><span class="w"> </span><span class="kn">import</span> <span class="n">GenericPlots</span>
         <span class="n">unknown</span> <span class="o">=</span> <span class="p">[</span><span class="n">k</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">layers_kw</span> <span class="k">if</span> <span class="n">k</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">GenericPlots</span><span class="o">.</span><span class="n">_LAYERS_KW</span><span class="p">]</span>
@@ -1308,7 +1322,7 @@ window.runMermaid = runMermaid;</script>
         <span class="n">canvas</span> <span class="o">=</span> <span class="n">ViewerCanvas</span><span class="p">(</span>
             <span class="n">plot_spec</span><span class="p">,</span>  <span class="c1"># EyeData object</span>
             <span class="n">mode</span><span class="o">=</span><span class="s1">'eyedata'</span><span class="p">,</span>
-            <span class="n">time_seconds</span><span class="o">=</span><span class="n">time_seconds</span><span class="p">,</span>
+            <span class="n">time_axis</span><span class="o">=</span><span class="n">time_axis</span><span class="p">,</span>
             <span class="n">variables</span><span class="o">=</span><span class="n">variables</span><span class="p">,</span>
             <span class="n">eyes</span><span class="o">=</span><span class="n">eyes</span><span class="p">,</span>
             <span class="n">overlays</span><span class="o">=</span><span class="n">overlays</span><span class="p">,</span>
@@ -1325,13 +1339,14 @@ window.runMermaid = runMermaid;</script>
             <span class="n">overlay_behind</span><span class="o">=</span><span class="n">behind</span><span class="p">,</span>
             <span class="n">show_overview</span><span class="o">=</span><span class="n">show_overview</span><span class="p">,</span>
             <span class="n">marks</span><span class="o">=</span><span class="n">marks</span><span class="p">,</span>
+            <span class="n">units</span><span class="o">=</span><span class="n">units</span><span class="p">,</span>
         <span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="c1"># Array mode</span>
         <span class="n">canvas</span> <span class="o">=</span> <span class="n">ViewerCanvas</span><span class="p">(</span>
             <span class="n">plot_spec</span><span class="p">,</span>  <span class="c1"># dict of {label: [arrays]}</span>
             <span class="n">mode</span><span class="o">=</span><span class="s1">'arrays'</span><span class="p">,</span>
-            <span class="n">time_seconds</span><span class="o">=</span><span class="n">time_seconds</span><span class="p">,</span>
+            <span class="n">time_axis</span><span class="o">=</span><span class="n">time_axis</span><span class="p">,</span>
             <span class="n">variables</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
             <span class="n">overlays</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> 
             <span class="n">highlight</span><span class="o">=</span><span class="n">highlight</span><span class="p">,</span> 
@@ -1340,6 +1355,7 @@ window.runMermaid = runMermaid;</script>
             <span class="n">colors</span><span class="o">=</span><span class="n">colors</span><span class="p">,</span>
             <span class="n">show_overview</span><span class="o">=</span><span class="n">show_overview</span><span class="p">,</span>
             <span class="n">marks</span><span class="o">=</span><span class="n">marks</span><span class="p">,</span>
+            <span class="n">units</span><span class="o">=</span><span class="n">units</span><span class="p">,</span>
         <span class="p">)</span>
     
     <span class="c1"># For array mode, set the view range before showing to avoid</span>
@@ -1413,12 +1429,13 @@ window.runMermaid = runMermaid;</script>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">selections</span><span class="p">:</span>
         <span class="k">return</span> <span class="kc">None</span>
     
-    <span class="k">return</span> <span class="n">_selections_to_intervals</span><span class="p">(</span><span class="n">selections</span><span class="p">,</span> <span class="n">sample_index</span><span class="o">=</span><span class="p">(</span><span class="n">mode</span> <span class="o">==</span> <span class="s1">'arrays'</span> <span class="ow">and</span> <span class="n">time</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">))</span></div>
+    <span class="k">return</span> <span class="n">_selections_to_intervals</span><span class="p">(</span><span class="n">selections</span><span class="p">,</span> <span class="n">sample_index</span><span class="o">=</span><span class="p">(</span><span class="n">mode</span> <span class="o">==</span> <span class="s1">'arrays'</span> <span class="ow">and</span> <span class="n">time</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">),</span>
+                                    <span class="n">units</span><span class="o">=</span><span class="n">units</span><span class="p">)</span></div>
 
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_check_marks</span><span class="p">(</span><span class="n">marks</span><span class="p">,</span> <span class="n">mode</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">time_seconds</span><span class="p">,</span>
-                 <span class="n">sample_index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_check_marks</span><span class="p">(</span><span class="n">marks</span><span class="p">,</span> <span class="n">mode</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">time_axis</span><span class="p">,</span>
+                 <span class="n">sample_index</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">units</span><span class="o">=</span><span class="s2">"sec"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]:</span>
 <span class="w">    </span><span class="sd">"""`marks` of `view` as a list of (name, set), checked before the</span>
 <span class="sd">    window opens; a set is a layer name, Intervals or a boolean array.</span>
 
@@ -1452,28 +1469,28 @@ window.runMermaid = runMermaid;</script>
                 <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"marks </span><span class="si">{</span><span class="n">name</span><span class="si">!r}</span><span class="s2">: unknown layer </span><span class="si">{</span><span class="n">spec</span><span class="si">!r}</span><span class="s2">; registered "</span>
                                  <span class="sa">f</span><span class="s2">"layers: </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">layer_names</span><span class="p">)</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="s1">'none'</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
         <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">Intervals</span><span class="p">):</span>
-            <span class="n">_intervals_to_axis</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">time_seconds</span><span class="p">,</span> <span class="n">sample_index</span><span class="p">)</span>  <span class="c1"># raises if not possible</span>
+            <span class="n">_intervals_to_axis</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">time_axis</span><span class="p">,</span> <span class="n">sample_index</span><span class="p">,</span> <span class="n">units</span><span class="p">)</span>  <span class="c1"># raises if not possible</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">arr</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">spec</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">arr</span><span class="o">.</span><span class="n">dtype</span> <span class="o">!=</span> <span class="nb">bool</span><span class="p">:</span>
                 <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"marks </span><span class="si">{</span><span class="n">name</span><span class="si">!r}</span><span class="s2">: expected a layer name, Intervals or a "</span>
                                 <span class="sa">f</span><span class="s2">"boolean array, got </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">spec</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">"</span>
                                 <span class="o">+</span> <span class="p">(</span><span class="sa">f</span><span class="s2">" of </span><span class="si">{</span><span class="n">arr</span><span class="o">.</span><span class="n">dtype</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="n">arr</span><span class="o">.</span><span class="n">ndim</span> <span class="k">else</span> <span class="s2">""</span><span class="p">))</span>
-            <span class="k">if</span> <span class="n">arr</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">time_seconds</span><span class="p">),):</span>
+            <span class="k">if</span> <span class="n">arr</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">time_axis</span><span class="p">),):</span>
                 <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"marks </span><span class="si">{</span><span class="n">name</span><span class="si">!r}</span><span class="s2">: boolean array of shape </span><span class="si">{</span><span class="n">arr</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2">, "</span>
-                                 <span class="sa">f</span><span class="s2">"expected (</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">time_seconds</span><span class="p">)</span><span class="si">}</span><span class="s2">,)"</span><span class="p">)</span>
+                                 <span class="sa">f</span><span class="s2">"expected (</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">time_axis</span><span class="p">)</span><span class="si">}</span><span class="s2">,)"</span><span class="p">)</span>
             <span class="n">spec</span> <span class="o">=</span> <span class="n">arr</span>
         <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">name</span><span class="p">,</span> <span class="n">spec</span><span class="p">))</span>
     <span class="k">return</span> <span class="n">out</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_intervals_to_axis</span><span class="p">(</span><span class="n">intervals</span><span class="p">,</span> <span class="n">time_seconds</span><span class="p">,</span>
-                      <span class="n">sample_index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]]:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_intervals_to_axis</span><span class="p">(</span><span class="n">intervals</span><span class="p">,</span> <span class="n">time_axis</span><span class="p">,</span> <span class="n">sample_index</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+                       <span class="n">units</span><span class="o">=</span><span class="s2">"sec"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]]:</span>
 <span class="w">    </span><span class="sd">"""Convert Intervals to a list of (start, end) in x-axis units.</span>
 
-<span class="sd">    The x-axis is in seconds, or in sample indices if `sample_index` is True</span>
+<span class="sd">    The x-axis is in `units`, or in sample indices if `sample_index` is True</span>
 <span class="sd">    (raw arrays without `time`). Index Intervals (``units="samples"``) are placed</span>
-<span class="sd">    using `time_seconds` (end indices are exclusive). `intervals` is not</span>
+<span class="sd">    using `time_axis` (end indices are exclusive). `intervals` is not</span>
 <span class="sd">    modified.</span>
 <span class="sd">    """</span>
     <span class="k">if</span> <span class="n">sample_index</span><span class="p">:</span>
@@ -1482,10 +1499,11 @@ window.runMermaid = runMermaid;</script>
                              <span class="s2">"sample indices (no time vector); give them in samples"</span><span class="p">)</span>
         <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="n">intervals</span><span class="o">.</span><span class="n">intervals</span><span class="p">)</span>
     <span class="c1"># the time vector as data object for the conversion from sample indices</span>
-    <span class="n">t</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">time_seconds</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
-    <span class="n">fs</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">diff</span><span class="p">(</span><span class="n">t</span><span class="p">))</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">t</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span> <span class="k">else</span> <span class="mf">1.0</span>
-    <span class="n">base</span> <span class="o">=</span> <span class="n">SimpleNamespace</span><span class="p">(</span><span class="n">tx</span><span class="o">=</span><span class="n">t</span> <span class="o">*</span> <span class="mf">1000.</span><span class="p">,</span> <span class="n">fs</span><span class="o">=</span><span class="n">fs</span><span class="p">)</span>
-    <span class="k">return</span> <span class="p">[(</span><span class="nb">float</span><span class="p">(</span><span class="n">s</span><span class="p">),</span> <span class="nb">float</span><span class="p">(</span><span class="n">e</span><span class="p">))</span> <span class="k">for</span> <span class="n">s</span><span class="p">,</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">intervals</span><span class="o">.</span><span class="n">to_units</span><span class="p">(</span><span class="s1">'sec'</span><span class="p">,</span> <span class="n">base</span><span class="p">)</span><span class="o">.</span><span class="n">intervals</span><span class="p">]</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">..units</span><span class="w"> </span><span class="kn">import</span> <span class="n">_to_ms</span>
+    <span class="n">tx</span> <span class="o">=</span> <span class="n">_to_ms</span><span class="p">(</span><span class="n">time_axis</span><span class="p">,</span> <span class="n">units</span><span class="p">)</span>
+    <span class="n">fs</span> <span class="o">=</span> <span class="mf">1000.0</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">diff</span><span class="p">(</span><span class="n">tx</span><span class="p">))</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">tx</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span> <span class="k">else</span> <span class="mf">1.0</span>
+    <span class="n">base</span> <span class="o">=</span> <span class="n">SimpleNamespace</span><span class="p">(</span><span class="n">tx</span><span class="o">=</span><span class="n">tx</span><span class="p">,</span> <span class="n">fs</span><span class="o">=</span><span class="n">fs</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">[(</span><span class="nb">float</span><span class="p">(</span><span class="n">s</span><span class="p">),</span> <span class="nb">float</span><span class="p">(</span><span class="n">e</span><span class="p">))</span> <span class="k">for</span> <span class="n">s</span><span class="p">,</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">intervals</span><span class="o">.</span><span class="n">to_units</span><span class="p">(</span><span class="n">units</span><span class="p">,</span> <span class="n">base</span><span class="p">)</span><span class="o">.</span><span class="n">intervals</span><span class="p">]</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_tweak_fields</span><span class="p">(</span><span class="n">method</span><span class="p">,</span> <span class="n">pars</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">],</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]:</span>
@@ -1796,16 +1814,16 @@ window.runMermaid = runMermaid;</script>
     <span class="k">return</span> <span class="n">out</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_selections_to_intervals</span><span class="p">(</span><span class="n">selections</span><span class="p">,</span>
-                             <span class="n">sample_index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="s2">"Intervals"</span><span class="p">]:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_selections_to_intervals</span><span class="p">(</span><span class="n">selections</span><span class="p">,</span> <span class="n">sample_index</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+                             <span class="n">units</span><span class="o">=</span><span class="s2">"sec"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="s2">"Intervals"</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""Convert selections (dict of lists of (start, end)) to Intervals.</span>
 
-<span class="sd">    The selections are in seconds, or in sample indices if `sample_index`</span>
+<span class="sd">    The selections are in `units`, or in sample indices if `sample_index`</span>
 <span class="sd">    is True (raw arrays without `time`); these get ``units="samples"``.</span>
 <span class="sd">    """</span>
     <span class="c1"># Import Intervals here to avoid circular imports</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">..intervals</span><span class="w"> </span><span class="kn">import</span> <span class="n">Intervals</span>
-    <span class="n">units</span> <span class="o">=</span> <span class="s1">'samples'</span> <span class="k">if</span> <span class="n">sample_index</span> <span class="k">else</span> <span class="s1">'sec'</span>
+    <span class="n">units</span> <span class="o">=</span> <span class="s1">'samples'</span> <span class="k">if</span> <span class="n">sample_index</span> <span class="k">else</span> <span class="n">units</span>
     <span class="k">return</span> <span class="p">{</span><span class="n">var_type</span><span class="p">:</span> <span class="n">Intervals</span><span class="p">(</span><span class="n">intervals_list</span><span class="p">,</span> <span class="n">units</span><span class="o">=</span><span class="n">units</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sa">f</span><span class="s1">'selected_</span><span class="si">{</span><span class="n">var_type</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
             <span class="k">for</span> <span class="n">var_type</span><span class="p">,</span> <span class="n">intervals_list</span> <span class="ow">in</span> <span class="n">selections</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
 
@@ -2096,7 +2114,7 @@ window.runMermaid = runMermaid;</script>
     
     <span class="c1"># Create canvas with mask and intervals support</span>
     <span class="n">canvas</span> <span class="o">=</span> <span class="n">TweakCanvas</span><span class="p">(</span>
-        <span class="n">time_seconds</span><span class="o">=</span><span class="n">time_vec</span><span class="p">,</span>
+        <span class="n">time_axis</span><span class="o">=</span><span class="n">time_vec</span><span class="p">,</span>
         <span class="n">original_data</span><span class="o">=</span><span class="n">data_array</span><span class="p">,</span>
         <span class="n">original_mask</span><span class="o">=</span><span class="n">original_mask</span><span class="p">,</span>
         <span class="n">overlay_data</span><span class="o">=</span><span class="n">initial_arrays</span> <span class="k">if</span> <span class="n">initial_arrays</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
@@ -2184,8 +2202,8 @@ window.runMermaid = runMermaid;</script>
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
-<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -2218,7 +2236,7 @@ window.runMermaid = runMermaid;</script>
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.24.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
 </p></div>
       
     </div>

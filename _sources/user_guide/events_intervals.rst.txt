@@ -460,14 +460,17 @@ mean over the trials is the ERPD (bottom, with the standard error):
 
 All channels share the epochs, so trials are selected once for all of
 them: :meth:`~SegmentedEyeData.filter` selects by label or metadata of
-the epochs, :meth:`~SegmentedEyeData.keep` with a boolean array (e.g.,
-to reject trials with too much missing data):
+the epochs, :meth:`~SegmentedEyeData.keep` with a boolean array.
+:meth:`~SegmentedEyeData.drop_missing` rejects trials with too much
+missing data; the segments keep the mask layers of their samples, so
+interpolated samples can count as missing here (``policy="strict"``)
+without cutting the segments again:
 
 .. code-block:: python
 
     seg = d.get_segments(epochs)                     # pupil and gaze of both eyes
     easy = seg.filter(cond="easy")
-    good = seg.keep(seg["left_pupil"].mask.mean(axis=0) < 0.5)
+    good = seg.drop_missing(0.5, policy="strict", variables="pupil")
 
 The length and the time axis of the segments come from the window: the
 time points are ``window[0] + k * 1000/fs`` ms (at 500 Hz: -200, -198, ...,

@@ -25,8 +25,8 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
-<link href="../../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+  <link href="../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../../_static/plot_directive.css" />
@@ -36,10 +36,10 @@
     <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=e89b0eda" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
-<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
     <script src="../../_static/documentation_options.js?v=b627b0b9"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
@@ -830,6 +830,8 @@ window.runMermaid = runMermaid;</script>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.units</span><span class="w"> </span><span class="kn">import</span> <span class="n">parse_time</span><span class="p">,</span> <span class="n">_ms_to_samples</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.convenience</span><span class="w"> </span><span class="kn">import</span> <span class="n">_warn_if_ignores_mask</span><span class="p">,</span> <span class="n">_check_accepts_axis</span><span class="p">,</span> <span class="n">_plain_values</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.eyedata.namespace</span><span class="w"> </span><span class="kn">import</span> <span class="n">Namespace</span><span class="p">,</span> <span class="n">accessor</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.eyedata.eyedatadict</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">LAYER_DTYPE</span><span class="p">,</span> <span class="n">MAX_LAYERS</span><span class="p">,</span> <span class="n">STANDARD_LAYERS</span><span class="p">,</span> <span class="n">_as_policy</span><span class="p">,</span>
+                                  <span class="n">_policy_mask</span><span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.templates</span><span class="w"> </span><span class="kn">import</span> <span class="n">render</span><span class="p">,</span> <span class="n">sparkline</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.table</span><span class="w"> </span><span class="kn">import</span> <span class="n">Table</span>
 
@@ -847,16 +849,34 @@ window.runMermaid = runMermaid;</script>
 <span class="c1"># Helpers</span>
 <span class="c1"># --------------------------------------------------------------------------</span>
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_extract_epochs</span><span class="p">(</span><span class="n">eyedata</span><span class="p">,</span> <span class="n">epochs</span><span class="p">,</span> <span class="n">variable</span><span class="p">,</span>
-                    <span class="n">policy</span><span class="o">=</span><span class="s2">"default"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">ma</span><span class="o">.</span><span class="n">MaskedArray</span><span class="p">]:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_segment_starts</span><span class="p">(</span><span class="n">eyedata</span><span class="p">,</span> <span class="n">t</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Time axis and segments (masked array, time points x epochs) of `variable`,</span>
-<span class="sd">    masked where the samples are unusable under the mask `policy`.</span>
+<span class="sd">    Index of the sample nearest to each time `t` (ms; half-way: the later</span>
+<span class="sd">    one), extrapolated outside the data.</span>
+
+<span class="sd">    The nearest sample, not the first one at or after `t`, so that the</span>
+<span class="sd">    segments are not shifted against their time axis (by half a sample on</span>
+<span class="sd">    average, 10 ms at 50 Hz, e.g. after :meth:`EyeData.downsample</span>
+<span class="sd">    &lt;pypillometry.EyeData.downsample&gt;`).</span>
+<span class="sd">    """</span>
+    <span class="n">dt</span> <span class="o">=</span> <span class="mf">1000.</span> <span class="o">/</span> <span class="n">eyedata</span><span class="o">.</span><span class="n">fs</span>
+    <span class="n">t</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">atleast_1d</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">atleast_1d</span><span class="p">(</span><span class="n">_ms_to_samples</span><span class="p">(</span><span class="n">eyedata</span><span class="p">,</span> <span class="n">t</span> <span class="o">-</span> <span class="n">dt</span> <span class="o">/</span> <span class="mi">2</span> <span class="o">+</span> <span class="n">dt</span> <span class="o">*</span> <span class="mf">1e-3</span><span class="p">))</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_extract_epochs</span><span class="p">(</span><span class="n">eyedata</span><span class="p">,</span> <span class="n">epochs</span><span class="p">,</span> <span class="n">variable</span><span class="p">,</span>
+                    <span class="n">policy</span><span class="o">=</span><span class="s2">"default"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">ma</span><span class="o">.</span><span class="n">MaskedArray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Time axis, segments (masked array, time points x epochs) of `variable`,</span>
+<span class="sd">    masked where the samples are unusable under the mask `policy`, and</span>
+<span class="sd">    their layers (bit-fields of the layers of `variable` and the</span>
+<span class="sd">    recording-wide layers, in the registry of the data).</span>
 
 <span class="sd">    The length and the time axis come from the window: ``w0 + arange(n) *</span>
 <span class="sd">    1000/fs`` ms, with ``n`` the window length in samples (rounded). Each</span>
-<span class="sd">    segment starts at the first sample at or after ``onset + w0``. Parts</span>
-<span class="sd">    outside the data are masked (their values are NaN).</span>
+<span class="sd">    segment starts at the sample nearest to ``onset + w0`` (see</span>
+<span class="sd">    :func:`_segment_starts`). Parts outside the data are masked (their</span>
+<span class="sd">    values are NaN, their layers 0).</span>
 <span class="sd">    """</span>
     <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">isnan</span><span class="p">(</span><span class="n">epochs</span><span class="o">.</span><span class="n">onsets</span><span class="p">)</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"these epochs have no time (their onsets are NaN, e.g., the "</span>
@@ -864,14 +884,24 @@ window.runMermaid = runMermaid;</script>
     <span class="n">w0</span><span class="p">,</span> <span class="n">w1</span> <span class="o">=</span> <span class="n">epochs</span><span class="o">.</span><span class="n">window</span>
     <span class="n">n</span> <span class="o">=</span> <span class="n">eyedata</span><span class="o">.</span><span class="n">_samples</span><span class="p">(</span><span class="n">w1</span> <span class="o">-</span> <span class="n">w0</span><span class="p">,</span> <span class="n">rounding</span><span class="o">=</span><span class="s2">"nearest"</span><span class="p">)</span>
     <span class="n">tx</span> <span class="o">=</span> <span class="n">w0</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">n</span><span class="p">)</span> <span class="o">*</span> <span class="mf">1000.</span> <span class="o">/</span> <span class="n">eyedata</span><span class="o">.</span><span class="n">fs</span>
-    <span class="n">starts</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">atleast_1d</span><span class="p">(</span><span class="n">_ms_to_samples</span><span class="p">(</span><span class="n">eyedata</span><span class="p">,</span> <span class="n">epochs</span><span class="o">.</span><span class="n">onsets</span> <span class="o">+</span> <span class="n">w0</span><span class="p">))</span>
+    <span class="n">starts</span> <span class="o">=</span> <span class="n">_segment_starts</span><span class="p">(</span><span class="n">eyedata</span><span class="p">,</span> <span class="n">epochs</span><span class="o">.</span><span class="n">onsets</span> <span class="o">+</span> <span class="n">w0</span><span class="p">)</span>
     <span class="n">ix</span> <span class="o">=</span> <span class="n">starts</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="p">:]</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">n</span><span class="p">)[:,</span> <span class="kc">None</span><span class="p">]</span>
     <span class="n">inside</span> <span class="o">=</span> <span class="p">(</span><span class="n">ix</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">ix</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">eyedata</span><span class="o">.</span><span class="n">tx</span><span class="p">))</span>
     <span class="n">values</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">ix</span><span class="o">.</span><span class="n">shape</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
     <span class="n">mask</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">ix</span><span class="o">.</span><span class="n">shape</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>
     <span class="n">values</span><span class="p">[</span><span class="n">inside</span><span class="p">]</span> <span class="o">=</span> <span class="n">eyedata</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="n">variable</span><span class="p">][</span><span class="n">ix</span><span class="p">[</span><span class="n">inside</span><span class="p">]]</span>
     <span class="n">mask</span><span class="p">[</span><span class="n">inside</span><span class="p">]</span> <span class="o">=</span> <span class="n">eyedata</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get_policy_mask</span><span class="p">(</span><span class="n">variable</span><span class="p">,</span> <span class="n">policy</span><span class="p">)[</span><span class="n">ix</span><span class="p">[</span><span class="n">inside</span><span class="p">]]</span>
-    <span class="k">return</span> <span class="n">tx</span><span class="p">,</span> <span class="n">ma</span><span class="o">.</span><span class="n">masked_array</span><span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="n">mask</span><span class="o">=</span><span class="n">mask</span><span class="p">)</span>
+    <span class="n">bits</span> <span class="o">=</span> <span class="n">eyedata</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">layers</span><span class="p">[</span><span class="n">variable</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">eyedata</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">rec_layers</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">bits</span> <span class="o">=</span> <span class="n">bits</span> <span class="o">|</span> <span class="n">eyedata</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">rec_layers</span>
+    <span class="n">layers</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">ix</span><span class="o">.</span><span class="n">shape</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">LAYER_DTYPE</span><span class="p">)</span>
+    <span class="n">layers</span><span class="p">[</span><span class="n">inside</span><span class="p">]</span> <span class="o">=</span> <span class="n">bits</span><span class="p">[</span><span class="n">ix</span><span class="p">[</span><span class="n">inside</span><span class="p">]]</span>
+    <span class="k">return</span> <span class="n">tx</span><span class="p">,</span> <span class="n">ma</span><span class="o">.</span><span class="n">masked_array</span><span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="n">mask</span><span class="o">=</span><span class="n">mask</span><span class="p">),</span> <span class="n">layers</span>
+
+
+<span class="c1">#: internal layer of segments: samples masked by a later step (e.g., a</span>
+<span class="c1">#: missing baseline), kept when the mask policy is changed</span>
+<span class="n">_MASKED_LAYER</span> <span class="o">=</span> <span class="s2">"_masked"</span>
 
 
 <span class="c1">#: suffix of the EyeData variable with the standard deviation (uncertainty)</span>
@@ -884,7 +914,7 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    epochs; NaN outside the data), as :func:`_extract_epochs`."""</span>
     <span class="n">w0</span><span class="p">,</span> <span class="n">w1</span> <span class="o">=</span> <span class="n">epochs</span><span class="o">.</span><span class="n">window</span>
     <span class="n">n</span> <span class="o">=</span> <span class="n">eyedata</span><span class="o">.</span><span class="n">_samples</span><span class="p">(</span><span class="n">w1</span> <span class="o">-</span> <span class="n">w0</span><span class="p">,</span> <span class="n">rounding</span><span class="o">=</span><span class="s2">"nearest"</span><span class="p">)</span>
-    <span class="n">starts</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">atleast_1d</span><span class="p">(</span><span class="n">_ms_to_samples</span><span class="p">(</span><span class="n">eyedata</span><span class="p">,</span> <span class="n">epochs</span><span class="o">.</span><span class="n">onsets</span> <span class="o">+</span> <span class="n">w0</span><span class="p">))</span>
+    <span class="n">starts</span> <span class="o">=</span> <span class="n">_segment_starts</span><span class="p">(</span><span class="n">eyedata</span><span class="p">,</span> <span class="n">epochs</span><span class="o">.</span><span class="n">onsets</span> <span class="o">+</span> <span class="n">w0</span><span class="p">)</span>
     <span class="n">ix</span> <span class="o">=</span> <span class="n">starts</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="p">:]</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">n</span><span class="p">)[:,</span> <span class="kc">None</span><span class="p">]</span>
     <span class="n">inside</span> <span class="o">=</span> <span class="p">(</span><span class="n">ix</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">ix</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">eyedata</span><span class="o">.</span><span class="n">tx</span><span class="p">))</span>
     <span class="n">values</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">ix</span><span class="o">.</span><span class="n">shape</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
@@ -978,6 +1008,43 @@ window.runMermaid = runMermaid;</script>
     <span class="k">return</span> <span class="n">Intervals</span><span class="p">(</span><span class="n">pick</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="n">epochs</span><span class="o">.</span><span class="n">intervals</span><span class="p">)),</span> <span class="n">units</span><span class="o">=</span><span class="n">epochs</span><span class="o">.</span><span class="n">units</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="n">epochs</span><span class="o">.</span><span class="n">label</span><span class="p">,</span>
                      <span class="n">event_labels</span><span class="o">=</span><span class="n">pick</span><span class="p">(</span><span class="n">epochs</span><span class="o">.</span><span class="n">event_labels</span><span class="p">),</span>
                      <span class="n">event_onsets</span><span class="o">=</span><span class="n">pick</span><span class="p">(</span><span class="n">epochs</span><span class="o">.</span><span class="n">event_onsets</span><span class="p">),</span> <span class="n">event_meta</span><span class="o">=</span><span class="n">meta</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_policy_key</span><span class="p">(</span><span class="n">policy</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""What a mask policy masks (its name does not matter), to compare policies."""</span>
+    <span class="k">if</span> <span class="n">policy</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="n">p</span> <span class="o">=</span> <span class="n">_as_policy</span><span class="p">(</span><span class="n">policy</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">(</span><span class="nb">tuple</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">layers</span><span class="p">),</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">unless</span><span class="p">),</span> <span class="n">p</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">exclude</span><span class="p">))</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_union_layer_names</span><span class="p">(</span><span class="n">registries</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Union of the layer registries `registries` (lists of layer names): the</span>
+<span class="sd">    standard layers in their order, then the others in order of appearance.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        if the union has more than `MAX_LAYERS` layers</span>
+<span class="sd">    """</span>
+    <span class="n">seen</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="n">n</span> <span class="k">for</span> <span class="n">names</span> <span class="ow">in</span> <span class="n">registries</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">names</span><span class="p">))</span>
+    <span class="n">names</span> <span class="o">=</span> <span class="p">[</span><span class="n">n</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">STANDARD_LAYERS</span> <span class="k">if</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">seen</span><span class="p">]</span> <span class="o">+</span> \
+        <span class="p">[</span><span class="n">n</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">seen</span> <span class="k">if</span> <span class="n">n</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">STANDARD_LAYERS</span><span class="p">]</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">names</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">MAX_LAYERS</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"the segments have </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">names</span><span class="p">)</span><span class="si">}</span><span class="s2"> different layers together, at "</span>
+                         <span class="sa">f</span><span class="s2">"most </span><span class="si">{</span><span class="n">MAX_LAYERS</span><span class="si">}</span><span class="s2"> can be combined: </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">names</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">names</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_remap_layers</span><span class="p">(</span><span class="n">bits</span><span class="p">,</span> <span class="n">old_names</span><span class="p">,</span> <span class="n">new_names</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Layer bit-fields `bits` (registry `old_names`) in the registry</span>
+<span class="sd">    `new_names` (which must contain all of `old_names`)."""</span>
+    <span class="k">if</span> <span class="nb">list</span><span class="p">(</span><span class="n">old_names</span><span class="p">)</span> <span class="o">==</span> <span class="nb">list</span><span class="p">(</span><span class="n">new_names</span><span class="p">)[:</span><span class="nb">len</span><span class="p">(</span><span class="n">old_names</span><span class="p">)]:</span>
+        <span class="k">return</span> <span class="n">bits</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">LAYER_DTYPE</span><span class="p">,</span> <span class="n">copy</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">out</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">bits</span><span class="o">.</span><span class="n">shape</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">LAYER_DTYPE</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">name</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">old_names</span><span class="p">):</span>
+        <span class="n">out</span><span class="p">[(</span><span class="n">bits</span> <span class="o">&amp;</span> <span class="p">(</span><span class="mi">1</span> <span class="o">&lt;&lt;</span> <span class="n">i</span><span class="p">))</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">]</span> <span class="o">|=</span> <span class="n">LAYER_DTYPE</span><span class="p">(</span><span class="mi">1</span> <span class="o">&lt;&lt;</span> <span class="n">new_names</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="n">name</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">out</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_check_baseline_window</span><span class="p">(</span><span class="n">tx</span><span class="p">,</span> <span class="n">sampling_rate</span><span class="p">,</span> <span class="n">window</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
@@ -1730,6 +1797,26 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    `valid_share` holds the share of its trials that were usable at each</span>
 <span class="sd">    time point (used for the missing data in :meth:`plot`).</span>
 
+<span class="sd">    **Layers and mask policy.** The mask of a channel is that of the mask</span>
+<span class="sd">    policy the segments were cut with (`policy`, e.g. ``"default"``, where</span>
+<span class="sd">    interpolated samples are usable). The segments also keep the layers of</span>
+<span class="sd">    each sample (`layers`, a bit-field per channel with the bits of</span>
+<span class="sd">    `layer_names`, as in :class:`~pypillometry.EyeData`), so another</span>
+<span class="sd">    policy can be applied afterwards without cutting the segments again:</span>
+<span class="sd">    :meth:`missing` gives the share of unusable samples of each segment</span>
+<span class="sd">    under a policy, :meth:`drop_missing` drops the segments with too many</span>
+<span class="sd">    of them (e.g., trials that are mostly interpolated, with</span>
+<span class="sd">    ``policy="strict"``) and :meth:`with_policy` masks the segments under</span>
+<span class="sd">    another policy. Samples masked by later steps (e.g., segments whose</span>
+<span class="sd">    baseline is missing, see</span>
+<span class="sd">    :meth:`SegmentedPupilNamespace.baseline_correct</span>
+<span class="sd">    &lt;pypillometry.segmented.SegmentedPupilNamespace.baseline_correct&gt;`)</span>
+<span class="sd">    stay masked under every policy. Averages have no layers (only their</span>
+<span class="sd">    `valid_share`); neither have channels that are set by hand with a</span>
+<span class="sd">    different shape, nor segments from older files.</span>
+<span class="sd">    :func:`~pypillometry.concat_segments` combines the layers of several</span>
+<span class="sd">    participants.</span>
+
 <span class="sd">    **Uncertainty of the values.** Reconstructed samples (e.g., by</span>
 <span class="sd">    :meth:`TimescaleModel.interpolate(sd=True) &lt;pypillometry.TimescaleModel.interpolate&gt;`)</span>
 <span class="sd">    are not known exactly. If the data have a variable with their standard</span>
@@ -1770,13 +1857,23 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        channel name -&gt; standard error of each value (an array of the shape</span>
 <span class="sd">        of the channel, 0 for values that are known exactly; see above);</span>
 <span class="sd">        channels that are not in it are treated as before</span>
+<span class="sd">    layers : dict, optional</span>
+<span class="sd">        channel name -&gt; layer bit-fields of its samples (unsigned integers,</span>
+<span class="sd">        an array of the shape of the channel; bit i is layer</span>
+<span class="sd">        ``layer_names[i]``); channels that are not in it have no layers</span>
+<span class="sd">    layer_names : list of str, optional</span>
+<span class="sd">        the layer of each bit of `layers`</span>
+<span class="sd">    policy : str, MaskPolicy or list of str, optional</span>
+<span class="sd">        the mask policy of the channels (see</span>
+<span class="sd">        :class:`~pypillometry.MaskPolicy`); needed with `layers`</span>
 
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>
 <span class="sd">    ValueError</span>
 <span class="sd">        if there are no channels, a channel name does not have the form</span>
 <span class="sd">        ``"&lt;eye&gt;_&lt;variable&gt;"``, or the shapes of the channels, the time axis,</span>
-<span class="sd">        the epochs, `valid_share` and `se` do not match, or `se` is negative</span>
+<span class="sd">        the epochs, `valid_share`, `se` and `layers` do not match, `se` is</span>
+<span class="sd">        negative, or `layers` are given without `policy`</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>
@@ -1798,11 +1895,13 @@ window.runMermaid = runMermaid;</script>
 
     <span class="c1"># state (see pypillometry.state); `epochs` is Epochs or Intervals</span>
     <span class="n">_STATE_FIELDS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"name"</span><span class="p">,</span> <span class="s2">"tx"</span><span class="p">,</span> <span class="p">(</span><span class="s2">"data"</span><span class="p">,</span> <span class="s2">"dict:masked"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"epochs"</span><span class="p">,</span> <span class="s2">"tagged"</span><span class="p">),</span>
-                     <span class="s2">"sampling_rate"</span><span class="p">,</span> <span class="s2">"valid_share"</span><span class="p">,</span> <span class="s2">"se"</span><span class="p">)</span>
+                     <span class="s2">"sampling_rate"</span><span class="p">,</span> <span class="s2">"valid_share"</span><span class="p">,</span> <span class="s2">"se"</span><span class="p">,</span> <span class="s2">"layers"</span><span class="p">,</span> <span class="s2">"layer_names"</span><span class="p">,</span>
+                     <span class="p">(</span><span class="s2">"policy"</span><span class="p">,</span> <span class="s2">"policy"</span><span class="p">))</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">tx</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">epochs</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
                  <span class="n">sampling_rate</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">valid_share</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-                 <span class="n">se</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+                 <span class="n">se</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">layers</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">layer_names</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                 <span class="n">policy</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">):</span>
             <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"data must be a dict (channel name -&gt; array of shape "</span>
                             <span class="sa">f</span><span class="s2">"(time points, segments)), got </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">data</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
@@ -1816,6 +1915,9 @@ window.runMermaid = runMermaid;</script>
         <span class="bp">self</span><span class="o">.</span><span class="n">data</span> <span class="o">=</span> <span class="p">{}</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">valid_share</span> <span class="o">=</span> <span class="p">{}</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">se</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">layers</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">layer_names</span> <span class="o">=</span> <span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">n</span><span class="p">)</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="p">(</span><span class="n">layer_names</span> <span class="ow">or</span> <span class="p">[])]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">policy</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">policy</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">_as_policy</span><span class="p">(</span><span class="n">policy</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">channel</span><span class="p">,</span> <span class="n">values</span> <span class="ow">in</span> <span class="n">data</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
             <span class="bp">self</span><span class="p">[</span><span class="n">channel</span><span class="p">]</span> <span class="o">=</span> <span class="n">values</span>
         <span class="k">if</span> <span class="n">epochs</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">epochs</span><span class="p">)</span> <span class="o">!=</span> <span class="bp">self</span><span class="o">.</span><span class="n">n_segments</span><span class="p">:</span>
@@ -1829,6 +1931,21 @@ window.runMermaid = runMermaid;</script>
             <span class="bp">self</span><span class="o">.</span><span class="n">valid_share</span><span class="p">[</span><span class="n">channel</span><span class="p">]</span> <span class="o">=</span> <span class="n">share</span>
         <span class="k">for</span> <span class="n">channel</span><span class="p">,</span> <span class="n">err</span> <span class="ow">in</span> <span class="p">(</span><span class="n">se</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">set_se</span><span class="p">(</span><span class="n">channel</span><span class="p">,</span> <span class="n">err</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">layers</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">policy</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"segments with layers need the mask policy of their channels "</span>
+                             <span class="s2">"(policy=)"</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">channel</span><span class="p">,</span> <span class="n">bits</span> <span class="ow">in</span> <span class="p">(</span><span class="n">layers</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">bits</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">bits</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">bits</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="bp">self</span><span class="p">[</span><span class="n">channel</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"layers of channel </span><span class="si">{</span><span class="n">channel</span><span class="si">!r}</span><span class="s2"> must have the shape of "</span>
+                                 <span class="sa">f</span><span class="s2">"the channel </span><span class="si">{</span><span class="bp">self</span><span class="p">[</span><span class="n">channel</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2">, got </span><span class="si">{</span><span class="n">bits</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">bits</span><span class="o">.</span><span class="n">dtype</span><span class="o">.</span><span class="n">kind</span> <span class="ow">not</span> <span class="ow">in</span> <span class="s2">"ui"</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"layers of channel </span><span class="si">{</span><span class="n">channel</span><span class="si">!r}</span><span class="s2"> must be integer "</span>
+                                 <span class="sa">f</span><span class="s2">"bit-fields, got </span><span class="si">{</span><span class="n">bits</span><span class="o">.</span><span class="n">dtype</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">bits</span><span class="o">.</span><span class="n">size</span> <span class="ow">and</span> <span class="nb">int</span><span class="p">(</span><span class="n">bits</span><span class="o">.</span><span class="n">max</span><span class="p">())</span> <span class="o">&gt;&gt;</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">layer_names</span><span class="p">):</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"layers of channel </span><span class="si">{</span><span class="n">channel</span><span class="si">!r}</span><span class="s2"> have bits that are not "</span>
+                                 <span class="sa">f</span><span class="s2">"in layer_names (</span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">layer_names</span><span class="p">)</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="s1">'none'</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">layers</span><span class="p">[</span><span class="n">channel</span><span class="p">]</span> <span class="o">=</span> <span class="n">bits</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">LAYER_DTYPE</span><span class="p">)</span>
 
 <div class="viewcode-block" id="SegmentedEyeData.set_se">
 <a class="viewcode-back" href="../../api/generated/pypillometry.SegmentedEyeData.html#pypillometry.SegmentedEyeData.set_se">[docs]</a>
@@ -1932,10 +2049,11 @@ window.runMermaid = runMermaid;</script>
                 <span class="bp">self</span><span class="o">.</span><span class="n">valid_share</span><span class="p">[</span><span class="n">channel</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">ma</span><span class="o">.</span><span class="n">getmaskarray</span><span class="p">(</span><span class="n">values</span><span class="p">),</span> <span class="mf">0.</span><span class="p">,</span> <span class="n">share</span><span class="p">)</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="k">del</span> <span class="bp">self</span><span class="o">.</span><span class="n">valid_share</span><span class="p">[</span><span class="n">channel</span><span class="p">]</span>
-        <span class="c1"># ... and its standard errors (unless the shape changes)</span>
-        <span class="n">err</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">se</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">channel</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">err</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">err</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="n">values</span><span class="o">.</span><span class="n">shape</span><span class="p">:</span>
-            <span class="k">del</span> <span class="bp">self</span><span class="o">.</span><span class="n">se</span><span class="p">[</span><span class="n">channel</span><span class="p">]</span>
+        <span class="c1"># ... and its standard errors and layers (unless the shape changes)</span>
+        <span class="k">for</span> <span class="n">store</span> <span class="ow">in</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">se</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">layers</span><span class="p">):</span>
+            <span class="n">arr</span> <span class="o">=</span> <span class="n">store</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">channel</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">arr</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">arr</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="n">values</span><span class="o">.</span><span class="n">shape</span><span class="p">:</span>
+                <span class="k">del</span> <span class="n">store</span><span class="p">[</span><span class="n">channel</span><span class="p">]</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__contains__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">channel</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">channel</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">data</span>
@@ -1946,6 +2064,8 @@ window.runMermaid = runMermaid;</script>
         <span class="n">new</span><span class="o">.</span><span class="n">data</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="p">)</span>
         <span class="n">new</span><span class="o">.</span><span class="n">valid_share</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">valid_share</span><span class="p">)</span>
         <span class="n">new</span><span class="o">.</span><span class="n">se</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">se</span><span class="p">)</span>
+        <span class="n">new</span><span class="o">.</span><span class="n">layers</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">layers</span><span class="p">)</span>
+        <span class="n">new</span><span class="o">.</span><span class="n">layer_names</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">layer_names</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">new</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_with_channels</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">channels</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Self</span><span class="p">:</span>
@@ -1955,6 +2075,7 @@ window.runMermaid = runMermaid;</script>
         <span class="n">new</span><span class="o">.</span><span class="n">valid_share</span> <span class="o">=</span> <span class="p">{</span><span class="n">ch</span><span class="p">:</span> <span class="n">share</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span> <span class="k">for</span> <span class="n">ch</span><span class="p">,</span> <span class="n">share</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">valid_share</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
                            <span class="k">if</span> <span class="n">ch</span> <span class="ow">in</span> <span class="n">channels</span><span class="p">}</span>
         <span class="n">new</span><span class="o">.</span><span class="n">se</span> <span class="o">=</span> <span class="p">{</span><span class="n">ch</span><span class="p">:</span> <span class="n">err</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span> <span class="k">for</span> <span class="n">ch</span><span class="p">,</span> <span class="n">err</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">se</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">ch</span> <span class="ow">in</span> <span class="n">channels</span><span class="p">}</span>
+        <span class="n">new</span><span class="o">.</span><span class="n">layers</span> <span class="o">=</span> <span class="p">{</span><span class="n">ch</span><span class="p">:</span> <span class="n">bits</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span> <span class="k">for</span> <span class="n">ch</span><span class="p">,</span> <span class="n">bits</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">layers</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">ch</span> <span class="ow">in</span> <span class="n">channels</span><span class="p">}</span>
         <span class="k">return</span> <span class="n">new</span>
 
 <div class="viewcode-block" id="SegmentedEyeData.select_channels">
@@ -2044,6 +2165,7 @@ window.runMermaid = runMermaid;</script>
         <span class="n">new</span><span class="o">.</span><span class="n">data</span> <span class="o">=</span> <span class="p">{</span><span class="n">ch</span><span class="p">:</span> <span class="n">arr</span><span class="p">[:,</span> <span class="n">mask</span><span class="p">]</span> <span class="k">for</span> <span class="n">ch</span><span class="p">,</span> <span class="n">arr</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
         <span class="n">new</span><span class="o">.</span><span class="n">valid_share</span> <span class="o">=</span> <span class="p">{</span><span class="n">ch</span><span class="p">:</span> <span class="n">share</span><span class="p">[:,</span> <span class="n">mask</span><span class="p">]</span> <span class="k">for</span> <span class="n">ch</span><span class="p">,</span> <span class="n">share</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">valid_share</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
         <span class="n">new</span><span class="o">.</span><span class="n">se</span> <span class="o">=</span> <span class="p">{</span><span class="n">ch</span><span class="p">:</span> <span class="n">err</span><span class="p">[:,</span> <span class="n">mask</span><span class="p">]</span> <span class="k">for</span> <span class="n">ch</span><span class="p">,</span> <span class="n">err</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">se</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
+        <span class="n">new</span><span class="o">.</span><span class="n">layers</span> <span class="o">=</span> <span class="p">{</span><span class="n">ch</span><span class="p">:</span> <span class="n">bits</span><span class="p">[:,</span> <span class="n">mask</span><span class="p">]</span> <span class="k">for</span> <span class="n">ch</span><span class="p">,</span> <span class="n">bits</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">layers</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
         <span class="n">new</span><span class="o">.</span><span class="n">epochs</span> <span class="o">=</span> <span class="n">_keep_epochs</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">epochs</span><span class="p">,</span> <span class="n">mask</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">new</span>
 
@@ -2132,6 +2254,224 @@ window.runMermaid = runMermaid;</script>
         <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">epochs</span><span class="p">,</span> <span class="n">Epochs</span><span class="p">):</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"the segments have no epochs to select from; use keep()"</span><span class="p">)</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_take</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">epochs</span><span class="o">.</span><span class="n">events</span><span class="o">.</span><span class="n">_filter_mask</span><span class="p">(</span><span class="n">selector</span><span class="p">,</span> <span class="n">exact</span><span class="p">,</span> <span class="o">**</span><span class="n">conditions</span><span class="p">))</span></div>
+
+
+    <span class="c1"># ----------------------------------------------------------------------</span>
+    <span class="c1"># Mask policies</span>
+    <span class="c1"># ----------------------------------------------------------------------</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_policy_mask</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">channel</span><span class="p">,</span> <span class="n">policy</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Mask of `channel` under `policy` (True: unusable sample) from its</span>
+<span class="sd">        layers; samples masked by later steps stay masked."""</span>
+        <span class="n">arr</span> <span class="o">=</span> <span class="bp">self</span><span class="p">[</span><span class="n">channel</span><span class="p">]</span>  <span class="c1"># raises a KeyError if missing</span>
+        <span class="n">bits</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">layers</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">channel</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">bits</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"channel </span><span class="si">{</span><span class="n">channel</span><span class="si">!r}</span><span class="s2"> has no layers (averages, channels set "</span>
+                             <span class="sa">f</span><span class="s2">"by hand and segments from older files have none), so no "</span>
+                             <span class="sa">f</span><span class="s2">"other mask policy can be applied; policy=None uses its mask"</span><span class="p">)</span>
+        <span class="n">values</span> <span class="o">=</span> <span class="n">ma</span><span class="o">.</span><span class="n">getdata</span><span class="p">(</span><span class="n">arr</span><span class="p">)</span>
+        <span class="n">mask</span> <span class="o">=</span> <span class="n">_policy_mask</span><span class="p">(</span><span class="n">bits</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">layer_names</span><span class="p">,</span> <span class="n">policy</span><span class="p">,</span> <span class="n">values</span><span class="p">)</span>
+        <span class="c1"># masked beyond the policy of the segments (e.g., a missing baseline):</span>
+        <span class="c1"># now, or before the policy was changed (layer _MASKED_LAYER)</span>
+        <span class="n">own</span> <span class="o">=</span> <span class="n">_policy_mask</span><span class="p">(</span><span class="n">bits</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">layer_names</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">policy</span><span class="p">,</span> <span class="n">values</span><span class="p">)</span>
+        <span class="n">mask</span> <span class="o">|=</span> <span class="n">ma</span><span class="o">.</span><span class="n">getmaskarray</span><span class="p">(</span><span class="n">arr</span><span class="p">)</span> <span class="o">&amp;</span> <span class="o">~</span><span class="n">own</span>
+        <span class="k">if</span> <span class="n">_MASKED_LAYER</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">layer_names</span><span class="p">:</span>
+            <span class="n">mask</span> <span class="o">|=</span> <span class="p">(</span><span class="n">bits</span> <span class="o">&amp;</span> <span class="p">(</span><span class="mi">1</span> <span class="o">&lt;&lt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">layer_names</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="n">_MASKED_LAYER</span><span class="p">)))</span> <span class="o">!=</span> <span class="mi">0</span>
+        <span class="k">return</span> <span class="n">mask</span>
+
+<div class="viewcode-block" id="SegmentedEyeData.missing">
+<a class="viewcode-back" href="../../api/generated/pypillometry.SegmentedEyeData.html#pypillometry.SegmentedEyeData.missing">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">missing</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">channel</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">policy</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">window</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Share of the samples of each segment of `channel` that are unusable.</span>
+
+<span class="sd">        Without `policy`, these are the masked samples of the channel; with</span>
+<span class="sd">        a `policy`, the samples that are unusable under it (from the layers</span>
+<span class="sd">        of the samples, see above), e.g., ``policy="strict"`` counts the</span>
+<span class="sd">        interpolated samples as missing, too.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        channel : str</span>
+<span class="sd">            channel name (e.g., ``"left_pupil"``)</span>
+<span class="sd">        policy : str, MaskPolicy or list of str, optional</span>
+<span class="sd">            mask policy (see :class:`~pypillometry.MaskPolicy`); default:</span>
+<span class="sd">            the mask of the channel (the policy the segments were cut with,</span>
+<span class="sd">            `policy`)</span>
+<span class="sd">        window : tuple (start, end), optional</span>
+<span class="sd">            time window relative to the event onsets in ms or with units</span>
+<span class="sd">            (start inclusive, end exclusive; None as start or end leaves</span>
+<span class="sd">            that side open), e.g. ``(-200, 0)`` for the baseline; default:</span>
+<span class="sd">            the whole segment</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        np.ndarray</span>
+<span class="sd">            share (0 to 1) of unusable samples, one value per segment</span>
+
+<span class="sd">        Raises</span>
+<span class="sd">        ------</span>
+<span class="sd">        KeyError</span>
+<span class="sd">            if there is no channel `channel`</span>
+<span class="sd">        ValueError</span>
+<span class="sd">            if a `policy` is given and the channel has no layers (e.g.,</span>
+<span class="sd">            averages), the policy names an unknown layer, or the window</span>
+<span class="sd">            contains no time point</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; import pypillometry as pp</span>
+<span class="sd">        &gt;&gt;&gt; from pypillometry import u</span>
+<span class="sd">        &gt;&gt;&gt; d = pp.get_example_data("rlmw_002_short")</span>
+<span class="sd">        &gt;&gt;&gt; seg = d.get_segments(d.get_epochs("S_", (-500, 2500) * u.ms))</span>
+<span class="sd">        &gt;&gt;&gt; seg.missing("left_pupil", policy="strict").shape</span>
+<span class="sd">        (10,)</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="n">policy</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">mask</span> <span class="o">=</span> <span class="n">ma</span><span class="o">.</span><span class="n">getmaskarray</span><span class="p">(</span><span class="bp">self</span><span class="p">[</span><span class="n">channel</span><span class="p">])</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">mask</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_policy_mask</span><span class="p">(</span><span class="n">channel</span><span class="p">,</span> <span class="n">policy</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">mask</span><span class="p">[</span><span class="n">_window_mask</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">tx</span><span class="p">,</span> <span class="n">window</span><span class="p">)]</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="SegmentedEyeData.drop_missing">
+<a class="viewcode-back" href="../../api/generated/pypillometry.SegmentedEyeData.html#pypillometry.SegmentedEyeData.drop_missing">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">drop_missing</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">max_share</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">policy</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">window</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">channels</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                     <span class="n">eyes</span><span class="o">=</span><span class="p">[],</span> <span class="n">variables</span><span class="o">=</span><span class="p">[])</span> <span class="o">-&gt;</span> <span class="s1">'SegmentedEyeData'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        New segments without the segments that have too many unusable samples.</span>
+
+<span class="sd">        A segment is dropped if the share of its unusable samples (see</span>
+<span class="sd">        :meth:`missing`) is above `max_share` in any of the channels. The</span>
+<span class="sd">        number of dropped segments is logged.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        max_share : float</span>
+<span class="sd">            largest share (0 to 1) of unusable samples that is kept</span>
+<span class="sd">        policy : str, MaskPolicy or list of str, optional</span>
+<span class="sd">            mask policy for the unusable samples, e.g. ``"strict"``</span>
+<span class="sd">            (interpolated samples count as missing); default: the mask of</span>
+<span class="sd">            the channels (see :meth:`missing`)</span>
+<span class="sd">        window : tuple (start, end), optional</span>
+<span class="sd">            time window in ms or with units (e.g., ``(-200, 0)`` for the</span>
+<span class="sd">            baseline); default: the whole segment</span>
+<span class="sd">        channels : str or list of str, optional</span>
+<span class="sd">            channels to check (e.g., ``"left_pupil"``); if None, those of</span>
+<span class="sd">            `eyes` and `variables`</span>
+<span class="sd">        eyes : str or list of str, optional</span>
+<span class="sd">            eyes to check if `channels` is None (default: all)</span>
+<span class="sd">        variables : str or list of str, optional</span>
+<span class="sd">            variables to check if `channels` is None (e.g., ``"pupil"``;</span>
+<span class="sd">            default: all)</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        SegmentedEyeData</span>
+<span class="sd">            new object with the remaining segments (all channels)</span>
+
+<span class="sd">        Raises</span>
+<span class="sd">        ------</span>
+<span class="sd">        ValueError</span>
+<span class="sd">            if `max_share` is not between 0 and 1, or see :meth:`missing`</span>
+<span class="sd">        KeyError</span>
+<span class="sd">            if a channel, eye or variable does not exist</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        Trials whose pupil is more than 50 % missing or interpolated:</span>
+
+<span class="sd">        &gt;&gt;&gt; import pypillometry as pp</span>
+<span class="sd">        &gt;&gt;&gt; from pypillometry import u</span>
+<span class="sd">        &gt;&gt;&gt; d = pp.get_example_data("rlmw_002_short")</span>
+<span class="sd">        &gt;&gt;&gt; seg = d.get_segments(d.get_epochs("S_", (-500, 2500) * u.ms))</span>
+<span class="sd">        &gt;&gt;&gt; seg = seg.drop_missing(0.5, policy="strict", variables="pupil")</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">max_share</span> <span class="o">&lt;=</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"max_share must be between 0 and 1, got </span><span class="si">{</span><span class="n">max_share</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">channels</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">_as_list</span><span class="p">(</span><span class="n">eyes</span><span class="p">)</span> <span class="ow">or</span> <span class="n">_as_list</span><span class="p">(</span><span class="n">variables</span><span class="p">):</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"give either channels or eyes/variables, not both"</span><span class="p">)</span>
+            <span class="n">channels</span> <span class="o">=</span> <span class="n">_as_list</span><span class="p">(</span><span class="n">channels</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">channels</span> <span class="o">=</span> <span class="n">_select_channels</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">channels</span><span class="p">,</span> <span class="n">eyes</span><span class="p">,</span> <span class="n">variables</span><span class="p">)</span>
+        <span class="n">share</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">([</span><span class="bp">self</span><span class="o">.</span><span class="n">missing</span><span class="p">(</span><span class="n">ch</span><span class="p">,</span> <span class="n">policy</span><span class="p">,</span> <span class="n">window</span><span class="p">)</span> <span class="k">for</span> <span class="n">ch</span> <span class="ow">in</span> <span class="n">channels</span><span class="p">],</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+        <span class="n">keep</span> <span class="o">=</span> <span class="n">share</span> <span class="o">&lt;=</span> <span class="n">max_share</span>
+        <span class="k">if</span> <span class="n">policy</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">how</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"policy </span><span class="si">{</span><span class="n">_as_policy</span><span class="p">(</span><span class="n">policy</span><span class="p">)</span><span class="o">.</span><span class="n">name</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="n">_as_policy</span><span class="p">(</span><span class="n">policy</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">how</span> <span class="o">=</span> <span class="s2">"masked"</span>
+        <span class="n">where</span> <span class="o">=</span> <span class="s2">""</span> <span class="k">if</span> <span class="n">window</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="sa">f</span><span class="s2">" in window </span><span class="si">{</span><span class="n">window</span><span class="si">}</span><span class="s2">"</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">: dropped </span><span class="si">{</span><span class="nb">int</span><span class="p">((</span><span class="o">~</span><span class="n">keep</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span><span class="si">}</span><span class="s2"> of </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">n_segments</span><span class="si">}</span><span class="s2"> "</span>
+                    <span class="sa">f</span><span class="s2">"segments with more than </span><span class="si">{</span><span class="n">max_share</span><span class="si">:</span><span class="s2">.0%</span><span class="si">}</span><span class="s2"> unusable samples (</span><span class="si">{</span><span class="n">how</span><span class="si">}</span><span class="s2">"</span>
+                    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">where</span><span class="si">}</span><span class="s2">; </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">channels</span><span class="p">)</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_take</span><span class="p">(</span><span class="n">keep</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="SegmentedEyeData.with_policy">
+<a class="viewcode-back" href="../../api/generated/pypillometry.SegmentedEyeData.html#pypillometry.SegmentedEyeData.with_policy">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">with_policy</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">policy</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'SegmentedEyeData'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        New segments masked under another mask policy.</span>
+
+<span class="sd">        The masks are computed from the layers of the samples, as if the</span>
+<span class="sd">        segments had been cut with `policy`; the values are not changed</span>
+<span class="sd">        (e.g., a baseline correction is not recomputed). Samples that were</span>
+<span class="sd">        masked by later steps (e.g., segments whose baseline is missing)</span>
+<span class="sd">        stay masked. Channels without layers (see above) keep their mask,</span>
+<span class="sd">        with a warning.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        policy : str, MaskPolicy or list of str</span>
+<span class="sd">            the mask policy (see :class:`~pypillometry.MaskPolicy`), e.g.</span>
+<span class="sd">            ``"strict"`` (interpolated samples are masked, too)</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        SegmentedEyeData</span>
+<span class="sd">            new object with the masks of `policy`</span>
+
+<span class="sd">        Raises</span>
+<span class="sd">        ------</span>
+<span class="sd">        ValueError</span>
+<span class="sd">            if no channel has layers or the policy names an unknown layer</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; import pypillometry as pp</span>
+<span class="sd">        &gt;&gt;&gt; from pypillometry import u</span>
+<span class="sd">        &gt;&gt;&gt; d = pp.get_example_data("rlmw_002_short")</span>
+<span class="sd">        &gt;&gt;&gt; seg = d.get_segments(d.get_epochs("S_", (-500, 2500) * u.ms))</span>
+<span class="sd">        &gt;&gt;&gt; strict = seg.with_policy("strict")</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">layers</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"the segments have no layers (averages and segments from "</span>
+                             <span class="s2">"older files have none), so no other mask policy can be "</span>
+                             <span class="s2">"applied"</span><span class="p">)</span>
+        <span class="n">new</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_copy</span><span class="p">()</span>
+        <span class="n">masks</span> <span class="o">=</span> <span class="p">{</span><span class="n">ch</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_policy_mask</span><span class="p">(</span><span class="n">ch</span><span class="p">,</span> <span class="n">policy</span><span class="p">)</span> <span class="k">for</span> <span class="n">ch</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">layers</span><span class="p">}</span>
+        <span class="k">for</span> <span class="n">ch</span><span class="p">,</span> <span class="n">mask</span> <span class="ow">in</span> <span class="n">masks</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">bits</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">layers</span><span class="p">[</span><span class="n">ch</span><span class="p">]</span>
+            <span class="n">values</span> <span class="o">=</span> <span class="n">ma</span><span class="o">.</span><span class="n">getdata</span><span class="p">(</span><span class="bp">self</span><span class="p">[</span><span class="n">ch</span><span class="p">])</span>
+            <span class="c1"># remember the samples masked beyond the policy of the segments</span>
+            <span class="n">later</span> <span class="o">=</span> <span class="n">ma</span><span class="o">.</span><span class="n">getmaskarray</span><span class="p">(</span><span class="bp">self</span><span class="p">[</span><span class="n">ch</span><span class="p">])</span> <span class="o">&amp;</span> \
+                <span class="o">~</span><span class="n">_policy_mask</span><span class="p">(</span><span class="n">bits</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">layer_names</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">policy</span><span class="p">,</span> <span class="n">values</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">later</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
+                <span class="k">if</span> <span class="n">_MASKED_LAYER</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">new</span><span class="o">.</span><span class="n">layer_names</span><span class="p">:</span>
+                    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">new</span><span class="o">.</span><span class="n">layer_names</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="n">MAX_LAYERS</span><span class="p">:</span>
+                        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"cannot change the policy: all </span><span class="si">{</span><span class="n">MAX_LAYERS</span><span class="si">}</span><span class="s2"> "</span>
+                                         <span class="sa">f</span><span class="s2">"layers are used"</span><span class="p">)</span>
+                    <span class="n">new</span><span class="o">.</span><span class="n">layer_names</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">_MASKED_LAYER</span><span class="p">)</span>
+                <span class="n">bit</span> <span class="o">=</span> <span class="n">LAYER_DTYPE</span><span class="p">(</span><span class="mi">1</span> <span class="o">&lt;&lt;</span> <span class="n">new</span><span class="o">.</span><span class="n">layer_names</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="n">_MASKED_LAYER</span><span class="p">))</span>
+                <span class="n">bits</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">later</span><span class="p">,</span> <span class="n">bits</span> <span class="o">|</span> <span class="n">bit</span><span class="p">,</span> <span class="n">bits</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">LAYER_DTYPE</span><span class="p">)</span>
+            <span class="n">new</span><span class="o">.</span><span class="n">layers</span><span class="p">[</span><span class="n">ch</span><span class="p">]</span> <span class="o">=</span> <span class="n">bits</span>
+            <span class="n">new</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="n">ch</span><span class="p">]</span> <span class="o">=</span> <span class="n">ma</span><span class="o">.</span><span class="n">masked_array</span><span class="p">(</span><span class="n">values</span><span class="o">.</span><span class="n">copy</span><span class="p">(),</span> <span class="n">mask</span><span class="o">=</span><span class="n">mask</span><span class="p">)</span>
+        <span class="n">others</span> <span class="o">=</span> <span class="p">[</span><span class="n">ch</span> <span class="k">for</span> <span class="n">ch</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">channels</span> <span class="k">if</span> <span class="n">ch</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">layers</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">others</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="sa">f</span><span class="s2">"channels without layers keep their mask: </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">others</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="n">new</span><span class="o">.</span><span class="n">policy</span> <span class="o">=</span> <span class="n">_as_policy</span><span class="p">(</span><span class="n">policy</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">new</span></div>
 
 
     <span class="c1"># ----------------------------------------------------------------------</span>
@@ -2345,7 +2685,10 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        policy : str, MaskPolicy or list of str</span>
 <span class="sd">            mask policy of the segments: the samples that are unusable under</span>
 <span class="sd">            it are masked (see :meth:`~pypillometry.EyeData.mask`);</span>
-<span class="sd">            default ``"default"`` (interpolated samples are used)</span>
+<span class="sd">            default ``"default"`` (interpolated samples are used). The</span>
+<span class="sd">            segments keep the layers of the samples, so that other policies</span>
+<span class="sd">            can be applied later (see :meth:`missing`,</span>
+<span class="sd">            :meth:`drop_missing` and :meth:`with_policy`).</span>
 <span class="sd">        eyes : str or list of str, optional</span>
 <span class="sd">            eyes to extract if `channels` is None (default: all)</span>
 <span class="sd">        variables : str or list of str, optional</span>
@@ -2384,13 +2727,14 @@ window.runMermaid = runMermaid;</script>
             <span class="n">name</span> <span class="o">=</span> <span class="n">epochs</span><span class="o">.</span><span class="n">label</span> <span class="k">if</span> <span class="n">epochs</span><span class="o">.</span><span class="n">label</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="s2">"segments"</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">epochs</span><span class="p">,</span> <span class="n">Intervals</span><span class="p">):</span>
             <span class="n">epochs</span> <span class="o">=</span> <span class="n">_epochs_from_spans</span><span class="p">(</span><span class="n">eyedata</span><span class="p">,</span> <span class="n">epochs</span><span class="p">)</span>
-        <span class="n">data</span><span class="p">,</span> <span class="n">se</span> <span class="o">=</span> <span class="p">{},</span> <span class="p">{}</span>
+        <span class="n">data</span><span class="p">,</span> <span class="n">se</span><span class="p">,</span> <span class="n">layers</span> <span class="o">=</span> <span class="p">{},</span> <span class="p">{},</span> <span class="p">{}</span>
         <span class="k">for</span> <span class="n">ch</span> <span class="ow">in</span> <span class="n">channels</span><span class="p">:</span>
-            <span class="n">tx</span><span class="p">,</span> <span class="n">data</span><span class="p">[</span><span class="n">ch</span><span class="p">]</span> <span class="o">=</span> <span class="n">_extract_epochs</span><span class="p">(</span><span class="n">eyedata</span><span class="p">,</span> <span class="n">epochs</span><span class="p">,</span> <span class="n">ch</span><span class="p">,</span> <span class="n">policy</span><span class="p">)</span>
+            <span class="n">tx</span><span class="p">,</span> <span class="n">data</span><span class="p">[</span><span class="n">ch</span><span class="p">],</span> <span class="n">layers</span><span class="p">[</span><span class="n">ch</span><span class="p">]</span> <span class="o">=</span> <span class="n">_extract_epochs</span><span class="p">(</span><span class="n">eyedata</span><span class="p">,</span> <span class="n">epochs</span><span class="p">,</span> <span class="n">ch</span><span class="p">,</span> <span class="n">policy</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">ch</span> <span class="o">+</span> <span class="n">SD_SUFFIX</span> <span class="ow">in</span> <span class="n">eyedata</span><span class="o">.</span><span class="n">data</span><span class="p">:</span>
                 <span class="n">se</span><span class="p">[</span><span class="n">ch</span><span class="p">]</span> <span class="o">=</span> <span class="n">_extract_values</span><span class="p">(</span><span class="n">eyedata</span><span class="p">,</span> <span class="n">epochs</span><span class="p">,</span> <span class="n">ch</span> <span class="o">+</span> <span class="n">SD_SUFFIX</span><span class="p">)</span>
         <span class="k">return</span> <span class="bp">cls</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span> <span class="n">tx</span><span class="o">=</span><span class="n">tx</span><span class="p">,</span> <span class="n">data</span><span class="o">=</span><span class="n">data</span><span class="p">,</span> <span class="n">epochs</span><span class="o">=</span><span class="n">epochs</span><span class="p">,</span> <span class="n">sampling_rate</span><span class="o">=</span><span class="n">eyedata</span><span class="o">.</span><span class="n">fs</span><span class="p">,</span>
-                   <span class="n">se</span><span class="o">=</span><span class="n">se</span><span class="p">)</span></div>
+                   <span class="n">se</span><span class="o">=</span><span class="n">se</span><span class="p">,</span> <span class="n">layers</span><span class="o">=</span><span class="n">layers</span><span class="p">,</span> <span class="n">layer_names</span><span class="o">=</span><span class="n">eyedata</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">layer_names</span><span class="p">,</span>
+                   <span class="n">policy</span><span class="o">=</span><span class="n">policy</span><span class="p">)</span></div>
 
 
     <span class="c1"># ----------------------------------------------------------------------</span>
@@ -2924,13 +3268,17 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
 <span class="sd">    SegmentedEyeData</span>
-<span class="sd">        the stacked segments</span>
+<span class="sd">        the stacked segments; their layers are the union of the layers of</span>
+<span class="sd">        all segments (a layer that some segments do not have is not set in</span>
+<span class="sd">        their columns). Segments with different mask policies (`policy`)</span>
+<span class="sd">        are combined without layers (with a warning).</span>
 
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>
 <span class="sd">    ValueError</span>
-<span class="sd">        if `segments` is empty, the time axes differ, or the epochs already</span>
-<span class="sd">        have a metadata column `key`</span>
+<span class="sd">        if `segments` is empty, the time axes differ, the epochs already</span>
+<span class="sd">        have a metadata column `key`, or the segments have more than 16</span>
+<span class="sd">        different layers together</span>
 <span class="sd">    KeyError</span>
 <span class="sd">        if segments lack a channel</span>
 
@@ -2992,9 +3340,30 @@ window.runMermaid = runMermaid;</script>
     <span class="n">se</span> <span class="o">=</span> <span class="p">{</span><span class="n">ch</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([</span><span class="n">seg</span><span class="o">.</span><span class="n">se</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">ch</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">seg</span><span class="p">[</span><span class="n">ch</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span><span class="p">))</span> <span class="k">for</span> <span class="n">seg</span> <span class="ow">in</span> <span class="n">segments</span><span class="p">],</span>
                              <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
           <span class="k">for</span> <span class="n">ch</span> <span class="ow">in</span> <span class="n">channels</span> <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="n">ch</span> <span class="ow">in</span> <span class="n">seg</span><span class="o">.</span><span class="n">se</span> <span class="k">for</span> <span class="n">seg</span> <span class="ow">in</span> <span class="n">segments</span><span class="p">)}</span>
+    <span class="c1"># layers: the union of the layers of all segments (bits of layers that</span>
+    <span class="c1"># a segment does not have are 0); only for the same mask policy</span>
+    <span class="n">same_policy</span> <span class="o">=</span> <span class="nb">len</span><span class="p">({</span><span class="n">_policy_key</span><span class="p">(</span><span class="n">seg</span><span class="o">.</span><span class="n">policy</span><span class="p">)</span> <span class="k">for</span> <span class="n">seg</span> <span class="ow">in</span> <span class="n">segments</span><span class="p">})</span> <span class="o">==</span> <span class="mi">1</span>
+    <span class="n">policy</span> <span class="o">=</span> <span class="n">first</span><span class="o">.</span><span class="n">policy</span> <span class="k">if</span> <span class="n">same_policy</span> <span class="k">else</span> <span class="kc">None</span>
+    <span class="n">with_layers</span> <span class="o">=</span> <span class="p">[</span><span class="n">ch</span> <span class="k">for</span> <span class="n">ch</span> <span class="ow">in</span> <span class="n">channels</span> <span class="k">if</span> <span class="nb">all</span><span class="p">(</span><span class="n">ch</span> <span class="ow">in</span> <span class="n">seg</span><span class="o">.</span><span class="n">layers</span> <span class="k">for</span> <span class="n">seg</span> <span class="ow">in</span> <span class="n">segments</span><span class="p">)]</span>
+    <span class="n">partly</span> <span class="o">=</span> <span class="p">[</span><span class="n">ch</span> <span class="k">for</span> <span class="n">ch</span> <span class="ow">in</span> <span class="n">channels</span> <span class="k">if</span> <span class="n">ch</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">with_layers</span>
+              <span class="ow">and</span> <span class="nb">any</span><span class="p">(</span><span class="n">ch</span> <span class="ow">in</span> <span class="n">seg</span><span class="o">.</span><span class="n">layers</span> <span class="k">for</span> <span class="n">seg</span> <span class="ow">in</span> <span class="n">segments</span><span class="p">)]</span>
+    <span class="n">layers</span><span class="p">,</span> <span class="n">layer_names</span> <span class="o">=</span> <span class="p">{},</span> <span class="p">[]</span>
+    <span class="k">if</span> <span class="p">(</span><span class="n">with_layers</span> <span class="ow">or</span> <span class="n">partly</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">same_policy</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"the segments have different mask policies; the combined segments "</span>
+                       <span class="s2">"have no layers (use with_policy() first to combine them)"</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="n">with_layers</span><span class="p">:</span>
+        <span class="n">layer_names</span> <span class="o">=</span> <span class="n">_union_layer_names</span><span class="p">([</span><span class="n">seg</span><span class="o">.</span><span class="n">layer_names</span> <span class="k">for</span> <span class="n">seg</span> <span class="ow">in</span> <span class="n">segments</span><span class="p">])</span>
+        <span class="n">layers</span> <span class="o">=</span> <span class="p">{</span><span class="n">ch</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([</span><span class="n">_remap_layers</span><span class="p">(</span><span class="n">seg</span><span class="o">.</span><span class="n">layers</span><span class="p">[</span><span class="n">ch</span><span class="p">],</span> <span class="n">seg</span><span class="o">.</span><span class="n">layer_names</span><span class="p">,</span>
+                                                    <span class="n">layer_names</span><span class="p">)</span> <span class="k">for</span> <span class="n">seg</span> <span class="ow">in</span> <span class="n">segments</span><span class="p">],</span>
+                                     <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+                  <span class="k">for</span> <span class="n">ch</span> <span class="ow">in</span> <span class="n">with_layers</span><span class="p">}</span>
+    <span class="k">if</span> <span class="n">partly</span> <span class="ow">and</span> <span class="n">same_policy</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="sa">f</span><span class="s2">"some segments have no layers for </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">partly</span><span class="p">)</span><span class="si">}</span><span class="s2">; the "</span>
+                       <span class="sa">f</span><span class="s2">"combined segments have none for these channels"</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">SegmentedEyeData</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">first</span><span class="o">.</span><span class="n">name</span> <span class="k">if</span> <span class="n">name</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">name</span><span class="p">,</span> <span class="n">tx</span><span class="o">=</span><span class="n">first</span><span class="o">.</span><span class="n">tx</span><span class="o">.</span><span class="n">copy</span><span class="p">(),</span>
                             <span class="n">data</span><span class="o">=</span><span class="n">data</span><span class="p">,</span> <span class="n">epochs</span><span class="o">=</span><span class="n">epochs</span><span class="p">,</span> <span class="n">sampling_rate</span><span class="o">=</span><span class="n">first</span><span class="o">.</span><span class="n">sampling_rate</span><span class="p">,</span>
-                            <span class="n">valid_share</span><span class="o">=</span><span class="n">shares</span><span class="p">,</span> <span class="n">se</span><span class="o">=</span><span class="n">se</span><span class="p">)</span></div>
+                            <span class="n">valid_share</span><span class="o">=</span><span class="n">shares</span><span class="p">,</span> <span class="n">se</span><span class="o">=</span><span class="n">se</span><span class="p">,</span> <span class="n">layers</span><span class="o">=</span><span class="n">layers</span><span class="p">,</span>
+                            <span class="n">layer_names</span><span class="o">=</span><span class="n">layer_names</span><span class="p">,</span> <span class="n">policy</span><span class="o">=</span><span class="n">policy</span><span class="p">)</span></div>
 
 
 
@@ -3094,8 +3463,8 @@ window.runMermaid = runMermaid;</script>
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
-<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -3128,7 +3497,7 @@ window.runMermaid = runMermaid;</script>
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.24.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
 </p></div>
       
     </div>

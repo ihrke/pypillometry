@@ -25,8 +25,8 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../../../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
-<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+  <link href="../../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../../../_static/plot_directive.css" />
@@ -36,10 +36,10 @@
     <link rel="stylesheet" type="text/css" href="../../../_static/custom.css?v=e89b0eda" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../../../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
-<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
     <script src="../../../_static/documentation_options.js?v=b627b0b9"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
@@ -1176,7 +1176,9 @@ window.runMermaid = runMermaid;</script>
 <span class="k">def</span><span class="w"> </span><span class="nf">detect_blinks</span><span class="p">(</span><span class="n">sy</span><span class="p">,</span> <span class="n">smooth_winsize</span><span class="p">,</span> <span class="n">flank_low</span><span class="p">,</span> <span class="n">flank_high</span><span class="p">,</span> <span class="n">min_len</span><span class="p">,</span> <span class="n">max_len</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
                   <span class="n">flank_min_len</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">require</span><span class="o">=</span><span class="s2">"either"</span><span class="p">,</span> <span class="n">tolerance</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
                   <span class="n">unusable</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">max_gap</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">"velocity"</span><span class="p">,</span> <span class="n">noise</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">smooth</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span>
-                  <span class="n">min_scale</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">max_scale</span><span class="o">=</span><span class="mi">300</span><span class="p">,</span> <span class="n">z</span><span class="o">=</span><span class="mf">4.0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
+                  <span class="n">min_scale</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">max_scale</span><span class="o">=</span><span class="mi">300</span><span class="p">,</span> <span class="n">z</span><span class="o">=</span><span class="mf">4.0</span><span class="p">,</span> <span class="n">ratio</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">max_fragment</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+                  <span class="n">max_fragment_dev</span><span class="o">=</span><span class="mf">0.4</span><span class="p">,</span> <span class="n">candidates</span><span class="o">=</span><span class="kc">False</span>
+                  <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]</span> <span class="o">|</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Blinks in the pupil signal `sy`: runs of missing samples (NaN) whose</span>
 <span class="sd">    flanks look like a blink (for dips without missing samples, see</span>
@@ -1197,6 +1199,17 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    for beyond them. A stretch of masked samples without missing ones is</span>
 <span class="sd">    not a blink. On a side without a flank, the blink ends with the missing</span>
 <span class="sd">    samples (the masked ones stay masked by their own layer).</span>
+
+<span class="sd">    During a long closure, the tracker often finds a "pupil" between the</span>
+<span class="sd">    missing samples for a few ms at a time (e.g., the part that the lid</span>
+<span class="sd">    leaves free), far from the size of the pupil. With `ratio` and</span>
+<span class="sd">    `max_fragment`, such fragments join the dropouts on both sides into</span>
+<span class="sd">    one: a stretch of data between two dropouts of at most `max_fragment`</span>
+<span class="sd">    samples whose median `ratio` (the signal relative to the local pupil</span>
+<span class="sd">    size) is off from 1 by more than `max_fragment_dev`. The flanks are</span>
+<span class="sd">    then looked for at the outer edges of the joined dropout, and a blink</span>
+<span class="sd">    includes the fragments. A fragment of a plausible size ends the</span>
+<span class="sd">    dropout, so that blinks with a short opening between them stay apart.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -1243,6 +1256,19 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        ``method="excess"``, see :func:`excess_flank`)</span>
 <span class="sd">    z : float</span>
 <span class="sd">        threshold of the excess change (``method="excess"``)</span>
+<span class="sd">    ratio : np.ndarray, optional</span>
+<span class="sd">        the signal relative to the local pupil size (1: the usual size),</span>
+<span class="sd">        for the fragments between dropouts (see above); None: no fragments</span>
+<span class="sd">        are joined</span>
+<span class="sd">    max_fragment : int</span>
+<span class="sd">        longest stretch of data (samples) between two dropouts that can</span>
+<span class="sd">        join them (default 0: none)</span>
+<span class="sd">    max_fragment_dev : float</span>
+<span class="sd">        how far the median `ratio` of a fragment has to be from 1 to join</span>
+<span class="sd">        the dropouts (default 0.4: outside 60-140 % of the pupil size)</span>
+<span class="sd">    candidates : bool</span>
+<span class="sd">        also return the dropouts that are not blinks for lack of a flank</span>
+<span class="sd">        (see Returns)</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
@@ -1251,6 +1277,12 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        (sorted; with their flanks, i.e. from the start of the closing to</span>
 <span class="sd">        the end of the reopening), and the runs of missing samples that are</span>
 <span class="sd">        not blinks</span>
+<span class="sd">    candidates : np.ndarray, only with `candidates`</span>
+<span class="sd">        array (n x 4) of the dropouts in `other` that are no blinks only</span>
+<span class="sd">        because no flank (or not both, with ``require="both"``) was found,</span>
+<span class="sd">        i.e. not too long: first/last missing sample and first/last sample</span>
+<span class="sd">        with the flanks that were found (all inclusive). Evidence from</span>
+<span class="sd">        elsewhere (e.g., a blink of the other eye) can make them blinks.</span>
 <span class="sd">    """</span>
     <span class="k">if</span> <span class="n">require</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"either"</span><span class="p">,</span> <span class="s2">"both"</span><span class="p">,</span> <span class="s2">"none"</span><span class="p">):</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"require must be 'either', 'both' or 'none', got </span><span class="si">{</span><span class="n">require</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
@@ -1266,20 +1298,11 @@ window.runMermaid = runMermaid;</script>
               <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">unusable</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span> <span class="o">&amp;</span> <span class="o">~</span><span class="n">missing</span><span class="p">)</span>
     <span class="n">vel_back</span><span class="p">,</span> <span class="n">vel_fwd</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">_velocity_profiles</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">masked</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span> <span class="n">sy</span><span class="p">),</span> <span class="n">smooth_winsize</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">vel_back</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">empty</span><span class="p">,</span> <span class="n">empty</span>
+        <span class="k">return</span> <span class="p">(</span><span class="n">empty</span><span class="p">,</span> <span class="n">empty</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="mi">0</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">))</span> <span class="k">if</span> <span class="n">candidates</span> <span class="k">else</span> <span class="p">(</span><span class="n">empty</span><span class="p">,</span> <span class="n">empty</span><span class="p">)</span>
     <span class="n">no_data</span> <span class="o">=</span> <span class="n">missing</span> <span class="o">|</span> <span class="n">masked</span>
 
-    <span class="n">blinks</span><span class="p">,</span> <span class="n">other</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[]</span>
-    <span class="c1"># dropouts: runs of missing or masked samples with at least one missing</span>
-    <span class="c1"># sample; the flanks are looked for beyond the masked samples next to</span>
-    <span class="c1"># the missing ones (e.g., the margin of another mask), the blink itself</span>
-    <span class="c1"># is about the missing samples (s to e)</span>
-    <span class="n">run_starts</span><span class="p">,</span> <span class="n">run_ends</span> <span class="o">=</span> <span class="n">_threshold_runs</span><span class="p">(</span><span class="n">no_data</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
-    <span class="k">for</span> <span class="n">rs</span><span class="p">,</span> <span class="n">re_</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">run_starts</span><span class="o">.</span><span class="n">tolist</span><span class="p">(),</span> <span class="n">run_ends</span><span class="o">.</span><span class="n">tolist</span><span class="p">()):</span>
-        <span class="n">miss</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">missing</span><span class="p">[</span><span class="n">rs</span><span class="p">:</span><span class="n">re_</span> <span class="o">+</span> <span class="mi">1</span><span class="p">])</span>
-        <span class="k">if</span> <span class="n">miss</span><span class="o">.</span><span class="n">size</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
-            <span class="k">continue</span>                               <span class="c1"># masked only: no blink</span>
-        <span class="n">s</span><span class="p">,</span> <span class="n">e</span> <span class="o">=</span> <span class="n">rs</span> <span class="o">+</span> <span class="nb">int</span><span class="p">(</span><span class="n">miss</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span> <span class="n">rs</span> <span class="o">+</span> <span class="nb">int</span><span class="p">(</span><span class="n">miss</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>
+    <span class="n">blinks</span><span class="p">,</span> <span class="n">other</span><span class="p">,</span> <span class="n">cands</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[],</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">rs</span><span class="p">,</span> <span class="n">re_</span><span class="p">,</span> <span class="n">s</span><span class="p">,</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">_dropouts</span><span class="p">(</span><span class="n">missing</span><span class="p">,</span> <span class="n">no_data</span><span class="p">,</span> <span class="n">ratio</span><span class="p">,</span> <span class="n">max_fragment</span><span class="p">,</span> <span class="n">max_fragment_dev</span><span class="p">):</span>
         <span class="n">dur</span> <span class="o">=</span> <span class="n">e</span> <span class="o">-</span> <span class="n">s</span> <span class="o">+</span> <span class="mi">1</span>
         <span class="k">if</span> <span class="n">max_len</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">dur</span> <span class="o">&gt;</span> <span class="n">max_len</span><span class="p">:</span>
             <span class="n">other</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">s</span><span class="p">,</span> <span class="n">e</span><span class="p">))</span>
@@ -1308,20 +1331,63 @@ window.runMermaid = runMermaid;</script>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">is_blink</span> <span class="o">=</span> <span class="nb">all</span><span class="p">(</span><span class="n">evidence</span><span class="p">)</span>
         <span class="c1"># the blink includes its flanks (the closing and the reopening)</span>
-        <span class="n">first</span> <span class="o">=</span> <span class="n">before</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="n">is_blink</span> <span class="ow">and</span> <span class="n">before</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">before</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="k">else</span> <span class="n">s</span>
-        <span class="n">last</span> <span class="o">=</span> <span class="n">after</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="n">is_blink</span> <span class="ow">and</span> <span class="n">after</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">after</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="k">else</span> <span class="n">e</span>
+        <span class="n">first</span> <span class="o">=</span> <span class="n">before</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="n">before</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">before</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="k">else</span> <span class="n">s</span>
+        <span class="n">last</span> <span class="o">=</span> <span class="n">after</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="n">after</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">after</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="k">else</span> <span class="n">e</span>
         <span class="n">length</span> <span class="o">=</span> <span class="n">last</span> <span class="o">-</span> <span class="n">first</span> <span class="o">+</span> <span class="mi">1</span>
-        <span class="k">if</span> <span class="n">is_blink</span> <span class="ow">and</span> <span class="p">(</span><span class="n">max_len</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">length</span> <span class="o">&lt;=</span> <span class="n">max_len</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">max_len</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">length</span> <span class="o">&gt;</span> <span class="n">max_len</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">dur</span> <span class="o">&gt;=</span> <span class="n">min_len</span><span class="p">:</span>
+                <span class="n">other</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">s</span><span class="p">,</span> <span class="n">e</span><span class="p">))</span>
+        <span class="k">elif</span> <span class="n">is_blink</span><span class="p">:</span>
             <span class="k">if</span> <span class="n">length</span> <span class="o">&gt;=</span> <span class="n">min_len</span><span class="p">:</span>
                 <span class="n">blinks</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">first</span><span class="p">,</span> <span class="n">last</span><span class="p">))</span>
         <span class="k">elif</span> <span class="n">dur</span> <span class="o">&gt;=</span> <span class="n">min_len</span><span class="p">:</span>
             <span class="n">other</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">s</span><span class="p">,</span> <span class="n">e</span><span class="p">))</span>
+            <span class="k">if</span> <span class="n">length</span> <span class="o">&gt;=</span> <span class="n">min_len</span><span class="p">:</span>
+                <span class="n">cands</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">s</span><span class="p">,</span> <span class="n">e</span><span class="p">,</span> <span class="n">first</span><span class="p">,</span> <span class="n">last</span><span class="p">))</span>
 
     <span class="n">blinks</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">blinks</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
     <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">blinks</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>                 <span class="c1"># flanks of close blinks can overlap</span>
         <span class="n">blinks</span> <span class="o">=</span> <span class="n">_merge_overlapping</span><span class="p">(</span><span class="n">blinks</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">blinks</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">other</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span></div>
+    <span class="n">other</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">other</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">candidates</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">blinks</span><span class="p">,</span> <span class="n">other</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">cands</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">blinks</span><span class="p">,</span> <span class="n">other</span></div>
 
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_dropouts</span><span class="p">(</span><span class="n">missing</span><span class="p">,</span> <span class="n">no_data</span><span class="p">,</span> <span class="n">ratio</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">max_fragment</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">max_dev</span><span class="o">=</span><span class="mf">0.4</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    The dropouts of :func:`detect_blinks`: runs of missing or masked samples</span>
+<span class="sd">    with at least one missing sample, joined across fragments of data far</span>
+<span class="sd">    from the pupil size (`ratio` off from 1 by more than `max_dev`, at most</span>
+<span class="sd">    `max_fragment` samples). Yields ``(rs, re, s, e)``: first and last</span>
+<span class="sd">    sample of the dropout (with the masked samples at its ends, beyond which</span>
+<span class="sd">    the flanks are looked for) and its first and last missing sample (all</span>
+<span class="sd">    inclusive).</span>
+<span class="sd">    """</span>
+    <span class="n">run_starts</span><span class="p">,</span> <span class="n">run_ends</span> <span class="o">=</span> <span class="n">_threshold_runs</span><span class="p">(</span><span class="n">no_data</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="n">runs</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">rs</span><span class="p">,</span> <span class="n">re_</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">run_starts</span><span class="o">.</span><span class="n">tolist</span><span class="p">(),</span> <span class="n">run_ends</span><span class="o">.</span><span class="n">tolist</span><span class="p">()):</span>
+        <span class="n">miss</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">missing</span><span class="p">[</span><span class="n">rs</span><span class="p">:</span><span class="n">re_</span> <span class="o">+</span> <span class="mi">1</span><span class="p">])</span>
+        <span class="k">if</span> <span class="n">miss</span><span class="o">.</span><span class="n">size</span><span class="p">:</span>                              <span class="c1"># masked only: no dropout</span>
+            <span class="n">runs</span><span class="o">.</span><span class="n">append</span><span class="p">([</span><span class="n">rs</span><span class="p">,</span> <span class="n">re_</span><span class="p">,</span> <span class="n">rs</span> <span class="o">+</span> <span class="nb">int</span><span class="p">(</span><span class="n">miss</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span> <span class="n">rs</span> <span class="o">+</span> <span class="nb">int</span><span class="p">(</span><span class="n">miss</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])])</span>
+    <span class="k">if</span> <span class="n">ratio</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">max_fragment</span> <span class="o">&lt;=</span> <span class="mi">0</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">runs</span><span class="p">:</span>
+        <span class="k">yield from</span> <span class="nb">map</span><span class="p">(</span><span class="nb">tuple</span><span class="p">,</span> <span class="n">runs</span><span class="p">)</span>
+        <span class="k">return</span>
+    <span class="n">ratio</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">ratio</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+    <span class="n">cur</span> <span class="o">=</span> <span class="n">runs</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="k">for</span> <span class="n">nxt</span> <span class="ow">in</span> <span class="n">runs</span><span class="p">[</span><span class="mi">1</span><span class="p">:]:</span>
+        <span class="c1"># the data between two dropouts (masked-only runs may lie in it)</span>
+        <span class="n">span</span> <span class="o">=</span> <span class="nb">slice</span><span class="p">(</span><span class="n">cur</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">nxt</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+        <span class="n">data</span> <span class="o">=</span> <span class="n">ratio</span><span class="p">[</span><span class="n">span</span><span class="p">][</span><span class="o">~</span><span class="n">no_data</span><span class="p">[</span><span class="n">span</span><span class="p">]]</span>
+        <span class="n">data</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">data</span><span class="p">)]</span>
+        <span class="n">far</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">size</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="nb">abs</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">data</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">max_dev</span>
+        <span class="k">if</span> <span class="n">nxt</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">-</span> <span class="n">cur</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="mi">1</span> <span class="o">&lt;=</span> <span class="n">max_fragment</span> <span class="ow">and</span> <span class="n">far</span><span class="p">:</span>
+            <span class="n">cur</span> <span class="o">=</span> <span class="p">[</span><span class="n">cur</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">nxt</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">cur</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span> <span class="n">nxt</span><span class="p">[</span><span class="mi">3</span><span class="p">]]</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">yield</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">cur</span><span class="p">)</span>
+            <span class="n">cur</span> <span class="o">=</span> <span class="n">nxt</span>
+    <span class="k">yield</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">cur</span><span class="p">)</span>
 
 
 <div class="viewcode-block" id="detect_transients">
@@ -1762,7 +1828,8 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="find_islands">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.signal.find_islands.html#pypillometry.signal.find_islands">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">find_islands</span><span class="p">(</span><span class="n">usable</span><span class="p">,</span> <span class="n">min_len</span><span class="p">,</span> <span class="n">max_gap</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">min_density</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">find_islands</span><span class="p">(</span><span class="n">usable</span><span class="p">,</span> <span class="n">max_len</span><span class="p">,</span> <span class="n">max_gap</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">min_density</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">ratio</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                 <span class="n">min_dev</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Islands: short stretches of usable data between unusable ones.</span>
 
@@ -1770,21 +1837,29 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    single missing samples every few samples in otherwise good data); the</span>
 <span class="sd">    usable data then fall into segments, separated by longer unusable</span>
 <span class="sd">    stretches (or the start and end of the data). A segment is an island if</span>
-<span class="sd">    its span (from its first to its last usable sample) is shorter than</span>
-<span class="sd">    `min_len`, or, with `min_density`, if less than this fraction of its</span>
-<span class="sd">    span is usable.</span>
+<span class="sd">    its span (from its first to its last usable sample) is at most</span>
+<span class="sd">    `max_len`, or, with `min_density`, if less than this fraction of its</span>
+<span class="sd">    span is usable. With `min_dev`, it is an island only if, in addition,</span>
+<span class="sd">    the median of `ratio` over its usable samples (the signal relative to</span>
+<span class="sd">    its usual size) is off from 1 by more than `min_dev`.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    usable : np.ndarray of bool</span>
 <span class="sd">        the usable samples</span>
-<span class="sd">    min_len : int</span>
-<span class="sd">        minimum span of a segment (in samples)</span>
+<span class="sd">    max_len : int</span>
+<span class="sd">        longest span of an island (in samples); longer segments are kept</span>
 <span class="sd">    max_gap : int</span>
 <span class="sd">        longest unusable stretch that does not separate segments</span>
 <span class="sd">    min_density : float, optional</span>
 <span class="sd">        minimum fraction (0-1) of usable samples in a segment; None: no</span>
 <span class="sd">        minimum</span>
+<span class="sd">    ratio : np.ndarray, optional</span>
+<span class="sd">        the signal relative to its usual size (e.g., the local level), for</span>
+<span class="sd">        `min_dev`</span>
+<span class="sd">    min_dev : float, optional</span>
+<span class="sd">        a segment is an island only if its median `ratio` is off from 1 by</span>
+<span class="sd">        more than this; None: no condition</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
@@ -1804,9 +1879,18 @@ window.runMermaid = runMermaid;</script>
     <span class="n">lasts</span> <span class="o">=</span> <span class="n">idx</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">r_</span><span class="p">[</span><span class="n">breaks</span><span class="p">,</span> <span class="n">idx</span><span class="o">.</span><span class="n">size</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]]</span>
     <span class="n">counts</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">diff</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">r_</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="n">breaks</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">idx</span><span class="o">.</span><span class="n">size</span><span class="p">])</span>
     <span class="n">span</span> <span class="o">=</span> <span class="n">lasts</span> <span class="o">-</span> <span class="n">firsts</span> <span class="o">+</span> <span class="mi">1</span>
-    <span class="n">bad</span> <span class="o">=</span> <span class="n">span</span> <span class="o">&lt;</span> <span class="n">min_len</span>
+    <span class="n">bad</span> <span class="o">=</span> <span class="n">span</span> <span class="o">&lt;=</span> <span class="n">max_len</span>
     <span class="k">if</span> <span class="n">min_density</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">bad</span> <span class="o">|=</span> <span class="n">counts</span> <span class="o">/</span> <span class="n">span</span> <span class="o">&lt;</span> <span class="n">min_density</span>
+    <span class="k">if</span> <span class="n">min_dev</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">ratio</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"find_islands: min_dev needs ratio"</span><span class="p">)</span>
+        <span class="n">ratio</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">ratio</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">bad</span><span class="p">)</span><span class="o">.</span><span class="n">tolist</span><span class="p">():</span>
+            <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="o">=</span> <span class="n">firsts</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">lasts</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
+            <span class="n">r</span> <span class="o">=</span> <span class="n">ratio</span><span class="p">[</span><span class="n">a</span><span class="p">:</span><span class="n">b</span> <span class="o">+</span> <span class="mi">1</span><span class="p">][</span><span class="n">usable</span><span class="p">[</span><span class="n">a</span><span class="p">:</span><span class="n">b</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]]</span>
+            <span class="n">r</span> <span class="o">=</span> <span class="n">r</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">r</span><span class="p">)]</span>
+            <span class="n">bad</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">size</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="nb">abs</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">r</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">min_dev</span>
     <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">firsts</span><span class="p">[</span><span class="n">bad</span><span class="p">]</span><span class="o">.</span><span class="n">tolist</span><span class="p">(),</span> <span class="n">lasts</span><span class="p">[</span><span class="n">bad</span><span class="p">]</span><span class="o">.</span><span class="n">tolist</span><span class="p">()):</span>
         <span class="n">out</span><span class="p">[</span><span class="n">a</span><span class="p">:</span><span class="n">b</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="n">usable</span><span class="p">[</span><span class="n">a</span><span class="p">:</span><span class="n">b</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span>
     <span class="k">return</span> <span class="n">out</span></div>
@@ -1815,7 +1899,7 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="detect_comb">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.signal.detect_comb.html#pypillometry.signal.detect_comb">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">detect_comb</span><span class="p">(</span><span class="n">sy</span><span class="p">,</span> <span class="n">width</span><span class="p">,</span> <span class="n">depth</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">detect_comb</span><span class="p">(</span><span class="n">sy</span><span class="p">,</span> <span class="n">width</span><span class="p">,</span> <span class="n">depth</span><span class="p">,</span> <span class="n">max_gap</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Comb artifacts: short drops of the signal that come back up within a few</span>
 <span class="sd">    samples (the teeth of a comb).</span>
@@ -1824,6 +1908,13 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    followed by a running minimum) over `width` samples, which fills in</span>
 <span class="sd">    drops narrower than `width`. A sample is a tooth if it lies more than</span>
 <span class="sd">    `depth` below the envelope.</span>
+
+<span class="sd">    Gaps (unusable samples) of at most `max_gap` samples do not pull the</span>
+<span class="sd">    envelope down: for the envelope, they are filled with the highest usable</span>
+<span class="sd">    sample within `width` around them, so that the low samples at the edges</span>
+<span class="sd">    of the dropouts of a comb (or of masked samples between them) are found.</span>
+<span class="sd">    Next to longer gaps (e.g., blinks), the envelope falls to the gap and</span>
+<span class="sd">    nothing is found, so that the flanks of blinks are not taken for teeth.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -1834,6 +1925,9 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    depth : float</span>
 <span class="sd">        how far below the envelope a sample has to lie (in units of the</span>
 <span class="sd">        signal)</span>
+<span class="sd">    max_gap : int</span>
+<span class="sd">        longest gap (in samples) that does not count for the envelope;</span>
+<span class="sd">        default 0 (all gaps count)</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
@@ -1843,7 +1937,18 @@ window.runMermaid = runMermaid;</script>
     <span class="kn">from</span><span class="w"> </span><span class="nn">scipy.ndimage</span><span class="w"> </span><span class="kn">import</span> <span class="n">grey_closing</span>
     <span class="n">x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">sy</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
     <span class="n">ok</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
-    <span class="n">env</span> <span class="o">=</span> <span class="n">grey_closing</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">ok</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="n">size</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">width</span><span class="p">))</span>
+    <span class="n">width</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">width</span><span class="p">)</span>
+    <span class="n">fill</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">x</span><span class="p">))</span>
+    <span class="k">if</span> <span class="n">max_gap</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="n">d</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">diff</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">r_</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="p">(</span><span class="o">~</span><span class="n">ok</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">int8</span><span class="p">),</span> <span class="mi">0</span><span class="p">])</span>
+        <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">d</span> <span class="o">==</span> <span class="mi">1</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">d</span> <span class="o">==</span> <span class="o">-</span><span class="mi">1</span><span class="p">)):</span>
+            <span class="k">if</span> <span class="n">b</span> <span class="o">-</span> <span class="n">a</span> <span class="o">&lt;=</span> <span class="n">max_gap</span><span class="p">:</span>
+                <span class="c1"># short gap: the highest usable sample around it</span>
+                <span class="n">around</span> <span class="o">=</span> <span class="n">x</span><span class="p">[</span><span class="nb">max</span><span class="p">(</span><span class="n">a</span> <span class="o">-</span> <span class="n">width</span><span class="p">,</span> <span class="mi">0</span><span class="p">):</span><span class="n">b</span> <span class="o">+</span> <span class="n">width</span><span class="p">]</span>
+                <span class="n">around</span> <span class="o">=</span> <span class="n">around</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">around</span><span class="p">)]</span>
+                <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">around</span><span class="p">):</span>
+                    <span class="n">fill</span><span class="p">[</span><span class="n">a</span><span class="p">:</span><span class="n">b</span><span class="p">]</span> <span class="o">=</span> <span class="n">around</span><span class="o">.</span><span class="n">max</span><span class="p">()</span>
+    <span class="n">env</span> <span class="o">=</span> <span class="n">grey_closing</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">ok</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">fill</span><span class="p">),</span> <span class="n">size</span><span class="o">=</span><span class="n">width</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">ok</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">env</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">ok</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">depth</span><span class="p">)</span></div>
 
 
@@ -2626,8 +2731,8 @@ window.runMermaid = runMermaid;</script>
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
-<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -2660,7 +2765,7 @@ window.runMermaid = runMermaid;</script>
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.24.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
 </p></div>
       
     </div>

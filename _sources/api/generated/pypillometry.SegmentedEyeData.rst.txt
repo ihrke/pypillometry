@@ -18,15 +18,18 @@
    
       ~SegmentedEyeData.average
       ~SegmentedEyeData.drop_channels
+      ~SegmentedEyeData.drop_missing
       ~SegmentedEyeData.filter
       ~SegmentedEyeData.from_eyedata
       ~SegmentedEyeData.from_file
       ~SegmentedEyeData.keep
+      ~SegmentedEyeData.missing
       ~SegmentedEyeData.plot
       ~SegmentedEyeData.plot_carpet
       ~SegmentedEyeData.select_channels
       ~SegmentedEyeData.set_se
       ~SegmentedEyeData.summary
+      ~SegmentedEyeData.with_policy
       ~SegmentedEyeData.write_file
    
    

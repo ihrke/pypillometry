@@ -26,8 +26,8 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
-<link href="../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+  <link href="../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../_static/plot_directive.css" />
@@ -37,10 +37,10 @@
     <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=e89b0eda" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
-<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
     <script src="../_static/documentation_options.js?v=b627b0b9"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
@@ -1218,7 +1218,7 @@ correctly.</p>
 <td><p>Interpolate data within specified intervals.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="../api/plotting.html#pypillometry.plot.PlotNamespace.plot_intervals" title="pypillometry.plot.PlotNamespace.plot_intervals"><code class="xref py py-obj docutils literal notranslate"><span class="pre">EyeData.plot.plot_intervals</span></code></a></p></td>
-<td><p>Plotting data around intervals.</p></td>
+<td><p>Plot the data around intervals, one panel per interval.</p></td>
 </tr>
 </tbody>
 </table>
@@ -1250,11 +1250,14 @@ mean over the trials is the ERPD (bottom, with the standard error):</p>
 </figure>
 <p>All channels share the epochs, so trials are selected once for all of
 them: <a class="reference internal" href="../api/generated/pypillometry.SegmentedEyeData.html#pypillometry.SegmentedEyeData.filter" title="pypillometry.SegmentedEyeData.filter"><code class="xref py py-meth docutils literal notranslate"><span class="pre">filter()</span></code></a> selects by label or metadata of
-the epochs, <a class="reference internal" href="../api/generated/pypillometry.SegmentedEyeData.html#pypillometry.SegmentedEyeData.keep" title="pypillometry.SegmentedEyeData.keep"><code class="xref py py-meth docutils literal notranslate"><span class="pre">keep()</span></code></a> with a boolean array (e.g.,
-to reject trials with too much missing data):</p>
+the epochs, <a class="reference internal" href="../api/generated/pypillometry.SegmentedEyeData.html#pypillometry.SegmentedEyeData.keep" title="pypillometry.SegmentedEyeData.keep"><code class="xref py py-meth docutils literal notranslate"><span class="pre">keep()</span></code></a> with a boolean array.
+<a class="reference internal" href="../api/generated/pypillometry.SegmentedEyeData.html#pypillometry.SegmentedEyeData.drop_missing" title="pypillometry.SegmentedEyeData.drop_missing"><code class="xref py py-meth docutils literal notranslate"><span class="pre">drop_missing()</span></code></a> rejects trials with too much
+missing data; the segments keep the mask layers of their samples, so
+interpolated samples can count as missing here (<code class="docutils literal notranslate"><span class="pre">policy=&quot;strict&quot;</span></code>)
+without cutting the segments again:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">seg</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">get_segments</span><span class="p">(</span><span class="n">epochs</span><span class="p">)</span>                     <span class="c1"># pupil and gaze of both eyes</span>
 <span class="n">easy</span> <span class="o">=</span> <span class="n">seg</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">cond</span><span class="o">=</span><span class="s2">"easy"</span><span class="p">)</span>
-<span class="n">good</span> <span class="o">=</span> <span class="n">seg</span><span class="o">.</span><span class="n">keep</span><span class="p">(</span><span class="n">seg</span><span class="p">[</span><span class="s2">"left_pupil"</span><span class="p">]</span><span class="o">.</span><span class="n">mask</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">0.5</span><span class="p">)</span>
+<span class="n">good</span> <span class="o">=</span> <span class="n">seg</span><span class="o">.</span><span class="n">drop_missing</span><span class="p">(</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">policy</span><span class="o">=</span><span class="s2">"strict"</span><span class="p">,</span> <span class="n">variables</span><span class="o">=</span><span class="s2">"pupil"</span><span class="p">)</span>
 </pre></div>
 </div>
 <p>The length and the time axis of the segments come from the window: the
@@ -1438,8 +1441,8 @@ function (by default the mean) to each interval:</p>
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
-<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -1472,7 +1475,7 @@ function (by default the mean) to each interval:</p>
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.24.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
 </p></div>
       
     </div>

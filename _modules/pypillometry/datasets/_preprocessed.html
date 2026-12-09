@@ -25,8 +25,8 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../../../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
-<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+  <link href="../../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../../../_static/plot_directive.css" />
@@ -36,10 +36,10 @@
     <link rel="stylesheet" type="text/css" href="../../../_static/custom.css?v=e89b0eda" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../../../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
-<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
     <script src="../../../_static/documentation_options.js?v=b627b0b9"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
@@ -819,6 +819,7 @@ window.runMermaid = runMermaid;</script>
 <span class="kn">from</span><span class="w"> </span><span class="nn">loguru</span><span class="w"> </span><span class="kn">import</span> <span class="n">logger</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">..</span><span class="w"> </span><span class="kn">import</span> <span class="n">__version__</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">._annotations</span><span class="w"> </span><span class="kn">import</span> <span class="n">AnnotationsMixin</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">._base</span><span class="w"> </span><span class="kn">import</span> <span class="n">Dataset</span><span class="p">,</span> <span class="n">Exclude</span>
 
 <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
@@ -929,7 +930,7 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="PreprocessedDataset">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.datasets.PreprocessedDataset.html#pypillometry.datasets.PreprocessedDataset">[docs]</a>
-<span class="k">class</span><span class="w"> </span><span class="nc">PreprocessedDataset</span><span class="p">:</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">PreprocessedDataset</span><span class="p">(</span><span class="n">AnnotationsMixin</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""A dataset with all recordings preprocessed.</span>
 
 <span class="sd">    Made by :meth:`Dataset.preprocessed</span>
@@ -952,6 +953,12 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    What the preprocessing stores in ``d.info["preprocess"]`` (a dict, e.g.</span>
 <span class="sd">    tuned parameters) is collected for all recordings: see</span>
 <span class="sd">    :meth:`preprocess_info`.</span>
+
+<span class="sd">    The annotations (regions selected in :meth:`view`; see</span>
+<span class="sd">    :meth:`annotations`) are those of the dataset: stored on the clock of the</span>
+<span class="sd">    raw recording, so that they stay valid when the preprocessing changes</span>
+<span class="sd">    (also after ``overwrite=True``), and given on the clock of the</span>
+<span class="sd">    preprocessed recordings.</span>
 <span class="sd">    """</span>
 
     <span class="n">raw</span><span class="p">:</span> <span class="n">Dataset</span>
@@ -1084,9 +1091,14 @@ window.runMermaid = runMermaid;</script>
         <span class="k">try</span><span class="p">:</span>
             <span class="n">shared</span> <span class="o">=</span> <span class="p">(</span><span class="n">dataset</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">kwargs</span><span class="p">,</span> <span class="n">skip</span><span class="p">)</span>
             <span class="n">jobs</span> <span class="o">=</span> <span class="p">[(</span><span class="n">s</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_file</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">t</span><span class="p">))</span> <span class="k">for</span> <span class="n">s</span><span class="p">,</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">remaining</span><span class="p">]</span>
-            <span class="c1"># download first (one progress bar), then preprocess</span>
-            <span class="n">dataset</span><span class="o">.</span><span class="n">_download_files</span><span class="p">([</span><span class="n">p</span> <span class="k">for</span> <span class="n">s</span><span class="p">,</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">remaining</span>
-                                     <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">dataset</span><span class="o">.</span><span class="n">_recording_files</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">t</span><span class="p">)</span><span class="o">.</span><span class="n">values</span><span class="p">()])</span>
+            <span class="c1"># download first (one progress bar), then preprocess; recordings</span>
+            <span class="c1"># that are converted already (in dataset.cache) need no raw files</span>
+            <span class="n">paths</span> <span class="o">=</span> <span class="p">[]</span>
+            <span class="k">for</span> <span class="n">s</span><span class="p">,</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">remaining</span><span class="p">:</span>
+                <span class="n">files</span> <span class="o">=</span> <span class="n">dataset</span><span class="o">.</span><span class="n">_recording_files</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">t</span><span class="p">)</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="n">dataset</span><span class="o">.</span><span class="n">_is_available</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">files</span><span class="p">):</span>
+                    <span class="n">paths</span> <span class="o">+=</span> <span class="nb">list</span><span class="p">(</span><span class="n">files</span><span class="o">.</span><span class="n">values</span><span class="p">())</span>
+            <span class="n">dataset</span><span class="o">.</span><span class="n">_download_files</span><span class="p">(</span><span class="n">paths</span><span class="p">)</span>
             <span class="k">with</span> <span class="n">tqdm</span><span class="p">(</span><span class="n">total</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">jobs</span><span class="p">),</span> <span class="n">desc</span><span class="o">=</span><span class="sa">f</span><span class="s2">"Preprocessing </span><span class="si">{</span><span class="n">dataset</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
                       <span class="n">unit</span><span class="o">=</span><span class="s2">"recording"</span><span class="p">,</span> <span class="n">disable</span><span class="o">=</span><span class="ow">not</span> <span class="n">_show_progress</span><span class="p">()</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">jobs</span><span class="p">)</span> <span class="k">as</span> <span class="n">pbar</span><span class="p">:</span>
                 <span class="k">for</span> <span class="n">s</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">hit</span><span class="p">,</span> <span class="n">rec_info</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_map</span><span class="p">(</span><span class="n">shared</span><span class="p">,</span> <span class="n">jobs</span><span class="p">,</span> <span class="n">n_jobs</span><span class="p">):</span>
@@ -1202,9 +1214,13 @@ window.runMermaid = runMermaid;</script>
     <span class="k">def</span><span class="w"> </span><span class="nf">_recording_name</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">subject</span><span class="p">,</span> <span class="n">task</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">raw</span><span class="o">.</span><span class="n">_recording_name</span><span class="p">(</span><span class="n">subject</span><span class="p">,</span> <span class="n">task</span><span class="p">)</span>
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">_subject_ids</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">subjects</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]]:</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">raw</span><span class="o">.</span><span class="n">_subject_ids</span><span class="p">(</span><span class="n">subjects</span><span class="p">)</span>
+
 <div class="viewcode-block" id="PreprocessedDataset.load">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.datasets.PreprocessedDataset.html#pypillometry.datasets.PreprocessedDataset.load">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">load</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">subject</span><span class="p">,</span> <span class="n">task</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"EyeData"</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">load</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">subject</span><span class="p">,</span> <span class="n">task</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+             <span class="n">annotations</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"EyeData"</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Load one preprocessed recording.</span>
 
 <span class="sd">        From the cache folder if it is there, else the raw recording is</span>
@@ -1217,6 +1233,10 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        task : str, optional</span>
 <span class="sd">            task (see :attr:`tasks`); can be left out if the dataset has</span>
 <span class="sd">            only one task (or none)</span>
+<span class="sd">        annotations : bool, str or list</span>
+<span class="sd">            mask the annotated regions (see :meth:`annotations`) in all</span>
+<span class="sd">            channels, in the mask layer ``"annotated"``: True for all</span>
+<span class="sd">            labels, or the labels (default False: none)</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
@@ -1224,9 +1244,16 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">            ``d.info["preprocess_args"]`` holds the arguments of the</span>
 <span class="sd">            preprocessing</span>
 <span class="sd">        """</span>
-        <span class="kn">from</span><span class="w"> </span><span class="nn">..eyedata</span><span class="w"> </span><span class="kn">import</span> <span class="n">EyeData</span>
         <span class="n">raw</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">raw</span>
         <span class="n">subject</span><span class="p">,</span> <span class="n">task</span> <span class="o">=</span> <span class="n">raw</span><span class="o">.</span><span class="n">_subject_ids</span><span class="p">(</span><span class="n">subject</span><span class="p">)[</span><span class="mi">0</span><span class="p">],</span> <span class="n">raw</span><span class="o">.</span><span class="n">_task</span><span class="p">(</span><span class="n">task</span><span class="p">)</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_mask_annotated</span><span class="p">(</span><span class="n">subject</span><span class="p">,</span> <span class="n">task</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_load_prep</span><span class="p">(</span><span class="n">subject</span><span class="p">,</span> <span class="n">task</span><span class="p">),</span>
+                                    <span class="n">annotations</span><span class="p">)</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_load_prep</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">subject</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">task</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="s2">"EyeData"</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">""":meth:`load` with the subject ID and task."""</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">..eyedata</span><span class="w"> </span><span class="kn">import</span> <span class="n">EyeData</span>
+        <span class="n">raw</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">raw</span>
         <span class="n">raw</span><span class="o">.</span><span class="n">_recording_files</span><span class="p">(</span><span class="n">subject</span><span class="p">,</span> <span class="n">task</span><span class="p">)</span>     <span class="c1"># error if excluded or unknown</span>
         <span class="n">fname</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_file</span><span class="p">(</span><span class="n">subject</span><span class="p">,</span> <span class="n">task</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">fname</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">fname</span><span class="p">):</span>
@@ -1235,8 +1262,20 @@ window.runMermaid = runMermaid;</script>
         <span class="k">if</span> <span class="n">hit</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_recording_name</span><span class="p">(</span><span class="n">subject</span><span class="p">,</span><span class="w"> </span><span class="n">task</span><span class="p">)</span><span class="si">}</span><span class="s2"> of '</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">' "</span>
                              <span class="sa">f</span><span class="s2">"is excluded: </span><span class="si">{</span><span class="n">hit</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-        <span class="k">return</span> <span class="n">d</span></div>
+        <span class="k">return</span> <span class="n">d</span>
 
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_annotations_path</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">raw</span><span class="o">.</span><span class="n">_annotations_path</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_annotation_key</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">subject</span><span class="p">,</span> <span class="n">task</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]]:</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">raw</span><span class="o">.</span><span class="n">_annotation_key</span><span class="p">(</span><span class="n">subject</span><span class="p">,</span> <span class="n">task</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_annotation_clock</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">subject</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">task</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="s2">"EyeData"</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""The preprocessed recording (also an excluded one; only the raw</span>
+<span class="sd">        one if the preprocessing excludes it or fails)."""</span>
+        <span class="n">d</span><span class="p">,</span> <span class="n">prep</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_raw_and_preprocessed</span><span class="p">(</span><span class="n">subject</span><span class="p">,</span> <span class="n">task</span><span class="p">,</span> <span class="n">excluded</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">d</span> <span class="k">if</span> <span class="n">prep</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">prep</span>
 
 <div class="viewcode-block" id="PreprocessedDataset.iterload">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.datasets.PreprocessedDataset.html#pypillometry.datasets.PreprocessedDataset.iterload">[docs]</a>
@@ -1300,7 +1339,7 @@ window.runMermaid = runMermaid;</script>
         <span class="n">d</span> <span class="o">=</span> <span class="n">raw</span><span class="o">.</span><span class="n">_load</span><span class="p">(</span><span class="n">subject</span><span class="p">,</span> <span class="n">task</span><span class="p">,</span> <span class="n">excluded</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
         <span class="n">title</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">name</span>
         <span class="k">if</span> <span class="n">hit</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="k">return</span> <span class="n">d</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">subject</span><span class="p">,</span> <span class="n">task</span><span class="p">),</span> <span class="n">title</span>
+            <span class="k">return</span> <span class="n">d</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_load_prep</span><span class="p">(</span><span class="n">subject</span><span class="p">,</span> <span class="n">task</span><span class="p">),</span> <span class="n">title</span>
         <span class="n">title</span> <span class="o">+=</span> <span class="sa">f</span><span class="s2">" (excluded: </span><span class="si">{</span><span class="n">hit</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2">)"</span>
         <span class="n">fname</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_file</span><span class="p">(</span><span class="n">subject</span><span class="p">,</span> <span class="n">task</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">fname</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">fname</span><span class="p">):</span>
@@ -1344,6 +1383,7 @@ window.runMermaid = runMermaid;</script>
 <div class="viewcode-block" id="PreprocessedDataset.view">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.datasets.PreprocessedDataset.html#pypillometry.datasets.PreprocessedDataset.view">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">view</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">subject</span><span class="p">,</span> <span class="n">task</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">excluded</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+             <span class="n">annotate</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">annotations</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
              <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="s2">"Intervals"</span><span class="p">]]:</span>
 <span class="w">        </span><span class="sd">"""Show a preprocessed recording with the raw data in the viewer.</span>
 
@@ -1355,6 +1395,8 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        :meth:`~pypillometry.EyeData.remove_intervals`). If the time axes</span>
 <span class="sd">        differ (e.g., downsampled or cropped while preprocessing), the raw</span>
 <span class="sd">        data are interpolated onto that of the preprocessed recording.</span>
+<span class="sd">        The regions selected in the viewer are stored as annotations (see</span>
+<span class="sd">        :meth:`annotations`), and the stored ones are shown as marks.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
@@ -1367,10 +1409,20 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">            also show an excluded recording (else an error): preprocessed</span>
 <span class="sd">            as with the other recordings; if the preprocessing excludes it</span>
 <span class="sd">            (or fails), only the raw data</span>
+<span class="sd">        annotate : bool or str</span>
+<span class="sd">            store the regions selected in the viewer (``S`` key, then</span>
+<span class="sd">            drag) as annotations (added to those stored already, see</span>
+<span class="sd">            :meth:`annotations`): True (default) without a label, a str</span>
+<span class="sd">            with this label (e.g., who annotates), False not</span>
+<span class="sd">        annotations : bool, str or list</span>
+<span class="sd">            show the stored annotations as marks, one lane per label</span>
+<span class="sd">            (``annotations``, ``annotations:&lt;label&gt;``): True (default) all</span>
+<span class="sd">            labels, False none, or the labels</span>
 <span class="sd">        **kwargs</span>
 <span class="sd">            passed on to :func:`pypillometry.view` (e.g., `variables`,</span>
-<span class="sd">            `eyes`); more overlays in `overlay` are added to the raw data,</span>
-<span class="sd">            `colors` can change the color of the raw data (key ``"raw"``)</span>
+<span class="sd">            `eyes`, `marks`); more overlays in `overlay` are added to the</span>
+<span class="sd">            raw data, `colors` can change the color of the raw data (key</span>
+<span class="sd">            ``"raw"``)</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
@@ -1382,11 +1434,14 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        &gt;&gt;&gt; dsp = ds.preprocessed(cache="prep")  # doctest: +SKIP</span>
 <span class="sd">        &gt;&gt;&gt; dsp.view("002", variables="pupil")  # doctest: +SKIP</span>
 <span class="sd">        &gt;&gt;&gt; dsp.view(10, excluded=True)  # doctest: +SKIP</span>
+<span class="sd">        &gt;&gt;&gt; dsp.view("002", annotate="rater2")  # doctest: +SKIP</span>
 <span class="sd">        """</span>
         <span class="kn">from</span><span class="w"> </span><span class="nn">..viewer</span><span class="w"> </span><span class="kn">import</span> <span class="n">view</span>
+        <span class="n">subject</span><span class="p">,</span> <span class="n">task</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">raw</span><span class="o">.</span><span class="n">_subject_ids</span><span class="p">(</span><span class="n">subject</span><span class="p">)[</span><span class="mi">0</span><span class="p">],</span> <span class="bp">self</span><span class="o">.</span><span class="n">raw</span><span class="o">.</span><span class="n">_task</span><span class="p">(</span><span class="n">task</span><span class="p">)</span>
         <span class="n">d</span><span class="p">,</span> <span class="n">prep</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_raw_and_preprocessed</span><span class="p">(</span><span class="n">subject</span><span class="p">,</span> <span class="n">task</span><span class="p">,</span> <span class="n">excluded</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">prep</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="k">return</span> <span class="n">view</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_view_and_annotate</span><span class="p">(</span><span class="n">subject</span><span class="p">,</span> <span class="n">task</span><span class="p">,</span> <span class="n">d</span><span class="p">,</span> <span class="n">annotate</span><span class="p">,</span> <span class="n">annotations</span><span class="p">,</span>
+                                           <span class="n">view</span><span class="p">,</span> <span class="n">d</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
         <span class="n">d</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_aligned_raw</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">prep</span><span class="p">)</span>
         <span class="n">d</span><span class="o">.</span><span class="n">name</span> <span class="o">=</span> <span class="s2">"raw"</span>
         <span class="n">overlay</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"overlay"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
@@ -1395,8 +1450,9 @@ window.runMermaid = runMermaid;</script>
         <span class="n">colors</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"raw"</span><span class="p">:</span> <span class="n">RAW_COLOR</span><span class="p">,</span> <span class="o">**</span><span class="p">(</span><span class="n">kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"colors"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})}</span>
         <span class="n">behind</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"overlay_behind"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
         <span class="n">behind</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"raw"</span><span class="p">]</span> <span class="o">+</span> <span class="p">([</span><span class="n">behind</span><span class="p">]</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">behind</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">else</span> <span class="nb">list</span><span class="p">(</span><span class="n">behind</span> <span class="ow">or</span> <span class="p">[]))</span>
-        <span class="k">return</span> <span class="n">view</span><span class="p">(</span><span class="n">prep</span><span class="p">,</span> <span class="n">overlay</span><span class="o">=</span><span class="p">[</span><span class="n">d</span><span class="p">]</span> <span class="o">+</span> <span class="n">others</span><span class="p">,</span> <span class="n">colors</span><span class="o">=</span><span class="n">colors</span><span class="p">,</span> <span class="n">overlay_behind</span><span class="o">=</span><span class="n">behind</span><span class="p">,</span>
-                    <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span></div>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_view_and_annotate</span><span class="p">(</span><span class="n">subject</span><span class="p">,</span> <span class="n">task</span><span class="p">,</span> <span class="n">prep</span><span class="p">,</span> <span class="n">annotate</span><span class="p">,</span> <span class="n">annotations</span><span class="p">,</span>
+                                       <span class="n">view</span><span class="p">,</span> <span class="n">prep</span><span class="p">,</span> <span class="n">overlay</span><span class="o">=</span><span class="p">[</span><span class="n">d</span><span class="p">]</span> <span class="o">+</span> <span class="n">others</span><span class="p">,</span> <span class="n">colors</span><span class="o">=</span><span class="n">colors</span><span class="p">,</span>
+                                       <span class="n">overlay_behind</span><span class="o">=</span><span class="n">behind</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="PreprocessedDataset.plot">
@@ -1464,9 +1520,9 @@ window.runMermaid = runMermaid;</script>
             <span class="k">if</span> <span class="ow">not</span> <span class="n">raw_eyes</span><span class="p">:</span>
                 <span class="k">continue</span>
             <span class="n">xlabel</span> <span class="o">=</span> <span class="n">ax</span><span class="o">.</span><span class="n">get_xlabel</span><span class="p">()</span>
-            <span class="n">d</span><span class="o">.</span><span class="n">plot</span><span class="o">.</span><span class="n">plot_timeseries</span><span class="p">(</span><span class="n">variables</span><span class="o">=</span><span class="n">var</span><span class="p">,</span> <span class="n">eyes</span><span class="o">=</span><span class="n">raw_eyes</span><span class="p">,</span> <span class="n">axes</span><span class="o">=</span><span class="p">[</span><span class="n">ax</span><span class="p">],</span> <span class="n">label_prefix</span><span class="o">=</span><span class="s2">"raw"</span><span class="p">,</span>
+            <span class="n">d</span><span class="o">.</span><span class="n">plot</span><span class="o">.</span><span class="n">plot_timeseries</span><span class="p">(</span><span class="n">variables</span><span class="o">=</span><span class="n">var</span><span class="p">,</span> <span class="n">eyes</span><span class="o">=</span><span class="n">raw_eyes</span><span class="p">,</span> <span class="n">axes</span><span class="o">=</span><span class="p">[</span><span class="n">ax</span><span class="p">],</span> <span class="n">label</span><span class="o">=</span><span class="s2">"raw"</span><span class="p">,</span>
                               <span class="n">style</span><span class="o">=</span><span class="n">RAW_STYLE</span><span class="p">,</span> <span class="n">show_onsets</span><span class="o">=</span><span class="s2">"none"</span><span class="p">,</span> <span class="n">show_bands</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-                              <span class="n">show_mask_highlight</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="o">**</span><span class="n">raw_kwargs</span><span class="p">)</span>
+                              <span class="n">shade_masked</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="o">**</span><span class="n">raw_kwargs</span><span class="p">)</span>
             <span class="n">ax</span><span class="o">.</span><span class="n">set_xlabel</span><span class="p">(</span><span class="n">xlabel</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">fig</span></div>
 
@@ -1614,8 +1670,8 @@ window.runMermaid = runMermaid;</script>
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
-<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -1648,7 +1704,7 @@ window.runMermaid = runMermaid;</script>
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.24.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
 </p></div>
       
     </div>

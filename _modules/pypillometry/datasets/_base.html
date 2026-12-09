@@ -25,8 +25,8 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../../../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
-<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+  <link href="../../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../../../_static/plot_directive.css" />
@@ -36,10 +36,10 @@
     <link rel="stylesheet" type="text/css" href="../../../_static/custom.css?v=e89b0eda" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../../../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
-<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
     <script src="../../../_static/documentation_options.js?v=b627b0b9"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
@@ -826,13 +826,16 @@ window.runMermaid = runMermaid;</script>
 <span class="kn">from</span><span class="w"> </span><span class="nn">loguru</span><span class="w"> </span><span class="kn">import</span> <span class="n">logger</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">..convenience</span><span class="w"> </span><span class="kn">import</span> <span class="n">_user_cache_dir</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">._manifest</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">MANIFEST_DIR</span><span class="p">,</span> <span class="n">auth_headers</span><span class="p">,</span> <span class="n">make_manifest</span><span class="p">,</span>
-                        <span class="n">manifest_source</span><span class="p">,</span> <span class="n">read_manifest</span><span class="p">,</span> <span class="n">resolve_token</span><span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">._annotations</span><span class="w"> </span><span class="kn">import</span> <span class="n">ANNOTATIONS_FILE</span><span class="p">,</span> <span class="n">AnnotationsMixin</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">._manifest</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">MANIFEST_DIR</span><span class="p">,</span> <span class="n">auth_headers</span><span class="p">,</span> <span class="n">is_rclone</span><span class="p">,</span> <span class="n">make_manifest</span><span class="p">,</span>
+                        <span class="n">manifest_source</span><span class="p">,</span> <span class="n">rclone_fetch</span><span class="p">,</span> <span class="n">read_manifest</span><span class="p">,</span>
+                        <span class="n">resolve_token</span><span class="p">)</span>
 
 <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
     <span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
 
     <span class="kn">from</span><span class="w"> </span><span class="nn">..eyedata</span><span class="w"> </span><span class="kn">import</span> <span class="n">EyeData</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">..intervals</span><span class="w"> </span><span class="kn">import</span> <span class="n">Intervals</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">..quality</span><span class="w"> </span><span class="kn">import</span> <span class="n">QualityReports</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">..segmented</span><span class="w"> </span><span class="kn">import</span> <span class="n">SegmentedEyeData</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">._preprocessed</span><span class="w"> </span><span class="kn">import</span> <span class="n">PreprocessedDataset</span>
@@ -972,7 +975,7 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="Dataset">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset">[docs]</a>
-<span class="k">class</span><span class="w"> </span><span class="nc">Dataset</span><span class="p">:</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Dataset</span><span class="p">(</span><span class="n">AnnotationsMixin</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""A study with many recordings: download, load and convert them.</span>
 
 <span class="sd">    All datasets have the same methods:</span>
@@ -987,6 +990,8 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    - :meth:`preprocess`: suggested preprocessing of one recording, if the</span>
 <span class="sd">      dataset has one; :meth:`preprocessed`: the dataset with all recordings</span>
 <span class="sd">      preprocessed (and cached)</span>
+<span class="sd">    - :meth:`view`: look at a recording; the regions selected there are</span>
+<span class="sd">      kept on disk, with a label if given (:meth:`annotations`)</span>
 <span class="sd">    - :meth:`download`: download and convert the recordings,</span>
 <span class="sd">      :meth:`convert`: write pypillometry files</span>
 <span class="sd">    - :meth:`cite`, :meth:`info`</span>
@@ -1006,9 +1011,10 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        ds = MyStudy()</span>
 
 <span class="sd">    A dataset is **local** (`source` is None: the files are in the folder</span>
-<span class="sd">    `path`) or **remote** (`source` is ``"osf:&lt;project&gt;"`` or</span>
-<span class="sd">    ``"figshare:&lt;item&gt;"``: the files are downloaded into `path` when they</span>
-<span class="sd">    are first needed, and checked against their checksums). The list of the</span>
+<span class="sd">    `path`) or **remote** (`source` is ``"osf:&lt;project&gt;"``,</span>
+<span class="sd">    ``"figshare:&lt;item&gt;"`` or ``"rclone:&lt;remote&gt;:&lt;folder&gt;"``: the files are</span>
+<span class="sd">    downloaded into `path` when they are first needed, and checked against</span>
+<span class="sd">    their checksums). The list of the</span>
 <span class="sd">    remote files (manifest) comes with pypillometry for its datasets</span>
 <span class="sd">    (``pypillometry/datasets/manifests/&lt;name&gt;.tsv``); otherwise it is</span>
 <span class="sd">    fetched from the repository once and cached in `path` (see</span>
@@ -1025,6 +1031,16 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    anywhere (keep it out of your code).</span>
 <span class="sd">    Without a version (``"figshare:&lt;item&gt;"``), a figshare item is listed as</span>
 <span class="sd">    it is in your account, including changes that are not published.</span>
+
+<span class="sd">    **rclone.** Data on other storage, e.g. MS Teams (SharePoint) or</span>
+<span class="sd">    OneDrive, are read with `rclone &lt;https://rclone.org&gt;`_: configure a</span>
+<span class="sd">    remote once (``rclone config``, which also does the login) and give a</span>
+<span class="sd">    folder on it as source, e.g. ``"rclone:teams:General/data"`` (remote</span>
+<span class="sd">    ``teams``). There is no token: rclone keeps the login (after it</span>
+<span class="sd">    expires: ``rclone config reconnect teams:``), so everyone needs access</span>
+<span class="sd">    to the data and a remote of the same name. Files are listed with</span>
+<span class="sd">    ``rclone lsjson`` and downloaded with ``rclone copyto``, which checks</span>
+<span class="sd">    them against the checksum of the storage.</span>
 
 <span class="sd">    **Two readers.** :meth:`read` (or :meth:`read_recording`) reads the raw</span>
 <span class="sd">    files of a recording. When a recording is read from its raw files for</span>
@@ -1059,14 +1075,15 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        remote dataset: keep the raw files after converting a recording</span>
 <span class="sd">        (default: delete them); no effect on a local dataset</span>
 <span class="sd">    source : str, optional</span>
-<span class="sd">        ``"osf:&lt;project id&gt;"`` or ``"figshare:&lt;item id&gt;[/&lt;version&gt;]"``,</span>
-<span class="sd">        instead of the attribute `source` (e.g., for a study that is not</span>
-<span class="sd">        published yet, or a local study whose files are also on OSF)</span>
+<span class="sd">        ``"osf:&lt;project id&gt;"``, ``"figshare:&lt;item id&gt;[/&lt;version&gt;]"`` or</span>
+<span class="sd">        ``"rclone:&lt;remote&gt;:&lt;folder&gt;"``, instead of the attribute `source`</span>
+<span class="sd">        (e.g., for a study that is not published yet, or a local study whose</span>
+<span class="sd">        files are also on OSF)</span>
 <span class="sd">    token : str, optional</span>
 <span class="sd">        personal token of OSF or figshare, for a private `source`; default</span>
 <span class="sd">        the token in `token_file` (attribute), else the environment</span>
 <span class="sd">        variable ``PYPILLOMETRY_OSF_TOKEN`` or ``PYPILLOMETRY_FIGSHARE_TOKEN``</span>
-<span class="sd">        (if set)</span>
+<span class="sd">        (if set); not for an rclone source</span>
 
 <span class="sd">    Attributes</span>
 <span class="sd">    ----------</span>
@@ -1077,8 +1094,8 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        the default of the parameter `path` (e.g. the folder of a local</span>
 <span class="sd">        study, so that ``MyStudy()`` needs no argument)</span>
 <span class="sd">    source : str or None</span>
-<span class="sd">        None (local), ``"osf:&lt;project id&gt;"`` or</span>
-<span class="sd">        ``"figshare:&lt;item id&gt;[/&lt;version&gt;]"``</span>
+<span class="sd">        None (local), ``"osf:&lt;project id&gt;"``,</span>
+<span class="sd">        ``"figshare:&lt;item id&gt;[/&lt;version&gt;]"`` or ``"rclone:&lt;remote&gt;:&lt;folder&gt;"``</span>
 <span class="sd">    title, description, citation, doi, url, license, tracker : str</span>
 <span class="sd">        about the study (`url`: its repository)</span>
 <span class="sd">    sampling_rate : float</span>
@@ -1132,6 +1149,9 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        a file with the personal token for a private `source` (its first</span>
 <span class="sd">        line; e.g. ``"~/.config/figshare/token"``, readable only by you);</span>
 <span class="sd">        used if no `token` is given</span>
+<span class="sd">    annotations_file : str</span>
+<span class="sd">        the file with the annotations (see :meth:`annotations`); default</span>
+<span class="sd">        ``&lt;path&gt;/annotations.csv``</span>
 <span class="sd">    """</span>
 
     <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span>
@@ -1155,6 +1175,7 @@ window.runMermaid = runMermaid;</script>
     <span class="n">exclusions</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{}</span>
     <span class="n">cache_recordings</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
     <span class="n">token_file</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">annotations_file</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">cache</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                  <span class="n">keep_raw</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -1415,7 +1436,7 @@ window.runMermaid = runMermaid;</script>
 
 <span class="sd">        Local dataset: scan the folder again (e.g., after adding files).</span>
 <span class="sd">        Remote dataset without a shipped manifest: fetch the list of files</span>
-<span class="sd">        from the repository again (e.g., after files were added there).</span>
+<span class="sd">        from the repository (or rclone remote) again (e.g., after files were added there).</span>
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_local</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_manifest_path</span><span class="p">()</span> <span class="o">==</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">path</span><span class="p">,</span> <span class="n">CACHED_MANIFEST</span><span class="p">):</span>
@@ -1477,7 +1498,8 @@ window.runMermaid = runMermaid;</script>
 <span class="w">        </span><span class="sd">"""The local file of `path` (downloaded if needed).</span>
 
 <span class="sd">        A downloaded file is checked against its checksum and downloaded</span>
-<span class="sd">        again if it does not match.</span>
+<span class="sd">        again if it does not match (rclone source: checked when it is</span>
+<span class="sd">        downloaded, and downloaded again if its size does not match).</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
@@ -1502,6 +1524,11 @@ window.runMermaid = runMermaid;</script>
             <span class="n">progressbar</span> <span class="o">=</span> <span class="n">_show_progress</span><span class="p">()</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_is_cached</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
             <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Downloading '</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">' of '</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">' to </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">path</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">is_rclone</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">source</span><span class="p">):</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_is_cached</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
+                <span class="n">rclone_fetch</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">source</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">manifest</span><span class="p">[</span><span class="n">path</span><span class="p">][</span><span class="s2">"url"</span><span class="p">],</span>
+                             <span class="bp">self</span><span class="o">.</span><span class="n">local_path</span><span class="p">(</span><span class="n">path</span><span class="p">))</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">local_path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
         <span class="n">downloader</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_downloader</span>
         <span class="k">if</span> <span class="n">downloader</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="kn">import</span><span class="w"> </span><span class="nn">pooch</span>
@@ -2035,7 +2062,8 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="Dataset.load">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.load">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">load</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">subject</span><span class="p">,</span> <span class="n">task</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"EyeData"</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">load</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">subject</span><span class="p">,</span> <span class="n">task</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+             <span class="n">annotations</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"EyeData"</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Load one recording (raw, not preprocessed).</span>
 
 <span class="sd">        Loaded from its pypillometry file in `cache` if it is converted;</span>
@@ -2051,6 +2079,10 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        task : str, optional</span>
 <span class="sd">            task (see :attr:`tasks`); can be left out if the dataset has</span>
 <span class="sd">            only one task (or none)</span>
+<span class="sd">        annotations : bool, str or list</span>
+<span class="sd">            mask the annotated regions (see :meth:`annotations`) in all</span>
+<span class="sd">            channels, in the mask layer ``"annotated"``: True for all</span>
+<span class="sd">            labels, or the labels (default False: none)</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
@@ -2059,8 +2091,70 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">            (``&lt;dataset&gt;_sub-&lt;subject&gt;`` without tasks)</span>
 <span class="sd">        """</span>
         <span class="n">subject</span><span class="p">,</span> <span class="n">task</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_subject_ids</span><span class="p">(</span><span class="n">subject</span><span class="p">)[</span><span class="mi">0</span><span class="p">],</span> <span class="bp">self</span><span class="o">.</span><span class="n">_task</span><span class="p">(</span><span class="n">task</span><span class="p">)</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_load</span><span class="p">(</span><span class="n">subject</span><span class="p">,</span> <span class="n">task</span><span class="p">)</span></div>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_mask_annotated</span><span class="p">(</span><span class="n">subject</span><span class="p">,</span> <span class="n">task</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_load</span><span class="p">(</span><span class="n">subject</span><span class="p">,</span> <span class="n">task</span><span class="p">),</span>
+                                    <span class="n">annotations</span><span class="p">)</span></div>
 
+
+<div class="viewcode-block" id="Dataset.view">
+<a class="viewcode-back" href="../../../api/generated/pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.view">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">view</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">subject</span><span class="p">,</span> <span class="n">task</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">excluded</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+             <span class="n">annotate</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">annotations</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+             <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="s2">"Intervals"</span><span class="p">]]:</span>
+<span class="w">        </span><span class="sd">"""Show a recording in the viewer (:func:`pypillometry.view`).</span>
+
+<span class="sd">        The regions selected in the viewer (``S`` key, then drag) are</span>
+<span class="sd">        stored as annotations of the recording (see :meth:`annotations`),</span>
+<span class="sd">        and the stored annotations are shown as marks, one lane per label</span>
+<span class="sd">        (``annotations``, ``annotations:&lt;label&gt;``).</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        subject : str or int</span>
+<span class="sd">            subject ID (see :meth:`subjects`)</span>
+<span class="sd">        task : str, optional</span>
+<span class="sd">            task (see :attr:`tasks`); can be left out if the dataset has</span>
+<span class="sd">            only one task (or none)</span>
+<span class="sd">        excluded : bool</span>
+<span class="sd">            also show an excluded recording (else an error)</span>
+<span class="sd">        annotate : bool or str</span>
+<span class="sd">            store the selected regions, in addition to those stored already:</span>
+<span class="sd">            True (default) without a label, a str with this label (e.g.,</span>
+<span class="sd">            who annotates), False not</span>
+<span class="sd">        annotations : bool, str or list</span>
+<span class="sd">            show the stored annotations: True (default) all labels, False</span>
+<span class="sd">            none, or the labels</span>
+<span class="sd">        **kwargs</span>
+<span class="sd">            passed on to :func:`pypillometry.view` (e.g., `variables`,</span>
+<span class="sd">            `eyes`, `marks`)</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        dict or None</span>
+<span class="sd">            the selections made in the viewer (see :func:`pypillometry.view`)</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; ds.view("002", variables="pupil")  # doctest: +SKIP</span>
+<span class="sd">        &gt;&gt;&gt; ds.view("002", annotate="rater2", annotations="rater2")  # doctest: +SKIP</span>
+<span class="sd">        """</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">..viewer</span><span class="w"> </span><span class="kn">import</span> <span class="n">view</span>
+        <span class="n">subject</span><span class="p">,</span> <span class="n">task</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_subject_ids</span><span class="p">(</span><span class="n">subject</span><span class="p">)[</span><span class="mi">0</span><span class="p">],</span> <span class="bp">self</span><span class="o">.</span><span class="n">_task</span><span class="p">(</span><span class="n">task</span><span class="p">)</span>
+        <span class="n">d</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_load</span><span class="p">(</span><span class="n">subject</span><span class="p">,</span> <span class="n">task</span><span class="p">,</span> <span class="n">excluded</span><span class="o">=</span><span class="n">excluded</span><span class="p">)</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_view_and_annotate</span><span class="p">(</span><span class="n">subject</span><span class="p">,</span> <span class="n">task</span><span class="p">,</span> <span class="n">d</span><span class="p">,</span> <span class="n">annotate</span><span class="p">,</span> <span class="n">annotations</span><span class="p">,</span>
+                                       <span class="n">view</span><span class="p">,</span> <span class="n">d</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span></div>
+
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_annotations_path</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">annotations_file</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">abspath</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">expanduser</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">annotations_file</span><span class="p">))</span>
+        <span class="k">return</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">path</span><span class="p">,</span> <span class="n">ANNOTATIONS_FILE</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_annotation_key</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">subject</span><span class="p">,</span> <span class="n">task</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]]:</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_subject_ids</span><span class="p">(</span><span class="n">subject</span><span class="p">)[</span><span class="mi">0</span><span class="p">],</span> <span class="bp">self</span><span class="o">.</span><span class="n">_task</span><span class="p">(</span><span class="n">task</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_annotation_clock</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">subject</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">task</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="s2">"EyeData"</span><span class="p">:</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_load</span><span class="p">(</span><span class="n">subject</span><span class="p">,</span> <span class="n">task</span><span class="p">,</span> <span class="n">excluded</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_load</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">subject</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">task</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="n">excluded</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
               <span class="n">from_raw</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"EyeData"</span><span class="p">:</span>
@@ -2648,8 +2742,8 @@ window.runMermaid = runMermaid;</script>
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
-<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -2682,7 +2776,7 @@ window.runMermaid = runMermaid;</script>
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.24.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
 </p></div>
       
     </div>
