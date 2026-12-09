@@ -12,7 +12,9 @@ faster than the raw files: always for a remote dataset (the raw files are
 deleted after the conversion), with a `cache` folder for a local one.
 """
 
+import contextlib
 import copy
+import inspect
 import os
 import re
 from functools import cached_property
@@ -23,6 +25,7 @@ from loguru import logger
 
 from ..convenience import _user_cache_dir
 from ._annotations import ANNOTATIONS_FILE, AnnotationsMixin
+from . import _fixes
 from ._manifest import (MANIFEST_DIR, auth_headers, is_rclone, make_manifest,
                         manifest_source, rclone_fetch, read_manifest,
                         resolve_token)
@@ -177,7 +180,9 @@ class Dataset(AnnotationsMixin):
       subjects or recordings (with a reason)
     - :meth:`preprocess`: suggested preprocessing of one recording, if the
       dataset has one; :meth:`preprocessed`: the dataset with all recordings
-      preprocessed (and cached)
+      preprocessed (and cached); fixes of single recordings at checkpoints
+      of the preprocessing (:func:`~pypillometry.datasets.fix`,
+      :meth:`checkpoint`, :meth:`fixes`, :meth:`try_fix`)
     - :meth:`view`: look at a recording; the regions selected there are
       kept on disk, with a label if given (:meth:`annotations`)
     - :meth:`download`: download and convert the recordings,
@@ -365,6 +370,12 @@ class Dataset(AnnotationsMixin):
     token_file: Optional[str] = None
     annotations_file: Optional[str] = None
 
+    def __init_subclass__(cls, **kwargs):
+        super().__init_subclass__(**kwargs)
+        # the fixes at "start"/"end" and the checkpoints (see _fixes.py)
+        if "preprocess" in cls.__dict__:
+            cls.preprocess = _fixes.with_fixes(cls.__dict__["preprocess"])
+
     def __init__(self, path: Optional[str] = None, cache: Optional[str] = None,
                  keep_raw: bool = False, source: Optional[str] = None,
                  token: Optional[str] = None):
@@ -393,6 +404,7 @@ class Dataset(AnnotationsMixin):
         self._user_exclusions = {}  # (subject, task or None) -> reason
         self._selection = (None, None)   # subjects, tasks (None: all)
         self._extra_exclusions = {}  # key -> (reason, source), from preprocessing
+        self._trial_fixes = {}       # (subject, task or None, at) -> fn (try_fix)
 
     @property
     def is_local(self) -> bool:
@@ -469,6 +481,11 @@ class Dataset(AnnotationsMixin):
         ``d.info["preprocess"]``; they are collected for all recordings by
         :meth:`PreprocessedDataset.preprocess_info`.
 
+        Single recordings that need something else can have fixes (see
+        :func:`~pypillometry.datasets.fix`) at checkpoints of the
+        preprocessing (``d = self.checkpoint("name", d)``, see
+        :meth:`checkpoint`), instead of a branch for them in ``preprocess()``.
+
         Parameters
         ----------
         d : EyeData
@@ -502,7 +519,7 @@ class Dataset(AnnotationsMixin):
         raise NotImplementedError(f"no preprocessing for '{self.name}'")
 
     def preprocessed(self, cache: Optional[str] = None, overwrite: bool = False,
-                     n_jobs: int = 1, on_error: str = "raise",
+                     n_jobs: int = 1, on_error: str = "raise", checkpoints=None,
                      **kwargs) -> "PreprocessedDataset":
         """The dataset with all recordings preprocessed (see :meth:`preprocess`).
 
@@ -516,7 +533,10 @@ class Dataset(AnnotationsMixin):
         there (or were excluded before) are not preprocessed again, even if
         the arguments or :meth:`preprocess` changed. A warning says so if
         the arguments differ from those the folder was made with. Use a new
-        folder or ``overwrite=True`` after changes.
+        folder or ``overwrite=True`` after changes. Only the fixes (see
+        :func:`~pypillometry.datasets.fix`) are checked: a recording whose
+        fixes were added, removed or changed (their source code; not that of
+        functions they call) is preprocessed again.
 
         Parameters
         ----------
@@ -539,6 +559,14 @@ class Dataset(AnnotationsMixin):
         on_error : str, optional
             ``"raise"`` (default) or ``"skip"``: a recording that cannot be
             read or preprocessed is excluded (reason ``"error: ..."``)
+        checkpoints : bool, str or list, optional
+            store the recordings at these checkpoints of the preprocessing
+            (see :meth:`checkpoint`; True: all) in
+            ``<cache>/checkpoints/<name>/``, for
+            :meth:`PreprocessedDataset.load(checkpoint=...)
+            <PreprocessedDataset.load>`; needs `cache`. Only recordings
+            preprocessed now are stored. Default: none (those stored
+            earlier stay until :meth:`PreprocessedDataset.remove_checkpoints`)
         **kwargs
             passed on to :meth:`preprocess` (e.g., exclusion thresholds)
 
@@ -554,7 +582,163 @@ class Dataset(AnnotationsMixin):
         """
         from ._preprocessed import PreprocessedDataset
         return PreprocessedDataset(self, cache=cache, overwrite=overwrite,
-                                   n_jobs=n_jobs, on_error=on_error, **kwargs)
+                                   n_jobs=n_jobs, on_error=on_error,
+                                   checkpoints=checkpoints, **kwargs)
+
+    # ------------------------------------------------------------------
+    # fixes of single recordings and checkpoints
+
+    def checkpoint(self, name: str, d: "EyeData", keep=None) -> "EyeData":
+        """A checkpoint in :meth:`preprocess`: ``d = self.checkpoint(name, d)``.
+
+        At a checkpoint, the recording can be stored (see
+        :meth:`preprocessed`, `checkpoints`) and loaded later
+        (:meth:`PreprocessedDataset.load(checkpoint=name)
+        <PreprocessedDataset.load>`, e.g. the recording before blinks are
+        interpolated), and a fix of the recording is applied (see
+        :func:`~pypillometry.datasets.fix`): the preprocessing goes on
+        with what the fix returns. Without a fix, `d` is returned as it is.
+        ``"start"`` (the raw recording) and ``"end"`` (the result of
+        ``preprocess()``) are checkpoints without calling this.
+
+        Outside :meth:`preprocess` (e.g., when running its code step by
+        step in a notebook), the fix is applied too (``d.info`` gives the
+        subject and task), but nothing is stored.
+
+        Parameters
+        ----------
+        name : str
+            name of the checkpoint (letters, digits, ``_``, ``-``, ``.``;
+            not ``"start"`` or ``"end"``); each name once in ``preprocess()``
+        d : EyeData
+            the recording at this point
+        keep : str or list, optional
+            store only these variables (e.g. ``"pupil"``, to keep the
+            files small); the fix gets all of them
+
+        Returns
+        -------
+        EyeData
+            `d`, or what the fix of the recording at this checkpoint returns
+
+        Examples
+        --------
+        ::
+
+            def preprocess(self, d):
+                d = d | pp.pupil.blinks_detect()
+                d = self.checkpoint("blinks", d, keep="pupil")
+                return d | pp.pupil.blinks_interpolate()
+        """
+        return _fixes.checkpoint(self, name, d, keep)
+
+    def _class_fixes(self) -> dict[tuple[str, Optional[str], str], tuple[str, Any]]:
+        fixes = _fixes.class_fixes(type(self))
+        for s, t, at in fixes:
+            if t is not None and t not in self.tasks:
+                raise ValueError(f"The fix '{fixes[(s, t, at)][0]}' is for task "
+                                 f"'{t}', which '{self.name}' does not have "
+                                 f"(tasks: {list(self.tasks)})")
+        return fixes
+
+    def _fix_for(self, subject: str, task: Optional[str], at: str
+                 ) -> Optional[tuple[str, Any]]:
+        """The fix of a recording at the checkpoint `at`: (name, function of
+        d) or None; one tried with try_fix() first."""
+        for t in (task, None):
+            fn = self._trial_fixes.get((subject, t, at))
+            if fn is not None:
+                return f"{getattr(fn, '__name__', 'fix')} (try_fix)", fn
+        fixes = self._class_fixes()
+        for t in (task, None):
+            hit = fixes.get((subject, t, at))
+            if hit is not None:
+                return hit[0], getattr(self, hit[0])
+        return None
+
+    def _fixes_of(self, subject: str, task: Optional[str]
+                  ) -> dict[str, tuple[str, Any]]:
+        """The fixes of a recording: at -> (name, function), with those of
+        try_fix()."""
+        ats = {at for s, t, at in [*self._class_fixes(), *self._trial_fixes]
+               if s == subject and t in (task, None)}
+        return {at: self._fix_for(subject, task, at) for at in sorted(ats)}
+
+    def _fix_hashes(self, subject: str, task: Optional[str]) -> dict[str, str]:
+        """at -> "name:hash of the source" of the fixes of a recording
+        (as stored in the cache folder)."""
+        fixes = self._class_fixes()
+        out = {}
+        for at in self._fixes_of(subject, task):
+            hit = fixes.get((subject, task, at)) or fixes.get((subject, None, at))
+            if hit is not None:
+                out[at] = f"{hit[0]}:{_fixes.fix_hash(hit[1])}"
+        return out
+
+    def fixes(self) -> "pd.DataFrame":
+        """The fixes of single recordings (see :func:`~pypillometry.datasets.fix`).
+
+        Returns
+        -------
+        pandas.DataFrame
+            ``subject``, ``task`` (None: all tasks of the subject), ``at``
+            (the checkpoint), ``fix`` (the method) and ``description``
+            (the first line of its docstring); one row per subject and fix
+        """
+        import pandas as pd
+        rows = []
+        for (s, t, at), (name, func) in self._class_fixes().items():
+            doc = (inspect.getdoc(func) or "").strip().split("\n")[0]
+            rows.append({"subject": s, "task": t, "at": at, "fix": name,
+                         "description": doc})
+        rows.sort(key=lambda r: (_sort_key(r["subject"]), r["task"] or "", r["at"]))
+        return pd.DataFrame(rows, columns=["subject", "task", "at", "fix", "description"])
+
+    @contextlib.contextmanager
+    def try_fix(self, subject, fn, task: Optional[str] = None, at: str = "end"):
+        """Try a fix before putting it into the dataset class.
+
+        Inside ``with ds.try_fix(...)``, the preprocessing of the subject
+        (:meth:`preprocess`; :meth:`PreprocessedDataset.load`,
+        :meth:`~PreprocessedDataset.view` and
+        :meth:`~PreprocessedDataset.plot`, which then preprocess the
+        recording again and do not store it) uses `fn` at the checkpoint
+        `at`, in place of a fix of the class there. When it works, it
+        becomes a method of the class with :func:`~pypillometry.datasets.fix`.
+
+        Parameters
+        ----------
+        subject : str or int
+            the subject
+        fn : callable
+            ``fn(d)`` -> EyeData (as a fix, but a function, not a method)
+        task : str, optional
+            only the recording of this task (default: all tasks of the subject)
+        at : str
+            the checkpoint (see :meth:`checkpoint`; default ``"end"``)
+
+        Examples
+        --------
+        >>> d = dsp.load("E001", checkpoint="blinks")       # doctest: +SKIP
+        >>> def more_blinks(d):                             # doctest: +SKIP
+        ...     return d.mask_intervals([(120, 130)], units="sec")
+        >>> with dsp.try_fix("E001", more_blinks, at="blinks"):  # doctest: +SKIP
+        ...     dsp.view("E001")
+        """
+        if not callable(fn):
+            raise TypeError("fn must be a function fn(d) -> EyeData")
+        subject = self._subject_ids(subject)[0]
+        task = None if task is None else str(task)
+        if task is not None and task not in self.tasks:
+            raise ValueError(f"Unknown task '{task}' in '{self.name}'; "
+                             f"available: {list(self.tasks)}")
+        _fixes.check_name(at)
+        old = self._trial_fixes
+        self._trial_fixes = {**old, (subject, task, at): fn}
+        try:
+            yield self
+        finally:
+            self._trial_fixes = old
 
     # ------------------------------------------------------------------
     # files
@@ -1080,7 +1264,8 @@ class Dataset(AnnotationsMixin):
         pandas.DataFrame
             ``subject``, ``task``, ``reason`` and ``source`` (``"dataset"``:
             :attr:`exclusions` of the dataset, ``"user"``: :meth:`exclude`,
-            ``"preprocess"``: excluded by :meth:`preprocess`, ``"error"``:
+            ``"preprocess"``: excluded by :meth:`preprocess`, ``"fix"``: by
+            a fix (see :func:`~pypillometry.datasets.fix`), ``"error"``:
             preprocessing failed); one row per recording (of the selected
             subjects and tasks)
         """

@@ -1493,3 +1493,304 @@ class TestShippedDatasets:
         assert list(rec.events) == ["data/eyedata/asc/002_rlmw_events.asc"]
         assert len(ds._trial_files(None, 2)) == 1
         assert set(pp.datasets.rlmw.QUALITY_NOTES) == set(subjects)
+
+
+class Checked(Dummy):
+    """Preprocessing with a checkpoint and fixes: +add, checkpoint "added",
+    *2. Subject 2: +1 at "added"; subject 1, task b: negated at the end;
+    subject 10: excluded at the start. Counts the calls."""
+    calls = []
+
+    def preprocess(self, d, add=100):
+        Checked.calls.append((d.info["subject"], d.info.get("task")))
+        d.data["left_pupil"] = d.data["left_pupil"] + add
+        d = self.checkpoint("added", d)
+        d.data["left_pupil"] = d.data["left_pupil"] * 2
+        return d
+
+    @pp.datasets.fix("2", at="added")
+    def plus_one(self, d):
+        """One more."""
+        d.data["left_pupil"] = d.data["left_pupil"] + 1
+        return d
+
+    @pp.datasets.fix("1", task="b")
+    def negate(self, d):
+        d.data["left_pupil"] = -d.data["left_pupil"]
+        return d
+
+    @pp.datasets.fix("10", at="start")
+    def bad_eye(self, d):
+        raise pp.datasets.Exclude("bad eye")
+
+
+class CheckedChanged(Checked):
+    """Checked with another fix for subject 2."""
+
+    @pp.datasets.fix("2", at="added")
+    def plus_one(self, d):
+        d.data["left_pupil"] = d.data["left_pupil"] + 2   # changed
+        return d
+
+
+class CheckedFewer(Checked):
+    """Checked without the fix of subject 1 (task b)."""
+    negate = None
+
+
+@pytest.fixture
+def checked(remote):
+    make = remote[0]
+
+    def make_checked(cls=Checked):
+        ds = make()
+        ds.__class__ = cls
+        Checked.calls.clear()
+        return ds
+    return make_checked
+
+
+def _value(d):
+    return float(d.data["left_pupil"][0])
+
+
+class TestFixes:
+    def test_fix_decorator(self):
+        with pytest.raises(ValueError, match="needs the subjects"):
+            pp.datasets.fix()
+        with pytest.raises(ValueError, match="Checkpoint name"):
+            pp.datasets.fix("1", at="a b")
+        f = pp.datasets.fix(["1", 2], task="a")(lambda self, d: d)
+        assert f._pp_fixes == [(("1", "2"), "a", "end")]
+
+    def test_fixes_table(self, checked):
+        df = checked().fixes()
+        assert list(df["subject"]) == ["1", "2", "10"]
+        assert df["task"].iloc[0] == "b" and df["task"].iloc[1:].isna().all()
+        assert list(df["at"]) == ["end", "added", "start"]
+        assert list(df["fix"]) == ["negate", "plus_one", "bad_eye"]
+        assert list(df["description"]) == ["", "One more.", ""]
+        assert len(checked(CheckedFewer).fixes()) == 2
+
+    def test_conflicts(self, checked):
+        class Twice(Checked):
+            @pp.datasets.fix("2", task="a", at="added")
+            def other(self, d):
+                return d
+
+        with pytest.raises(ValueError, match="'other' and 'plus_one'|'plus_one' and 'other'"):
+            checked(Twice).fixes()
+
+        class BadTask(Checked):
+            @pp.datasets.fix("2", task="c")
+            def other(self, d):
+                return d
+
+        with pytest.raises(ValueError, match="task 'c'"):
+            checked(BadTask).fixes()
+
+    def test_preprocess(self, checked):
+        ds = checked()
+        assert _value(ds.preprocess(ds.load(1, "a"))) == 202
+        assert _value(ds.preprocess(ds.load(2, "a"))) == 206
+        assert _value(ds.preprocess(ds.load(1, "b"))) == -202
+        with pytest.raises(pp.datasets.Exclude, match="bad eye"):
+            ds.preprocess(ds.load(10, "a"))
+        assert ("10", "a") not in Checked.calls         # excluded at the start
+        # outside preprocess(): the fix at a checkpoint is applied too
+        d = ds.load(2, "a")
+        assert _value(ds.checkpoint("added", d)) == 3
+
+    def test_preprocessed(self, checked):
+        dsp = checked().preprocessed()
+        assert dsp.excluded().to_dict("records") == [
+            {"subject": "10", "task": "a", "reason": "bad eye", "source": "fix"}]
+        assert _value(dsp.load(2, "b")) == 206
+        assert _value(dsp.load(1, "b")) == -202
+
+    def test_checkpoint_errors(self, checked):
+        class Unreached(Checked):
+            @pp.datasets.fix("1", at="nowhere")
+            def lost(self, d):
+                return d
+
+        ds = checked(Unreached)
+        with pytest.raises(ValueError, match="'lost'.*'nowhere'.*did not reach"):
+            ds.preprocess(ds.load(1, "a"))
+
+        class Twice(Dummy):
+            def preprocess(self, d):
+                return self.checkpoint("x", self.checkpoint("x", d))
+
+        ds = checked(Twice)
+        with pytest.raises(ValueError, match="'x' is reached twice"):
+            ds.preprocess(ds.load(1, "a"))
+        with pytest.raises(ValueError, match="built-in"):
+            ds.checkpoint("end", ds.load(1, "a"))
+
+        class NoData(Checked):
+            @pp.datasets.fix("1", task="a")
+            def nothing(self, d):
+                return None
+
+        ds = checked(NoData)
+        with pytest.raises(TypeError, match="'nothing'.*must return the EyeData"):
+            ds.preprocess(ds.load(1, "a"))
+
+    def test_super(self, checked):
+        class Sub(Checked):
+            def preprocess(self, d):
+                return super().preprocess(d, add=0)
+
+        ds = checked(Sub)
+        assert _value(ds.preprocess(ds.load(2, "a"))) == 6   # fix applied once
+        assert _value(ds.preprocess(ds.load(1, "b"))) == -2
+
+    def test_load_checkpoint(self, checked, tmp_path):
+        # without a cache: preprocessed up to the checkpoint
+        dsp = checked().preprocessed()
+        Checked.calls.clear()
+        assert _value(dsp.load(2, "a", checkpoint="added")) == 102   # before the fix
+        assert _value(dsp.load(2, "a", checkpoint="start")) == 2
+        assert _value(dsp.load(1, "b", checkpoint="end")) == 202
+        with pytest.raises(ValueError, match="does not reach the checkpoint 'other'"):
+            dsp.load(2, "a", checkpoint="other")
+        with pytest.raises(ValueError, match="excluded"):
+            dsp.load(10, "a", checkpoint="added")
+        # with a cache and checkpoints: read from there
+        with pytest.raises(ValueError, match="needs a cache"):
+            checked().preprocessed(checkpoints=True)
+        cache = tmp_path / "prep"
+        dsp = checked().preprocessed(cache=str(cache), checkpoints="added")
+        fname = cache / "checkpoints" / "added" / "sub-2_task-a.pypil"
+        assert _value(pp.EyeData.from_file(str(fname))) == 102
+        assert len(os.listdir(cache / "checkpoints" / "added")) == 4   # not 10 (excluded)
+        Checked.calls.clear()
+        assert _value(dsp.load(2, "a", checkpoint="added")) == 102
+        assert Checked.calls == []
+        assert dsp.stored_checkpoints().to_dict("records")[0]["recordings"] == 4
+
+    def test_keep(self, checked, tmp_path):
+        class Kept(Dummy):
+            def preprocess(self, d):
+                d["left_other"] = d.data["left_pupil"] * 0
+                return self.checkpoint("cp", d, keep="pupil")
+
+        cache = tmp_path / "prep"
+        dsp = checked(Kept).preprocessed(cache=str(cache), checkpoints=True)
+        assert set(dsp.load(1, "a").variables) == {"pupil", "other"}
+        assert dsp.load(1, "a", checkpoint="cp").variables == ["pupil"]
+
+    def test_fixes_changed(self, checked, tmp_path):
+        cache = str(tmp_path / "prep")
+        checked().preprocessed(cache=cache, checkpoints=True)
+        assert len(Checked.calls) == 4
+        # same fixes: nothing preprocessed again
+        Checked.calls.clear()
+        checked().preprocessed(cache=cache)
+        assert Checked.calls == []
+        # a changed fix: the recordings of that subject again
+        dsp = checked(CheckedChanged).preprocessed(cache=cache)
+        assert sorted(Checked.calls) == [("2", "a"), ("2", "b")]
+        assert _value(dsp.load(2, "a")) == 208
+        # their checkpoints were deleted (not stored this time)
+        assert sorted(os.listdir(os.path.join(cache, "checkpoints", "added"))) == [
+            "sub-1_task-a.pypil", "sub-1_task-b.pypil"]
+        # a fix removed
+        dsp = checked(CheckedFewer).preprocessed(cache=cache)
+        assert sorted(Checked.calls) == [("1", "b"), ("2", "a"), ("2", "b")]
+        assert _value(dsp.load(1, "b")) == 202
+        # an excluded recording without its fix: no longer excluded
+        class NoExclusion(Checked):
+            bad_eye = None
+        dsp = checked(NoExclusion).preprocessed(cache=cache)
+        assert dsp.excluded().empty
+        assert "10" in dsp.subjects()
+
+    def test_remove_checkpoints(self, checked, tmp_path):
+        cache = tmp_path / "prep"
+        dsp = checked().preprocessed(cache=str(cache), checkpoints=True)
+        assert dsp.remove_checkpoints("other") == 0
+        assert dsp.remove_checkpoints() == 4
+        assert not (cache / "checkpoints").exists()
+        assert dsp.stored_checkpoints().empty
+        # overwrite=True deletes them too
+        checked().preprocessed(cache=str(cache), checkpoints=True)
+        checked().preprocessed(cache=str(cache), overwrite=True)
+        assert not (cache / "checkpoints").exists()
+
+    def test_try_fix(self, checked, tmp_path):
+        cache = tmp_path / "prep"
+        dsp = checked().preprocessed(cache=str(cache))
+
+        def plus_ten(d):
+            d.data["left_pupil"] = d.data["left_pupil"] + 10
+            return d
+
+        with dsp.try_fix(2, plus_ten, at="added"):        # in place of plus_one
+            assert _value(dsp.load(2, "a")) == 224
+            with pytest.raises(ValueError, match="inside try_fix"):
+                dsp.raw.preprocessed()
+        assert _value(dsp.load(2, "a")) == 206            # cache unchanged
+        with dsp.try_fix(1, plus_ten, task="a"):
+            assert _value(dsp.load(1, "a")) == 212
+            assert _value(dsp.load(1, "b")) == -202
+        ds = checked()
+        with ds.try_fix(1, plus_ten, at="start"):
+            assert _value(ds.preprocess(ds.load(1, "a"))) == 222
+        with pytest.raises(ValueError, match="Unknown task"):
+            with ds.try_fix(1, plus_ten, task="c"):
+                pass
+
+    def test_view_checkpoint(self, checked):
+        dsp = checked().preprocessed()
+        with mock.patch("pypillometry.viewer.view", return_value=None) as view:
+            dsp.view(2, "a", checkpoint="added")
+        cp, = view.call_args.kwargs["overlay"]
+        assert cp.name == "added" and _value(cp) == 102
+        assert view.call_args.kwargs["overlay_behind"] == ["added"]
+        import matplotlib
+        matplotlib.use("Agg")
+        fig = dsp.plot(2, "a", checkpoint="added")
+        labels = {line.get_label() for line in fig.axes[0].get_lines()}
+        assert "added (left)" in labels
+
+    def test_aligned_checkpoint(self):
+        from pypillometry.datasets import PreprocessedDataset
+        raw = pp.EyeData(left_pupil=np.arange(100.), time=1000 + np.arange(100) * 10.,
+                         sampling_rate=100, name="r")
+        cp = raw.reset_time(inplace=False)                       # time_zero 1000
+        prep = cp.crop(200, 800, inplace=False).reset_time(inplace=False)
+        al = PreprocessedDataset._aligned_raw(cp, prep)
+        assert al.tx[20] == 0
+        prep = prep.remove_intervals([(100, 200)], inplace=False)
+        cp2 = cp.remove_intervals([(500, 550)], inplace=False)  # its own gap
+        al = PreprocessedDataset._aligned_raw(cp2, prep)
+        np.testing.assert_array_equal(al.tx, prep.tx)
+        np.testing.assert_allclose(al.data["left_pupil"], prep.data["left_pupil"])
+
+    def test_unknown_subject(self, checked):
+        class Unknown(Checked):
+            @pp.datasets.fix("99")
+            def nobody(self, d):
+                return d
+
+        with mock.patch.object(pp.datasets._preprocessed.logger, "warning") as warn:
+            checked(Unknown).preprocessed()
+        assert any("unknown subjects: 99" in c.args[0] for c in warn.call_args_list)
+
+
+class FixedLocal(LocalPrep):
+    """LocalPrep with a fix (picklable: for n_jobs > 1)."""
+
+    @pp.datasets.fix("2", at="start")
+    def double(self, d):
+        d.data["left_pupil"] = d.data["left_pupil"] * 2
+        return d
+
+
+def test_fix_parallel(tmp_path):
+    _make_repo(tmp_path / "data")
+    dsp = FixedLocal(str(tmp_path / "data")).preprocessed(n_jobs=2, cache=str(tmp_path / "p"))
+    assert _value(dsp.load(2, "a")) == 104
+    assert _value(dsp.load(1, "a")) == 101
