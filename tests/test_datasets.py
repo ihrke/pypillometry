@@ -1333,6 +1333,66 @@ class TestRclone:
             make_manifest("rclone:teams:x", str(tmp_path / "m.tsv"))
 
 
+class TestLocalSource:
+    """source="local:[<folder>]": a local dataset, also of a remote class."""
+
+    def test_folder(self, tmp_path):
+        repo = tmp_path / "repo"
+        _make_repo(repo)
+        ds = Dummy(source=f"local:{repo}")
+        assert ds.is_local and ds.path == str(repo) and ds.cache is None
+        assert ds._token is None
+        assert ds.subjects("a") == ["1", "2", "10"]
+        assert np.all(ds.load("2", "a").data["left_pupil"] == 2)
+        assert len(ds.trials("b")) == 3
+
+    def test_path_relative_to_folder(self, tmp_path, monkeypatch):
+        repo = tmp_path / "repo"
+        _make_repo(repo)
+        assert Dummy("repo", source=f"local:{tmp_path}").path == str(repo)
+        assert Dummy(str(repo), source="local:/elsewhere").path == str(repo)
+        monkeypatch.setenv("HOME", str(tmp_path))
+        assert Dummy(source="local:~/repo").path == str(repo)
+        monkeypatch.chdir(tmp_path)
+        assert Dummy(source="local:repo").path == str(repo)
+
+    def test_class_path(self, tmp_path):
+        repo = tmp_path / "repo"
+        _make_repo(repo)
+
+        class Elsewhere(Dummy):
+            path = str(tmp_path / "missing")
+
+        # a folder given as source replaces the class's path
+        assert Elsewhere(source=f"local:{repo}").path == str(repo)
+
+        class InClass(Dummy):
+            source = f"local:{tmp_path}"
+            path = "repo"
+
+        assert InClass().path == str(repo)
+
+    def test_path_only(self, tmp_path):
+        repo = tmp_path / "repo"
+        _make_repo(repo)
+        ds = Dummy(str(repo), source="local:")
+        assert ds.is_local and ds.path == str(repo)
+        with pytest.raises(ValueError, match="local dataset"):
+            Dummy(source="local:")
+
+    def test_errors(self, tmp_path):
+        repo = tmp_path / "repo"
+        _make_repo(repo)
+        with pytest.raises(ValueError, match="does not exist"):
+            Dummy(source=f"local:{tmp_path / 'missing'}")
+        with pytest.raises(ValueError, match="needs no token"):
+            Dummy(source=f"local:{repo}", token="t")
+        with pytest.raises(ValueError, match="no manifest"):
+            make_manifest(f"local:{repo}", str(tmp_path / "m.tsv"))
+        with pytest.raises(ValueError, match="local:"):
+            Dummy(source="lokal:x")
+
+
 class TestDescription:
     def test_info_and_repr(self, remote):
         ds = remote[0]()

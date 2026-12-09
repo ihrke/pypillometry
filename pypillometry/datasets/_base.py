@@ -23,7 +23,8 @@ from loguru import logger
 
 from ..convenience import _user_cache_dir
 from ._annotations import ANNOTATIONS_FILE, AnnotationsMixin
-from ._manifest import (MANIFEST_DIR, auth_headers, is_rclone, make_manifest,
+from ._manifest import (MANIFEST_DIR, auth_headers, is_local, is_rclone,
+                        local_folder, make_manifest,
                         manifest_source, rclone_fetch, read_manifest,
                         resolve_token)
 
@@ -198,8 +199,8 @@ class Dataset(AnnotationsMixin):
 
         ds = MyStudy()
 
-    A dataset is **local** (`source` is None: the files are in the folder
-    `path`) or **remote** (`source` is ``"osf:<project>"``,
+    A dataset is **local** (`source` is None or ``"local:[<folder>]"``: the
+    files are in the folder `path`, read in place) or **remote** (`source` is ``"osf:<project>"``,
     ``"figshare:<item>"`` or ``"rclone:<remote>:<folder>"``: the files are
     downloaded into `path` when they are first needed, and checked against
     their checksums). The list of the
@@ -219,6 +220,13 @@ class Dataset(AnnotationsMixin):
     anywhere (keep it out of your code).
     Without a version (``"figshare:<item>"``), a figshare item is listed as
     it is in your account, including changes that are not published.
+
+    **Local source.** ``source="local:<folder>"`` makes any dataset local,
+    also one whose class has a remote source (e.g. a copy of the files on a
+    lab drive): the files are in `<folder>`, or in `path` relative to it
+    (an absolute `path` is used as it is; the attribute `path` of the class
+    is then not used). ``source="local:"`` is a local dataset with the
+    files in `path`, as with ``source=None``.
 
     **rclone.** Data on other storage, e.g. MS Teams (SharePoint) or
     OneDrive, are read with `rclone <https://rclone.org>`_: configure a
@@ -250,7 +258,8 @@ class Dataset(AnnotationsMixin):
     ----------
     path : str, optional
         local dataset: the folder with the files (required, here or as the
-        attribute `path`); remote dataset: the folder for the downloaded
+        attribute `path`, unless `source` is ``"local:<folder>"``; then
+        relative to `<folder>`); remote dataset: the folder for the downloaded
         files (they keep their paths in the repository), default
         ``$PYPILLOMETRY_DATA_DIR/<name>`` or
         ``~/.cache/pypillometry/datasets/<name>`` (see
@@ -263,15 +272,16 @@ class Dataset(AnnotationsMixin):
         remote dataset: keep the raw files after converting a recording
         (default: delete them); no effect on a local dataset
     source : str, optional
-        ``"osf:<project id>"``, ``"figshare:<item id>[/<version>]"`` or
-        ``"rclone:<remote>:<folder>"``, instead of the attribute `source`
-        (e.g., for a study that is not published yet, or a local study whose
-        files are also on OSF)
+        ``"osf:<project id>"``, ``"figshare:<item id>[/<version>]"``,
+        ``"rclone:<remote>:<folder>"`` or ``"local:[<folder>]"``, instead of
+        the attribute `source` (e.g., for a study that is not published yet,
+        a local study whose files are also on OSF, or a local copy of a
+        remote study)
     token : str, optional
         personal token of OSF or figshare, for a private `source`; default
         the token in `token_file` (attribute), else the environment
         variable ``PYPILLOMETRY_OSF_TOKEN`` or ``PYPILLOMETRY_FIGSHARE_TOKEN``
-        (if set); not for an rclone source
+        (if set); not for an rclone or local source
 
     Attributes
     ----------
@@ -282,7 +292,7 @@ class Dataset(AnnotationsMixin):
         the default of the parameter `path` (e.g. the folder of a local
         study, so that ``MyStudy()`` needs no argument)
     source : str or None
-        None (local), ``"osf:<project id>"``,
+        None or ``"local:[<folder>]"`` (local), ``"osf:<project id>"``,
         ``"figshare:<item id>[/<version>]"`` or ``"rclone:<remote>:<folder>"``
     title, description, citation, doi, url, license, tracker : str
         about the study (`url`: its repository)
@@ -371,13 +381,22 @@ class Dataset(AnnotationsMixin):
         self.name = self.name or type(self).__name__.lower()
         if source is not None:
             self.source = source
-        path = type(self).path if path is None else path
+        # the class's path is the default, except for a folder given as source
+        folder = local_folder(self.source) if self.is_local and self.source \
+            else None
+        if path is None and not (folder and source is not None):
+            path = type(self).path
         path = os.path.expanduser(path) if path is not None else None
-        if self.source is None:
+        if self.is_local:
+            if token:
+                raise ValueError(f"{type(self).__name__} is a local dataset, "
+                                 "which needs no token")
+            if folder is not None:
+                path = os.path.join(folder, path) if path is not None else folder
             if path is None:
                 raise ValueError(f"{type(self).__name__} is a local dataset: give "
                                  "the folder with its files as `path` (argument "
-                                 "or class attribute)")
+                                 "or class attribute) or source='local:<folder>'")
             if not os.path.isdir(path):
                 raise ValueError(f"Folder '{path}' does not exist")
         self.path = os.path.abspath(path or default_cache_dir(self.name))
@@ -397,7 +416,7 @@ class Dataset(AnnotationsMixin):
     @property
     def is_local(self) -> bool:
         """True if the files are in a local folder (no download)."""
-        return self.source is None
+        return is_local(self.source)
 
     # ------------------------------------------------------------------
     # to be implemented by each dataset
