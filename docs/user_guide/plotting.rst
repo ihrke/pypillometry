@@ -59,9 +59,7 @@ many panels and figures they draw:
   plot two datasets together (see below).
 - **Several figures** (the ``*_segments`` plots): a list of figures of
   size ``figsize=`` is returned; with ``pdf_file=``, they are also written
-  to a multi-page PDF file (and closed). :meth:`~EyeData.plot.plot_intervals`
-  and :meth:`~EyeData.plot.plot_blinks` also write pages with
-  ``pdf_file=``.
+  to a multi-page PDF file (and closed).
 
 All of them take ``title=``, and the one-panel plots pass further
 arguments to matplotlib (e.g., ``color="red"``; see the API documentation

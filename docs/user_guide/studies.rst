@@ -71,15 +71,10 @@ Options (all optional, as class attributes; see :class:`Dataset`):
 If the data are on OSF (or figshare), set ``source = "osf:<project id>"``
 (or ``"figshare:<item id>"``) and a ``name``: the files are then downloaded
 when needed into ``path`` (default ``~/.cache/pypillometry/datasets/<name>``).
-Private projects and items (e.g., data not yet published) are read with a
-personal token: ``MyStudy(source="osf:abcde", token=...)``, or a file with
-the token in the attribute ``token_file`` (see
-:class:`~pypillometry.datasets.Dataset`). Data on MS Teams, OneDrive and
-other storage are read with `rclone <https://rclone.org>`_:
-``source = "rclone:<remote>:<folder>"``.
-A local copy of the files is read in place with
-``MyStudy(source="local:<folder>")`` (see
-:class:`~pypillometry.datasets.Dataset`).
+Private projects (with a personal token), data on MS Teams or OneDrive
+(``source = "rclone:<remote>:<folder>"``) and a local copy of the files
+(``source = "local:<folder>"``) work the same way; see
+:class:`~pypillometry.datasets.Dataset`.
 
 What is in a study
 ------------------
@@ -231,8 +226,8 @@ table (one row per recording), without loading the recordings.
 few recordings, a fix changes it for those only, instead of a branch in
 ``preprocess()``: a method marked with :func:`fix` that changes the
 recording at a checkpoint (``d = self.checkpoint("blinks", d)`` in
-``preprocess()``, see :meth:`~Dataset.checkpoint`); recordings whose fixes
-change are preprocessed again. ``dsp.load(..., checkpoint="blinks")`` gives
+``preprocess()``, see :meth:`~Dataset.checkpoint`).
+``dsp.load(..., checkpoint="blinks")`` gives
 the recording there, to work out the fix, and :meth:`~Dataset.try_fix`
 tries it before it goes into the class:
 

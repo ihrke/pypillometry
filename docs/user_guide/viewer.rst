@@ -25,7 +25,7 @@ The simplest use case is viewing an :class:`EyeData` object directly:
    :alt: Viewer showing EyeData with pupil, x, and y subplots
    :width: 100%
 
-The viewer automatically creates subplots for each modality (pupil, x, y) and shows both left (blue) and right (red) eye data. Masked regions (here, the detected blinks) are highlighted in orange. Event labels are shown when you zoom in far enough that at most ten events are visible. The time axis is in seconds; ``units="min"`` (or ``"ms"``, ``"h"``) changes that.
+The viewer automatically creates subplots for each modality (pupil, x, y) and shows both left (blue) and right (red) eye data. Masked regions (here, the detected blinks) are highlighted in orange. Event labels are shown when you zoom in far enough that at most ten events are visible. The time axis is in seconds; ``units="min"`` (or ``"ms"``, ``"h"``) changes that. An overview band at the bottom shows the whole recording (``V``), and ``marks=`` (mask layers or :class:`Intervals`) adds lanes above the plots; ``N``/``P`` jump to the next/previous mark (see :func:`view`).
 
 
 Viewing Numpy Arrays
