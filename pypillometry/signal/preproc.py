@@ -358,6 +358,22 @@ def flank_run(vel, unusable, edge, direction, low, high, min_len=1,
     return first, last, bool(n_high >= min_len)
 
 
+@overload
+def detect_blinks(sy, smooth_winsize, flank_low, flank_high, min_len, max_len=None,
+                  flank_min_len=5, require="either", tolerance=0,
+                  unusable=None, max_gap=0, method="velocity", noise=None, smooth=5,
+                  min_scale=10, max_scale=300, z=4.0, ratio=None, max_fragment=0,
+                  max_fragment_dev=0.4,
+                  candidates: Literal[False] = False
+                  ) -> tuple[np.ndarray, np.ndarray]: ...
+@overload
+def detect_blinks(sy, smooth_winsize, flank_low, flank_high, min_len, max_len=None,
+                  flank_min_len=5, require="either", tolerance=0,
+                  unusable=None, max_gap=0, method="velocity", noise=None, smooth=5,
+                  min_scale=10, max_scale=300, z=4.0, ratio=None, max_fragment=0,
+                  max_fragment_dev=0.4, *,
+                  candidates: Literal[True]
+                  ) -> tuple[np.ndarray, np.ndarray, np.ndarray]: ...
 def detect_blinks(sy, smooth_winsize, flank_low, flank_high, min_len, max_len=None,
                   flank_min_len=5, require="either", tolerance=0,
                   unusable=None, max_gap=0, method="velocity", noise=None, smooth=5,
