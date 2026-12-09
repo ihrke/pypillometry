@@ -16,6 +16,7 @@ functions works for all studies::
     ds.convert("pypil_files", tasks="pxb")    # copies as pypillometry files
     ds2 = ds.exclude(["1727"], reason="...")  # leave out subjects/recordings
     dsp = ds.preprocessed(cache="prep")       # all recordings preprocessed
+    # fixes of single recordings: see fix() and Dataset.checkpoint()
 
 The data are not part of pypillometry: they are downloaded from the
 repository of each study (OSF, figshare, ...) when they are needed and
@@ -35,6 +36,7 @@ study, a subclass in your own code is enough (see :class:`Dataset`).
 from typing import TYPE_CHECKING
 
 from ._base import Dataset, Exclude, default_cache_dir
+from ._fixes import fix
 from ._preprocessed import PreprocessedDataset
 from ._manifest import make_manifest, read_manifest
 
@@ -48,7 +50,7 @@ if TYPE_CHECKING:
 _REGISTRY = {cls.name: cls for cls in (RobisonBrewer2022, RLMW)}
 
 __all__ = [
-    "list_datasets", "get", "Dataset", "PreprocessedDataset", "Exclude",
+    "list_datasets", "get", "Dataset", "PreprocessedDataset", "Exclude", "fix",
     "default_cache_dir",
     "make_manifest", "read_manifest",
     "RobisonBrewer2022", "RLMW",

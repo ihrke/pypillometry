@@ -227,6 +227,31 @@ table (one row per recording), without loading the recordings.
 
     dsp.preprocess_info()          # the tuned parameters of all recordings
 
+**Fixes of single recordings.** When the preprocessing does not suit a
+few recordings, a fix changes it for those only, instead of a branch in
+``preprocess()``: a method marked with :func:`fix` that changes the
+recording at a checkpoint (``d = self.checkpoint("blinks", d)`` in
+``preprocess()``, see :meth:`~Dataset.checkpoint`); recordings whose fixes
+change are preprocessed again. ``dsp.load(..., checkpoint="blinks")`` gives
+the recording there, to work out the fix, and :meth:`~Dataset.try_fix`
+tries it before it goes into the class:
+
+.. code-block:: python
+
+    class MyStudy(pp.Dataset):
+        def preprocess(self, d):
+            d = d | pp.pupil.blinks_detect()
+            d = self.checkpoint("blinks", d)
+            return d | pp.pupil.blinks_interpolate()
+
+        @pp.datasets.fix("E001", at="blinks")
+        def missed_blinks(self, d):
+            """Blinks missed at 120-130 s."""
+            return d.mask_intervals([(120, 130)], units="sec")
+
+    dsp = ds.preprocessed(cache="prep", checkpoints="blinks")
+    dsp.fixes()                    # which recordings have fixes
+
 Event-related analysis across recordings
 ----------------------------------------
 

@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Any, Iterator, NoReturn, Optional, Self
 from loguru import logger
 
 from .. import __version__
+from . import _fixes
 from ._annotations import AnnotationsMixin
 from ._base import Dataset, Exclude
 
@@ -30,6 +31,8 @@ if TYPE_CHECKING:
 SETTINGS_FILE = "settings.json"
 EXCLUSIONS_FILE = "exclusions.csv"
 INFO_FILE = "preprocess_info.json"
+FIXES_FILE = "fixes.json"
+CHECKPOINT_DIR = "checkpoints"
 
 #: color of the raw data in :meth:`PreprocessedDataset.view` (vispy, RGBA)
 #: and :meth:`PreprocessedDataset.plot` (matplotlib line style)
@@ -82,19 +85,23 @@ def _info_of(d, name: str) -> Optional[dict[str, Any]]:
     return _jsonable(info, f"d.info['preprocess'] of {name}")
 
 
-def _preprocess_one(ds, subject, task, kwargs, fname):
-    """Load and preprocess one recording; write it to `fname` (if given).
+def _preprocess_one(ds, subject, task, kwargs, fname, options=None):
+    """Load and preprocess one recording; write it to `fname` (if given),
+    the checkpoints as in `options` (see :class:`_fixes.Options`).
 
-    Returns ``(d, None, info)`` or ``(None, (reason, "preprocess"), None)``
-    if :meth:`Dataset.preprocess` excluded it; `info` is
-    ``d.info["preprocess"]`` (see :func:`_info_of`).
+    Returns ``(d, None, info)`` or ``(None, (reason, source), None)``
+    if :meth:`Dataset.preprocess` (source ``"preprocess"``) or a fix
+    (``"fix"``) excluded it; `info` is ``d.info["preprocess"]`` (see
+    :func:`_info_of`).
     """
     from ..eyedata import EyeData
     d = ds.load(subject, task)
     try:
-        d = ds.preprocess(d, **kwargs)
+        d = _fixes.with_options(ds.preprocess, options or _fixes.Options(), d, **kwargs)
     except Exclude as e:
-        return None, (str(e) or "excluded by preprocess()", "preprocess"), None
+        source = getattr(e, "_pp_source", "preprocess")
+        return None, (str(e) or f"excluded by {'a fix' if source == 'fix' else 'preprocess()'}",
+                      source), None
     if not isinstance(d, EyeData):
         raise TypeError(f"preprocess() of '{ds.name}' must return the EyeData "
                         f"object, not {type(d).__name__}")
@@ -111,12 +118,12 @@ def _job(shared, job):
     """One recording of :meth:`PreprocessedDataset._run` -> (subject, task,
     exclusion or None, info or None); errors as exclusions if `skip`.
 
-    `shared` is ``(dataset, kwargs, skip)`` (the same for all recordings),
-    `job` is ``(subject, task, fname)``."""
-    ds, kwargs, skip = shared
+    `shared` is ``(dataset, kwargs, skip, options)`` (the same for all
+    recordings), `job` is ``(subject, task, fname)``."""
+    ds, kwargs, skip, options = shared
     subject, task, fname = job
     try:
-        _, hit, info = _preprocess_one(ds, subject, task, kwargs, fname)
+        _, hit, info = _preprocess_one(ds, subject, task, kwargs, fname, options)
         return subject, task, hit, info
     except Exception as e:
         if not skip:
@@ -143,6 +150,9 @@ class PreprocessedDataset(AnnotationsMixin):
         the folder with the preprocessed recordings
     kwargs : dict
         the arguments passed on to :meth:`Dataset.preprocess`
+    checkpoints : True, tuple or None
+        the checkpoints stored while preprocessing (see
+        :meth:`Dataset.preprocessed`)
 
     What the preprocessing stores in ``d.info["preprocess"]`` (a dict, e.g.
     tuned parameters) is collected for all recordings: see
@@ -158,15 +168,32 @@ class PreprocessedDataset(AnnotationsMixin):
     raw: Dataset
     cache: Optional[str]
     kwargs: dict[str, Any]
+    checkpoints: Any
 
     def __init__(self, dataset: Dataset, cache: Optional[str] = None,
                  overwrite: bool = False, n_jobs: int = 1, on_error: str = "raise",
-                 **kwargs):
+                 checkpoints=None, **kwargs):
         if type(dataset).preprocess is Dataset.preprocess:
             raise NotImplementedError(f"'{dataset.name}' has no preprocessing: "
                                       "implement its preprocess() method")
         if on_error not in ("raise", "skip"):
             raise ValueError(f"on_error must be 'raise' or 'skip', not '{on_error}'")
+        if dataset._trial_fixes:
+            raise ValueError("preprocessed() inside try_fix(): put the fix into the "
+                             "dataset class first (see pp.datasets.fix)")
+        if checkpoints is False or checkpoints is None:
+            checkpoints = None
+        elif cache is None:
+            raise ValueError("checkpoints= needs a cache folder (cache=)")
+        elif checkpoints is not True:
+            names = [checkpoints] if isinstance(checkpoints, str) else list(checkpoints)
+            checkpoints = tuple(_fixes.check_name(n, builtin=False) for n in names)
+        self.checkpoints = checkpoints
+        subjects = {s for s, _, _ in dataset._recording_index}
+        unknown = sorted({s for s, _, _ in dataset._class_fixes()} - subjects)
+        if unknown:
+            logger.warning(f"Fixes of '{dataset.name}' for unknown subjects: "
+                           f"{', '.join(unknown)} (see subjects())")
         self.kwargs = dict(kwargs)
         self.cache = os.path.abspath(cache) if cache is not None else None
         self.raw = dataset
@@ -179,6 +206,51 @@ class PreprocessedDataset(AnnotationsMixin):
         if self.cache is None:
             return None
         return os.path.join(self.cache, self.raw._recording_name(subject, task) + ".pypil")
+
+    def _options(self) -> _fixes.Options:
+        """Where to store the checkpoints while preprocessing."""
+        folder = None if self.cache is None else os.path.join(self.cache, CHECKPOINT_DIR)
+        return _fixes.Options(folder=folder, names=self.checkpoints)
+
+    def _checkpoint_file(self, subject, task, name: str) -> Optional[str]:
+        if self.cache is None:
+            return None
+        return os.path.join(self.cache, CHECKPOINT_DIR, name,
+                            self.raw._recording_name(subject, task) + ".pypil")
+
+    def _checkpoint_files(self, dataset: Dataset, keys) -> list[str]:
+        """The checkpoint files of the recordings `keys` that exist."""
+        folder = os.path.join(self.cache, CHECKPOINT_DIR)
+        if not os.path.isdir(folder):
+            return []
+        out = []
+        for name in sorted(os.listdir(folder)):
+            for s, t in keys:
+                for ext in (".pypil", ".pypil.part"):
+                    fname = os.path.join(folder, name, dataset._recording_name(s, t) + ext)
+                    if os.path.exists(fname):
+                        out.append(fname)
+        return out
+
+    def _read_fixes(self) -> dict[tuple[str, str | None], dict[str, str]]:
+        fname = os.path.join(self.cache, FIXES_FILE)
+        if not os.path.exists(fname):
+            return {}
+        with open(fname) as f:
+            rows = json.load(f)
+        return {(r["subject"], r.get("task")): r["fixes"] for r in rows}
+
+    def _write_fixes(self, fixes: dict) -> None:
+        rows = [{"subject": s, "task": t, "fixes": f} for (s, t), f in fixes.items()]
+        fname = os.path.join(self.cache, FIXES_FILE)
+        with open(fname + ".part", "w") as f:
+            json.dump(rows, f, indent=1)
+        os.replace(fname + ".part", fname)
+
+    def _trying(self, subject, task) -> bool:
+        """True if a fix of the recording is tried (see :meth:`try_fix`)."""
+        return any(s == subject and t in (task, None)
+                   for s, t, _ in self.raw._trial_fixes)
 
     def _read_exclusions(self) -> dict[tuple[str, str | None], tuple[str, str]]:
         import pandas as pd
@@ -216,13 +288,30 @@ class PreprocessedDataset(AnnotationsMixin):
         names = [os.path.join(self.cache, dataset._recording_name(s, t) + ext)
                  for s, t, _ in dataset._recording_index for ext in (".pypil", ".pypil.part")]
         names += [os.path.join(self.cache, f)
-                  for f in (EXCLUSIONS_FILE, SETTINGS_FILE, INFO_FILE)]
+                  for f in (EXCLUSIONS_FILE, SETTINGS_FILE, INFO_FILE, FIXES_FILE)]
         n = 0
         for fname in names:
             if os.path.exists(fname):
                 os.remove(fname)
                 n += fname.endswith(".pypil")
-        logger.info(f"Deleted {n} preprocessed recordings in {self.cache}")
+        n_cp = self._remove_files(self._checkpoint_files(
+            dataset, [(s, t) for s, t, _ in dataset._recording_index]))
+        logger.info(f"Deleted {n} preprocessed recordings"
+                    + (f" and {n_cp} checkpoint files" if n_cp else "")
+                    + f" in {self.cache}")
+
+    def _remove_files(self, fnames: list[str]) -> int:
+        """Delete checkpoint files (and checkpoint folders left empty); the
+        number of .pypil files deleted."""
+        for fname in fnames:
+            os.remove(fname)
+        folder = os.path.join(self.cache, CHECKPOINT_DIR)
+        for name in sorted({os.path.dirname(f) for f in fnames}):
+            if not os.listdir(name):
+                os.rmdir(name)
+        if os.path.isdir(folder) and not os.listdir(folder):
+            os.rmdir(folder)
+        return sum(f.endswith(".pypil") for f in fnames)
 
     def _check_cache(self, dataset: Dataset, todo: list, overwrite: bool):
         """Use the cache folder: (exclusions there (all), keys still to do)."""
@@ -237,6 +326,19 @@ class PreprocessedDataset(AnnotationsMixin):
                 settings = json.load(f)
         has_data = bool(cached_excl) or any(
             os.path.exists(self._file(s, t)) for s, t, _ in dataset._recording_index)
+        # recordings whose fixes changed: preprocessed again
+        stored = self._read_fixes()
+        stale = [k for k in todo
+                 if (k in cached_excl or os.path.exists(self._file(*k)))
+                 and stored.get(k, {}) != dataset._fix_hashes(*k)]
+        for k in stale:
+            if os.path.exists(self._file(*k)):
+                os.remove(self._file(*k))
+            cached_excl.pop(k, None)
+        if stale:
+            logger.info(f"The fixes of {len(stale)} recordings changed: preprocessed "
+                        f"again ({', '.join(dataset._recording_name(*k) for k in stale)})")
+        self._fixes_changed = bool(stale)
         n_files = sum(os.path.exists(self._file(s, t)) for s, t in todo)
         n_excl = sum(k in cached_excl for k in todo)
         remaining = [k for k in todo
@@ -277,13 +379,15 @@ class PreprocessedDataset(AnnotationsMixin):
                            "exclusions) and again at each load(); give cache= "
                            "to keep them")
             cached_excl, remaining = {}, todo
-            info = {}
+            info, fixes = {}, {}
         else:
             cached_excl, remaining = self._check_cache(dataset, todo, overwrite)
-            info = self._read_info()
-        new, new_info = {}, {}
+            info, fixes = self._read_info(), self._read_fixes()
+            # checkpoints of the recordings preprocessed now: not stale ones
+            self._remove_files(self._checkpoint_files(dataset, remaining))
+        new, new_info, done = {}, {}, []
         try:
-            shared = (dataset, self.kwargs, skip)
+            shared = (dataset, self.kwargs, skip, self._options())
             jobs = [(s, t, self._file(s, t)) for s, t in remaining]
             # download first (one progress bar), then preprocess; recordings
             # that are converted already (in dataset.cache) need no raw files
@@ -296,6 +400,7 @@ class PreprocessedDataset(AnnotationsMixin):
             with tqdm(total=len(jobs), desc=f"Preprocessing {dataset.name}",
                       unit="recording", disable=not _show_progress() or not jobs) as pbar:
                 for s, t, hit, rec_info in self._map(shared, jobs, n_jobs):
+                    done.append((s, t))
                     if rec_info is not None:
                         new_info[(s, t)] = rec_info
                     if hit is not None:
@@ -305,9 +410,15 @@ class PreprocessedDataset(AnnotationsMixin):
                             f"'{dataset.name}': {hit[0]}")
                     pbar.update(1)
         finally:
-            if self.cache is not None and (new or not os.path.exists(
+            if self.cache is not None and (new or self._fixes_changed or not os.path.exists(
                     os.path.join(self.cache, EXCLUSIONS_FILE))):
                 self._write_exclusions({**cached_excl, **new})
+            if self.cache is not None and done:
+                for k in done:
+                    fixes[k] = dataset._fix_hashes(*k)
+                fixes = {k: v for k, v in fixes.items() if v}
+                if fixes or os.path.exists(os.path.join(self.cache, FIXES_FILE)):
+                    self._write_fixes(fixes)
             if self.cache is not None and new_info:
                 self._write_info({**info, **new_info})
             self._info = {**info, **new_info}
@@ -316,6 +427,8 @@ class PreprocessedDataset(AnnotationsMixin):
         out = copy.copy(dataset)
         out._extra_exclusions = excluded
         return out
+
+    _fixes_changed = False
 
     def _map(self, shared, jobs, n_jobs
              ) -> Iterator[tuple[str, str | None, tuple[str, str] | None, dict | None]]:
@@ -400,11 +513,13 @@ class PreprocessedDataset(AnnotationsMixin):
         return self.raw._subject_ids(subjects)
 
     def load(self, subject, task: Optional[str] = None,
-             annotations=False) -> "EyeData":
+             annotations=False, checkpoint: Optional[str] = None) -> "EyeData":
         """Load one preprocessed recording.
 
         From the cache folder if it is there, else the raw recording is
-        loaded and preprocessed (see :meth:`Dataset.preprocess`).
+        loaded and preprocessed (see :meth:`Dataset.preprocess`). With
+        `checkpoint`, the recording at that checkpoint of the preprocessing
+        (see :meth:`Dataset.checkpoint`).
 
         Parameters
         ----------
@@ -417,6 +532,13 @@ class PreprocessedDataset(AnnotationsMixin):
             mask the annotated regions (see :meth:`annotations`) in all
             channels, in the mask layer ``"annotated"``: True for all
             labels, or the labels (default False: none)
+        checkpoint : str, optional
+            the recording at this checkpoint, before the fix there (if any;
+            see :func:`~pypillometry.datasets.fix`), e.g. to develop a fix:
+            from ``<cache>/checkpoints/`` if it was stored (see
+            :meth:`Dataset.preprocessed`), else preprocessed up to there.
+            ``"start"``: the raw recording; ``"end"``: the result of
+            ``preprocess()`` before the fix at ``"end"``
 
         Returns
         -------
@@ -426,8 +548,34 @@ class PreprocessedDataset(AnnotationsMixin):
         """
         raw = self.raw
         subject, task = raw._subject_ids(subject)[0], raw._task(task)
-        return self._mask_annotated(subject, task, self._load_prep(subject, task),
-                                    annotations)
+        d = (self._load_prep(subject, task) if checkpoint is None
+             else self._load_checkpoint(subject, task, checkpoint))
+        return self._mask_annotated(subject, task, d, annotations)
+
+    def _load_checkpoint(self, subject: str, task: Optional[str], name: str,
+                         excluded: bool = False) -> "EyeData":
+        """The recording at the checkpoint `name` (before its fix)."""
+        from ..eyedata import EyeData
+        raw = self.raw
+        _fixes.check_name(name)
+        raw._recording_files(subject, task, excluded)
+        which = f"{self._recording_name(subject, task)} of '{self.name}'"
+        d = raw._load(subject, task, excluded=True)
+        if name == _fixes.START:
+            return d
+        fname = self._checkpoint_file(subject, task, name)
+        if fname is not None and os.path.exists(fname) and not self._trying(subject, task):
+            return EyeData.from_file(fname)
+        try:
+            _fixes.with_options(raw.preprocess, _fixes.Options(capture=name), d,
+                                **self.kwargs)
+        except _fixes.Captured as c:
+            return c.d
+        except Exclude as e:
+            raise ValueError(f"{which} is excluded before the checkpoint '{name}': "
+                             f"{e}") from None
+        raise ValueError(f"preprocess() of '{self.name}' does not reach the "
+                         f"checkpoint '{name}' for {which}")
 
     def _load_prep(self, subject: str, task: Optional[str]) -> "EyeData":
         """:meth:`load` with the subject ID and task."""
@@ -435,9 +583,13 @@ class PreprocessedDataset(AnnotationsMixin):
         raw = self.raw
         raw._recording_files(subject, task)     # error if excluded or unknown
         fname = self._file(subject, task)
-        if fname is not None and os.path.exists(fname):
+        if self._trying(subject, task):         # not from/to the cache
+            d, hit, _ = _preprocess_one(raw, subject, task, self.kwargs, None)
+        elif fname is not None and os.path.exists(fname):
             return EyeData.from_file(fname)
-        d, hit, _ = _preprocess_one(raw, subject, task, self.kwargs, fname)
+        else:
+            d, hit, _ = _preprocess_one(raw, subject, task, self.kwargs, fname,
+                                        self._options())
         if hit is not None:
             raise ValueError(f"{self._recording_name(subject, task)} of '{self.name}' "
                              f"is excluded: {hit[0]}")
@@ -509,7 +661,7 @@ class PreprocessedDataset(AnnotationsMixin):
             return d, self._load_prep(subject, task), title
         title += f" (excluded: {hit[0]})"
         fname = self._file(subject, task)
-        if fname is not None and os.path.exists(fname):
+        if fname is not None and os.path.exists(fname) and not self._trying(subject, task):
             return d, EyeData.from_file(fname), title
         try:
             prep = raw.preprocess(d.copy(new_name=d.name), **self.kwargs)
@@ -525,18 +677,19 @@ class PreprocessedDataset(AnnotationsMixin):
 
     @staticmethod
     def _aligned_raw(d: "EyeData", prep: "EyeData") -> "EyeData":
-        """The raw recording `d` on the clock of the preprocessed `prep`
-        (see :meth:`EyeData.reset_time <pypillometry.EyeData.reset_time>`
-        and :meth:`EyeData.remove_intervals
+        """The raw recording (or one at a checkpoint) `d` on the clock of
+        the preprocessed `prep` (see :meth:`EyeData.reset_time
+        <pypillometry.EyeData.reset_time>` and :meth:`EyeData.remove_intervals
         <pypillometry.EyeData.remove_intervals>`): shifted, or, if gaps were
         closed, interpolated at the times of `prep`."""
         import numpy as np
         from ..eyedata import EyeData
-        if not prep.params.get("removed_shifts"):
-            zero = prep.params.get("time_zero", 0.0)
+        if not prep.params.get("removed_shifts") and not d.params.get("removed_shifts"):
+            zero = prep.params.get("time_zero", 0.0) - d.params.get("time_zero", 0.0)
             return d.reset_time(zero, inplace=False) if zero else d
         t = prep._recording_time(prep.tx)
-        data = {k: np.interp(t, d.tx, d.data[k], left=np.nan, right=np.nan)
+        td = d._recording_time(d.tx)
+        data = {k: np.interp(t, td, d.data[k], left=np.nan, right=np.nan)
                 for k in d.data.keys()}
         std = ("left_x", "left_y", "left_pupil", "right_x", "right_y", "right_pupil")
         out = EyeData(time=prep.tx, sampling_rate=prep.fs, name=d.name,
@@ -548,7 +701,7 @@ class PreprocessedDataset(AnnotationsMixin):
         return out
 
     def view(self, subject, task: Optional[str] = None, excluded: bool = False,
-             annotate=True, annotations=True,
+             annotate=True, annotations=True, checkpoint: Optional[str] = None,
              **kwargs) -> Optional[dict[str, "Intervals"]]:
         """Show a preprocessed recording with the raw data in the viewer.
 
@@ -583,11 +736,14 @@ class PreprocessedDataset(AnnotationsMixin):
             show the stored annotations as marks, one lane per label
             (``annotations``, ``annotations:<label>``): True (default) all
             labels, False none, or the labels
+        checkpoint : str, optional
+            in place of the raw data, the recording at this checkpoint of
+            the preprocessing (see :meth:`load`), labelled with its name
         **kwargs
             passed on to :func:`pypillometry.view` (e.g., `variables`,
             `eyes`, `marks`); more overlays in `overlay` are added to the
             raw data, `colors` can change the color of the raw data (key
-            ``"raw"``)
+            ``"raw"``, or the name of the checkpoint)
 
         Returns
         -------
@@ -600,6 +756,7 @@ class PreprocessedDataset(AnnotationsMixin):
         >>> dsp.view("002", variables="pupil")  # doctest: +SKIP
         >>> dsp.view(10, excluded=True)  # doctest: +SKIP
         >>> dsp.view("002", annotate="rater2")  # doctest: +SKIP
+        >>> dsp.view("002", checkpoint="blinks")  # doctest: +SKIP
         """
         from ..viewer import view
         subject, task = self.raw._subject_ids(subject)[0], self.raw._task(task)
@@ -607,20 +764,25 @@ class PreprocessedDataset(AnnotationsMixin):
         if prep is None:
             return self._view_and_annotate(subject, task, d, annotate, annotations,
                                            view, d, **kwargs)
+        label = "raw"
+        if checkpoint is not None:
+            d = self._load_checkpoint(subject, task, checkpoint, excluded=True)
+            label = checkpoint
         d = self._aligned_raw(d, prep)
-        d.name = "raw"
+        d.name = label
         overlay = kwargs.pop("overlay", None)
         others = [] if overlay is None else \
             list(overlay) if isinstance(overlay, (list, tuple)) else [overlay]
-        colors = {"raw": RAW_COLOR, **(kwargs.pop("colors", None) or {})}
+        colors = {label: RAW_COLOR, **(kwargs.pop("colors", None) or {})}
         behind = kwargs.pop("overlay_behind", None)
-        behind = ["raw"] + ([behind] if isinstance(behind, str) else list(behind or []))
+        behind = [label] + ([behind] if isinstance(behind, str) else list(behind or []))
         return self._view_and_annotate(subject, task, prep, annotate, annotations,
                                        view, prep, overlay=[d] + others, colors=colors,
                                        overlay_behind=behind, **kwargs)
 
     def plot(self, subject, task: Optional[str] = None, excluded: bool = False,
-             variables=None, eyes=None, **kwargs) -> "Figure":
+             variables=None, eyes=None, checkpoint: Optional[str] = None,
+             **kwargs) -> "Figure":
         """Plot a preprocessed recording with the raw data.
 
         The preprocessed recording is plotted with
@@ -644,6 +806,9 @@ class PreprocessedDataset(AnnotationsMixin):
         variables, eyes : str or list, optional
             which variables and eyes (see :meth:`d.plot.plot_timeseries
             <pypillometry.plot.PlotNamespace.plot_timeseries>`); default all
+        checkpoint : str, optional
+            in place of the raw data, the recording at this checkpoint of
+            the preprocessing (see :meth:`load`; legend ``<checkpoint> (<eye>)``)
         **kwargs
             passed on to :meth:`d.plot.plot_timeseries
             <pypillometry.plot.PlotNamespace.plot_timeseries>` of the preprocessed
@@ -661,6 +826,7 @@ class PreprocessedDataset(AnnotationsMixin):
         >>> fig = dsp.plot("002", variables="pupil", plot_range=(0, 60))  # doctest: +SKIP
         """
         from ..plot._bands import without_band_variables
+        subject, task = self.raw._subject_ids(subject)[0], self.raw._task(task)
         d, prep, title = self._raw_and_preprocessed(subject, task, excluded)
         kwargs.setdefault("title", title)
         var_eyes = {} if variables is None else {"variables": variables}
@@ -669,6 +835,10 @@ class PreprocessedDataset(AnnotationsMixin):
         if prep is None:
             return d.plot.plot_timeseries(**var_eyes, **kwargs)
         fig = prep.plot.plot_timeseries(**var_eyes, **kwargs)
+        label = "raw"
+        if checkpoint is not None:
+            d = self._load_checkpoint(subject, task, checkpoint, excluded=True)
+            label = checkpoint
         d = self._aligned_raw(d, prep)
         # the plots of the variables, in the order of plot_timeseries()
         pairs = prep.data.select(eyes or [], variables or [])
@@ -682,7 +852,7 @@ class PreprocessedDataset(AnnotationsMixin):
             if not raw_eyes:
                 continue
             xlabel = ax.get_xlabel()
-            d.plot.plot_timeseries(variables=var, eyes=raw_eyes, axes=[ax], label="raw",
+            d.plot.plot_timeseries(variables=var, eyes=raw_eyes, axes=[ax], label=label,
                               style=RAW_STYLE, show_onsets="none", show_bands=False,
                               shade_masked=False, **raw_kwargs)
             ax.set_xlabel(xlabel)
@@ -718,6 +888,78 @@ class PreprocessedDataset(AnnotationsMixin):
     def preprocessed(self, *args, **kwargs) -> NoReturn:
         raise TypeError("This dataset is already preprocessed; call preprocessed() "
                         "on the raw dataset (with other arguments or overwrite=True)")
+
+    # ------------------------------------------------------------------
+    # fixes and checkpoints
+
+    def fixes(self) -> "pd.DataFrame":
+        """The fixes of single recordings; see :meth:`Dataset.fixes`."""
+        return self.raw.fixes()
+
+    def try_fix(self, subject, fn, task: Optional[str] = None, at: str = "end"):
+        """Try a fix before putting it into the dataset class.
+
+        See :meth:`Dataset.try_fix`; inside ``with dsp.try_fix(...)``,
+        :meth:`load`, :meth:`view` and :meth:`plot` preprocess the recording
+        again with `fn` (not stored in the cache).
+        """
+        return self.raw.try_fix(subject, fn, task=task, at=at)
+
+    def stored_checkpoints(self) -> "pd.DataFrame":
+        """The checkpoints stored in the cache folder (see
+        :meth:`Dataset.preprocessed`, `checkpoints`).
+
+        Returns
+        -------
+        pandas.DataFrame
+            ``checkpoint``, ``recordings`` (number of files) and ``size``
+            (bytes)
+        """
+        import pandas as pd
+        rows = []
+        folder = None if self.cache is None else os.path.join(self.cache, CHECKPOINT_DIR)
+        if folder is not None and os.path.isdir(folder):
+            for name in sorted(os.listdir(folder)):
+                files = [os.path.join(folder, name, f)
+                         for f in os.listdir(os.path.join(folder, name))
+                         if f.endswith(".pypil")]
+                rows.append({"checkpoint": name, "recordings": len(files),
+                             "size": sum(os.path.getsize(f) for f in files)})
+        return pd.DataFrame(rows, columns=["checkpoint", "recordings", "size"])
+
+    def remove_checkpoints(self, names=None) -> int:
+        """Delete the checkpoints stored in the cache folder (e.g., when the
+        preprocessing is final); the preprocessed recordings stay.
+
+        Parameters
+        ----------
+        names : str or list, optional
+            only these checkpoints (default: all)
+
+        Returns
+        -------
+        int
+            the number of files deleted
+        """
+        if self.cache is None:
+            return 0
+        folder = os.path.join(self.cache, CHECKPOINT_DIR)
+        if not os.path.isdir(folder):
+            return 0
+        names = sorted(os.listdir(folder)) if names is None else \
+            [names] if isinstance(names, str) else list(names)
+        fnames = [os.path.join(folder, n, f) for n in names
+                  if os.path.isdir(os.path.join(folder, n))
+                  for f in os.listdir(os.path.join(folder, n))]
+        n = self._remove_files(fnames)
+        for name in names:
+            sub = os.path.join(folder, name)
+            if os.path.isdir(sub) and not os.listdir(sub):
+                os.rmdir(sub)
+        if os.path.isdir(folder) and not os.listdir(folder):
+            os.rmdir(folder)
+        logger.info(f"Deleted {n} checkpoint files in {folder}")
+        return n
 
     # ------------------------------------------------------------------
     # tables, files, description (as the raw dataset)
