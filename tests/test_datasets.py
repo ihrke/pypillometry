@@ -897,6 +897,49 @@ class TestTables:
         assert list(ds.trials("b", subject=2).rt) == [.3]
         assert len(ds.trials("b", subject="7")) == 0
 
+    def test_readers(self, tmp_path):
+        """read_table() and read_trials() can be overridden; the subject IDs
+        are normalised and excluded subjects dropped afterwards."""
+        _make_repo(tmp_path)
+        (tmp_path / "sessions.csv").write_text("subject,x\nsub-1,a\nsub-2,b\n")
+
+        class Study(Dataset):
+            recording_pattern = r"rec/(?P<task>\w)/sub-(?P<subject>\d+)\.pypil"
+            tables = {"sessions": {"path": "sessions.csv", "description": ""}}
+            trials_tables = Dummy.trials_tables | {"a": {
+                "pattern": r"beh/b_(?P<subject>\d+)\.csv", "read": {"comment": "#"}}}
+
+            def read_table(self, name, fname):
+                df = super().read_table(name, fname)
+                df["subject"] = df["subject"].str.removeprefix("sub-")
+                return df
+
+            def read_trials(self, task, subject, fname):
+                df = super().read_trials(task, subject, fname)
+                df["task"] = task
+                return df
+
+        ds = Study(str(tmp_path)).exclude("2")
+        assert list(ds.table("sessions").subject) == ["1"]
+        df = ds.trials("a")
+        assert list(df.subject) == ["1", "1"] and set(df.task) == {"a"}
+
+    def test_table_ids_mismatch_warns(self, tmp_path):
+        _make_repo(tmp_path)
+        (tmp_path / "sessions.csv").write_text("subject,x\nsub-1,a\n")
+
+        class Study(Dataset):
+            recording_pattern = r"rec/(?P<task>\w)/sub-(?P<subject>\d+)\.pypil"
+            tables = {"sessions": {"path": "sessions.csv", "description": ""}}
+
+        messages = []
+        handler = _base.logger.add(messages.append, level="WARNING")
+        try:
+            Study(str(tmp_path)).table("sessions")
+        finally:
+            _base.logger.remove(handler)
+        assert any("no subject in column 'subject'" in m for m in messages)
+
 
 class TestLocal:
     """A local study: a folder, a minimal subclass."""
