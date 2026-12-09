@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `pp.Dataset`: `read_table()` and `read_trials()` can be overridden to read the tables of a study
+- `ds.table()`: warning if the subject IDs of a table match no recording
+
 ## 2.4.1 (2026-12-09)
 
 ### Added
