@@ -27,7 +27,9 @@ INTERNAL = {
     # helpers of the rclone source and of the tokens of pp.Dataset
     "pypillometry.datasets._manifest": {"is_rclone", "rclone_fetch", "resolve_token",
                                         "read_token_file", "auth_headers",
-                                        "manifest_source"},
+                                        "manifest_source", "is_local", "local_folder"},
+    # base class of Dataset and PreprocessedDataset (annotations)
+    "pypillometry.datasets._annotations": {"AnnotationsMixin"},
     # helpers of the fixes and checkpoints of pp.Dataset (pp.datasets.fix)
     "pypillometry.datasets._fixes": {"check_name", "class_fixes", "fix_hash",
                                      "Options", "Captured", "with_options",
