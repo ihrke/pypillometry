@@ -28,6 +28,10 @@ INTERNAL = {
     "pypillometry.datasets._manifest": {"is_rclone", "rclone_fetch", "resolve_token",
                                         "read_token_file", "auth_headers",
                                         "manifest_source"},
+    # helpers of the fixes and checkpoints of pp.Dataset (pp.datasets.fix)
+    "pypillometry.datasets._fixes": {"check_name", "class_fixes", "fix_hash",
+                                     "Options", "Captured", "with_options",
+                                     "with_fixes", "checkpoint"},
     # helpers of the plotting functions
     "pypillometry.plot._axes": {"get_ax", "get_axes", "write_pdf",
                                 "line_label", "line_kwargs", "mask_policy", "shade_runs"},
