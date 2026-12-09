@@ -138,7 +138,7 @@ def fix_hash(func: Callable) -> str:
     try:
         data = textwrap.dedent(inspect.getsource(func)).encode()
     except (OSError, TypeError):
-        data = marshal.dumps(func.__code__)
+        data = marshal.dumps(getattr(func, "__code__"))
     return hashlib.sha1(data).hexdigest()[:12]
 
 
@@ -167,7 +167,7 @@ _RUN: contextvars.ContextVar[Optional["_Run"]] = \
     contextvars.ContextVar("pp_preprocess_run", default=None)
 
 
-def with_options(func, options: Options, *args, **kwargs):
+def with_options(func, options: Options, *args, **kwargs) -> Any:
     """`func(*args, **kwargs)` with the checkpoint `options`."""
     token = _OPTIONS.set(options)
     try:
@@ -218,7 +218,7 @@ class _Run:
         try:
             out = func(d)
         except Exclude as e:
-            e._pp_source = "fix"
+            setattr(e, "_pp_source", "fix")
             raise
         from ..eyedata import EyeData
         if not isinstance(out, EyeData):
@@ -227,6 +227,7 @@ class _Run:
         return out
 
     def _store(self, name: str, d, keep) -> None:
+        assert self.options.folder is not None
         folder = os.path.join(self.options.folder, name)
         os.makedirs(folder, exist_ok=True)
         fname = os.path.join(folder, self.which + ".pypil")
@@ -299,7 +300,7 @@ def with_fixes(preprocess: Callable) -> Callable:
     return _WithFixes(preprocess)
 
 
-def checkpoint(ds: "Dataset", name: str, d, keep=None):
+def checkpoint(ds: "Dataset", name: str, d, keep=None) -> "EyeData":
     """See :meth:`Dataset.checkpoint`."""
     check_name(name, builtin=False)
     run = _RUN.get()

@@ -10,7 +10,7 @@ given. The folder is used as it is (no check whether it is up to date).
 import copy
 import json
 import os
-from typing import TYPE_CHECKING, Any, Iterator, NoReturn, Optional, Self
+from typing import TYPE_CHECKING, Any, Iterator, NoReturn, Optional, Self, overload
 
 from loguru import logger
 
@@ -20,6 +20,8 @@ from ._annotations import AnnotationsMixin
 from ._base import Dataset, Exclude
 
 if TYPE_CHECKING:
+    from contextlib import AbstractContextManager
+
     import pandas as pd
     from matplotlib.figure import Figure
 
@@ -205,22 +207,33 @@ class PreprocessedDataset(AnnotationsMixin):
     def _file(self, subject, task) -> Optional[str]:
         if self.cache is None:
             return None
-        return os.path.join(self.cache, self.raw._recording_name(subject, task) + ".pypil")
+        return os.path.join(self._folder, self.raw._recording_name(subject, task) + ".pypil")
+
+    @property
+    def _folder(self) -> str:
+        """The cache folder (only used when there is one)."""
+        if self.cache is None:
+            raise RuntimeError("no cache folder")
+        return self.cache
+
+    def _cached_file(self, subject, task) -> str:
+        """The preprocessed file of a recording in the cache folder."""
+        return os.path.join(self._folder, self.raw._recording_name(subject, task) + ".pypil")
 
     def _options(self) -> _fixes.Options:
         """Where to store the checkpoints while preprocessing."""
-        folder = None if self.cache is None else os.path.join(self.cache, CHECKPOINT_DIR)
+        folder = None if self.cache is None else os.path.join(self._folder, CHECKPOINT_DIR)
         return _fixes.Options(folder=folder, names=self.checkpoints)
 
     def _checkpoint_file(self, subject, task, name: str) -> Optional[str]:
         if self.cache is None:
             return None
-        return os.path.join(self.cache, CHECKPOINT_DIR, name,
+        return os.path.join(self._folder, CHECKPOINT_DIR, name,
                             self.raw._recording_name(subject, task) + ".pypil")
 
     def _checkpoint_files(self, dataset: Dataset, keys) -> list[str]:
         """The checkpoint files of the recordings `keys` that exist."""
-        folder = os.path.join(self.cache, CHECKPOINT_DIR)
+        folder = os.path.join(self._folder, CHECKPOINT_DIR)
         if not os.path.isdir(folder):
             return []
         out = []
@@ -233,7 +246,7 @@ class PreprocessedDataset(AnnotationsMixin):
         return out
 
     def _read_fixes(self) -> dict[tuple[str, str | None], dict[str, str]]:
-        fname = os.path.join(self.cache, FIXES_FILE)
+        fname = os.path.join(self._folder, FIXES_FILE)
         if not os.path.exists(fname):
             return {}
         with open(fname) as f:
@@ -242,7 +255,7 @@ class PreprocessedDataset(AnnotationsMixin):
 
     def _write_fixes(self, fixes: dict) -> None:
         rows = [{"subject": s, "task": t, "fixes": f} for (s, t), f in fixes.items()]
-        fname = os.path.join(self.cache, FIXES_FILE)
+        fname = os.path.join(self._folder, FIXES_FILE)
         with open(fname + ".part", "w") as f:
             json.dump(rows, f, indent=1)
         os.replace(fname + ".part", fname)
@@ -254,7 +267,7 @@ class PreprocessedDataset(AnnotationsMixin):
 
     def _read_exclusions(self) -> dict[tuple[str, str | None], tuple[str, str]]:
         import pandas as pd
-        fname = os.path.join(self.cache, EXCLUSIONS_FILE)
+        fname = os.path.join(self._folder, EXCLUSIONS_FILE)
         if not os.path.exists(fname):
             return {}
         df = pd.read_csv(fname, dtype=str, keep_default_na=False)
@@ -266,10 +279,10 @@ class PreprocessedDataset(AnnotationsMixin):
         rows = [{"subject": s, "task": t if t is not None else "", "reason": r,
                  "source": src} for (s, t), (r, src) in excluded.items()]
         pd.DataFrame(rows, columns=["subject", "task", "reason", "source"]).to_csv(
-            os.path.join(self.cache, EXCLUSIONS_FILE), index=False)
+            os.path.join(self._folder, EXCLUSIONS_FILE), index=False)
 
     def _read_info(self) -> dict[tuple[str, str | None], dict[str, Any]]:
-        fname = os.path.join(self.cache, INFO_FILE)
+        fname = os.path.join(self._folder, INFO_FILE)
         if not os.path.exists(fname):
             return {}
         with open(fname) as f:
@@ -278,16 +291,16 @@ class PreprocessedDataset(AnnotationsMixin):
 
     def _write_info(self, info: dict) -> None:
         rows = [{"subject": s, "task": t, "info": i} for (s, t), i in info.items()]
-        fname = os.path.join(self.cache, INFO_FILE)
+        fname = os.path.join(self._folder, INFO_FILE)
         with open(fname + ".part", "w") as f:
             json.dump(rows, f, indent=1)
         os.replace(fname + ".part", fname)
 
     def _clear(self, dataset: Dataset) -> None:
         """Delete the files written by preprocessed() (not other files)."""
-        names = [os.path.join(self.cache, dataset._recording_name(s, t) + ext)
+        names = [os.path.join(self._folder, dataset._recording_name(s, t) + ext)
                  for s, t, _ in dataset._recording_index for ext in (".pypil", ".pypil.part")]
-        names += [os.path.join(self.cache, f)
+        names += [os.path.join(self._folder, f)
                   for f in (EXCLUSIONS_FILE, SETTINGS_FILE, INFO_FILE, FIXES_FILE)]
         n = 0
         for fname in names:
@@ -305,7 +318,7 @@ class PreprocessedDataset(AnnotationsMixin):
         number of .pypil files deleted."""
         for fname in fnames:
             os.remove(fname)
-        folder = os.path.join(self.cache, CHECKPOINT_DIR)
+        folder = os.path.join(self._folder, CHECKPOINT_DIR)
         for name in sorted({os.path.dirname(f) for f in fnames}):
             if not os.listdir(name):
                 os.rmdir(name)
@@ -315,34 +328,34 @@ class PreprocessedDataset(AnnotationsMixin):
 
     def _check_cache(self, dataset: Dataset, todo: list, overwrite: bool):
         """Use the cache folder: (exclusions there (all), keys still to do)."""
-        os.makedirs(self.cache, exist_ok=True)
+        os.makedirs(self._folder, exist_ok=True)
         if overwrite:
             self._clear(dataset)
         cached_excl = self._read_exclusions()
-        settings_file = os.path.join(self.cache, SETTINGS_FILE)
+        settings_file = os.path.join(self._folder, SETTINGS_FILE)
         settings = None
         if os.path.exists(settings_file):
             with open(settings_file) as f:
                 settings = json.load(f)
         has_data = bool(cached_excl) or any(
-            os.path.exists(self._file(s, t)) for s, t, _ in dataset._recording_index)
+            os.path.exists(self._cached_file(s, t)) for s, t, _ in dataset._recording_index)
         # recordings whose fixes changed: preprocessed again
         stored = self._read_fixes()
         stale = [k for k in todo
-                 if (k in cached_excl or os.path.exists(self._file(*k)))
+                 if (k in cached_excl or os.path.exists(self._cached_file(*k)))
                  and stored.get(k, {}) != dataset._fix_hashes(*k)]
         for k in stale:
-            if os.path.exists(self._file(*k)):
-                os.remove(self._file(*k))
+            if os.path.exists(self._cached_file(*k)):
+                os.remove(self._cached_file(*k))
             cached_excl.pop(k, None)
         if stale:
             logger.info(f"The fixes of {len(stale)} recordings changed: preprocessed "
                         f"again ({', '.join(dataset._recording_name(*k) for k in stale)})")
         self._fixes_changed = bool(stale)
-        n_files = sum(os.path.exists(self._file(s, t)) for s, t in todo)
+        n_files = sum(os.path.exists(self._cached_file(s, t)) for s, t in todo)
         n_excl = sum(k in cached_excl for k in todo)
         remaining = [k for k in todo
-                     if k not in cached_excl and not os.path.exists(self._file(*k))]
+                     if k not in cached_excl and not os.path.exists(self._cached_file(*k))]
         if has_data:
             now = _settings(self.kwargs)
             if settings is None or settings.get("kwargs") != now:
@@ -411,13 +424,13 @@ class PreprocessedDataset(AnnotationsMixin):
                     pbar.update(1)
         finally:
             if self.cache is not None and (new or self._fixes_changed or not os.path.exists(
-                    os.path.join(self.cache, EXCLUSIONS_FILE))):
+                    os.path.join(self._folder, EXCLUSIONS_FILE))):
                 self._write_exclusions({**cached_excl, **new})
             if self.cache is not None and done:
                 for k in done:
                     fixes[k] = dataset._fix_hashes(*k)
                 fixes = {k: v for k, v in fixes.items() if v}
-                if fixes or os.path.exists(os.path.join(self.cache, FIXES_FILE)):
+                if fixes or os.path.exists(os.path.join(self._folder, FIXES_FILE)):
                     self._write_fixes(fixes)
             if self.cache is not None and new_info:
                 self._write_info({**info, **new_info})
@@ -508,6 +521,11 @@ class PreprocessedDataset(AnnotationsMixin):
 
     def _recording_name(self, subject, task) -> str:
         return self.raw._recording_name(subject, task)
+
+    @overload
+    def _subject_ids(self, subjects: None) -> None: ...
+    @overload
+    def _subject_ids(self, subjects: Any) -> list[str]: ...
 
     def _subject_ids(self, subjects) -> Optional[list[str]]:
         return self.raw._subject_ids(subjects)
@@ -896,7 +914,8 @@ class PreprocessedDataset(AnnotationsMixin):
         """The fixes of single recordings; see :meth:`Dataset.fixes`."""
         return self.raw.fixes()
 
-    def try_fix(self, subject, fn, task: Optional[str] = None, at: str = "end"):
+    def try_fix(self, subject, fn, task: Optional[str] = None, at: str = "end"
+                ) -> "AbstractContextManager[Dataset]":
         """Try a fix before putting it into the dataset class.
 
         See :meth:`Dataset.try_fix`; inside ``with dsp.try_fix(...)``,
@@ -917,7 +936,7 @@ class PreprocessedDataset(AnnotationsMixin):
         """
         import pandas as pd
         rows = []
-        folder = None if self.cache is None else os.path.join(self.cache, CHECKPOINT_DIR)
+        folder = None if self.cache is None else os.path.join(self._folder, CHECKPOINT_DIR)
         if folder is not None and os.path.isdir(folder):
             for name in sorted(os.listdir(folder)):
                 files = [os.path.join(folder, name, f)
@@ -943,7 +962,7 @@ class PreprocessedDataset(AnnotationsMixin):
         """
         if self.cache is None:
             return 0
-        folder = os.path.join(self.cache, CHECKPOINT_DIR)
+        folder = os.path.join(self._folder, CHECKPOINT_DIR)
         if not os.path.isdir(folder):
             return 0
         names = sorted(os.listdir(folder)) if names is None else \

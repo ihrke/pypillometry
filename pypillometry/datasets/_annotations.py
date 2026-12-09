@@ -87,6 +87,14 @@ class AnnotationsMixin:
     - ``_subject_ids(subjects)`` and ``_recording_name(subject, task)``
     """
 
+    if TYPE_CHECKING:   # provided by the subclasses
+        @property
+        def _annotations_path(self) -> str: ...
+        def _annotation_key(self, subject, task) -> tuple[str, Optional[str]]: ...
+        def _annotation_clock(self, subject: str, task: Optional[str]) -> "EyeData": ...
+        def _subject_ids(self, subjects) -> Optional[list[str]]: ...
+        def _recording_name(self, subject, task) -> str: ...
+
     # ------------------------------------------------------------------
     # the file
 
@@ -369,9 +377,9 @@ class AnnotationsMixin:
         df = self._rows_of(self._read_annotations(), subject, task, labels)
         lanes = {}
         for label, group in df.groupby("label", sort=True):
-            lane = self._intervals_of(group, d, merge=True, name=_lane(label))
+            lane = self._intervals_of(group, d, merge=True, name=_lane(str(label)))
             if len(lane):
-                lanes[_lane(label)] = lane
+                lanes[_lane(str(label))] = lane
         if not lanes:
             return marks
         if marks is None:

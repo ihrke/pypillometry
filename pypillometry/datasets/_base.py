@@ -18,7 +18,7 @@ import inspect
 import os
 import re
 from functools import cached_property
-from typing import TYPE_CHECKING, Any, Iterator, Optional, Self
+from typing import TYPE_CHECKING, Any, Generator, Iterator, Optional, Self, overload
 
 import numpy as np
 from loguru import logger
@@ -384,7 +384,7 @@ class Dataset(AnnotationsMixin):
         super().__init_subclass__(**kwargs)
         # the fixes at "start"/"end" and the checkpoints (see _fixes.py)
         if "preprocess" in cls.__dict__:
-            cls.preprocess = _fixes.with_fixes(cls.__dict__["preprocess"])
+            setattr(cls, "preprocess", _fixes.with_fixes(cls.__dict__["preprocess"]))
 
     def __init__(self, path: Optional[str] = None, cache: Optional[str] = None,
                  keep_raw: bool = False, source: Optional[str] = None,
@@ -421,7 +421,8 @@ class Dataset(AnnotationsMixin):
             self.source, token, self.token_file)
         self._downloader = None     # pooch downloader (None: by URL)
         self._user_exclusions = {}  # (subject, task or None) -> reason
-        self._selection = (None, None)   # subjects, tasks (None: all)
+        # subjects, tasks (None: all)
+        self._selection: tuple[Optional[list[str]], Optional[list[str]]] = (None, None)
         self._extra_exclusions = {}  # key -> (reason, source), from preprocessing
         self._trial_fixes = {}       # (subject, task or None, at) -> fn (try_fix)
 
@@ -681,7 +682,12 @@ class Dataset(AnnotationsMixin):
         try_fix()."""
         ats = {at for s, t, at in [*self._class_fixes(), *self._trial_fixes]
                if s == subject and t in (task, None)}
-        return {at: self._fix_for(subject, task, at) for at in sorted(ats)}
+        out = {}
+        for at in sorted(ats):
+            hit = self._fix_for(subject, task, at)
+            if hit is not None:
+                out[at] = hit
+        return out
 
     def _fix_hashes(self, subject: str, task: Optional[str]) -> dict[str, str]:
         """at -> "name:hash of the source" of the fixes of a recording
@@ -714,7 +720,8 @@ class Dataset(AnnotationsMixin):
         return pd.DataFrame(rows, columns=["subject", "task", "at", "fix", "description"])
 
     @contextlib.contextmanager
-    def try_fix(self, subject, fn, task: Optional[str] = None, at: str = "end"):
+    def try_fix(self, subject, fn, task: Optional[str] = None, at: str = "end"
+                ) -> Generator[Self, None, None]:
         """Try a fix before putting it into the dataset class.
 
         Inside ``with ds.try_fix(...)``, the preprocessing of the subject
@@ -1306,6 +1313,11 @@ class Dataset(AnnotationsMixin):
             if t is not None:
                 tasks.setdefault(t, "")
         return dict(sorted(tasks.items(), key=lambda kv: _sort_key(kv[0])))
+
+    @overload
+    def _subject_ids(self, subjects: None) -> None: ...
+    @overload
+    def _subject_ids(self, subjects: Any) -> list[str]: ...
 
     def _subject_ids(self, subjects) -> Optional[list[str]]:
         """Subject IDs as strings; a number matches the subject with that
