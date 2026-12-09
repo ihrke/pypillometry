@@ -328,7 +328,8 @@ class Dataset(AnnotationsMixin):
         ``read`` (keyword arguments for :func:`pandas.read_csv`, or
         :func:`pandas.read_excel` for ``.xlsx``), ``subject_column`` (if it
         is not `subject_column`) and ``subject_digits`` (subject IDs are
-        zero-padded to this many digits, e.g., 1 -> ``"001"``)
+        zero-padded to this many digits, e.g., 1 -> ``"001"``); for more,
+        implement :meth:`read_table`
     participants_table : str
         the table with one row per participant (demographics)
     subject_column : str
@@ -336,7 +337,8 @@ class Dataset(AnnotationsMixin):
     trials_tables : dict
         task -> the behaviour of each trial: the name of a table, or a dict
         with ``pattern`` (one file per subject, with ``{subject}``; as in
-        `pattern`) and optionally ``read`` (as in `tables`)
+        `pattern`) and optionally ``read`` (as in `tables`; for more,
+        implement :meth:`read_trials`)
     manifest_file : str
         the manifest of a remote dataset; default
         ``pypillometry/datasets/manifests/<name>.tsv`` if it exists, else
@@ -484,6 +486,59 @@ class Dataset(AnnotationsMixin):
                 f"({', '.join(files)}): implement read_recording(self, files, "
                 "subject, task)")
         return self.read(next(iter(files.values())))
+
+    def read_table(self, name: str, fname: str) -> "pd.DataFrame":
+        """Read a table of the study (see :attr:`tables`).
+
+        By default with :func:`pandas.read_csv` (or :func:`pandas.read_excel`
+        for ``.xlsx``) and the ``read`` arguments of the table; implemented
+        by datasets whose tables need more, e.g. subject IDs written
+        differently than in the file names of the recordings::
+
+            def read_table(self, name, fname):
+                df = super().read_table(name, fname)
+                if name == "sessions":     # "sub-001" -> "001"
+                    df["subject"] = df["subject"].str.removeprefix("sub-")
+                return df
+
+        :meth:`table` then makes the subject IDs strings (zero-padded to
+        ``subject_digits``) and leaves out excluded subjects.
+
+        Parameters
+        ----------
+        name : str
+            the name of the table
+        fname : str
+            the local file (already downloaded)
+
+        Returns
+        -------
+        pandas.DataFrame
+        """
+        return _read_table(fname, self.tables[name].get("read", {}))
+
+    def read_trials(self, task: str, subject: str, fname: str) -> "pd.DataFrame":
+        """Read the trials of one subject (see :attr:`trials_tables`).
+
+        By default like :meth:`read_table`, with the ``read`` arguments of
+        the trials table of `task`; implemented by datasets whose trial
+        files need more. :meth:`trials` then adds the subject column. (Trials
+        in a table of the study are read with :meth:`read_table`.)
+
+        Parameters
+        ----------
+        task : str
+            the task
+        subject : str
+            the subject ID
+        fname : str
+            the local file (already downloaded)
+
+        Returns
+        -------
+        pandas.DataFrame
+        """
+        return _read_table(fname, self.trials_tables[task].get("read", {}))
 
     def preprocess(self, d, **kwargs) -> "EyeData":
         """Preprocess one recording.
@@ -1862,9 +1917,16 @@ class Dataset(AnnotationsMixin):
                              f"available: {list(self.tables)}")
         spec = self.tables[name]
         col = spec.get("subject_column", self.subject_column)
-        df = _read_table(self.fetch(spec["path"]), spec.get("read", {}))
+        df = self.read_table(name, self.fetch(spec["path"]))
         if col in df.columns:
             df[col] = _subject_ids(df[col], spec.get("subject_digits"))
+            recorded = {s for s, _, _ in self._recording_index}
+            if recorded and len(df) and recorded.isdisjoint(df[col]):
+                logger.warning(
+                    f"Table '{name}' of '{self.name}': no subject in column "
+                    f"'{col}' (e.g. '{df[col].iloc[0]}') has recordings (e.g. "
+                    f"'{next(iter(sorted(recorded)))}'); adapt the IDs in "
+                    "read_table() or set subject_digits")
             keep = df[col].map(self._keep_subject)
             if not keep.all():
                 df = df[keep].reset_index(drop=True)
@@ -1930,7 +1992,7 @@ class Dataset(AnnotationsMixin):
             return df
         parts = []
         for s, path in self._trial_files(task, subjects):
-            df = _read_table(self.fetch(path), spec.get("read", {}))
+            df = self.read_trials(task, s, self.fetch(path))
             df.insert(0, self.subject_column, s)
             parts.append(df)
         if not parts:
