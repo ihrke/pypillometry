@@ -15,6 +15,7 @@
 - `d.copy_eye()`, `d.rename_eye()`: copy or rename an eye (values, layers, `scale()` parameters, band limits), also as pipeline steps
 - `TimescaleModel` of a single eye: `predict()`, `store()` and `components()` accept the merged eye `"mean"` (a copy of that eye)
 - `pp.Dataset(source="rclone:<remote>:<folder>")`: data on MS Teams/SharePoint, OneDrive and other storage via rclone (login of the rclone remote, no token)
+- `pp.Dataset(source="local:<folder>")`: a local dataset, also of a class with a remote source (e.g., a local copy of an OSF study), with `path` relative to the folder; `source="local:"` uses `path` as it is
 - plots: several datasets in one plot by calling the plot functions one after the other: `label=` (legend "raw (left)"), `axes=` also takes the figure of an earlier call
 - plots: `highlight=` also takes the name of a mask layer (e.g. `highlight="blink"`)
 - `d.plot.plot_intervals()`: `pad=`, `highlight=True` (the intervals themselves), `units=`, `ncols=`, `sharey=`, line style arguments

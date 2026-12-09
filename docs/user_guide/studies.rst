@@ -77,6 +77,9 @@ the token in the attribute ``token_file`` (see
 :class:`~pypillometry.datasets.Dataset`). Data on MS Teams, OneDrive and
 other storage are read with `rclone <https://rclone.org>`_:
 ``source = "rclone:<remote>:<folder>"``.
+A local copy of the files is read in place with
+``MyStudy(source="local:<folder>")`` (see
+:class:`~pypillometry.datasets.Dataset`).
 
 What is in a study
 ------------------
