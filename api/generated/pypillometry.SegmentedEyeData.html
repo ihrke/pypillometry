@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>SegmentedEyeData &#8212; pypillometry v2.4.0</title>
+    <title>SegmentedEyeData &#8212; pypillometry v2.4.1</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=b627b0b9"></script>
+    <script src="../../_static/documentation_options.js?v=125f34a0"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -59,7 +59,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v2.4.0" />
+  <meta name="docsearch:version" content="v2.4.1" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -491,6 +491,7 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.figshare_session.html">figshare_session</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.list_datasets.html">list_datasets</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.get.html">get</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.fix.html">fix</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.default_cache_dir.html">default_cache_dir</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.make_manifest.html">make_manifest</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.read_manifest.html">read_manifest</a></li>
@@ -802,15 +803,15 @@ arrays are masked where they are NaN</p></li>
 <li><p><strong>epochs</strong> (<a class="reference internal" href="pypillometry.Epochs.html#pypillometry.Epochs" title="pypillometry.Epochs"><em>Epochs</em></a><em>, </em><em>optional</em>) – the epochs the segments were cut from (one per segment); segments
 from old files made from intervals that were not event-locked keep
 these Intervals</p></li>
-<li><p><strong>sampling_rate</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a></span>) – sampling rate in Hz</p></li>
-<li><p><strong>valid_share</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span>) – channel name -&gt; share (0 to 1) of the trials of each value that are
+<li><p><strong>sampling_rate</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – sampling rate in Hz</p></li>
+<li><p><strong>valid_share</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – channel name -&gt; share (0 to 1) of the trials of each value that are
 usable, an array of the shape of the channel (for averages; created
 by <a class="reference internal" href="#pypillometry.SegmentedEyeData.average" title="pypillometry.SegmentedEyeData.average"><code class="xref py py-meth docutils literal notranslate"><span class="pre">average()</span></code></a>); channels that are not in it have 1 where they
 are not masked and 0 where they are</p></li>
-<li><p><strong>se</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span>) – channel name -&gt; standard error of each value (an array of the shape
+<li><p><strong>se</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – channel name -&gt; standard error of each value (an array of the shape
 of the channel, 0 for values that are known exactly; see above);
 channels that are not in it are treated as before</p></li>
-<li><p><strong>layers</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span>) – channel name -&gt; layer bit-fields of its samples (unsigned integers,
+<li><p><strong>layers</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – channel name -&gt; layer bit-fields of its samples (unsigned integers,
 an array of the shape of the channel; bit i is layer
 <code class="docutils literal notranslate"><span class="pre">layer_names[i]</span></code>); channels that are not in it have no layers</p></li>
 <li><p><strong>layer_names</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em> of </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – the layer of each bit of <cite>layers</cite></p></li>

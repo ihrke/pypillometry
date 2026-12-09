@@ -67,6 +67,7 @@ Whole studies, ``pp.datasets``; see :doc:`/user_guide/studies` and
 
    list_datasets
    get
+   fix
    default_cache_dir
    make_manifest
    read_manifest

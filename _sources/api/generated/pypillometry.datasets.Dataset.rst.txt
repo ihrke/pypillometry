@@ -19,6 +19,7 @@
       ~Dataset.annotate
       ~Dataset.annotation_intervals
       ~Dataset.annotations
+      ~Dataset.checkpoint
       ~Dataset.cite
       ~Dataset.convert
       ~Dataset.download
@@ -26,6 +27,7 @@
       ~Dataset.excluded
       ~Dataset.fetch
       ~Dataset.files
+      ~Dataset.fixes
       ~Dataset.info
       ~Dataset.iterload
       ~Dataset.load
@@ -46,6 +48,7 @@
       ~Dataset.subjects
       ~Dataset.table
       ~Dataset.trials
+      ~Dataset.try_fix
       ~Dataset.view
    
    

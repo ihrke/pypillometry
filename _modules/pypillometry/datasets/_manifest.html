@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>pypillometry.datasets._manifest &#8212; pypillometry v2.4.0</title>
+    <title>pypillometry.datasets._manifest &#8212; pypillometry v2.4.1</title>
   
   
   
@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../../_static/documentation_options.js?v=b627b0b9"></script>
+    <script src="../../../_static/documentation_options.js?v=125f34a0"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -414,7 +414,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v2.4.0" />
+  <meta name="docsearch:version" content="v2.4.1" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -836,13 +836,28 @@ window.runMermaid = runMermaid;</script>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_source_kind</span><span class="p">(</span><span class="n">source</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-    <span class="n">kind</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">ident</span> <span class="o">=</span> <span class="n">source</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s2">":"</span><span class="p">)</span>
+    <span class="n">kind</span><span class="p">,</span> <span class="n">sep</span><span class="p">,</span> <span class="n">ident</span> <span class="o">=</span> <span class="n">source</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s2">":"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">kind</span> <span class="o">==</span> <span class="s2">"local"</span> <span class="ow">and</span> <span class="n">sep</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">kind</span>
     <span class="k">if</span> <span class="n">kind</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="o">*</span><span class="n">TOKEN_ENV</span><span class="p">,</span> <span class="s2">"rclone"</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">ident</span> \
             <span class="ow">or</span> <span class="p">(</span><span class="n">kind</span> <span class="o">==</span> <span class="s2">"rclone"</span> <span class="ow">and</span> <span class="s2">":"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">ident</span><span class="p">):</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"source must be 'osf:&lt;project id&gt;', "</span>
-                         <span class="sa">f</span><span class="s2">"'figshare:&lt;item id&gt;[/&lt;version&gt;]' or "</span>
-                         <span class="sa">f</span><span class="s2">"'rclone:&lt;remote&gt;:&lt;folder&gt;', not '</span><span class="si">{</span><span class="n">source</span><span class="si">}</span><span class="s2">'"</span><span class="p">)</span>
+                         <span class="sa">f</span><span class="s2">"'figshare:&lt;item id&gt;[/&lt;version&gt;]', "</span>
+                         <span class="sa">f</span><span class="s2">"'rclone:&lt;remote&gt;:&lt;folder&gt;' or 'local:[&lt;folder&gt;]', "</span>
+                         <span class="sa">f</span><span class="s2">"not '</span><span class="si">{</span><span class="n">source</span><span class="si">}</span><span class="s2">'"</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">kind</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">is_local</span><span class="p">(</span><span class="n">source</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""`source` is a local folder (None or ``"local:[&lt;folder&gt;]"``)."""</span>
+    <span class="k">return</span> <span class="n">source</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">_source_kind</span><span class="p">(</span><span class="n">source</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"local"</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">local_folder</span><span class="p">(</span><span class="n">source</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""The folder of a ``"local:&lt;folder&gt;"`` source (``~`` expanded; None for</span>
+<span class="sd">    ``"local:"``)."""</span>
+    <span class="n">folder</span> <span class="o">=</span> <span class="n">source</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s2">":"</span><span class="p">)[</span><span class="mi">2</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">expanduser</span><span class="p">(</span><span class="n">folder</span><span class="p">)</span> <span class="k">if</span> <span class="n">folder</span> <span class="k">else</span> <span class="kc">None</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">is_rclone</span><span class="p">(</span><span class="n">source</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
@@ -883,6 +898,10 @@ window.runMermaid = runMermaid;</script>
         <span class="k">if</span> <span class="n">token</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"'</span><span class="si">{</span><span class="n">source</span><span class="si">}</span><span class="s2">' uses the login of the rclone remote "</span>
                              <span class="s2">"(rclone config), not a token"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="k">if</span> <span class="n">_source_kind</span><span class="p">(</span><span class="n">source</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"local"</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">token</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"'</span><span class="si">{</span><span class="n">source</span><span class="si">}</span><span class="s2">' is a local folder and needs no token"</span><span class="p">)</span>
         <span class="k">return</span> <span class="kc">None</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">token</span> <span class="ow">and</span> <span class="n">token_file</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">read_token_file</span><span class="p">(</span><span class="n">token_file</span><span class="p">)</span>
@@ -1017,6 +1036,8 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    """</span>
     <span class="n">kind</span> <span class="o">=</span> <span class="n">_source_kind</span><span class="p">(</span><span class="n">source</span><span class="p">)</span>
     <span class="n">ident</span> <span class="o">=</span> <span class="n">source</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s2">":"</span><span class="p">)[</span><span class="mi">2</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">kind</span> <span class="o">==</span> <span class="s2">"local"</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"'</span><span class="si">{</span><span class="n">source</span><span class="si">}</span><span class="s2">' is a local folder, which has no manifest"</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">kind</span> <span class="o">==</span> <span class="s2">"rclone"</span><span class="p">:</span>
         <span class="n">resolve_token</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">token</span><span class="p">)</span>        <span class="c1"># no token</span>
         <span class="n">rows</span> <span class="o">=</span> <span class="n">_rclone_rows</span><span class="p">(</span><span class="n">ident</span><span class="p">)</span>

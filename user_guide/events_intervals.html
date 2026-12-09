@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Events, intervals and segments &#8212; pypillometry v2.4.0</title>
+    <title>Events, intervals and segments &#8212; pypillometry v2.4.1</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=b627b0b9"></script>
+    <script src="../_static/documentation_options.js?v=125f34a0"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -417,7 +417,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v2.4.0" />
+  <meta name="docsearch:version" content="v2.4.1" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -1252,9 +1252,8 @@ mean over the trials is the ERPD (bottom, with the standard error):</p>
 them: <a class="reference internal" href="../api/generated/pypillometry.SegmentedEyeData.html#pypillometry.SegmentedEyeData.filter" title="pypillometry.SegmentedEyeData.filter"><code class="xref py py-meth docutils literal notranslate"><span class="pre">filter()</span></code></a> selects by label or metadata of
 the epochs, <a class="reference internal" href="../api/generated/pypillometry.SegmentedEyeData.html#pypillometry.SegmentedEyeData.keep" title="pypillometry.SegmentedEyeData.keep"><code class="xref py py-meth docutils literal notranslate"><span class="pre">keep()</span></code></a> with a boolean array.
 <a class="reference internal" href="../api/generated/pypillometry.SegmentedEyeData.html#pypillometry.SegmentedEyeData.drop_missing" title="pypillometry.SegmentedEyeData.drop_missing"><code class="xref py py-meth docutils literal notranslate"><span class="pre">drop_missing()</span></code></a> rejects trials with too much
-missing data; the segments keep the mask layers of their samples, so
-interpolated samples can count as missing here (<code class="docutils literal notranslate"><span class="pre">policy=&quot;strict&quot;</span></code>)
-without cutting the segments again:</p>
+missing data (with <code class="docutils literal notranslate"><span class="pre">policy=&quot;strict&quot;</span></code>, interpolated samples count as
+missing):</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">seg</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">get_segments</span><span class="p">(</span><span class="n">epochs</span><span class="p">)</span>                     <span class="c1"># pupil and gaze of both eyes</span>
 <span class="n">easy</span> <span class="o">=</span> <span class="n">seg</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">cond</span><span class="o">=</span><span class="s2">"easy"</span><span class="p">)</span>
 <span class="n">good</span> <span class="o">=</span> <span class="n">seg</span><span class="o">.</span><span class="n">drop_missing</span><span class="p">(</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">policy</span><span class="o">=</span><span class="s2">"strict"</span><span class="p">,</span> <span class="n">variables</span><span class="o">=</span><span class="s2">"pupil"</span><span class="p">)</span>

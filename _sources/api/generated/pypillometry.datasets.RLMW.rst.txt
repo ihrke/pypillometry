@@ -19,6 +19,7 @@
       ~RLMW.annotate
       ~RLMW.annotation_intervals
       ~RLMW.annotations
+      ~RLMW.checkpoint
       ~RLMW.cite
       ~RLMW.convert
       ~RLMW.download
@@ -26,6 +27,7 @@
       ~RLMW.excluded
       ~RLMW.fetch
       ~RLMW.files
+      ~RLMW.fixes
       ~RLMW.info
       ~RLMW.iterload
       ~RLMW.load
@@ -46,6 +48,7 @@
       ~RLMW.subjects
       ~RLMW.table
       ~RLMW.trials
+      ~RLMW.try_fix
       ~RLMW.view
    
    

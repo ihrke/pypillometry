@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>GPU-Accelerated Viewer (pp.view) &#8212; pypillometry v2.4.0</title>
+    <title>GPU-Accelerated Viewer (pp.view) &#8212; pypillometry v2.4.1</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=b627b0b9"></script>
+    <script src="../_static/documentation_options.js?v=125f34a0"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -59,7 +59,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v2.4.0" />
+  <meta name="docsearch:version" content="v2.4.1" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -503,7 +503,7 @@
 </div>
 <a class="reference internal image-reference" href="../_images/viewer_eyedata.png"><img alt="Viewer showing EyeData with pupil, x, and y subplots" src="../_images/viewer_eyedata.png" style="width: 100%;" />
 </a>
-<p>The viewer automatically creates subplots for each modality (pupil, x, y) and shows both left (blue) and right (red) eye data. Masked regions (here, the detected blinks) are highlighted in orange. Event labels are shown when you zoom in far enough that at most ten events are visible. The time axis is in seconds; <code class="docutils literal notranslate"><span class="pre">units=&quot;min&quot;</span></code> (or <code class="docutils literal notranslate"><span class="pre">&quot;ms&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;h&quot;</span></code>) changes that.</p>
+<p>The viewer automatically creates subplots for each modality (pupil, x, y) and shows both left (blue) and right (red) eye data. Masked regions (here, the detected blinks) are highlighted in orange. Event labels are shown when you zoom in far enough that at most ten events are visible. The time axis is in seconds; <code class="docutils literal notranslate"><span class="pre">units=&quot;min&quot;</span></code> (or <code class="docutils literal notranslate"><span class="pre">&quot;ms&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;h&quot;</span></code>) changes that. An overview band at the bottom shows the whole recording (<code class="docutils literal notranslate"><span class="pre">V</span></code>), and <code class="docutils literal notranslate"><span class="pre">marks=</span></code> (mask layers or <a class="reference internal" href="../api/generated/pypillometry.Intervals.html#pypillometry.Intervals" title="pypillometry.Intervals"><code class="xref py py-class docutils literal notranslate"><span class="pre">Intervals</span></code></a>) adds lanes above the plots; <code class="docutils literal notranslate"><span class="pre">N</span></code>/<code class="docutils literal notranslate"><span class="pre">P</span></code> jump to the next/previous mark (see <a class="reference internal" href="../api/generated/pypillometry.view.html#pypillometry.view" title="pypillometry.view"><code class="xref py py-func docutils literal notranslate"><span class="pre">view()</span></code></a>).</p>
 </section>
 <section id="viewing-numpy-arrays">
 <h2>Viewing Numpy Arrays<a class="headerlink" href="#viewing-numpy-arrays" title="Link to this heading">#</a></h2>

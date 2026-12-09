@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>pypillometry.signal.preproc &#8212; pypillometry v2.4.0</title>
+    <title>pypillometry.signal.preproc &#8212; pypillometry v2.4.1</title>
   
   
   
@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../../_static/documentation_options.js?v=b627b0b9"></script>
+    <script src="../../../_static/documentation_options.js?v=125f34a0"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -414,7 +414,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v2.4.0" />
+  <meta name="docsearch:version" content="v2.4.1" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -1171,6 +1171,22 @@ window.runMermaid = runMermaid;</script>
 
 
 
+<span class="nd">@overload</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">detect_blinks</span><span class="p">(</span><span class="n">sy</span><span class="p">,</span> <span class="n">smooth_winsize</span><span class="p">,</span> <span class="n">flank_low</span><span class="p">,</span> <span class="n">flank_high</span><span class="p">,</span> <span class="n">min_len</span><span class="p">,</span> <span class="n">max_len</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                  <span class="n">flank_min_len</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">require</span><span class="o">=</span><span class="s2">"either"</span><span class="p">,</span> <span class="n">tolerance</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+                  <span class="n">unusable</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">max_gap</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">"velocity"</span><span class="p">,</span> <span class="n">noise</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">smooth</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span>
+                  <span class="n">min_scale</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">max_scale</span><span class="o">=</span><span class="mi">300</span><span class="p">,</span> <span class="n">z</span><span class="o">=</span><span class="mf">4.0</span><span class="p">,</span> <span class="n">ratio</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">max_fragment</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+                  <span class="n">max_fragment_dev</span><span class="o">=</span><span class="mf">0.4</span><span class="p">,</span>
+                  <span class="n">candidates</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="kc">False</span><span class="p">]</span> <span class="o">=</span> <span class="kc">False</span>
+                  <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span> <span class="o">...</span>
+<span class="nd">@overload</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">detect_blinks</span><span class="p">(</span><span class="n">sy</span><span class="p">,</span> <span class="n">smooth_winsize</span><span class="p">,</span> <span class="n">flank_low</span><span class="p">,</span> <span class="n">flank_high</span><span class="p">,</span> <span class="n">min_len</span><span class="p">,</span> <span class="n">max_len</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                  <span class="n">flank_min_len</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">require</span><span class="o">=</span><span class="s2">"either"</span><span class="p">,</span> <span class="n">tolerance</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+                  <span class="n">unusable</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">max_gap</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">"velocity"</span><span class="p">,</span> <span class="n">noise</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">smooth</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span>
+                  <span class="n">min_scale</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">max_scale</span><span class="o">=</span><span class="mi">300</span><span class="p">,</span> <span class="n">z</span><span class="o">=</span><span class="mf">4.0</span><span class="p">,</span> <span class="n">ratio</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">max_fragment</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+                  <span class="n">max_fragment_dev</span><span class="o">=</span><span class="mf">0.4</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+                  <span class="n">candidates</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="kc">True</span><span class="p">]</span>
+                  <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span> <span class="o">...</span>
 <div class="viewcode-block" id="detect_blinks">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.signal.detect_blinks.html#pypillometry.signal.detect_blinks">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">detect_blinks</span><span class="p">(</span><span class="n">sy</span><span class="p">,</span> <span class="n">smooth_winsize</span><span class="p">,</span> <span class="n">flank_low</span><span class="p">,</span> <span class="n">flank_high</span><span class="p">,</span> <span class="n">min_len</span><span class="p">,</span> <span class="n">max_len</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>

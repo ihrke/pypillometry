@@ -462,9 +462,8 @@ All channels share the epochs, so trials are selected once for all of
 them: :meth:`~SegmentedEyeData.filter` selects by label or metadata of
 the epochs, :meth:`~SegmentedEyeData.keep` with a boolean array.
 :meth:`~SegmentedEyeData.drop_missing` rejects trials with too much
-missing data; the segments keep the mask layers of their samples, so
-interpolated samples can count as missing here (``policy="strict"``)
-without cutting the segments again:
+missing data (with ``policy="strict"``, interpolated samples count as
+missing):
 
 .. code-block:: python
 

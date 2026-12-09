@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Analysing a study &#8212; pypillometry v2.4.0</title>
+    <title>Analysing a study &#8212; pypillometry v2.4.1</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=b627b0b9"></script>
+    <script src="../_static/documentation_options.js?v=125f34a0"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -59,7 +59,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v2.4.0" />
+  <meta name="docsearch:version" content="v2.4.1" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -545,12 +545,10 @@ the preprocessed recording (see <a class="reference internal" href="#datasets-pr
 <p>If the data are on OSF (or figshare), set <code class="docutils literal notranslate"><span class="pre">source</span> <span class="pre">=</span> <span class="pre">&quot;osf:&lt;project</span> <span class="pre">id&gt;&quot;</span></code>
 (or <code class="docutils literal notranslate"><span class="pre">&quot;figshare:&lt;item</span> <span class="pre">id&gt;&quot;</span></code>) and a <code class="docutils literal notranslate"><span class="pre">name</span></code>: the files are then downloaded
 when needed into <code class="docutils literal notranslate"><span class="pre">path</span></code> (default <code class="docutils literal notranslate"><span class="pre">~/.cache/pypillometry/datasets/&lt;name&gt;</span></code>).
-Private projects and items (e.g., data not yet published) are read with a
-personal token: <code class="docutils literal notranslate"><span class="pre">MyStudy(source=&quot;osf:abcde&quot;,</span> <span class="pre">token=...)</span></code>, or a file with
-the token in the attribute <code class="docutils literal notranslate"><span class="pre">token_file</span></code> (see
-<a class="reference internal" href="../api/generated/pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset" title="pypillometry.datasets.Dataset"><code class="xref py py-class docutils literal notranslate"><span class="pre">Dataset</span></code></a>). Data on MS Teams, OneDrive and
-other storage are read with <a class="reference external" href="https://rclone.org">rclone</a>:
-<code class="docutils literal notranslate"><span class="pre">source</span> <span class="pre">=</span> <span class="pre">&quot;rclone:&lt;remote&gt;:&lt;folder&gt;&quot;</span></code>.</p>
+Private projects (with a personal token), data on MS Teams or OneDrive
+(<code class="docutils literal notranslate"><span class="pre">source</span> <span class="pre">=</span> <span class="pre">&quot;rclone:&lt;remote&gt;:&lt;folder&gt;&quot;</span></code>) and a local copy of the files
+(<code class="docutils literal notranslate"><span class="pre">source</span> <span class="pre">=</span> <span class="pre">&quot;local:&lt;folder&gt;&quot;</span></code>) work the same way; see
+<a class="reference internal" href="../api/generated/pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset" title="pypillometry.datasets.Dataset"><code class="xref py py-class docutils literal notranslate"><span class="pre">Dataset</span></code></a>.</p>
 </section>
 <section id="what-is-in-a-study">
 <h2>What is in a study<a class="headerlink" href="#what-is-in-a-study" title="Link to this heading">#</a></h2>
@@ -674,6 +672,29 @@ table (one row per recording), without loading the recordings.</p>
 <span class="n">d</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"preprocess"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">res</span><span class="o">.</span><span class="n">params</span><span class="p">,</span> <span class="n">loss</span><span class="o">=</span><span class="n">res</span><span class="o">.</span><span class="n">loss</span><span class="p">)</span>
 
 <span class="n">dsp</span><span class="o">.</span><span class="n">preprocess_info</span><span class="p">()</span>          <span class="c1"># the tuned parameters of all recordings</span>
+</pre></div>
+</div>
+<p><strong>Fixes of single recordings.</strong> When the preprocessing does not suit a
+few recordings, a fix changes it for those only, instead of a branch in
+<code class="docutils literal notranslate"><span class="pre">preprocess()</span></code>: a method marked with <a class="reference internal" href="../api/generated/pypillometry.datasets.fix.html#pypillometry.datasets.fix" title="pypillometry.datasets.fix"><code class="xref py py-func docutils literal notranslate"><span class="pre">fix()</span></code></a> that changes the
+recording at a checkpoint (<code class="docutils literal notranslate"><span class="pre">d</span> <span class="pre">=</span> <span class="pre">self.checkpoint(&quot;blinks&quot;,</span> <span class="pre">d)</span></code> in
+<code class="docutils literal notranslate"><span class="pre">preprocess()</span></code>, see <a class="reference internal" href="../api/generated/pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.checkpoint" title="pypillometry.datasets.Dataset.checkpoint"><code class="xref py py-meth docutils literal notranslate"><span class="pre">checkpoint()</span></code></a>).
+<code class="docutils literal notranslate"><span class="pre">dsp.load(...,</span> <span class="pre">checkpoint=&quot;blinks&quot;)</span></code> gives
+the recording there, to work out the fix, and <a class="reference internal" href="../api/generated/pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.try_fix" title="pypillometry.datasets.Dataset.try_fix"><code class="xref py py-meth docutils literal notranslate"><span class="pre">try_fix()</span></code></a>
+tries it before it goes into the class:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">class</span><span class="w"> </span><span class="nc">MyStudy</span><span class="p">(</span><span class="n">pp</span><span class="o">.</span><span class="n">Dataset</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">preprocess</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">d</span><span class="p">):</span>
+        <span class="n">d</span> <span class="o">=</span> <span class="n">d</span> <span class="o">|</span> <span class="n">pp</span><span class="o">.</span><span class="n">pupil</span><span class="o">.</span><span class="n">blinks_detect</span><span class="p">()</span>
+        <span class="n">d</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">checkpoint</span><span class="p">(</span><span class="s2">"blinks"</span><span class="p">,</span> <span class="n">d</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">d</span> <span class="o">|</span> <span class="n">pp</span><span class="o">.</span><span class="n">pupil</span><span class="o">.</span><span class="n">blinks_interpolate</span><span class="p">()</span>
+
+    <span class="nd">@pp</span><span class="o">.</span><span class="n">datasets</span><span class="o">.</span><span class="n">fix</span><span class="p">(</span><span class="s2">"E001"</span><span class="p">,</span> <span class="n">at</span><span class="o">=</span><span class="s2">"blinks"</span><span class="p">)</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">missed_blinks</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">d</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Blinks missed at 120-130 s."""</span>
+        <span class="k">return</span> <span class="n">d</span><span class="o">.</span><span class="n">mask_intervals</span><span class="p">([(</span><span class="mi">120</span><span class="p">,</span> <span class="mi">130</span><span class="p">)],</span> <span class="n">units</span><span class="o">=</span><span class="s2">"sec"</span><span class="p">)</span>
+
+<span class="n">dsp</span> <span class="o">=</span> <span class="n">ds</span><span class="o">.</span><span class="n">preprocessed</span><span class="p">(</span><span class="n">cache</span><span class="o">=</span><span class="s2">"prep"</span><span class="p">,</span> <span class="n">checkpoints</span><span class="o">=</span><span class="s2">"blinks"</span><span class="p">)</span>
+<span class="n">dsp</span><span class="o">.</span><span class="n">fixes</span><span class="p">()</span>                    <span class="c1"># which recordings have fixes</span>
 </pre></div>
 </div>
 </section>

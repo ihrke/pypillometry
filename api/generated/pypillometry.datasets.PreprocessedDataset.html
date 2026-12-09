@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>PreprocessedDataset &#8212; pypillometry v2.4.0</title>
+    <title>PreprocessedDataset &#8212; pypillometry v2.4.1</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=b627b0b9"></script>
+    <script src="../../_static/documentation_options.js?v=125f34a0"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -59,7 +59,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v2.4.0" />
+  <meta name="docsearch:version" content="v2.4.1" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -491,6 +491,7 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.figshare_session.html">figshare_session</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.list_datasets.html">list_datasets</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.get.html">get</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.fix.html">fix</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.default_cache_dir.html">default_cache_dir</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.make_manifest.html">make_manifest</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.datasets.read_manifest.html">read_manifest</a></li>
@@ -722,7 +723,7 @@
 <h1>PreprocessedDataset<a class="headerlink" href="#preprocesseddataset" title="Link to this heading">#</a></h1>
 <dl class="py class">
 <dt class="sig sig-object py" id="pypillometry.datasets.PreprocessedDataset">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pypillometry.datasets.</span></span><span class="sig-name descname"><span class="pre">PreprocessedDataset</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">dataset</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cache</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">overwrite</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_jobs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">on_error</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'raise'</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/datasets/_preprocessed.html#PreprocessedDataset"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.datasets.PreprocessedDataset" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pypillometry.datasets.</span></span><span class="sig-name descname"><span class="pre">PreprocessedDataset</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">dataset</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cache</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">overwrite</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_jobs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">on_error</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'raise'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">checkpoints</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/datasets/_preprocessed.html#PreprocessedDataset"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.datasets.PreprocessedDataset" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">AnnotationsMixin</span></code></p>
 <p>A dataset with all recordings preprocessed.</p>
 <p>Made by <a class="reference internal" href="pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.preprocessed" title="pypillometry.datasets.Dataset.preprocessed"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Dataset.preprocessed</span></code></a>; it has the same methods
@@ -739,6 +740,9 @@ exclusions</p>
 <dt><strong>cache</strong><span class="classifier">str or None</span></dt><dd><p>the folder with the preprocessed recordings</p>
 </dd>
 <dt><strong>kwargs</strong><span class="classifier">dict</span></dt><dd><p>the arguments passed on to <a class="reference internal" href="pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.preprocess" title="pypillometry.datasets.Dataset.preprocess"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Dataset.preprocess()</span></code></a></p>
+</dd>
+<dt><strong>checkpoints</strong><span class="classifier">True, tuple or None</span></dt><dd><p>the checkpoints stored while preprocessing (see
+<a class="reference internal" href="pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.preprocessed" title="pypillometry.datasets.Dataset.preprocessed"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Dataset.preprocessed()</span></code></a>)</p>
 </dd>
 <dt><strong>What the preprocessing stores in ``d.info[“preprocess”]`` (a dict, e.g.</strong></dt><dd></dd>
 <dt><strong>tuned parameters) is collected for all recordings: see</strong></dt><dd></dd>
@@ -784,41 +788,47 @@ exclusions</p>
 <tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.datasets.PreprocessedDataset.files" title="pypillometry.datasets.PreprocessedDataset.files"><code class="xref py py-obj docutils literal notranslate"><span class="pre">files</span></code></a></p></td>
 <td><p>The files of the dataset; see <a class="reference internal" href="pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.files" title="pypillometry.datasets.Dataset.files"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Dataset.files()</span></code></a>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.datasets.PreprocessedDataset.info" title="pypillometry.datasets.PreprocessedDataset.info"><code class="xref py py-obj docutils literal notranslate"><span class="pre">info</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.datasets.PreprocessedDataset.fixes" title="pypillometry.datasets.PreprocessedDataset.fixes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fixes</span></code></a></p></td>
+<td><p>The fixes of single recordings; see <a class="reference internal" href="pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.fixes" title="pypillometry.datasets.Dataset.fixes"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Dataset.fixes()</span></code></a>.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.datasets.PreprocessedDataset.info" title="pypillometry.datasets.PreprocessedDataset.info"><code class="xref py py-obj docutils literal notranslate"><span class="pre">info</span></code></a></p></td>
 <td><p>A summary; see <a class="reference internal" href="pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.info" title="pypillometry.datasets.Dataset.info"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Dataset.info()</span></code></a> (plus <code class="docutils literal notranslate"><span class="pre">cache</span></code> and <code class="docutils literal notranslate"><span class="pre">kwargs</span></code>).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.datasets.PreprocessedDataset.iterload" title="pypillometry.datasets.PreprocessedDataset.iterload"><code class="xref py py-obj docutils literal notranslate"><span class="pre">iterload</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.datasets.PreprocessedDataset.iterload" title="pypillometry.datasets.PreprocessedDataset.iterload"><code class="xref py py-obj docutils literal notranslate"><span class="pre">iterload</span></code></a></p></td>
 <td><p>Load many preprocessed recordings, one at a time.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.datasets.PreprocessedDataset.load" title="pypillometry.datasets.PreprocessedDataset.load"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.datasets.PreprocessedDataset.load" title="pypillometry.datasets.PreprocessedDataset.load"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load</span></code></a></p></td>
 <td><p>Load one preprocessed recording.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.datasets.PreprocessedDataset.load_all" title="pypillometry.datasets.PreprocessedDataset.load_all"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_all</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.datasets.PreprocessedDataset.load_all" title="pypillometry.datasets.PreprocessedDataset.load_all"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_all</span></code></a></p></td>
 <td><p>Load many preprocessed recordings; see <a class="reference internal" href="pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.load_all" title="pypillometry.datasets.Dataset.load_all"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Dataset.load_all()</span></code></a>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.datasets.PreprocessedDataset.merge_annotations" title="pypillometry.datasets.PreprocessedDataset.merge_annotations"><code class="xref py py-obj docutils literal notranslate"><span class="pre">merge_annotations</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.datasets.PreprocessedDataset.merge_annotations" title="pypillometry.datasets.PreprocessedDataset.merge_annotations"><code class="xref py py-obj docutils literal notranslate"><span class="pre">merge_annotations</span></code></a></p></td>
 <td><p>Merge the overlapping (or touching) stored regions of each recording and label into one.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.datasets.PreprocessedDataset.participants" title="pypillometry.datasets.PreprocessedDataset.participants"><code class="xref py py-obj docutils literal notranslate"><span class="pre">participants</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.datasets.PreprocessedDataset.participants" title="pypillometry.datasets.PreprocessedDataset.participants"><code class="xref py py-obj docutils literal notranslate"><span class="pre">participants</span></code></a></p></td>
 <td><p>The participants; see <a class="reference internal" href="pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.participants" title="pypillometry.datasets.Dataset.participants"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Dataset.participants()</span></code></a>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.datasets.PreprocessedDataset.plot" title="pypillometry.datasets.PreprocessedDataset.plot"><code class="xref py py-obj docutils literal notranslate"><span class="pre">plot</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.datasets.PreprocessedDataset.plot" title="pypillometry.datasets.PreprocessedDataset.plot"><code class="xref py py-obj docutils literal notranslate"><span class="pre">plot</span></code></a></p></td>
 <td><p>Plot a preprocessed recording with the raw data.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.datasets.PreprocessedDataset.preprocess_info" title="pypillometry.datasets.PreprocessedDataset.preprocess_info"><code class="xref py py-obj docutils literal notranslate"><span class="pre">preprocess_info</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.datasets.PreprocessedDataset.preprocess_info" title="pypillometry.datasets.PreprocessedDataset.preprocess_info"><code class="xref py py-obj docutils literal notranslate"><span class="pre">preprocess_info</span></code></a></p></td>
 <td><p>What the preprocessing stored in <code class="docutils literal notranslate"><span class="pre">d.info[&quot;preprocess&quot;]</span></code>, for all recordings (without loading them).</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">preprocessed</span></code></p></td>
+<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">preprocessed</span></code></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.datasets.PreprocessedDataset.quality_report" title="pypillometry.datasets.PreprocessedDataset.quality_report"><code class="xref py py-obj docutils literal notranslate"><span class="pre">quality_report</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.datasets.PreprocessedDataset.quality_report" title="pypillometry.datasets.PreprocessedDataset.quality_report"><code class="xref py py-obj docutils literal notranslate"><span class="pre">quality_report</span></code></a></p></td>
 <td><p>Quality reports of the preprocessed recordings.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.datasets.PreprocessedDataset.recordings" title="pypillometry.datasets.PreprocessedDataset.recordings"><code class="xref py py-obj docutils literal notranslate"><span class="pre">recordings</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.datasets.PreprocessedDataset.recordings" title="pypillometry.datasets.PreprocessedDataset.recordings"><code class="xref py py-obj docutils literal notranslate"><span class="pre">recordings</span></code></a></p></td>
 <td><p>The (not excluded) recordings; see <a class="reference internal" href="pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.recordings" title="pypillometry.datasets.Dataset.recordings"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Dataset.recordings()</span></code></a>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.datasets.PreprocessedDataset.remove_annotations" title="pypillometry.datasets.PreprocessedDataset.remove_annotations"><code class="xref py py-obj docutils literal notranslate"><span class="pre">remove_annotations</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.datasets.PreprocessedDataset.remove_annotations" title="pypillometry.datasets.PreprocessedDataset.remove_annotations"><code class="xref py py-obj docutils literal notranslate"><span class="pre">remove_annotations</span></code></a></p></td>
 <td><p>Remove stored annotations.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.datasets.PreprocessedDataset.remove_checkpoints" title="pypillometry.datasets.PreprocessedDataset.remove_checkpoints"><code class="xref py py-obj docutils literal notranslate"><span class="pre">remove_checkpoints</span></code></a></p></td>
+<td><p>Delete the checkpoints stored in the cache folder (e.g., when the preprocessing is final); the preprocessed recordings stay.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.datasets.PreprocessedDataset.segments" title="pypillometry.datasets.PreprocessedDataset.segments"><code class="xref py py-obj docutils literal notranslate"><span class="pre">segments</span></code></a></p></td>
 <td><p>Segments of all preprocessed recordings, stacked into one object.</p></td>
@@ -826,14 +836,20 @@ exclusions</p>
 <tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.datasets.PreprocessedDataset.select" title="pypillometry.datasets.PreprocessedDataset.select"><code class="xref py py-obj docutils literal notranslate"><span class="pre">select</span></code></a></p></td>
 <td><p>The preprocessed dataset with only some subjects and/or tasks.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.datasets.PreprocessedDataset.subjects" title="pypillometry.datasets.PreprocessedDataset.subjects"><code class="xref py py-obj docutils literal notranslate"><span class="pre">subjects</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.datasets.PreprocessedDataset.stored_checkpoints" title="pypillometry.datasets.PreprocessedDataset.stored_checkpoints"><code class="xref py py-obj docutils literal notranslate"><span class="pre">stored_checkpoints</span></code></a></p></td>
+<td><p>The checkpoints stored in the cache folder (see <a class="reference internal" href="pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.preprocessed" title="pypillometry.datasets.Dataset.preprocessed"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Dataset.preprocessed()</span></code></a>, <cite>checkpoints</cite>).</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.datasets.PreprocessedDataset.subjects" title="pypillometry.datasets.PreprocessedDataset.subjects"><code class="xref py py-obj docutils literal notranslate"><span class="pre">subjects</span></code></a></p></td>
 <td><p>The subjects with a (not excluded) recording; see <a class="reference internal" href="pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.subjects" title="pypillometry.datasets.Dataset.subjects"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Dataset.subjects()</span></code></a>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.datasets.PreprocessedDataset.table" title="pypillometry.datasets.PreprocessedDataset.table"><code class="xref py py-obj docutils literal notranslate"><span class="pre">table</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.datasets.PreprocessedDataset.table" title="pypillometry.datasets.PreprocessedDataset.table"><code class="xref py py-obj docutils literal notranslate"><span class="pre">table</span></code></a></p></td>
 <td><p>A table of the study; see <a class="reference internal" href="pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.table" title="pypillometry.datasets.Dataset.table"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Dataset.table()</span></code></a>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.datasets.PreprocessedDataset.trials" title="pypillometry.datasets.PreprocessedDataset.trials"><code class="xref py py-obj docutils literal notranslate"><span class="pre">trials</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.datasets.PreprocessedDataset.trials" title="pypillometry.datasets.PreprocessedDataset.trials"><code class="xref py py-obj docutils literal notranslate"><span class="pre">trials</span></code></a></p></td>
 <td><p>The behaviour of each trial; see <a class="reference internal" href="pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.trials" title="pypillometry.datasets.Dataset.trials"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Dataset.trials()</span></code></a>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.datasets.PreprocessedDataset.try_fix" title="pypillometry.datasets.PreprocessedDataset.try_fix"><code class="xref py py-obj docutils literal notranslate"><span class="pre">try_fix</span></code></a></p></td>
+<td><p>Try a fix before putting it into the dataset class.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.datasets.PreprocessedDataset.view" title="pypillometry.datasets.PreprocessedDataset.view"><code class="xref py py-obj docutils literal notranslate"><span class="pre">view</span></code></a></p></td>
 <td><p>Show a preprocessed recording with the raw data in the viewer.</p></td>
@@ -1003,6 +1019,17 @@ already there.</p>
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="pypillometry.datasets.PreprocessedDataset.fixes">
+<span class="sig-name descname"><span class="pre">fixes</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/datasets/_preprocessed.html#PreprocessedDataset.fixes"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.datasets.PreprocessedDataset.fixes" title="Link to this definition">#</a></dt>
+<dd><p>The fixes of single recordings; see <a class="reference internal" href="pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.fixes" title="pypillometry.datasets.Dataset.fixes"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Dataset.fixes()</span></code></a>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame" title="(in pandas v3.1)"><code class="xref py py-class docutils literal notranslate"><span class="pre">DataFrame</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="pypillometry.datasets.PreprocessedDataset.info">
 <span class="sig-name descname"><span class="pre">info</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/datasets/_preprocessed.html#PreprocessedDataset.info"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.datasets.PreprocessedDataset.info" title="Link to this definition">#</a></dt>
 <dd><p>A summary; see <a class="reference internal" href="pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.info" title="pypillometry.datasets.Dataset.info"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Dataset.info()</span></code></a> (plus <code class="docutils literal notranslate"><span class="pre">cache</span></code> and <code class="docutils literal notranslate"><span class="pre">kwargs</span></code>).</p>
@@ -1027,10 +1054,12 @@ already there.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="pypillometry.datasets.PreprocessedDataset.load">
-<span class="sig-name descname"><span class="pre">load</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">subject</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">task</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">annotations</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/datasets/_preprocessed.html#PreprocessedDataset.load"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.datasets.PreprocessedDataset.load" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">load</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">subject</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">task</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">annotations</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">checkpoint</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/datasets/_preprocessed.html#PreprocessedDataset.load"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.datasets.PreprocessedDataset.load" title="Link to this definition">#</a></dt>
 <dd><p>Load one preprocessed recording.</p>
 <p>From the cache folder if it is there, else the raw recording is
-loaded and preprocessed (see <a class="reference internal" href="pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.preprocess" title="pypillometry.datasets.Dataset.preprocess"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Dataset.preprocess()</span></code></a>).</p>
+loaded and preprocessed (see <a class="reference internal" href="pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.preprocess" title="pypillometry.datasets.Dataset.preprocess"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Dataset.preprocess()</span></code></a>). With
+<cite>checkpoint</cite>, the recording at that checkpoint of the preprocessing
+(see <a class="reference internal" href="pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.checkpoint" title="pypillometry.datasets.Dataset.checkpoint"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Dataset.checkpoint()</span></code></a>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1040,6 +1069,12 @@ only one task (or none)</p></li>
 <li><p><strong>annotations</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a>) – mask the annotated regions (see <a class="reference internal" href="#pypillometry.datasets.PreprocessedDataset.annotations" title="pypillometry.datasets.PreprocessedDataset.annotations"><code class="xref py py-meth docutils literal notranslate"><span class="pre">annotations()</span></code></a>) in all
 channels, in the mask layer <code class="docutils literal notranslate"><span class="pre">&quot;annotated&quot;</span></code>: True for all
 labels, or the labels (default False: none)</p></li>
+<li><p><strong>checkpoint</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span>) – the recording at this checkpoint, before the fix there (if any;
+see <a class="reference internal" href="pypillometry.datasets.fix.html#pypillometry.datasets.fix" title="pypillometry.datasets.fix"><code class="xref py py-func docutils literal notranslate"><span class="pre">fix()</span></code></a>), e.g. to develop a fix:
+from <code class="docutils literal notranslate"><span class="pre">&lt;cache&gt;/checkpoints/</span></code> if it was stored (see
+<a class="reference internal" href="pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.preprocessed" title="pypillometry.datasets.Dataset.preprocessed"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Dataset.preprocessed()</span></code></a>), else preprocessed up to there.
+<code class="docutils literal notranslate"><span class="pre">&quot;start&quot;</span></code>: the raw recording; <code class="docutils literal notranslate"><span class="pre">&quot;end&quot;</span></code>: the result of
+<code class="docutils literal notranslate"><span class="pre">preprocess()</span></code> before the fix at <code class="docutils literal notranslate"><span class="pre">&quot;end&quot;</span></code></p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
@@ -1100,7 +1135,7 @@ time of the last one that was added.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="pypillometry.datasets.PreprocessedDataset.plot">
-<span class="sig-name descname"><span class="pre">plot</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">subject</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">task</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">excluded</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">variables</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eyes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/datasets/_preprocessed.html#PreprocessedDataset.plot"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.datasets.PreprocessedDataset.plot" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">plot</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">subject</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">task</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">excluded</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">variables</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eyes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">checkpoint</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/datasets/_preprocessed.html#PreprocessedDataset.plot"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.datasets.PreprocessedDataset.plot" title="Link to this definition">#</a></dt>
 <dd><p>Plot a preprocessed recording with the raw data.</p>
 <p>The preprocessed recording is plotted with
 <a class="reference internal" href="../plotting.html#pypillometry.plot.PlotNamespace.plot_timeseries" title="pypillometry.plot.PlotNamespace.plot_timeseries"><code class="xref py py-meth docutils literal notranslate"><span class="pre">d.plot.plot_timeseries</span></code></a>, the raw data in gray
@@ -1118,6 +1153,8 @@ as with the other recordings; if the preprocessing excludes it
 (or fails), only the raw data</p></li>
 <li><p><strong>variables</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em>, </em><em>optional</em>) – which variables and eyes (see <a class="reference internal" href="../plotting.html#pypillometry.plot.PlotNamespace.plot_timeseries" title="pypillometry.plot.PlotNamespace.plot_timeseries"><code class="xref py py-meth docutils literal notranslate"><span class="pre">d.plot.plot_timeseries</span></code></a>); default all</p></li>
 <li><p><strong>eyes</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em>, </em><em>optional</em>) – which variables and eyes (see <a class="reference internal" href="../plotting.html#pypillometry.plot.PlotNamespace.plot_timeseries" title="pypillometry.plot.PlotNamespace.plot_timeseries"><code class="xref py py-meth docutils literal notranslate"><span class="pre">d.plot.plot_timeseries</span></code></a>); default all</p></li>
+<li><p><strong>checkpoint</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span>) – in place of the raw data, the recording at this checkpoint of
+the preprocessing (see <a class="reference internal" href="#pypillometry.datasets.PreprocessedDataset.load" title="pypillometry.datasets.PreprocessedDataset.load"><code class="xref py py-meth docutils literal notranslate"><span class="pre">load()</span></code></a>; legend <code class="docutils literal notranslate"><span class="pre">&lt;checkpoint&gt;</span> <span class="pre">(&lt;eye&gt;)</span></code>)</p></li>
 <li><p><strong>**kwargs</strong> – passed on to <a class="reference internal" href="../plotting.html#pypillometry.plot.PlotNamespace.plot_timeseries" title="pypillometry.plot.PlotNamespace.plot_timeseries"><code class="xref py py-meth docutils literal notranslate"><span class="pre">d.plot.plot_timeseries</span></code></a> of the preprocessed
 recording (e.g., <cite>plot_range</cite>, <cite>units</cite>, <cite>show_layers</cite>);
 <cite>plot_range</cite> and <cite>units</cite> also for the raw data. Default title:
@@ -1210,6 +1247,24 @@ that reach out of it are cut); needs <cite>subject</cite></p></li>
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="pypillometry.datasets.PreprocessedDataset.remove_checkpoints">
+<span class="sig-name descname"><span class="pre">remove_checkpoints</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">names</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/datasets/_preprocessed.html#PreprocessedDataset.remove_checkpoints"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.datasets.PreprocessedDataset.remove_checkpoints" title="Link to this definition">#</a></dt>
+<dd><p>Delete the checkpoints stored in the cache folder (e.g., when the
+preprocessing is final); the preprocessed recordings stay.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>names</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em>, </em><em>optional</em>) – only these checkpoints (default: all)</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span></p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>the number of files deleted</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="pypillometry.datasets.PreprocessedDataset.segments">
 <span class="sig-name descname"><span class="pre">segments</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">event</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">window</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/datasets/_preprocessed.html#PreprocessedDataset.segments"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.datasets.PreprocessedDataset.segments" title="Link to this definition">#</a></dt>
 <dd><p>Segments of all preprocessed recordings, stacked into one object.</p>
@@ -1229,6 +1284,22 @@ that reach out of it are cut); needs <cite>subject</cite></p></li>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Self" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Self</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pypillometry.datasets.PreprocessedDataset.stored_checkpoints">
+<span class="sig-name descname"><span class="pre">stored_checkpoints</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/datasets/_preprocessed.html#PreprocessedDataset.stored_checkpoints"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.datasets.PreprocessedDataset.stored_checkpoints" title="Link to this definition">#</a></dt>
+<dd><p>The checkpoints stored in the cache folder (see
+<a class="reference internal" href="pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.preprocessed" title="pypillometry.datasets.Dataset.preprocessed"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Dataset.preprocessed()</span></code></a>, <cite>checkpoints</cite>).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame" title="(in pandas v3.1)"><code class="xref py py-class docutils literal notranslate"><span class="pre">DataFrame</span></code></a></span></p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><code class="docutils literal notranslate"><span class="pre">checkpoint</span></code>, <code class="docutils literal notranslate"><span class="pre">recordings</span></code> (number of files) and <code class="docutils literal notranslate"><span class="pre">size</span></code>
+(bytes)</p>
 </dd>
 </dl>
 </dd></dl>
@@ -1267,8 +1338,22 @@ that reach out of it are cut); needs <cite>subject</cite></p></li>
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="pypillometry.datasets.PreprocessedDataset.try_fix">
+<span class="sig-name descname"><span class="pre">try_fix</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">subject</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fn</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">task</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">at</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'end'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/datasets/_preprocessed.html#PreprocessedDataset.try_fix"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.datasets.PreprocessedDataset.try_fix" title="Link to this definition">#</a></dt>
+<dd><p>Try a fix before putting it into the dataset class.</p>
+<p>See <a class="reference internal" href="pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.try_fix" title="pypillometry.datasets.Dataset.try_fix"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Dataset.try_fix()</span></code></a>; inside <code class="docutils literal notranslate"><span class="pre">with</span> <span class="pre">dsp.try_fix(...)</span></code>,
+<a class="reference internal" href="#pypillometry.datasets.PreprocessedDataset.load" title="pypillometry.datasets.PreprocessedDataset.load"><code class="xref py py-meth docutils literal notranslate"><span class="pre">load()</span></code></a>, <a class="reference internal" href="#pypillometry.datasets.PreprocessedDataset.view" title="pypillometry.datasets.PreprocessedDataset.view"><code class="xref py py-meth docutils literal notranslate"><span class="pre">view()</span></code></a> and <a class="reference internal" href="#pypillometry.datasets.PreprocessedDataset.plot" title="pypillometry.datasets.PreprocessedDataset.plot"><code class="xref py py-meth docutils literal notranslate"><span class="pre">plot()</span></code></a> preprocess the recording
+again with <cite>fn</cite> (not stored in the cache).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/contextlib.html#contextlib.AbstractContextManager" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">AbstractContextManager</span></code></a>[<a class="reference internal" href="pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset" title="pypillometry.datasets._base.Dataset"><code class="xref py py-class docutils literal notranslate"><span class="pre">Dataset</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="pypillometry.datasets.PreprocessedDataset.view">
-<span class="sig-name descname"><span class="pre">view</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">subject</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">task</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">excluded</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">annotate</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">annotations</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/datasets/_preprocessed.html#PreprocessedDataset.view"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.datasets.PreprocessedDataset.view" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">view</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">subject</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">task</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">excluded</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">annotate</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">annotations</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">checkpoint</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/datasets/_preprocessed.html#PreprocessedDataset.view"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.datasets.PreprocessedDataset.view" title="Link to this definition">#</a></dt>
 <dd><p>Show a preprocessed recording with the raw data in the viewer.</p>
 <p>Opens <a class="reference internal" href="pypillometry.view.html#pypillometry.view" title="pypillometry.view"><code class="xref py py-func docutils literal notranslate"><span class="pre">pypillometry.view()</span></code></a> with the preprocessed recording and
 the raw recording as an overlay (in gray behind the data, labelled
@@ -1296,10 +1381,12 @@ with this label (e.g., who annotates), False not</p></li>
 <li><p><strong>annotations</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a>) – show the stored annotations as marks, one lane per label
 (<code class="docutils literal notranslate"><span class="pre">annotations</span></code>, <code class="docutils literal notranslate"><span class="pre">annotations:&lt;label&gt;</span></code>): True (default) all
 labels, False none, or the labels</p></li>
+<li><p><strong>checkpoint</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span>) – in place of the raw data, the recording at this checkpoint of
+the preprocessing (see <a class="reference internal" href="#pypillometry.datasets.PreprocessedDataset.load" title="pypillometry.datasets.PreprocessedDataset.load"><code class="xref py py-meth docutils literal notranslate"><span class="pre">load()</span></code></a>), labelled with its name</p></li>
 <li><p><strong>**kwargs</strong> – passed on to <a class="reference internal" href="pypillometry.view.html#pypillometry.view" title="pypillometry.view"><code class="xref py py-func docutils literal notranslate"><span class="pre">pypillometry.view()</span></code></a> (e.g., <cite>variables</cite>,
 <cite>eyes</cite>, <cite>marks</cite>); more overlays in <cite>overlay</cite> are added to the
 raw data, <cite>colors</cite> can change the color of the raw data (key
-<code class="docutils literal notranslate"><span class="pre">&quot;raw&quot;</span></code>)</p></li>
+<code class="docutils literal notranslate"><span class="pre">&quot;raw&quot;</span></code>, or the name of the checkpoint)</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
@@ -1314,6 +1401,7 @@ raw data, <cite>colors</cite> can change the color of the raw data (key
 <span class="gp">&gt;&gt;&gt; </span><span class="n">dsp</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="s2">"002"</span><span class="p">,</span> <span class="n">variables</span><span class="o">=</span><span class="s2">"pupil"</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">dsp</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="n">excluded</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">dsp</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="s2">"002"</span><span class="p">,</span> <span class="n">annotate</span><span class="o">=</span><span class="s2">"rater2"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">dsp</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="s2">"002"</span><span class="p">,</span> <span class="n">checkpoint</span><span class="o">=</span><span class="s2">"blinks"</span><span class="p">)</span>
 </pre></div>
 </div>
 </dd></dl>
@@ -1385,6 +1473,7 @@ raw data, <cite>colors</cite> can change the color of the raw data (key
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.datasets.PreprocessedDataset.excluded"><code class="docutils literal notranslate"><span class="pre">excluded()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.datasets.PreprocessedDataset.fetch"><code class="docutils literal notranslate"><span class="pre">fetch()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.datasets.PreprocessedDataset.files"><code class="docutils literal notranslate"><span class="pre">files()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.datasets.PreprocessedDataset.fixes"><code class="docutils literal notranslate"><span class="pre">fixes()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.datasets.PreprocessedDataset.info"><code class="docutils literal notranslate"><span class="pre">info()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.datasets.PreprocessedDataset.iterload"><code class="docutils literal notranslate"><span class="pre">iterload()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.datasets.PreprocessedDataset.load"><code class="docutils literal notranslate"><span class="pre">load()</span></code></a></li>
@@ -1396,11 +1485,14 @@ raw data, <cite>colors</cite> can change the color of the raw data (key
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.datasets.PreprocessedDataset.quality_report"><code class="docutils literal notranslate"><span class="pre">quality_report()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.datasets.PreprocessedDataset.recordings"><code class="docutils literal notranslate"><span class="pre">recordings()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.datasets.PreprocessedDataset.remove_annotations"><code class="docutils literal notranslate"><span class="pre">remove_annotations()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.datasets.PreprocessedDataset.remove_checkpoints"><code class="docutils literal notranslate"><span class="pre">remove_checkpoints()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.datasets.PreprocessedDataset.segments"><code class="docutils literal notranslate"><span class="pre">segments()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.datasets.PreprocessedDataset.select"><code class="docutils literal notranslate"><span class="pre">select()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.datasets.PreprocessedDataset.stored_checkpoints"><code class="docutils literal notranslate"><span class="pre">stored_checkpoints()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.datasets.PreprocessedDataset.subjects"><code class="docutils literal notranslate"><span class="pre">subjects()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.datasets.PreprocessedDataset.table"><code class="docutils literal notranslate"><span class="pre">table()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.datasets.PreprocessedDataset.trials"><code class="docutils literal notranslate"><span class="pre">trials()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.datasets.PreprocessedDataset.try_fix"><code class="docutils literal notranslate"><span class="pre">try_fix()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.datasets.PreprocessedDataset.view"><code class="docutils literal notranslate"><span class="pre">view()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.datasets.PreprocessedDataset.tasks"><code class="docutils literal notranslate"><span class="pre">tasks</span></code></a></li>
 </ul>

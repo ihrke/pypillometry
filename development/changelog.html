@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Changelog &#8212; pypillometry v2.4.0</title>
+    <title>Changelog &#8212; pypillometry v2.4.1</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=b627b0b9"></script>
+    <script src="../_static/documentation_options.js?v=125f34a0"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v2.4.0" />
+  <meta name="docsearch:version" content="v2.4.1" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -466,62 +466,66 @@
                   
   <section class="tex2jax_ignore mathjax_ignore" id="changelog">
 <h1>Changelog<a class="headerlink" href="#changelog" title="Link to this heading">#</a></h1>
-<section id="unreleased">
-<h2>Unreleased<a class="headerlink" href="#unreleased" title="Link to this heading">#</a></h2>
+<section id="id1">
+<span id="241-2026-12-09"></span><h2>2.4.1 (2026-12-09)<a class="headerlink" href="#id1" title="Link to this heading">#</a></h2>
 <section id="added">
 <h3>Added<a class="headerlink" href="#added" title="Link to this heading">#</a></h3>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">d.mask_islands(min_dev=...,</span> <span class="pre">layer=...)</span></code>: islands only if they are also far from the local pupil size (e.g., <code class="docutils literal notranslate"><span class="pre">min_dev=0.4</span></code>: below 60 % or above 140 %), and in a layer of their own, so that two settings can be combined (also <code class="docutils literal notranslate"><span class="pre">ratio=</span></code>, <code class="docutils literal notranslate"><span class="pre">min_dev=</span></code> in <code class="docutils literal notranslate"><span class="pre">pp.signal.preproc.find_islands()</span></code>)</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">pp.view(units=...)</span></code>, <code class="docutils literal notranslate"><span class="pre">ds.view(units=...)</span></code>: time axis in ms, min or h (also the unit of <code class="docutils literal notranslate"><span class="pre">time=</span></code> and of the returned selections)</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">pp.view()</span></code>: overview band at the bottom (whole recording, current view; click to go there; <code class="docutils literal notranslate"><span class="pre">V</span></code> key, <code class="docutils literal notranslate"><span class="pre">show_overview=</span></code>)</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">pp.view(marks=...)</span></code>: layers, intervals or boolean arrays as lanes above the plots and in the overview band; <code class="docutils literal notranslate"><span class="pre">K</span></code> selects a set, <code class="docutils literal notranslate"><span class="pre">N</span></code>/<code class="docutils literal notranslate"><span class="pre">P</span></code> go to the next/previous mark</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">pp.view()</span></code>: robust y-limits (local level ± 4 robust SDs downwards/upwards, within the data; <code class="docutils literal notranslate"><span class="pre">Y</span></code> key)</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">d.pupil.blinks_extend_adaptive()</span></code>: extends blinks over slow openings of the lid, with margins tuned on transplanted blinks that can change over the recording (<code class="docutils literal notranslate"><span class="pre">pp.signal.tune_post_margins()</span></code>)</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">pp.Dataset(cache=...)</span></code>: local studies load converted recordings from pypillometry files (<code class="docutils literal notranslate"><span class="pre">ds.convert()</span></code> without a folder fills it)</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">pp.Dataset(source=...,</span> <span class="pre">token=...)</span></code>: private OSF projects and figshare items (token also from a file, class attribute <code class="docutils literal notranslate"><span class="pre">token_file</span></code>, or from <code class="docutils literal notranslate"><span class="pre">PYPILLOMETRY_OSF_TOKEN</span></code> / <code class="docutils literal notranslate"><span class="pre">PYPILLOMETRY_FIGSHARE_TOKEN</span></code>); <code class="docutils literal notranslate"><span class="pre">token=</span></code> also in <code class="docutils literal notranslate"><span class="pre">get_figshare_files()</span></code>, <code class="docutils literal notranslate"><span class="pre">fetch_figshare_file()</span></code> and <code class="docutils literal notranslate"><span class="pre">make_manifest()</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">d.copy_eye()</span></code>, <code class="docutils literal notranslate"><span class="pre">d.rename_eye()</span></code>: copy or rename an eye (values, layers, <code class="docutils literal notranslate"><span class="pre">scale()</span></code> parameters, band limits), also as pipeline steps</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">TimescaleModel</span></code> of a single eye: <code class="docutils literal notranslate"><span class="pre">predict()</span></code>, <code class="docutils literal notranslate"><span class="pre">store()</span></code> and <code class="docutils literal notranslate"><span class="pre">components()</span></code> accept the merged eye <code class="docutils literal notranslate"><span class="pre">&quot;mean&quot;</span></code> (a copy of that eye)</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">pp.Dataset(source=&quot;rclone:&lt;remote&gt;:&lt;folder&gt;&quot;)</span></code>: data on MS Teams/SharePoint, OneDrive and other storage via rclone (login of the rclone remote, no token)</p></li>
-<li><p>plots: several datasets in one plot by calling the plot functions one after the other: <code class="docutils literal notranslate"><span class="pre">label=</span></code> (legend “raw (left)”), <code class="docutils literal notranslate"><span class="pre">axes=</span></code> also takes the figure of an earlier call</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">d.mask_islands(min_dev=...,</span> <span class="pre">layer=...)</span></code> new arguments</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">pp.view(units=...)</span></code>, <code class="docutils literal notranslate"><span class="pre">ds.view(units=...)</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">pp.view()</span></code>: overview band at the bottom</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">pp.view(marks=...)</span></code>: highlight specific parts of the plot</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">pp.view()</span></code>: robust y-limits</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">d.pupil.blinks_extend_adaptive()</span></code>: for slow re-openings</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">pp.Dataset(cache=...)</span></code>: local studies load converted recordings from pypillometry files</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">pp.Dataset(source=...,</span> <span class="pre">token=...)</span></code>: support for private/token-protected sources</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">d.copy_eye()</span></code>, <code class="docutils literal notranslate"><span class="pre">d.rename_eye()</span></code>: copy or rename an eye</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">pp.Dataset(source=&quot;rclone:&lt;remote&gt;:&lt;folder&gt;&quot;)</span></code>: data on MS Teams/SharePoint or other rclone</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">pp.Dataset(source=&quot;local:&lt;folder&gt;&quot;)</span></code>: a local dataset</p></li>
+<li><p>plots: several datasets in one plot by calling the plot functions one after the other</p></li>
 <li><p>plots: <code class="docutils literal notranslate"><span class="pre">highlight=</span></code> also takes the name of a mask layer (e.g. <code class="docutils literal notranslate"><span class="pre">highlight=&quot;blink&quot;</span></code>)</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">d.plot.plot_intervals()</span></code>: <code class="docutils literal notranslate"><span class="pre">pad=</span></code>, <code class="docutils literal notranslate"><span class="pre">highlight=True</span></code> (the intervals themselves), <code class="docutils literal notranslate"><span class="pre">units=</span></code>, <code class="docutils literal notranslate"><span class="pre">ncols=</span></code>, <code class="docutils literal notranslate"><span class="pre">sharey=</span></code>, line style arguments</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">d.plot.plot_intervals(time=&quot;absolute&quot;)</span></code>: the panels on the time axis of the recording instead of relative to the start of each interval (e.g., to compare the start and the end of a recording)</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">d.plot.plot_intervals()</span></code>: <code class="docutils literal notranslate"><span class="pre">variables=</span></code> also takes channels in <code class="docutils literal notranslate"><span class="pre">d.aux</span></code> (as in <code class="docutils literal notranslate"><span class="pre">plot_timeseries()</span></code>)</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">d.plot.plot_pupil(show_masked=False)</span></code>: gaps at the masked samples instead of their values (as in <code class="docutils literal notranslate"><span class="pre">plot_timeseries()</span></code>)</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">SegmentedEyeData</span></code> keeps the mask layers of its samples (<code class="docutils literal notranslate"><span class="pre">layers</span></code>, <code class="docutils literal notranslate"><span class="pre">layer_names</span></code>) and its mask policy (<code class="docutils literal notranslate"><span class="pre">policy</span></code>): <code class="docutils literal notranslate"><span class="pre">seg.missing(channel,</span> <span class="pre">policy=,</span> <span class="pre">window=)</span></code> (share of unusable samples per segment), <code class="docutils literal notranslate"><span class="pre">seg.drop_missing(max_share,</span> <span class="pre">policy=,</span> <span class="pre">window=)</span></code> and <code class="docutils literal notranslate"><span class="pre">seg.with_policy()</span></code> apply another policy without cutting the segments again (e.g., drop trials that are mostly interpolated); <code class="docutils literal notranslate"><span class="pre">concat_segments()</span></code> combines the layers of all participants (file format 6)</p></li>
-<li><p>annotations of the recordings of a <code class="docutils literal notranslate"><span class="pre">pp.Dataset</span></code> and its preprocessed versions: <code class="docutils literal notranslate"><span class="pre">ds.view()</span></code> and <code class="docutils literal notranslate"><span class="pre">dsp.view()</span></code> store the regions selected in the viewer (<code class="docutils literal notranslate"><span class="pre">annotate=&quot;rater2&quot;</span></code> with a label, e.g. who annotates; <code class="docutils literal notranslate"><span class="pre">annotate=False</span></code> to not store them; <code class="docutils literal notranslate"><span class="pre">ds.annotate()</span></code> from code), kept in <code class="docutils literal notranslate"><span class="pre">&lt;path&gt;/annotations.csv</span></code> on the clock of the raw recording (valid after a new preprocessing) and shown as marks in the next views, one lane per label (<code class="docutils literal notranslate"><span class="pre">annotations=</span></code> selects the labels); <code class="docutils literal notranslate"><span class="pre">ds.annotations()</span></code>, <code class="docutils literal notranslate"><span class="pre">ds.annotation_intervals()</span></code>, <code class="docutils literal notranslate"><span class="pre">ds.merge_annotations()</span></code>, <code class="docutils literal notranslate"><span class="pre">ds.remove_annotations()</span></code> (all with <code class="docutils literal notranslate"><span class="pre">labels=</span></code>), <code class="docutils literal notranslate"><span class="pre">ds.load(...,</span> <span class="pre">annotations=True)</span></code> (mask layer <code class="docutils literal notranslate"><span class="pre">&quot;annotated&quot;</span></code>; or only some labels)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">d.plot.plot_intervals()</span></code>: <code class="docutils literal notranslate"><span class="pre">pad=</span></code>, <code class="docutils literal notranslate"><span class="pre">highlight=True</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">d.plot.plot_intervals(time=&quot;absolute&quot;)</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">d.plot.plot_intervals()</span></code>: <code class="docutils literal notranslate"><span class="pre">variables=</span></code> also takes channels in <code class="docutils literal notranslate"><span class="pre">d.aux</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">d.plot.plot_pupil(show_masked=False)</span></code>: gaps at the masked samples</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">SegmentedEyeData</span></code> keeps the mask layers of its samples</p></li>
+<li><p>annotations of the recordings of a <code class="docutils literal notranslate"><span class="pre">pp.Dataset</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">ds.view()</span></code>: the raw <code class="docutils literal notranslate"><span class="pre">pp.Dataset</span></code> has a viewer too</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">pp.logging_set_level()</span></code>, <code class="docutils literal notranslate"><span class="pre">pp.loglevel()</span></code>: level names in any case and the short names <code class="docutils literal notranslate"><span class="pre">&quot;DBG&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;WARN&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;ERR&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;CRIT&quot;</span></code>; an unknown name is an error that keeps the current level (logging stopped before)</p></li>
+<li><p>fixes of single recordings of a <code class="docutils literal notranslate"><span class="pre">pp.Dataset</span></code></p></li>
+<li><p>short names for loglevels <code class="docutils literal notranslate"><span class="pre">&quot;DBG&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;WARN&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;ERR&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;CRIT&quot;</span></code></p></li>
 </ul>
 </section>
 <section id="changed-behaviour">
 <h3>Changed behaviour<a class="headerlink" href="#changed-behaviour" title="Link to this heading">#</a></h3>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">d.mask_islands()</span></code>: <code class="docutils literal notranslate"><span class="pre">min_duration</span></code> is renamed to <code class="docutils literal notranslate"><span class="pre">max_duration</span></code> (the longest island; a segment of exactly this span is now an island too); <code class="docutils literal notranslate"><span class="pre">pp.signal.preproc.find_islands()</span></code>: <code class="docutils literal notranslate"><span class="pre">min_len</span></code> -&gt; <code class="docutils literal notranslate"><span class="pre">max_len</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">d.pupil.blinks_detect()</span></code>: short fragments of data between dropouts that are far from the pupil size (e.g., the part of the pupil the lid leaves free during a long closure) join the dropouts into one, which is then tested for the flanks of a blink as a whole (<code class="docutils literal notranslate"><span class="pre">max_fragment=100</span></code> ms, <code class="docutils literal notranslate"><span class="pre">max_fragment_dev=0.4</span></code>; <code class="docutils literal notranslate"><span class="pre">max_fragment=0</span></code> as before); a dropout without flanks becomes a blink if at least half of it lies in a blink of the other eye (<code class="docutils literal notranslate"><span class="pre">binocular=True</span></code>, <code class="docutils literal notranslate"><span class="pre">binocular_tolerance=50</span></code> ms; <code class="docutils literal notranslate"><span class="pre">binocular=False</span></code> as before). Both change the blinks of existing pipelines: fewer, longer blinks with the artifacts of the closure inside them</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">pp.sim.Blinks</span></code>, <code class="docutils literal notranslate"><span class="pre">Simulation.blinks()</span></code>: the time constant of the slow tail of the reopening is a parameter of its own, <code class="docutils literal notranslate"><span class="pre">tau_s</span></code> (ms, a distribution; default about 130 ms as before), instead of <code class="docutils literal notranslate"><span class="pre">rho</span></code> (a multiple of <code class="docutils literal notranslate"><span class="pre">tau_o</span></code>), which is removed</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">d.pupil.blinks_interpolate(method=&quot;kalman&quot;)</span></code>: by default (<code class="docutils literal notranslate"><span class="pre">margin=None</span></code>), exactly the stored blinks are replaced (as detected, or as extended by <code class="docutils literal notranslate"><span class="pre">blinks_extend_adaptive()</span></code>), instead of the cores with 50/150 ms around them</p></li>
-<li><p>remote <code class="docutils literal notranslate"><span class="pre">pp.Dataset</span></code>s keep the recordings as pypillometry files (<code class="docutils literal notranslate"><span class="pre">&lt;path&gt;/pypil</span></code>) and delete the raw files after the conversion (<code class="docutils literal notranslate"><span class="pre">keep_raw=True</span></code> to keep them); converted recordings are downloaded again only with <code class="docutils literal notranslate"><span class="pre">ds.download(overwrite=True)</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">d.plot.plot_intervals()</span></code>, <code class="docutils literal notranslate"><span class="pre">d.plot.plot_blinks()</span></code>: one figure with one panel per interval (pages only with <code class="docutils literal notranslate"><span class="pre">pdf_file=</span></code>), time relative to the event or start of the interval; <code class="docutils literal notranslate"><span class="pre">plot_blinks()</span></code> returns None without blinks</p></li>
-<li><p>plots, renamed parameters (the old names are errors): <code class="docutils literal notranslate"><span class="pre">label_prefix</span></code> -&gt; <code class="docutils literal notranslate"><span class="pre">label</span></code>; <code class="docutils literal notranslate"><span class="pre">show_blinks</span></code> (<code class="docutils literal notranslate"><span class="pre">plot_pupil</span></code>), <code class="docutils literal notranslate"><span class="pre">show_mask_highlight</span></code> (<code class="docutils literal notranslate"><span class="pre">plot_timeseries</span></code>), <code class="docutils literal notranslate"><span class="pre">show_mask</span></code> (<code class="docutils literal notranslate"><span class="pre">plot_intervals</span></code>) -&gt; <code class="docutils literal notranslate"><span class="pre">shade_masked</span></code>; <code class="docutils literal notranslate"><span class="pre">nrow</span></code>/<code class="docutils literal notranslate"><span class="pre">ncol</span></code> of <code class="docutils literal notranslate"><span class="pre">plot_intervals()</span></code>/<code class="docutils literal notranslate"><span class="pre">plot_blinks()</span></code> -&gt; <code class="docutils literal notranslate"><span class="pre">ncols</span></code> (and <code class="docutils literal notranslate"><span class="pre">per_page</span></code> with <code class="docutils literal notranslate"><span class="pre">pdf_file</span></code>); legend entries with a label are “label (eye)”</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">d.pupil.blinks_detect()</span></code>: improved detection algorithm</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">d.pupil.blinks_interpolate(method=&quot;kalman&quot;)</span></code>: by default (<code class="docutils literal notranslate"><span class="pre">margin=None</span></code>)</p></li>
+<li><p>remote <code class="docutils literal notranslate"><span class="pre">pp.Dataset</span></code>s keep the recordings as pypillometry files (<code class="docutils literal notranslate"><span class="pre">&lt;path&gt;/pypil</span></code>) and delete the raw files</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">d.plot.plot_intervals()</span></code>, <code class="docutils literal notranslate"><span class="pre">d.plot.plot_blinks()</span></code>: one figure with one panel per interval</p></li>
+</ul>
+</section>
+<section id="breaking-changes">
+<h3>Breaking changes<a class="headerlink" href="#breaking-changes" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">d.mask_islands()</span></code>: <code class="docutils literal notranslate"><span class="pre">min_duration</span></code> is renamed to <code class="docutils literal notranslate"><span class="pre">max_duration</span></code></p></li>
+<li><p>refactored plots, renamed parameters: <code class="docutils literal notranslate"><span class="pre">label_prefix</span></code> -&gt; <code class="docutils literal notranslate"><span class="pre">label</span></code>; <code class="docutils literal notranslate"><span class="pre">show_blinks</span></code> (<code class="docutils literal notranslate"><span class="pre">plot_pupil</span></code>), <code class="docutils literal notranslate"><span class="pre">show_mask_highlight</span></code> (<code class="docutils literal notranslate"><span class="pre">plot_timeseries</span></code>), <code class="docutils literal notranslate"><span class="pre">show_mask</span></code> (<code class="docutils literal notranslate"><span class="pre">plot_intervals</span></code>) -&gt; <code class="docutils literal notranslate"><span class="pre">shade_masked</span></code>; <code class="docutils literal notranslate"><span class="pre">nrow</span></code>/<code class="docutils literal notranslate"><span class="pre">ncol</span></code> of <code class="docutils literal notranslate"><span class="pre">plot_intervals()</span></code>/<code class="docutils literal notranslate"><span class="pre">plot_blinks()</span></code> -&gt; <code class="docutils literal notranslate"><span class="pre">ncols</span></code> (and <code class="docutils literal notranslate"><span class="pre">per_page</span></code> with <code class="docutils literal notranslate"><span class="pre">pdf_file</span></code>)</p></li>
 </ul>
 </section>
 <section id="fixed">
 <h3>Fixed<a class="headerlink" href="#fixed" title="Link to this heading">#</a></h3>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">d.pupil.mask_comb()</span></code>: teeth at the edges of gaps longer than <code class="docutils literal notranslate"><span class="pre">width</span></code> (e.g., merged dropouts of a dense comb, or masked off-screen gaze) were missed; gaps up to <code class="docutils literal notranslate"><span class="pre">max_gap</span></code> (new, default 50 ms) no longer pull the envelope down (also <code class="docutils literal notranslate"><span class="pre">max_gap=</span></code> in <code class="docutils literal notranslate"><span class="pre">pp.signal.preproc.detect_comb()</span></code>); next to longer gaps (blinks) nothing changes</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">d.pupil.blinks_extend_adaptive()</span></code>: an eye whose data are too fragmented for the tuning (no clean stretch for the transplanted blinks, or no blink with a clean window) stopped the whole method with an error; it now gets the margins of the other eye (<code class="docutils literal notranslate"><span class="pre">fallback=True</span></code>, default) or, if no eye can be tuned (or with <code class="docutils literal notranslate"><span class="pre">fallback=False</span></code>), is skipped; with a warning that says how much clean signal is needed (<code class="docutils literal notranslate"><span class="pre">pp.signal.tune_post_margins()</span></code> raises <code class="docutils literal notranslate"><span class="pre">NoCleanSignal</span></code>)</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">pp.view()</span></code>: time axis did not match the plots (ticks off by several seconds after the layout)</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">d.get_segments()</span></code>, <code class="docutils literal notranslate"><span class="pre">ds.segments()</span></code>: segments started at the first sample after onset + window start, so they were shifted against their time axis by half a sample on average (10 ms after <code class="docutils literal notranslate"><span class="pre">downsample(50)</span></code>); now the nearest sample</p></li>
-<li><p>binocular <code class="docutils literal notranslate"><span class="pre">TimescaleModel</span></code>: SD of the merged eye <code class="docutils literal notranslate"><span class="pre">&quot;mean&quot;</span></code> grew without limit in long gaps of one eye (now at most that of the other eye), and was absurd in segments without data of one eye (merged eye is then the other eye)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">d.pupil.mask_comb()</span></code>: teeth at the edges of gaps longer than <code class="docutils literal notranslate"><span class="pre">width</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">pp.view()</span></code>: time axis did not match the plots</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">d.get_segments()</span></code>, <code class="docutils literal notranslate"><span class="pre">ds.segments()</span></code>: fixed timing issue</p></li>
+<li><p>binocular <code class="docutils literal notranslate"><span class="pre">TimescaleModel</span></code>: SD of the merged eye <code class="docutils literal notranslate"><span class="pre">&quot;mean&quot;</span></code> fixed</p></li>
 </ul>
 </section>
 </section>
-<section id="id1">
-<span id="240-2026-12-04"></span><h2>2.4.0 (2026-12-04)<a class="headerlink" href="#id1" title="Link to this heading">#</a></h2>
-<p>Mostly changes to improve preprocessing. Improved <code class="docutils literal notranslate"><span class="pre">Dataset</span></code> to handle full studies.</p>
 <section id="id2">
-<span id="added-1"></span><h3>Added<a class="headerlink" href="#id2" title="Link to this heading">#</a></h3>
+<span id="240-2026-12-04"></span><h2>2.4.0 (2026-12-04)<a class="headerlink" href="#id2" title="Link to this heading">#</a></h2>
+<p>Mostly changes to improve preprocessing. Improved <code class="docutils literal notranslate"><span class="pre">Dataset</span></code> to handle full studies.</p>
+<section id="id3">
+<span id="added-1"></span><h3>Added<a class="headerlink" href="#id3" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">d.pupil.mask_comb()</span></code>: masks comb artifacts</p></li>
 <li><p>simulation of comb artifacts: <code class="docutils literal notranslate"><span class="pre">Simulation.comb()</span></code></p></li>
@@ -552,8 +556,8 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">pp.view(overlay=...)</span></code>: EyeData overlays with another time axis</p></li>
 </ul>
 </section>
-<section id="id3">
-<span id="changed-behaviour-1"></span><h3>Changed behaviour<a class="headerlink" href="#id3" title="Link to this heading">#</a></h3>
+<section id="id4">
+<span id="changed-behaviour-1"></span><h3>Changed behaviour<a class="headerlink" href="#id4" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">TimescaleModel</span></code>: <code class="docutils literal notranslate"><span class="pre">policy=&quot;strict&quot;</span></code> by default</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">TimescaleModel.params</span></code> also holds the structure of the model</p></li>
@@ -562,8 +566,8 @@
 <li><p>wider display <code class="docutils literal notranslate"><span class="pre">EyeData</span></code></p></li>
 </ul>
 </section>
-<section id="breaking-changes">
-<h3>Breaking changes<a class="headerlink" href="#breaking-changes" title="Link to this heading">#</a></h3>
+<section id="id5">
+<span id="breaking-changes-1"></span><h3>Breaking changes<a class="headerlink" href="#id5" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">vel_onset</span></code>/<code class="docutils literal notranslate"><span class="pre">vel_offset</span></code> renamed to <code class="docutils literal notranslate"><span class="pre">rate_onset</span></code>/<code class="docutils literal notranslate"><span class="pre">rate_offset</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">Dataset.preprocess(d,</span> <span class="pre">**kwargs)</span></code> replaces <code class="docutils literal notranslate"><span class="pre">Dataset.preprocessing()</span></code></p></li>
@@ -572,8 +576,8 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">pp.signal.detect_blinks_zero()</span></code>, <code class="docutils literal notranslate"><span class="pre">detect_blinks_velocity()</span></code> and <code class="docutils literal notranslate"><span class="pre">helper_merge_blinks()</span></code> are removed</p></li>
 </ul>
 </section>
-<section id="id4">
-<span id="fixed-1"></span><h3>Fixed<a class="headerlink" href="#id4" title="Link to this heading">#</a></h3>
+<section id="id6">
+<span id="fixed-1"></span><h3>Fixed<a class="headerlink" href="#id6" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">ds.download()</span></code> and parallel fits crashed sometimes</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">pp.view()</span></code>: the orange shading of a row shows the masks of all</p></li>
@@ -581,10 +585,10 @@
 </ul>
 </section>
 </section>
-<section id="id5">
-<span id="231-2026-12-01"></span><h2>2.3.1 (2026-12-01)<a class="headerlink" href="#id5" title="Link to this heading">#</a></h2>
-<section id="id6">
-<span id="added-2"></span><h3>Added<a class="headerlink" href="#id6" title="Link to this heading">#</a></h3>
+<section id="id7">
+<span id="231-2026-12-01"></span><h2>2.3.1 (2026-12-01)<a class="headerlink" href="#id7" title="Link to this heading">#</a></h2>
+<section id="id8">
+<span id="added-2"></span><h3>Added<a class="headerlink" href="#id8" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">pp.datasets</span></code>: support for whole studies</p></li>
 <li><p>open datasets:</p>
@@ -607,8 +611,8 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">EyeData.from_gazepoint(camera=True)</span></code></p></li>
 </ul>
 </section>
-<section id="id7">
-<span id="changed-behaviour-2"></span><h3>Changed behaviour<a class="headerlink" href="#id7" title="Link to this heading">#</a></h3>
+<section id="id9">
+<span id="changed-behaviour-2"></span><h3>Changed behaviour<a class="headerlink" href="#id9" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p>the HTML display of data objects in notebooks is more compact</p></li>
 <li><p>the mask policies <code class="docutils literal notranslate"><span class="pre">&quot;default&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">&quot;strict&quot;</span></code> mask all layers except <code class="docutils literal notranslate"><span class="pre">&quot;interpolated&quot;</span></code></p></li>
@@ -620,8 +624,8 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">read_gazepoint()</span></code>, <code class="docutils literal notranslate"><span class="pre">EyeData.from_gazepoint()</span></code></p></li>
 </ul>
 </section>
-<section id="id8">
-<span id="fixed-2"></span><h3>Fixed<a class="headerlink" href="#id8" title="Link to this heading">#</a></h3>
+<section id="id10">
+<span id="fixed-2"></span><h3>Fixed<a class="headerlink" href="#id10" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">TimescaleModel.fit()</span></code>, <code class="docutils literal notranslate"><span class="pre">fit_bank()</span></code>: fix occasional RuntimeError</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">pp.view(d,</span> <span class="pre">variables=[...])</span></code>: variables of the eyes other than pupil, x and y</p></li>
@@ -629,10 +633,10 @@
 </ul>
 </section>
 </section>
-<section id="id9">
-<span id="230-2026-11-26"></span><h2>2.3.0 (2026-11-26)<a class="headerlink" href="#id9" title="Link to this heading">#</a></h2>
-<section id="id10">
-<span id="added-3"></span><h3>Added<a class="headerlink" href="#id10" title="Link to this heading">#</a></h3>
+<section id="id11">
+<span id="230-2026-11-26"></span><h2>2.3.0 (2026-11-26)<a class="headerlink" href="#id11" title="Link to this heading">#</a></h2>
+<section id="id12">
+<span id="added-3"></span><h3>Added<a class="headerlink" href="#id12" title="Link to this heading">#</a></h3>
 <p>Timescale model (experimental):</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">pp.TimescaleModel</span></code>: state-space model of the pupil</p></li>
@@ -659,30 +663,30 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">pp.signal.gaussmarkov</span></code>: <code class="docutils literal notranslate"><span class="pre">TimescaleBank</span></code>, <code class="docutils literal notranslate"><span class="pre">fit_bank()</span></code>, <code class="docutils literal notranslate"><span class="pre">fit_group()</span></code>, <code class="docutils literal notranslate"><span class="pre">general_prior()</span></code>, <code class="docutils literal notranslate"><span class="pre">Constant</span></code> component, noise variance per sample, segments and diffuse states in the Kalman filter</p></li>
 </ul>
 </section>
-<section id="id11">
-<span id="fixed-3"></span><h3>Fixed<a class="headerlink" href="#id11" title="Link to this heading">#</a></h3>
+<section id="id13">
+<span id="fixed-3"></span><h3>Fixed<a class="headerlink" href="#id13" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">fill_time_discontinuities()</span></code> left out one sample in some gaps</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">pp.signal.velocity_savgol(direction=&quot;backward&quot;/&quot;forward&quot;)</span></code> fixed</p></li>
 </ul>
 </section>
-<section id="id12">
-<span id="changed-behaviour-3"></span><h3>Changed behaviour<a class="headerlink" href="#id12" title="Link to this heading">#</a></h3>
+<section id="id14">
+<span id="changed-behaviour-3"></span><h3>Changed behaviour<a class="headerlink" href="#id14" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">pupil.blinks_detect()</span></code>: better default velocity thresholds</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">pupil.blinks_interpolate(method=&quot;mahot&quot;)</span></code>: better default thresholds</p></li>
 </ul>
 </section>
-<section id="id13">
-<span id="breaking-changes-1"></span><h3>Breaking changes<a class="headerlink" href="#id13" title="Link to this heading">#</a></h3>
+<section id="id15">
+<span id="breaking-changes-2"></span><h3>Breaking changes<a class="headerlink" href="#id15" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">FakeEyeData</span></code> and <code class="docutils literal notranslate"><span class="pre">pp.signal.fake</span></code> were removed</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">numba</span></code> is now a dependency</p></li>
 </ul>
 </section>
 </section>
-<section id="id14">
-<span id="224-2026-11-24"></span><h2>2.2.4 (2026-11-24)<a class="headerlink" href="#id14" title="Link to this heading">#</a></h2>
+<section id="id16">
+<span id="224-2026-11-24"></span><h2>2.2.4 (2026-11-24)<a class="headerlink" href="#id16" title="Link to this heading">#</a></h2>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">d.pupil.blinks_optimize_parameters()</span></code>: autotune the parameters of <code class="docutils literal notranslate"><span class="pre">blinks_interpolate()</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">pp.tweak_blink_interpolation()</span></code>: tweak the parameters of <code class="docutils literal notranslate"><span class="pre">blinks_interpolate()</span></code></p></li>
@@ -691,8 +695,8 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">pp.view()</span></code>, <code class="docutils literal notranslate"><span class="pre">pp.tweak()</span></code>: also work with PySide6</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">pp.signal.transplant_blinks()</span></code> and related functions</p></li>
 </ul>
-<section id="id15">
-<span id="changed-behaviour-4"></span><h3>Changed behaviour<a class="headerlink" href="#id15" title="Link to this heading">#</a></h3>
+<section id="id17">
+<span id="changed-behaviour-4"></span><h3>Changed behaviour<a class="headerlink" href="#id17" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">blinks_interpolate(method=&quot;kalman&quot;)</span></code>: replaces a <code class="docutils literal notranslate"><span class="pre">margin</span></code> around the core of each blink</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">blinks_detect()</span></code>: <code class="docutils literal notranslate"><span class="pre">max_duration</span></code> (now 2 s) applies to all blinks</p></li>
@@ -702,8 +706,8 @@
 </ul>
 </section>
 </section>
-<section id="id16">
-<span id="223-2026-11-19"></span><h2>2.2.3 (2026-11-19)<a class="headerlink" href="#id16" title="Link to this heading">#</a></h2>
+<section id="id18">
+<span id="223-2026-11-19"></span><h2>2.2.3 (2026-11-19)<a class="headerlink" href="#id18" title="Link to this heading">#</a></h2>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">blinks_interpolate(method=&quot;kalman&quot;)</span></code>: new interpolation method based on Kalman filter</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">blinks_interpolate()</span></code>: change parameter handling to allow multiple methods</p></li>
@@ -713,8 +717,8 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">blinks_interpolate()</span></code>: the Mahot method now searches for transient onsets in the whole window</p></li>
 </ul>
 </section>
-<section id="id17">
-<span id="222-2026-11-11"></span><h2>2.2.2 (2026-11-11)<a class="headerlink" href="#id17" title="Link to this heading">#</a></h2>
+<section id="id19">
+<span id="222-2026-11-11"></span><h2>2.2.2 (2026-11-11)<a class="headerlink" href="#id19" title="Link to this heading">#</a></h2>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">HeadMountedEyeData</span></code>: data from eye-tracking glasses</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">HeadMountedEyeData.from_tobii_prolab()</span></code>, <code class="docutils literal notranslate"><span class="pre">read_tobii_prolab()</span></code>: read data exports of Tobii Pro Lab (Tobii Pro Glasses 3)</p></li>
@@ -726,27 +730,27 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">pp.view()</span></code> and <code class="docutils literal notranslate"><span class="pre">pp.tweak()</span></code> start much faster</p></li>
 </ul>
 </section>
-<section id="id18">
-<span id="221-2026-11-10"></span><h2>2.2.1 (2026-11-10)<a class="headerlink" href="#id18" title="Link to this heading">#</a></h2>
+<section id="id20">
+<span id="221-2026-11-10"></span><h2>2.2.1 (2026-11-10)<a class="headerlink" href="#id20" title="Link to this heading">#</a></h2>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">Events.merge_table()</span></code> and <code class="docutils literal notranslate"><span class="pre">Epochs.merge_table()</span></code>: add the columns of a behaviour log</p></li>
 <li><p>figshare support</p></li>
 <li><p>Example dataset <code class="docutils literal notranslate"><span class="pre">nback_001</span></code> + case study</p></li>
 <li><p>All plotting functions follow the same conventions</p></li>
 </ul>
-<section id="id19">
-<span id="breaking-changes-2"></span><h3>Breaking changes<a class="headerlink" href="#id19" title="Link to this heading">#</a></h3>
+<section id="id21">
+<span id="breaking-changes-3"></span><h3>Breaking changes<a class="headerlink" href="#id21" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">pupil_plot()</span></code> is <code class="docutils literal notranslate"><span class="pre">plot_pupil()</span></code>, <code class="docutils literal notranslate"><span class="pre">pupil_plot_segments()</span></code> is <code class="docutils literal notranslate"><span class="pre">plot_pupil_segments()</span></code></p></li>
 <li><p>Plotting homogenized</p></li>
 </ul>
 </section>
 </section>
-<section id="id20">
-<span id="220-2026-11-10"></span><h2>2.2.0 (2026-11-10)<a class="headerlink" href="#id20" title="Link to this heading">#</a></h2>
+<section id="id22">
+<span id="220-2026-11-10"></span><h2>2.2.0 (2026-11-10)<a class="headerlink" href="#id22" title="Link to this heading">#</a></h2>
 <p>This version is a major refactor of the package without changing functionality (many bugs fixed, though). Scripts will need update to the new syntax.</p>
-<section id="id21">
-<span id="breaking-changes-3"></span><h3>Breaking changes<a class="headerlink" href="#id21" title="Link to this heading">#</a></h3>
+<section id="id23">
+<span id="breaking-changes-4"></span><h3>Breaking changes<a class="headerlink" href="#id23" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p>One data class, <code class="docutils literal notranslate"><span class="pre">EyeData</span></code> instead of per modality, pupil methods are in <code class="docutils literal notranslate"><span class="pre">d.pupil</span></code>, gaze methods in <code class="docutils literal notranslate"><span class="pre">d.gaze</span></code></p></li>
 <li><p>similarly,  plotter classes (<code class="docutils literal notranslate"><span class="pre">EyePlotter</span></code>, <code class="docutils literal notranslate"><span class="pre">PupilPlotter</span></code>, <code class="docutils literal notranslate"><span class="pre">GazePlotter</span></code>) were removed</p></li>
@@ -767,8 +771,8 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">nblinks()</span></code> was removed (use <code class="docutils literal notranslate"><span class="pre">blink_stats()</span></code> or <code class="docutils literal notranslate"><span class="pre">layer_stats()</span></code>)</p></li>
 </ul>
 </section>
-<section id="id22">
-<span id="added-4"></span><h3>Added<a class="headerlink" href="#id22" title="Link to this heading">#</a></h3>
+<section id="id24">
+<span id="added-4"></span><h3>Added<a class="headerlink" href="#id24" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">scale(method=...)</span></code> for common transformations</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">seg.pupil.baseline_correct(method=...)</span></code></p></li>
@@ -794,8 +798,8 @@ interpolated stretches</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">seg.plot_carpet()</span></code>: all segments of a channel as an image</p></li>
 </ul>
 </section>
-<section id="id23">
-<span id="fixed-4"></span><h3>Fixed<a class="headerlink" href="#id23" title="Link to this heading">#</a></h3>
+<section id="id25">
+<span id="fixed-4"></span><h3>Fixed<a class="headerlink" href="#id25" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">from_eyelink()</span></code> with non-English day and month names</p></li>
 <li><p>Download progress bars hidden in <code class="docutils literal notranslate"><span class="pre">pp.nologging()</span></code></p></li>
@@ -824,10 +828,10 @@ layer</p></li>
 </ul>
 </section>
 </section>
-<section id="id24">
-<span id="210-2026-11-02"></span><h2>2.1.0 (2026-11-02)<a class="headerlink" href="#id24" title="Link to this heading">#</a></h2>
-<section id="id25">
-<span id="breaking-changes-4"></span><h3>Breaking changes<a class="headerlink" href="#id25" title="Link to this heading">#</a></h3>
+<section id="id26">
+<span id="210-2026-11-02"></span><h2>2.1.0 (2026-11-02)<a class="headerlink" href="#id26" title="Link to this heading">#</a></h2>
+<section id="id27">
+<span id="breaking-changes-5"></span><h3>Breaking changes<a class="headerlink" href="#id27" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">EyeData.get_pupildata()</span></code> was removed, use <code class="docutils literal notranslate"><span class="pre">to_pupildata()</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">Events</span></code> now need time units, sample indices are <code class="docutils literal notranslate"><span class="pre">units=&quot;samples&quot;</span></code></p></li>
@@ -836,8 +840,8 @@ layer</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">get_intervals()</span></code>, <code class="docutils literal notranslate"><span class="pre">stat_per_event()</span></code>: <code class="docutils literal notranslate"><span class="pre">interval</span></code> was renamed to <code class="docutils literal notranslate"><span class="pre">window</span></code></p></li>
 </ul>
 </section>
-<section id="id26">
-<span id="added-5"></span><h3>Added<a class="headerlink" href="#id26" title="Link to this heading">#</a></h3>
+<section id="id28">
+<span id="added-5"></span><h3>Added<a class="headerlink" href="#id28" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">EyeData.to_pupildata()</span></code> and <code class="docutils literal notranslate"><span class="pre">to_gazedata()</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">quality_report()</span></code>: data-quality measures</p></li>
@@ -865,8 +869,8 @@ second event (e.g., <code class="docutils literal notranslate"><span class="pre"
 Files from earlier versions are upgraded when they are read.</p></li>
 </ul>
 </section>
-<section id="id27">
-<span id="fixed-5"></span><h3>Fixed<a class="headerlink" href="#id27" title="Link to this heading">#</a></h3>
+<section id="id29">
+<span id="fixed-5"></span><h3>Fixed<a class="headerlink" href="#id29" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">pupil_estimate_response()</span></code> uses more efficient solver</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">downsample()</span></code> respects masked samples</p></li>
@@ -876,10 +880,10 @@ Files from earlier versions are upgraded when they are read.</p></li>
 </ul>
 </section>
 </section>
-<section id="id28">
-<span id="200-2026-10-28"></span><h2>2.0.0 (2026-10-28)<a class="headerlink" href="#id28" title="Link to this heading">#</a></h2>
-<section id="id29">
-<span id="breaking-changes-5"></span><h3>Breaking changes<a class="headerlink" href="#id29" title="Link to this heading">#</a></h3>
+<section id="id30">
+<span id="200-2026-10-28"></span><h2>2.0.0 (2026-10-28)<a class="headerlink" href="#id30" title="Link to this heading">#</a></h2>
+<section id="id31">
+<span id="breaking-changes-6"></span><h3>Breaking changes<a class="headerlink" href="#id31" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p>Python 3.11 or newer is required.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">inplace=None</span></code> now follows the object setting.</p></li>
@@ -899,8 +903,8 @@ are no longer exported at the top level (still in <code class="docutils literal 
 <li><p><code class="docutils literal notranslate"><span class="pre">pint</span></code> is no longer used, replaced by <code class="docutils literal notranslate"><span class="pre">units.py</span></code></p></li>
 </ul>
 </section>
-<section id="id30">
-<span id="added-6"></span><h3>Added<a class="headerlink" href="#id30" title="Link to this heading">#</a></h3>
+<section id="id32">
+<span id="added-6"></span><h3>Added<a class="headerlink" href="#id32" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p>files are now saved with compression by default</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">pypilinfo</span></code> command prints a summary of EDF or pickle files</p></li>
@@ -913,8 +917,8 @@ default for <code class="docutils literal notranslate"><span class="pre">inplace
 <li><p><code class="docutils literal notranslate"><span class="pre">pypilview</span></code>: interactive viewer EDF file stored pypil object</p></li>
 </ul>
 </section>
-<section id="id31">
-<span id="changed-1"></span><h3>Changed<a class="headerlink" href="#id31" title="Link to this heading">#</a></h3>
+<section id="id33">
+<span id="changed-1"></span><h3>Changed<a class="headerlink" href="#id33" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">read_pickle()</span></code> saves HTTP(S) downloads to a file (temporary by default)</p></li>
 <li><p>Packaging moved from <code class="docutils literal notranslate"><span class="pre">setup.py</span></code>/<code class="docutils literal notranslate"><span class="pre">requirements.txt</span></code> to <code class="docutils literal notranslate"><span class="pre">pyproject.toml</span></code>.</p></li>
@@ -927,8 +931,8 @@ start/end of the interval); <code class="docutils literal notranslate"><span cla
 (or <code class="docutils literal notranslate"><span class="pre">cache_dir</span></code>) instead of downloading them on every call</p></li>
 </ul>
 </section>
-<section id="id32">
-<span id="fixed-6"></span><h3>Fixed<a class="headerlink" href="#id32" title="Link to this heading">#</a></h3>
+<section id="id34">
+<span id="fixed-6"></span><h3>Fixed<a class="headerlink" href="#id34" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">pp.signal</span></code> and <code class="docutils literal notranslate"><span class="pre">pp.logging</span></code> were <code class="docutils literal notranslate"><span class="pre">scipy.signal</span></code> and the standard-library
 <code class="docutils literal notranslate"><span class="pre">logging</span></code> instead of the package’s own submodules.</p></li>
@@ -1076,60 +1080,61 @@ intervals, io, viewer, experimental setup).</p></li>
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#unreleased">Unreleased</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id1">2.4.1 (2026-12-09)</a><ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#added">Added</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#changed-behaviour">Changed behaviour</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#breaking-changes">Breaking changes</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#fixed">Fixed</a></li>
 </ul>
 </li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id1">2.4.0 (2026-12-04)</a><ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id2">Added</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id3">Changed behaviour</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#breaking-changes">Breaking changes</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id4">Fixed</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id2">2.4.0 (2026-12-04)</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id3">Added</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id4">Changed behaviour</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id5">Breaking changes</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id6">Fixed</a></li>
 </ul>
 </li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id5">2.3.1 (2026-12-01)</a><ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id6">Added</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id7">Changed behaviour</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id8">Fixed</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id7">2.3.1 (2026-12-01)</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id8">Added</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id9">Changed behaviour</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id10">Fixed</a></li>
 </ul>
 </li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id9">2.3.0 (2026-11-26)</a><ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id10">Added</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id11">Fixed</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id12">Changed behaviour</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id13">Breaking changes</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id11">2.3.0 (2026-11-26)</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id12">Added</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id13">Fixed</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id14">Changed behaviour</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id15">Breaking changes</a></li>
 </ul>
 </li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id14">2.2.4 (2026-11-24)</a><ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id15">Changed behaviour</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id16">2.2.4 (2026-11-24)</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id17">Changed behaviour</a></li>
 </ul>
 </li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id16">2.2.3 (2026-11-19)</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id17">2.2.2 (2026-11-11)</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id18">2.2.1 (2026-11-10)</a><ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id19">Breaking changes</a></li>
-</ul>
-</li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id20">2.2.0 (2026-11-10)</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id18">2.2.3 (2026-11-19)</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id19">2.2.2 (2026-11-11)</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id20">2.2.1 (2026-11-10)</a><ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id21">Breaking changes</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id22">Added</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id23">Fixed</a></li>
 </ul>
 </li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id24">2.1.0 (2026-11-02)</a><ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id25">Breaking changes</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id26">Added</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id22">2.2.0 (2026-11-10)</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id23">Breaking changes</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id24">Added</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id25">Fixed</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id26">2.1.0 (2026-11-02)</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id27">Breaking changes</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id28">Added</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#changed">Changed</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id27">Fixed</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id29">Fixed</a></li>
 </ul>
 </li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id28">2.0.0 (2026-10-28)</a><ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id29">Breaking changes</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id30">Added</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id31">Changed</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id32">Fixed</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id30">2.0.0 (2026-10-28)</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id31">Breaking changes</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id32">Added</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id33">Changed</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id34">Fixed</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#documentation">Documentation</a></li>
 </ul>
 </li>

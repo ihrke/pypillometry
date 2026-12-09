@@ -1,0 +1,6 @@
+﻿fix
+===
+
+.. currentmodule:: pypillometry.datasets
+
+.. autofunction:: fix

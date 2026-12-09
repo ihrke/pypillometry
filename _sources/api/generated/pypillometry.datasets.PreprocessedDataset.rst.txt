@@ -26,6 +26,7 @@
       ~PreprocessedDataset.excluded
       ~PreprocessedDataset.fetch
       ~PreprocessedDataset.files
+      ~PreprocessedDataset.fixes
       ~PreprocessedDataset.info
       ~PreprocessedDataset.iterload
       ~PreprocessedDataset.load
@@ -38,11 +39,14 @@
       ~PreprocessedDataset.quality_report
       ~PreprocessedDataset.recordings
       ~PreprocessedDataset.remove_annotations
+      ~PreprocessedDataset.remove_checkpoints
       ~PreprocessedDataset.segments
       ~PreprocessedDataset.select
+      ~PreprocessedDataset.stored_checkpoints
       ~PreprocessedDataset.subjects
       ~PreprocessedDataset.table
       ~PreprocessedDataset.trials
+      ~PreprocessedDataset.try_fix
       ~PreprocessedDataset.view
    
    

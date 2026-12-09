@@ -48,8 +48,7 @@ Downloading
 needed. :meth:`~Dataset.download` downloads the whole dataset or some
 subjects and tasks (several at a time). Each recording is converted to a
 pypillometry file right after the download and its raw files are deleted;
-from then on it loads from that file and is not downloaded again (unless
-``download(overwrite=True)``).
+from then on it loads from that file and is not downloaded again.
 
 .. code-block:: python
 
@@ -69,8 +68,8 @@ By default in ``~/.cache/pypillometry/datasets/<name>`` (or
 ``$XDG_CACHE_HOME/pypillometry/datasets/<name>``): the recordings as
 pypillometry files in ``pypil/``, the tables with the paths of the
 repository. To keep the raw files too, use
-``pp.datasets.get(name, keep_raw=True)``. Set the environment variable ``PYPILLOMETRY_DATA_DIR`` to keep
-all datasets somewhere else (then in ``$PYPILLOMETRY_DATA_DIR/<name>``), or
+``pp.datasets.get(name, keep_raw=True)``. Set the environment variable
+``PYPILLOMETRY_DATA_DIR`` to keep all datasets somewhere else (then in ``$PYPILLOMETRY_DATA_DIR/<name>``), or
 give a folder for one dataset:
 
 .. code-block:: python

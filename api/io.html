@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Reading and writing data &#8212; pypillometry v2.4.0</title>
+    <title>Reading and writing data &#8212; pypillometry v2.4.1</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=b627b0b9"></script>
+    <script src="../_static/documentation_options.js?v=125f34a0"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -59,7 +59,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v2.4.0" />
+  <meta name="docsearch:version" content="v2.4.1" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -491,6 +491,7 @@
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.figshare_session.html">figshare_session</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.datasets.list_datasets.html">list_datasets</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.datasets.get.html">get</a></li>
+<li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.datasets.fix.html">fix</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.datasets.default_cache_dir.html">default_cache_dir</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.datasets.make_manifest.html">make_manifest</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.datasets.read_manifest.html">read_manifest</a></li>
@@ -798,13 +799,16 @@ with a personal token).</p>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/pypillometry.datasets.get.html#pypillometry.datasets.get" title="pypillometry.datasets.get"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get</span></code></a></p></td>
 <td><p>A dataset by name (see <a class="reference internal" href="generated/pypillometry.datasets.list_datasets.html#pypillometry.datasets.list_datasets" title="pypillometry.datasets.list_datasets"><code class="xref py py-func docutils literal notranslate"><span class="pre">list_datasets()</span></code></a>).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/pypillometry.datasets.default_cache_dir.html#pypillometry.datasets.default_cache_dir" title="pypillometry.datasets.default_cache_dir"><code class="xref py py-obj docutils literal notranslate"><span class="pre">default_cache_dir</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/pypillometry.datasets.fix.html#pypillometry.datasets.fix" title="pypillometry.datasets.fix"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fix</span></code></a></p></td>
+<td><p>Mark a method of a dataset class as a fix of some recordings.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/pypillometry.datasets.default_cache_dir.html#pypillometry.datasets.default_cache_dir" title="pypillometry.datasets.default_cache_dir"><code class="xref py py-obj docutils literal notranslate"><span class="pre">default_cache_dir</span></code></a></p></td>
 <td><p>Where the remote dataset <cite>name</cite> is stored by default.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/pypillometry.datasets.make_manifest.html#pypillometry.datasets.make_manifest" title="pypillometry.datasets.make_manifest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">make_manifest</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/pypillometry.datasets.make_manifest.html#pypillometry.datasets.make_manifest" title="pypillometry.datasets.make_manifest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">make_manifest</span></code></a></p></td>
 <td><p>Write the manifest of a dataset (for adding a new dataset).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/pypillometry.datasets.read_manifest.html#pypillometry.datasets.read_manifest" title="pypillometry.datasets.read_manifest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_manifest</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/pypillometry.datasets.read_manifest.html#pypillometry.datasets.read_manifest" title="pypillometry.datasets.read_manifest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_manifest</span></code></a></p></td>
 <td><p>The files in a manifest (see <a class="reference internal" href="generated/pypillometry.datasets.make_manifest.html#pypillometry.datasets.make_manifest" title="pypillometry.datasets.make_manifest"><code class="xref py py-func docutils literal notranslate"><span class="pre">make_manifest()</span></code></a>).</p></td>
 </tr>
 </tbody>

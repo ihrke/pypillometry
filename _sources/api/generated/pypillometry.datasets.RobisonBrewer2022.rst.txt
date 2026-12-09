@@ -19,6 +19,7 @@
       ~RobisonBrewer2022.annotate
       ~RobisonBrewer2022.annotation_intervals
       ~RobisonBrewer2022.annotations
+      ~RobisonBrewer2022.checkpoint
       ~RobisonBrewer2022.cite
       ~RobisonBrewer2022.convert
       ~RobisonBrewer2022.download
@@ -26,6 +27,7 @@
       ~RobisonBrewer2022.excluded
       ~RobisonBrewer2022.fetch
       ~RobisonBrewer2022.files
+      ~RobisonBrewer2022.fixes
       ~RobisonBrewer2022.info
       ~RobisonBrewer2022.iterload
       ~RobisonBrewer2022.load
@@ -46,6 +48,7 @@
       ~RobisonBrewer2022.subjects
       ~RobisonBrewer2022.table
       ~RobisonBrewer2022.trials
+      ~RobisonBrewer2022.try_fix
       ~RobisonBrewer2022.view
    
    
