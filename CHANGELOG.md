@@ -4,49 +4,47 @@
 
 ### Added
 
-- `d.mask_islands(min_dev=..., layer=...)`: islands only if they are also far from the local pupil size (e.g., `min_dev=0.4`: below 60 % or above 140 %), and in a layer of their own, so that two settings can be combined (also `ratio=`, `min_dev=` in `pp.signal.preproc.find_islands()`)
-- `pp.view(units=...)`, `ds.view(units=...)`: time axis in ms, min or h (also the unit of `time=` and of the returned selections)
-- `pp.view()`: overview band at the bottom (whole recording, current view; click to go there; `V` key, `show_overview=`)
-- `pp.view(marks=...)`: layers, intervals or boolean arrays as lanes above the plots and in the overview band; `K` selects a set, `N`/`P` go to the next/previous mark
-- `pp.view()`: robust y-limits (local level ± 4 robust SDs downwards/upwards, within the data; `Y` key)
-- `d.pupil.blinks_extend_adaptive()`: extends blinks over slow openings of the lid, with margins tuned on transplanted blinks that can change over the recording (`pp.signal.tune_post_margins()`)
-- `pp.Dataset(cache=...)`: local studies load converted recordings from pypillometry files (`ds.convert()` without a folder fills it)
-- `pp.Dataset(source=..., token=...)`: private OSF projects and figshare items (token also from a file, class attribute `token_file`, or from `PYPILLOMETRY_OSF_TOKEN` / `PYPILLOMETRY_FIGSHARE_TOKEN`); `token=` also in `get_figshare_files()`, `fetch_figshare_file()` and `make_manifest()`
-- `d.copy_eye()`, `d.rename_eye()`: copy or rename an eye (values, layers, `scale()` parameters, band limits), also as pipeline steps
-- `TimescaleModel` of a single eye: `predict()`, `store()` and `components()` accept the merged eye `"mean"` (a copy of that eye)
-- `pp.Dataset(source="rclone:<remote>:<folder>")`: data on MS Teams/SharePoint, OneDrive and other storage via rclone (login of the rclone remote, no token)
-- `pp.Dataset(source="local:<folder>")`: a local dataset, also of a class with a remote source (e.g., a local copy of an OSF study), with `path` relative to the folder; `source="local:"` uses `path` as it is
-- plots: several datasets in one plot by calling the plot functions one after the other: `label=` (legend "raw (left)"), `axes=` also takes the figure of an earlier call
+- `d.mask_islands(min_dev=..., layer=...)` new arguments
+- `pp.view(units=...)`, `ds.view(units=...)`
+- `pp.view()`: overview band at the bottom
+- `pp.view(marks=...)`: highlight specific parts of the plot
+- `pp.view()`: robust y-limits 
+- `d.pupil.blinks_extend_adaptive()`: for slow re-openings
+- `pp.Dataset(cache=...)`: local studies load converted recordings from pypillometry files 
+- `pp.Dataset(source=..., token=...)`: support for private/token-protected sources
+- `d.copy_eye()`, `d.rename_eye()`: copy or rename an eye
+- `pp.Dataset(source="rclone:<remote>:<folder>")`: data on MS Teams/SharePoint or other rclone
+- `pp.Dataset(source="local:<folder>")`: a local dataset
+- plots: several datasets in one plot by calling the plot functions one after the other
 - plots: `highlight=` also takes the name of a mask layer (e.g. `highlight="blink"`)
-- `d.plot.plot_intervals()`: `pad=`, `highlight=True` (the intervals themselves), `units=`, `ncols=`, `sharey=`, line style arguments
-- `d.plot.plot_intervals(time="absolute")`: the panels on the time axis of the recording instead of relative to the start of each interval (e.g., to compare the start and the end of a recording)
-- `d.plot.plot_intervals()`: `variables=` also takes channels in `d.aux` (as in `plot_timeseries()`)
-- `d.plot.plot_pupil(show_masked=False)`: gaps at the masked samples instead of their values (as in `plot_timeseries()`)
-- `SegmentedEyeData` keeps the mask layers of its samples (`layers`, `layer_names`) and its mask policy (`policy`): `seg.missing(channel, policy=, window=)` (share of unusable samples per segment), `seg.drop_missing(max_share, policy=, window=)` and `seg.with_policy()` apply another policy without cutting the segments again (e.g., drop trials that are mostly interpolated); `concat_segments()` combines the layers of all participants (file format 6)
-- annotations of the recordings of a `pp.Dataset` and its preprocessed versions: `ds.view()` and `dsp.view()` store the regions selected in the viewer (`annotate="rater2"` with a label, e.g. who annotates; `annotate=False` to not store them; `ds.annotate()` from code), kept in `<path>/annotations.csv` on the clock of the raw recording (valid after a new preprocessing) and shown as marks in the next views, one lane per label (`annotations=` selects the labels); `ds.annotations()`, `ds.annotation_intervals()`, `ds.merge_annotations()`, `ds.remove_annotations()` (all with `labels=`), `ds.load(..., annotations=True)` (mask layer `"annotated"`; or only some labels)
+- `d.plot.plot_intervals()`: `pad=`, `highlight=True` 
+- `d.plot.plot_intervals(time="absolute")`
+- `d.plot.plot_intervals()`: `variables=` also takes channels in `d.aux` 
+- `d.plot.plot_pupil(show_masked=False)`: gaps at the masked samples 
+- `SegmentedEyeData` keeps the mask layers of its samples 
+- annotations of the recordings of a `pp.Dataset`
 - `ds.view()`: the raw `pp.Dataset` has a viewer too
-- fixes of single recordings of a `pp.Dataset`: methods marked with `@pp.datasets.fix(subjects, task=, at=)` change the recording at a checkpoint of `preprocess()` (`d = self.checkpoint(name, d)`; `"start"`, `"end"` built in), instead of branches in `preprocess()`; `preprocessed()` preprocesses a recording again when its fixes change (`fixes.json` in the cache), exclusions by a fix have the source `"fix"`; `ds.fixes()`, `ds.try_fix()` (try a fix from a notebook), `preprocessed(checkpoints=...)` stores the recordings at the checkpoints, `dsp.load(..., checkpoint=)`, `dsp.view(..., checkpoint=)`/`dsp.plot(..., checkpoint=)` (the checkpoint in place of the raw data), `dsp.stored_checkpoints()`, `dsp.remove_checkpoints()`
-- `pp.logging_set_level()`, `pp.loglevel()`: level names in any case and the short names `"DBG"`, `"WARN"`, `"ERR"`, `"CRIT"`; an unknown name is an error that keeps the current level (logging stopped before)
+- fixes of single recordings of a `pp.Dataset`
+- short names for loglevels `"DBG"`, `"WARN"`, `"ERR"`, `"CRIT"`
 
 ### Changed behaviour
 
-- `d.pupil.blinks_detect()`: short fragments of data between dropouts that are far from the pupil size (e.g., the part of the pupil the lid leaves free during a long closure) join the dropouts into one, which is then tested for the flanks of a blink as a whole (`max_fragment=100` ms, `max_fragment_dev=0.4`; `max_fragment=0` as before); a dropout without flanks becomes a blink if at least half of it lies in a blink of the other eye (`binocular=True`, `binocular_tolerance=50` ms; `binocular=False` as before). Both change the blinks of existing pipelines: fewer, longer blinks with the artifacts of the closure inside them
-- `d.pupil.blinks_interpolate(method="kalman")`: by default (`margin=None`), exactly the stored blinks are replaced (as detected, or as extended by `blinks_extend_adaptive()`), instead of the cores with 50/150 ms around them
-- remote `pp.Dataset`s keep the recordings as pypillometry files (`<path>/pypil`) and delete the raw files after the conversion (`keep_raw=True` to keep them); converted recordings are downloaded again only with `ds.download(overwrite=True)`
-- `d.plot.plot_intervals()`, `d.plot.plot_blinks()`: one figure with one panel per interval (pages only with `pdf_file=`), time relative to the event or start of the interval; `plot_blinks()` returns None without blinks
+- `d.pupil.blinks_detect()`: improved detection algorithm
+- `d.pupil.blinks_interpolate(method="kalman")`: by default (`margin=None`)
+- remote `pp.Dataset`s keep the recordings as pypillometry files (`<path>/pypil`) and delete the raw files
+- `d.plot.plot_intervals()`, `d.plot.plot_blinks()`: one figure with one panel per interval 
 
 ### Breaking changes
 
-- `d.mask_islands()`: `min_duration` is renamed to `max_duration` (the longest island; a segment of exactly this span is now an island too); `pp.signal.preproc.find_islands()`: `min_len` -> `max_len`
-- `pp.sim.Blinks`, `Simulation.blinks()`: the time constant of the slow tail of the reopening is a parameter of its own, `tau_s` (ms, a distribution; default about 130 ms as before), instead of `rho` (a multiple of `tau_o`), which is removed
-- plots, renamed parameters (the old names are errors): `label_prefix` -> `label`; `show_blinks` (`plot_pupil`), `show_mask_highlight` (`plot_timeseries`), `show_mask` (`plot_intervals`) -> `shade_masked`; `nrow`/`ncol` of `plot_intervals()`/`plot_blinks()` -> `ncols` (and `per_page` with `pdf_file`); legend entries with a label are "label (eye)"
+- `d.mask_islands()`: `min_duration` is renamed to `max_duration`
+- refactored plots, renamed parameters: `label_prefix` -> `label`; `show_blinks` (`plot_pupil`), `show_mask_highlight` (`plot_timeseries`), `show_mask` (`plot_intervals`) -> `shade_masked`; `nrow`/`ncol` of `plot_intervals()`/`plot_blinks()` -> `ncols` (and `per_page` with `pdf_file`)
 
 ### Fixed
 
-- `d.pupil.mask_comb()`: teeth at the edges of gaps longer than `width` (e.g., merged dropouts of a dense comb, or masked off-screen gaze) were missed; gaps up to `max_gap` (new, default 50 ms) no longer pull the envelope down (also `max_gap=` in `pp.signal.preproc.detect_comb()`); next to longer gaps (blinks) nothing changes
-- `pp.view()`: time axis did not match the plots (ticks off by several seconds after the layout)
-- `d.get_segments()`, `ds.segments()`: segments started at the first sample after onset + window start, so they were shifted against their time axis by half a sample on average (10 ms after `downsample(50)`); now the nearest sample
-- binocular `TimescaleModel`: SD of the merged eye `"mean"` grew without limit in long gaps of one eye (now at most that of the other eye), and was absurd in segments without data of one eye (merged eye is then the other eye)
+- `d.pupil.mask_comb()`: teeth at the edges of gaps longer than `width` 
+- `pp.view()`: time axis did not match the plots
+- `d.get_segments()`, `ds.segments()`: fixed timing issue
+- binocular `TimescaleModel`: SD of the merged eye `"mean"` fixed
 
 ## 2.4.0 (2026-12-04)
 
