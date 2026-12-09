@@ -30,18 +30,20 @@
 
 ### Changed behaviour
 
-- `d.mask_islands()`: `min_duration` is renamed to `max_duration` (the longest island; a segment of exactly this span is now an island too); `pp.signal.preproc.find_islands()`: `min_len` -> `max_len`
 - `d.pupil.blinks_detect()`: short fragments of data between dropouts that are far from the pupil size (e.g., the part of the pupil the lid leaves free during a long closure) join the dropouts into one, which is then tested for the flanks of a blink as a whole (`max_fragment=100` ms, `max_fragment_dev=0.4`; `max_fragment=0` as before); a dropout without flanks becomes a blink if at least half of it lies in a blink of the other eye (`binocular=True`, `binocular_tolerance=50` ms; `binocular=False` as before). Both change the blinks of existing pipelines: fewer, longer blinks with the artifacts of the closure inside them
-- `pp.sim.Blinks`, `Simulation.blinks()`: the time constant of the slow tail of the reopening is a parameter of its own, `tau_s` (ms, a distribution; default about 130 ms as before), instead of `rho` (a multiple of `tau_o`), which is removed
 - `d.pupil.blinks_interpolate(method="kalman")`: by default (`margin=None`), exactly the stored blinks are replaced (as detected, or as extended by `blinks_extend_adaptive()`), instead of the cores with 50/150 ms around them
 - remote `pp.Dataset`s keep the recordings as pypillometry files (`<path>/pypil`) and delete the raw files after the conversion (`keep_raw=True` to keep them); converted recordings are downloaded again only with `ds.download(overwrite=True)`
 - `d.plot.plot_intervals()`, `d.plot.plot_blinks()`: one figure with one panel per interval (pages only with `pdf_file=`), time relative to the event or start of the interval; `plot_blinks()` returns None without blinks
+
+### Breaking changes
+
+- `d.mask_islands()`: `min_duration` is renamed to `max_duration` (the longest island; a segment of exactly this span is now an island too); `pp.signal.preproc.find_islands()`: `min_len` -> `max_len`
+- `pp.sim.Blinks`, `Simulation.blinks()`: the time constant of the slow tail of the reopening is a parameter of its own, `tau_s` (ms, a distribution; default about 130 ms as before), instead of `rho` (a multiple of `tau_o`), which is removed
 - plots, renamed parameters (the old names are errors): `label_prefix` -> `label`; `show_blinks` (`plot_pupil`), `show_mask_highlight` (`plot_timeseries`), `show_mask` (`plot_intervals`) -> `shade_masked`; `nrow`/`ncol` of `plot_intervals()`/`plot_blinks()` -> `ncols` (and `per_page` with `pdf_file`); legend entries with a label are "label (eye)"
 
 ### Fixed
 
 - `d.pupil.mask_comb()`: teeth at the edges of gaps longer than `width` (e.g., merged dropouts of a dense comb, or masked off-screen gaze) were missed; gaps up to `max_gap` (new, default 50 ms) no longer pull the envelope down (also `max_gap=` in `pp.signal.preproc.detect_comb()`); next to longer gaps (blinks) nothing changes
-- `d.pupil.blinks_extend_adaptive()`: an eye whose data are too fragmented for the tuning (no clean stretch for the transplanted blinks, or no blink with a clean window) stopped the whole method with an error; it now gets the margins of the other eye (`fallback=True`, default) or, if no eye can be tuned (or with `fallback=False`), is skipped; with a warning that says how much clean signal is needed (`pp.signal.tune_post_margins()` raises `NoCleanSignal`)
 - `pp.view()`: time axis did not match the plots (ticks off by several seconds after the layout)
 - `d.get_segments()`, `ds.segments()`: segments started at the first sample after onset + window start, so they were shifted against their time axis by half a sample on average (10 ms after `downsample(50)`); now the nearest sample
 - binocular `TimescaleModel`: SD of the merged eye `"mean"` grew without limit in long gaps of one eye (now at most that of the other eye), and was absurd in segments without data of one eye (merged eye is then the other eye)
