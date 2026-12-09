@@ -32,13 +32,28 @@ _RCLONE_HASHES = ("sha256", "sha1", "md5", "quickxor")
 
 
 def _source_kind(source: str) -> str:
-    kind, _, ident = source.partition(":")
+    kind, sep, ident = source.partition(":")
+    if kind == "local" and sep:
+        return kind
     if kind not in (*TOKEN_ENV, "rclone") or not ident \
             or (kind == "rclone" and ":" not in ident):
         raise ValueError(f"source must be 'osf:<project id>', "
-                         f"'figshare:<item id>[/<version>]' or "
-                         f"'rclone:<remote>:<folder>', not '{source}'")
+                         f"'figshare:<item id>[/<version>]', "
+                         f"'rclone:<remote>:<folder>' or 'local:[<folder>]', "
+                         f"not '{source}'")
     return kind
+
+
+def is_local(source: Optional[str]) -> bool:
+    """`source` is a local folder (None or ``"local:[<folder>]"``)."""
+    return source is None or _source_kind(source) == "local"
+
+
+def local_folder(source: str) -> Optional[str]:
+    """The folder of a ``"local:<folder>"`` source (``~`` expanded; None for
+    ``"local:"``)."""
+    folder = source.partition(":")[2]
+    return os.path.expanduser(folder) if folder else None
 
 
 def is_rclone(source: Optional[str]) -> bool:
@@ -79,6 +94,10 @@ def resolve_token(source: str, token: Optional[str] = None,
         if token:
             raise ValueError(f"'{source}' uses the login of the rclone remote "
                              "(rclone config), not a token")
+        return None
+    if _source_kind(source) == "local":
+        if token:
+            raise ValueError(f"'{source}' is a local folder and needs no token")
         return None
     if not token and token_file:
         return read_token_file(token_file)
@@ -211,6 +230,8 @@ def make_manifest(source: str, fname: str, token: Optional[str] = None) -> str:
     """
     kind = _source_kind(source)
     ident = source.partition(":")[2]
+    if kind == "local":
+        raise ValueError(f"'{source}' is a local folder, which has no manifest")
     if kind == "rclone":
         resolve_token(source, token)        # no token
         rows = _rclone_rows(ident)
