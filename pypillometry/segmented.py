@@ -1072,8 +1072,8 @@ class SegmentedEyeData(state.VersionedState):
                      ("policy", "policy"))
 
     def __init__(self, name: str, tx: np.ndarray, data: dict, epochs=None,
-                 sampling_rate: float = None, valid_share: dict = None,
-                 se: dict = None, layers: dict = None, layer_names=None,
+                 sampling_rate: float | None = None, valid_share: dict | None = None,
+                 se: dict | None = None, layers: dict | None = None, layer_names=None,
                  policy=None) -> None:
         if not isinstance(data, Mapping):
             raise TypeError(f"data must be a dict (channel name -> array of shape "
