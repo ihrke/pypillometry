@@ -10,10 +10,9 @@ after it, the preprocessing goes on as for all recordings.
 
 While a recording is preprocessed, a :class:`_Run` (in a context variable)
 knows the recording, applies the fixes, stores checkpoints (with a cache
-folder, see :meth:`~pypillometry.datasets.Dataset.preprocessed`) and can
-stop at a checkpoint to give the recording there
-(:meth:`PreprocessedDataset.load(checkpoint=...)
-<pypillometry.datasets.PreprocessedDataset.load>`).
+folder, see :meth:`~pypillometry.datasets.Dataset.preprocessed`), which
+:meth:`PreprocessedDataset.load(checkpoint=...)
+<pypillometry.datasets.PreprocessedDataset.load>` reads.
 """
 
 import contextvars
@@ -145,20 +144,16 @@ def fix_hash(func: Callable) -> str:
 @dataclass
 class Options:
     """How :class:`_Run` handles the checkpoints of one recording: where to
-    store them (folder; None: not stored), which (True: all) and where to
-    stop (`capture`)."""
+    store them (folder; None: not stored) and which (True: all set with
+    :meth:`Dataset.checkpoint`; ``"end"`` only if named)."""
     folder: Optional[str] = None
     names: Any = None
-    capture: Optional[str] = None
 
-
-class Captured(BaseException):
-    """Raised at the checkpoint ``Options.capture``, with the recording there
-    (a BaseException: not caught by ``except Exception`` in ``preprocess()``)."""
-
-    def __init__(self, d):
-        super().__init__("captured")
-        self.d = d
+    def stores(self, name: str) -> bool:
+        """True if the recording at the checkpoint `name` is stored."""
+        if self.folder is None or self.names is None or name == RAW:
+            return False
+        return name != END if self.names is True else name in self.names
 
 
 _OPTIONS: contextvars.ContextVar[Optional[Options]] = \
@@ -202,11 +197,7 @@ class _Run:
                 raise ValueError(f"Checkpoint '{name}' is reached twice while "
                                  f"preprocessing {self.which}: names must differ")
             self.reached.append(name)
-        if self.options.capture == name:
-            raise Captured(d if keep is None else _kept(d, keep))
-        names = self.options.names
-        if (self.options.folder is not None and name not in (RAW, END)
-                and names is not None and (names is True or name in names)):
+        if self.options.stores(name):
             self._store(name, d, keep)
         if self.subject is None:
             return d

@@ -636,10 +636,12 @@ class Dataset(AnnotationsMixin):
             read or preprocessed is excluded (reason ``"error: ..."``)
         checkpoints : bool, str or list, optional
             store the recordings at these checkpoints of the preprocessing
-            (see :meth:`checkpoint`; True: all) in
+            (see :meth:`checkpoint`; True: all; ``"end"``, the result of
+            ``preprocess()`` before the fix there, only if named) in
             ``<cache>/checkpoints/<name>/``, for
             :meth:`PreprocessedDataset.load(checkpoint=...)
-            <PreprocessedDataset.load>`; needs `cache`. Only recordings
+            <PreprocessedDataset.load>` (which reads them only from there);
+            needs `cache`. Only recordings
             preprocessed now are stored. Default: none (those stored
             earlier stay until :meth:`PreprocessedDataset.remove_checkpoints`)
         **kwargs

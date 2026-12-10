@@ -1750,28 +1750,39 @@ class TestFixes:
         assert _value(ds.preprocess(ds.load(1, "b"))) == -2
 
     def test_load_checkpoint(self, checked, tmp_path):
-        # without a cache: preprocessed up to the checkpoint
+        # without a cache: only "raw"; preprocess() is not run
         dsp = checked().preprocessed()
         Checked.calls.clear()
-        assert _value(dsp.load(2, "a", checkpoint="added")) == 102   # before the fix
         assert _value(dsp.load(2, "a", checkpoint="raw")) == 2
-        assert _value(dsp.load(1, "b", checkpoint="end")) == 202
-        with pytest.raises(ValueError, match="does not reach the checkpoint 'other'"):
-            dsp.load(2, "a", checkpoint="other")
-        with pytest.raises(ValueError, match="excluded"):
-            dsp.load(10, "a", checkpoint="added")
-        # with a cache and checkpoints: read from there
+        with pytest.raises(ValueError, match="No checkpoint 'added' stored.*none stored"):
+            dsp.load(2, "a", checkpoint="added")
+        assert Checked.calls == []
         with pytest.raises(ValueError, match="needs a cache"):
             checked().preprocessed(checkpoints=True)
+        with pytest.raises(ValueError, match="raw recording"):
+            checked().preprocessed(cache=str(tmp_path / "x"), checkpoints="raw")
+        # with a cache and checkpoints: read from there
         cache = tmp_path / "prep"
-        dsp = checked().preprocessed(cache=str(cache), checkpoints="added")
+        dsp = checked().preprocessed(cache=str(cache), checkpoints=["added", "end"])
         fname = cache / "checkpoints" / "added" / "sub-2_task-a.pypil"
         assert _value(pp.EyeData.from_file(str(fname))) == 102
         assert len(os.listdir(cache / "checkpoints" / "added")) == 4   # not 10 (excluded)
         Checked.calls.clear()
-        assert _value(dsp.load(2, "a", checkpoint="added")) == 102
+        assert _value(dsp.load(2, "a", checkpoint="added")) == 102   # before the fix
+        assert _value(dsp.load(1, "b", checkpoint="end")) == 202     # before the fix
+        with pytest.raises(ValueError, match="No checkpoint 'other'.*stored: added, end"):
+            dsp.load(2, "a", checkpoint="other")
+        with pytest.raises(ValueError, match="excluded"):
+            dsp.load(10, "a", checkpoint="added")
+        with dsp.try_fix(2, lambda d: d, at="added"):
+            with pytest.raises(ValueError, match="inside try_fix"):
+                dsp.load(2, "a", checkpoint="added")
         assert Checked.calls == []
         assert dsp.stored_checkpoints().to_dict("records")[0]["recordings"] == 4
+        # True: all but "end"
+        cache = tmp_path / "all"
+        checked().preprocessed(cache=str(cache), checkpoints=True)
+        assert os.listdir(cache / "checkpoints") == ["added"]
 
     def test_keep(self, checked, tmp_path):
         class Kept(Dummy):

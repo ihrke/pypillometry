@@ -189,7 +189,10 @@ class PreprocessedDataset(AnnotationsMixin):
             raise ValueError("checkpoints= needs a cache folder (cache=)")
         elif checkpoints is not True:
             names = [checkpoints] if isinstance(checkpoints, str) else list(checkpoints)
-            checkpoints = tuple(_fixes.check_name(n, builtin=False) for n in names)
+            checkpoints = tuple(_fixes.check_name(n) for n in names)
+            if _fixes.RAW in checkpoints:
+                raise ValueError(f"checkpoints: '{_fixes.RAW}' is the raw recording "
+                                 "(not stored)")
         self.checkpoints = checkpoints
         subjects = {s for s, _, _ in dataset._recording_index}
         unknown = sorted({s for s, _, _ in dataset._class_fixes()} - subjects)
@@ -230,6 +233,14 @@ class PreprocessedDataset(AnnotationsMixin):
             return None
         return os.path.join(self._folder, CHECKPOINT_DIR, name,
                             self.raw._recording_name(subject, task) + ".pypil")
+
+    def _stored_checkpoints_of(self, subject, task) -> list[str]:
+        """The names of the checkpoints stored for a recording."""
+        if self.cache is None:
+            return []
+        return [os.path.basename(os.path.dirname(f))
+                for f in self._checkpoint_files(self.raw, [(subject, task)])
+                if f.endswith(".pypil")]
 
     def _checkpoint_files(self, dataset: Dataset, keys) -> list[str]:
         """The checkpoint files of the recordings `keys` that exist."""
@@ -537,7 +548,7 @@ class PreprocessedDataset(AnnotationsMixin):
         From the cache folder if it is there, else the raw recording is
         loaded and preprocessed (see :meth:`Dataset.preprocess`). With
         `checkpoint`, the recording at that checkpoint of the preprocessing
-        (see :meth:`Dataset.checkpoint`).
+        (see :meth:`Dataset.checkpoint`), as stored in the cache folder.
 
         Parameters
         ----------
@@ -553,10 +564,12 @@ class PreprocessedDataset(AnnotationsMixin):
         checkpoint : str, optional
             the recording at this checkpoint, before the fix there (if any;
             see :func:`~pypillometry.datasets.fix`), e.g. to develop a fix:
-            from ``<cache>/checkpoints/`` if it was stored (see
-            :meth:`Dataset.preprocessed`), else preprocessed up to there.
+            read from ``<cache>/checkpoints/``, where
+            :meth:`Dataset.preprocessed` stores it (`checkpoints`); an
+            error if it is not stored there (``preprocess()`` is not run).
             ``"raw"``: the raw recording; ``"end"``: the result of
-            ``preprocess()`` before the fix at ``"end"``
+            ``preprocess()`` before the fix at ``"end"`` (stored only if
+            named in `checkpoints`)
 
         Returns
         -------
@@ -572,28 +585,27 @@ class PreprocessedDataset(AnnotationsMixin):
 
     def _load_checkpoint(self, subject: str, task: Optional[str], name: str,
                          excluded: bool = False) -> "EyeData":
-        """The recording at the checkpoint `name` (before its fix)."""
+        """The recording at the checkpoint `name` (before its fix), from the
+        cache folder; never preprocessed (an error if it is not stored)."""
         from ..eyedata import EyeData
         raw = self.raw
         _fixes.check_name(name)
         raw._recording_files(subject, task, excluded)
-        which = f"{self._recording_name(subject, task)} of '{self.name}'"
-        d = raw._load(subject, task, excluded=True)
         if name == _fixes.RAW:
-            return d
+            return raw._load(subject, task, excluded=True)
+        which = f"{self._recording_name(subject, task)} of '{self.name}'"
+        if self._trying(subject, task):
+            raise ValueError(f"checkpoint='{name}' inside try_fix(): the checkpoints "
+                             f"stored for {which} do not have the fix that is tried")
         fname = self._checkpoint_file(subject, task, name)
-        if fname is not None and os.path.exists(fname) and not self._trying(subject, task):
-            return EyeData.from_file(fname)
-        try:
-            _fixes.with_options(raw.preprocess, _fixes.Options(capture=name), d,
-                                **self.kwargs)
-        except _fixes.Captured as c:
-            return c.d
-        except Exclude as e:
-            raise ValueError(f"{which} is excluded before the checkpoint '{name}': "
-                             f"{e}") from None
-        raise ValueError(f"preprocess() of '{self.name}' does not reach the "
-                         f"checkpoint '{name}' for {which}")
+        if fname is None or not os.path.exists(fname):
+            stored = self._stored_checkpoints_of(subject, task)
+            raise ValueError(
+                f"No checkpoint '{name}' stored for {which} ("
+                + (f"stored: {', '.join(stored)}" if stored else "none stored")
+                + "); checkpoints are stored by preprocessed(cache=..., "
+                "checkpoints=...)")
+        return EyeData.from_file(fname)
 
     def _load_prep(self, subject: str, task: Optional[str]) -> "EyeData":
         """:meth:`load` with the subject ID and task."""
