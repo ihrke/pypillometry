@@ -37,7 +37,6 @@ from .table import Table
 if TYPE_CHECKING:
     from matplotlib.axes import Axes
     from .epochs import Epochs
-    from .intervals import Intervals
 
 __all__ = [
     "SegmentedEyeData", "concat_segments", "group_segments",
@@ -189,26 +188,6 @@ def _select_channels(channels, eyes=None, variables=None) -> list[str]:
     return out
 
 
-def _keep_epochs(epochs, mask) -> "Epochs | Intervals | None":
-    """The epochs (Epochs, Intervals or None) where `mask` is True."""
-    from .epochs import Epochs
-    from .intervals import Intervals
-    if epochs is None:
-        return None
-    if isinstance(epochs, Epochs):
-        return epochs.keep(mask)
-    # Intervals (segments from old files that were not event-locked)
-    idx = np.flatnonzero(mask)
-
-    def pick(values):
-        return None if values is None else [values[i] for i in idx]
-    meta = None if epochs.event_meta is None else \
-        {k: np.asarray(v)[idx] for k, v in epochs.event_meta.items()}
-    return Intervals(pick(list(epochs.intervals)), units=epochs.units, label=epochs.label,
-                     event_labels=pick(epochs.event_labels),
-                     event_onsets=pick(epochs.event_onsets), event_meta=meta)
-
-
 def _policy_key(policy) -> tuple | None:
     """What a mask policy masks (its name does not matter), to compare policies."""
     if policy is None:
@@ -306,6 +285,29 @@ def _untimed_epochs(n, tx, sampling_rate, window=None, labels=None, meta=None,
     if window is None:
         window = (float(tx[0]), float(tx[-1]) + _time_step(tx, sampling_rate))
     return Epochs(np.full(n, np.nan), window, labels=labels, meta=meta, label=label)
+
+
+def _as_epochs(epochs, n, tx, sampling_rate) -> "Epochs":
+    """
+    The Epochs of `n` segments with time axis `tx` from `epochs`: Epochs
+    as they are; None -> Epochs without a time; Intervals (segments from
+    old files that were not event-locked) -> Epochs at their starts (no
+    time if they are in sample indices) with their labels and metadata.
+    """
+    from .epochs import Epochs
+    if epochs is None:
+        return _untimed_epochs(n, tx, sampling_rate)
+    if isinstance(epochs, Epochs):
+        return epochs
+    labels = None if epochs.event_labels is None else \
+        [str(lab) for lab in epochs.event_labels]
+    ep = _untimed_epochs(n, tx, sampling_rate, labels=labels, meta=epochs.event_meta,
+                         label=epochs.label)
+    if epochs.units == "samples":
+        return ep
+    starts = np.asarray(epochs, dtype=float)[:, 0]
+    return Epochs(parse_time(starts, to="ms", default=epochs.units), ep.window,
+                  labels=labels, meta=epochs.event_meta, label=epochs.label)
 
 
 def _all_equal(values) -> bool:
@@ -698,11 +700,8 @@ class SegmentedGazeNamespace(Namespace["SegmentedEyeData"]):
         return [_split_channel(ch)[0] for ch in chs]
 
     def _table(self, values) -> Table:
-        """Table with the epochs' onsets, labels and metadata (if the
-        segments have Epochs) and `values`."""
-        from .epochs import Epochs
-        ep = self._d.epochs
-        columns = dict(ep.events.to_table()) if isinstance(ep, Epochs) else {}
+        """Table with the epochs' onsets, labels and metadata and `values`."""
+        columns = dict(self._d.epochs.events.to_table())
         columns.update(values)
         return Table(columns)
 
@@ -796,8 +795,7 @@ class SegmentedGazeNamespace(Namespace["SegmentedEyeData"]):
         -------
         Table
             a table (column name -> array with one value per trial): the
-            onsets, labels and metadata of the epochs (if the segments have
-            them) and the dwell time of each eye in ms (``"<eye>_<roi
+            onsets, labels and metadata of the epochs and the dwell time of each eye in ms (``"<eye>_<roi
             name>"``), displayed as a table (see :class:`~pypillometry.Table`)
 
         Examples
@@ -849,8 +847,7 @@ class SegmentedGazeNamespace(Namespace["SegmentedEyeData"]):
         -------
         Table
             a table (column name -> array with one value per trial): the
-            onsets, labels and metadata of the epochs (if the segments have
-            them) and the time of the first entry of each eye in ms
+            onsets, labels and metadata of the epochs and the time of the first entry of each eye in ms
             (``"<eye>_<roi name>"``), displayed as a table (see :class:`~pypillometry.Table`)
 
         Examples
@@ -1016,9 +1013,8 @@ class SegmentedEyeData(state.VersionedState):
         array of shape (time points, segments); arrays that are not masked
         arrays are masked where they are NaN
     epochs : Epochs, optional
-        the epochs the segments were cut from (one per segment); segments
-        from old files made from intervals that were not event-locked keep
-        these Intervals
+        the epochs the segments were cut from (one per segment); if None,
+        Epochs without a time (NaN onsets) and without metadata
     sampling_rate : float, optional
         sampling rate in Hz
     valid_share : dict, optional
@@ -1066,7 +1062,8 @@ class SegmentedEyeData(state.VersionedState):
     pupil = accessor(SegmentedPupilNamespace)
     gaze = accessor(SegmentedGazeNamespace)
 
-    # state (see pypillometry.state); `epochs` is Epochs or Intervals
+    # state (see pypillometry.state); `epochs` is Epochs (older states may have
+    # None or Intervals, see _set_state)
     _STATE_FIELDS = ("name", "tx", ("data", "dict:masked"), ("epochs", "tagged"),
                      "sampling_rate", "valid_share", "se", "layers", "layer_names",
                      ("policy", "policy"))
@@ -1095,7 +1092,7 @@ class SegmentedEyeData(state.VersionedState):
             self[channel] = values
         if epochs is not None and len(epochs) != self.n_segments:
             raise ValueError(f"{len(epochs)} epochs for {self.n_segments} segments")
-        self.epochs = epochs
+        self.epochs = _as_epochs(epochs, self.n_segments, self.tx, self.sampling_rate)
         for channel, share in (valid_share or {}).items():
             share = np.asarray(share, dtype=float)
             if share.shape != self[channel].shape:
@@ -1119,6 +1116,11 @@ class SegmentedEyeData(state.VersionedState):
                 raise ValueError(f"layers of channel {channel!r} have bits that are not "
                                  f"in layer_names ({', '.join(self.layer_names) or 'none'})")
             self.layers[channel] = bits.astype(LAYER_DTYPE)
+
+    def _set_state(self, st: dict) -> None:
+        super()._set_state(st)
+        # older states may have no epochs or Intervals
+        self.epochs = _as_epochs(self.epochs, self.n_segments, self.tx, self.sampling_rate)
 
     def set_se(self, channel: str, se) -> None:
         """
@@ -1330,7 +1332,7 @@ class SegmentedEyeData(state.VersionedState):
         new.valid_share = {ch: share[:, mask] for ch, share in self.valid_share.items()}
         new.se = {ch: err[:, mask] for ch, err in self.se.items()}
         new.layers = {ch: bits[:, mask] for ch, bits in self.layers.items()}
-        new.epochs = _keep_epochs(self.epochs, mask)
+        new.epochs = self.epochs.keep(mask)
         return new
 
     def keep(self, mask) -> 'SegmentedEyeData':
@@ -1393,11 +1395,6 @@ class SegmentedEyeData(state.VersionedState):
         SegmentedEyeData
             new object with the selected segments (and their epochs)
 
-        Raises
-        ------
-        ValueError
-            if the segments have no Epochs (e.g., from old files)
-
         Examples
         --------
         >>> import pypillometry as pp
@@ -1409,9 +1406,6 @@ class SegmentedEyeData(state.VersionedState):
         >>> seg.filter(half="first").n_segments
         5
         """
-        from .epochs import Epochs
-        if not isinstance(self.epochs, Epochs):
-            raise ValueError("the segments have no epochs to select from; use keep()")
         return self._take(self.epochs.events._filter_mask(selector, exact, **conditions))
 
     # ----------------------------------------------------------------------
@@ -1637,8 +1631,7 @@ class SegmentedEyeData(state.VersionedState):
     def _n_trials(self) -> np.ndarray:
         """Number of trials of each column (metadata ``n_trials``, otherwise 1;
         NaN where it is not known)."""
-        from .epochs import Epochs
-        if isinstance(self.epochs, Epochs) and "n_trials" in self.epochs.meta:
+        if "n_trials" in self.epochs.meta:
             return np.asarray(self.epochs.meta["n_trials"], dtype=float)
         return np.ones(self.n_segments)
 
@@ -1732,12 +1725,11 @@ class SegmentedEyeData(state.VersionedState):
         >>> {k: v.tolist() for k, v in avg.epochs.meta.items()}
         {'half': ['first', 'second'], 'n_trials': [5, 5]}
         """
-        from .epochs import Epochs
         _check_accepts_axis(meanfct, "meanfct")
         _warn_if_ignores_mask(meanfct, "meanfct", axis=1)
         by = _as_list(by)
-        ep = self.epochs if isinstance(self.epochs, Epochs) else None
-        table = {} if ep is None else {"label": ep.labels, **ep.meta}
+        ep = self.epochs
+        table = {"label": ep.labels, **ep.meta}
         missing = [b for b in by if b not in table]
         if missing:
             raise KeyError(f"no metadata column(s) {', '.join(map(repr, missing))} in the "
@@ -1787,14 +1779,13 @@ class SegmentedEyeData(state.VersionedState):
                 and (col in by or all(_all_equal(values[g]) for g in idx))}
         total = np.array([n_trials[g].sum() for g in idx])
         meta["n_trials"] = total.astype(int) if np.isfinite(total).all() else total
-        if ep is not None and all(_all_equal(ep.labels[g]) for g in idx):
+        if all(_all_equal(ep.labels[g]) for g in idx) and all(ep.labels[firsts]):
             labels = ep.labels[firsts]
         else:
             labels = ["/".join(str(table[b][g[0]]) for b in by) or "average" for g in idx]
         epochs = _untimed_epochs(len(idx), self.tx, self.sampling_rate,
-                                 window=None if ep is None else ep.window,
-                                 labels=labels, meta=meta,
-                                 label=None if ep is None else ep.label)
+                                 window=ep.window, labels=labels, meta=meta,
+                                 label=ep.label)
         return type(self)(name=self.name if name is None else name, tx=self.tx.copy(),
                           data=data, epochs=epochs, sampling_rate=self.sampling_rate,
                           valid_share=shares, se=errors)
@@ -1968,7 +1959,7 @@ class SegmentedEyeData(state.VersionedState):
         return render(
             "segmented_repr.html", class_name=type(self).__name__, name=self.name,
             overview=self._overview(), channels=channels, columns=self._columns_text(),
-            epochs=None if self.epochs is None else repr(self.epochs))
+            epochs=repr(self.epochs))
 
     # ----------------------------------------------------------------------
     # Plotting
@@ -2230,7 +2221,6 @@ class SegmentedEyeData(state.VersionedState):
         """
         import matplotlib.pyplot as plt
         from mpl_toolkits.axes_grid1 import make_axes_locatable
-        from .epochs import Epochs
         from .plot._axes import get_ax
 
         if channel is None:
@@ -2242,10 +2232,10 @@ class SegmentedEyeData(state.VersionedState):
         order = np.arange(self.n_segments)
         if sort_by is not None:
             if isinstance(sort_by, str):
-                if not isinstance(self.epochs, Epochs) or sort_by not in self.epochs.meta:
-                    available = [] if not isinstance(self.epochs, Epochs) else list(self.epochs.meta)
+                if sort_by not in self.epochs.meta:
                     raise KeyError(f"no metadata column {sort_by!r} in the epochs of the "
-                                   f"segments (available: {', '.join(available) or 'none'})")
+                                   f"segments (available: "
+                                   f"{', '.join(self.epochs.meta) or 'none'})")
                 values = np.asarray(self.epochs.meta[sort_by])
             else:
                 values = np.asarray(sort_by)
@@ -2440,9 +2430,7 @@ def concat_segments(segments, name: str = None, channels=None,
                              f"points) and {i} ({seg.n_timepoints}) differ")
 
     # epochs: those of the segments (without a time if they have none)
-    eps = [seg.epochs if isinstance(seg.epochs, Epochs) else
-           _untimed_epochs(seg.n_segments, seg.tx, seg.sampling_rate)
-           for seg in segments]
+    eps = [seg.epochs for seg in segments]
     if key is not None and any(key in ep.meta for ep in eps):
         raise ValueError(f"the epochs already have a metadata column {key!r}; pass "
                          f"another name as key= (or key=None)")

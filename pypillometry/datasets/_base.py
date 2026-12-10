@@ -137,9 +137,7 @@ def _with_columns(seg, cols: dict, people: dict, rec: str):
     epochs have them with the same or missing values) and `people`
     (participant columns, must be new) in front."""
     from ..epochs import Epochs
-    from ..segmented import _untimed_epochs
-    ep = seg.epochs if isinstance(seg.epochs, Epochs) else \
-        _untimed_epochs(seg.n_segments, seg.tx, seg.sampling_rate)
+    ep = seg.epochs
     meta = dict(ep.meta)
     for k, v in cols.items():
         if k in meta:
