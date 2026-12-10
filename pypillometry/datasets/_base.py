@@ -384,7 +384,7 @@ class Dataset(AnnotationsMixin):
 
     def __init_subclass__(cls, **kwargs):
         super().__init_subclass__(**kwargs)
-        # the fixes at "start"/"end" and the checkpoints (see _fixes.py)
+        # the fixes at "raw"/"end" and the checkpoints (see _fixes.py)
         if "preprocess" in cls.__dict__:
             setattr(cls, "preprocess", _fixes.with_fixes(cls.__dict__["preprocess"]))
 
@@ -673,7 +673,7 @@ class Dataset(AnnotationsMixin):
         interpolated), and a fix of the recording is applied (see
         :func:`~pypillometry.datasets.fix`): the preprocessing goes on
         with what the fix returns. Without a fix, `d` is returned as it is.
-        ``"start"`` (the raw recording) and ``"end"`` (the result of
+        ``"raw"`` (the raw recording) and ``"end"`` (the result of
         ``preprocess()``) are checkpoints without calling this.
 
         Outside :meth:`preprocess` (e.g., when running its code step by
@@ -684,7 +684,7 @@ class Dataset(AnnotationsMixin):
         ----------
         name : str
             name of the checkpoint (letters, digits, ``_``, ``-``, ``.``;
-            not ``"start"`` or ``"end"``); each name once in ``preprocess()``
+            not ``"raw"`` or ``"end"``); each name once in ``preprocess()``
         d : EyeData
             the recording at this point
         keep : str or list, optional

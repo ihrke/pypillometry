@@ -555,7 +555,7 @@ class PreprocessedDataset(AnnotationsMixin):
             see :func:`~pypillometry.datasets.fix`), e.g. to develop a fix:
             from ``<cache>/checkpoints/`` if it was stored (see
             :meth:`Dataset.preprocessed`), else preprocessed up to there.
-            ``"start"``: the raw recording; ``"end"``: the result of
+            ``"raw"``: the raw recording; ``"end"``: the result of
             ``preprocess()`` before the fix at ``"end"``
 
         Returns
@@ -579,7 +579,7 @@ class PreprocessedDataset(AnnotationsMixin):
         raw._recording_files(subject, task, excluded)
         which = f"{self._recording_name(subject, task)} of '{self.name}'"
         d = raw._load(subject, task, excluded=True)
-        if name == _fixes.START:
+        if name == _fixes.RAW:
             return d
         fname = self._checkpoint_file(subject, task, name)
         if fname is not None and os.path.exists(fname) and not self._trying(subject, task):

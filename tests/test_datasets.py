@@ -1622,7 +1622,7 @@ class Checked(Dummy):
         d.data["left_pupil"] = -d.data["left_pupil"]
         return d
 
-    @pp.datasets.fix("10", at="start")
+    @pp.datasets.fix("10", at="raw")
     def bad_eye(self, d):
         raise pp.datasets.Exclude("bad eye")
 
@@ -1670,7 +1670,7 @@ class TestFixes:
         df = checked().fixes()
         assert list(df["subject"]) == ["1", "2", "10"]
         assert df["task"].iloc[0] == "b" and df["task"].iloc[1:].isna().all()
-        assert list(df["at"]) == ["end", "added", "start"]
+        assert list(df["at"]) == ["end", "added", "raw"]
         assert list(df["fix"]) == ["negate", "plus_one", "bad_eye"]
         assert list(df["description"]) == ["", "One more.", ""]
         assert len(checked(CheckedFewer).fixes()) == 2
@@ -1754,7 +1754,7 @@ class TestFixes:
         dsp = checked().preprocessed()
         Checked.calls.clear()
         assert _value(dsp.load(2, "a", checkpoint="added")) == 102   # before the fix
-        assert _value(dsp.load(2, "a", checkpoint="start")) == 2
+        assert _value(dsp.load(2, "a", checkpoint="raw")) == 2
         assert _value(dsp.load(1, "b", checkpoint="end")) == 202
         with pytest.raises(ValueError, match="does not reach the checkpoint 'other'"):
             dsp.load(2, "a", checkpoint="other")
@@ -1839,7 +1839,7 @@ class TestFixes:
             assert _value(dsp.load(1, "a")) == 212
             assert _value(dsp.load(1, "b")) == -202
         ds = checked()
-        with ds.try_fix(1, plus_ten, at="start"):
+        with ds.try_fix(1, plus_ten, at="raw"):
             assert _value(ds.preprocess(ds.load(1, "a"))) == 222
         with pytest.raises(ValueError, match="Unknown task"):
             with ds.try_fix(1, plus_ten, task="c"):
@@ -1886,7 +1886,7 @@ class TestFixes:
 class FixedLocal(LocalPrep):
     """LocalPrep with a fix (picklable: for n_jobs > 1)."""
 
-    @pp.datasets.fix("2", at="start")
+    @pp.datasets.fix("2", at="raw")
     def double(self, d):
         d.data["left_pupil"] = d.data["left_pupil"] * 2
         return d

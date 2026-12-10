@@ -5,7 +5,7 @@ A dataset's :meth:`~pypillometry.datasets.Dataset.preprocess` is one
 pipeline for all recordings. A fix changes it for some subjects only: a
 method of the dataset class, marked with :func:`fix`, that changes the
 recording at a checkpoint of the preprocessing (``self.checkpoint(name,
-d)`` in ``preprocess()``; ``"start"`` and ``"end"`` are always there);
+d)`` in ``preprocess()``; ``"raw"`` and ``"end"`` are always there);
 after it, the preprocessing goes on as for all recordings.
 
 While a recording is preprocessed, a :class:`_Run` (in a context variable)
@@ -33,18 +33,18 @@ if TYPE_CHECKING:
     from ..eyedata import EyeData
     from ._base import Dataset
 
-START, END = "start", "end"
+RAW, END = "raw", "end"
 _NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
 FIX_ATTR = "_pp_fixes"
 
 
 def check_name(name, builtin: bool = True) -> str:
     """`name` as a checkpoint name (a str usable as a folder name); `builtin`:
-    also ``"start"`` and ``"end"``."""
+    also ``"raw"`` and ``"end"``."""
     if not isinstance(name, str) or not _NAME.match(name):
         raise ValueError(f"Checkpoint name {name!r}: letters, digits, '_', '-' "
                          "and '.' only (not starting with '_', '-' or '.')")
-    if not builtin and name in (START, END):
+    if not builtin and name in (RAW, END):
         raise ValueError(f"'{name}' is a built-in checkpoint (the recording "
                          "before/after preprocess()); use another name")
     return name
@@ -56,7 +56,7 @@ def fix(*subjects, task: Optional[str] = None, at: str = END) -> Callable:
     A fix changes the preprocessing (:meth:`Dataset.preprocess`) of some
     subjects only: at the checkpoint `at`, the recording is given to the
     fix, and the preprocessing goes on with what it returns. Checkpoints
-    are set in ``preprocess()`` with :meth:`Dataset.checkpoint`; ``"start"``
+    are set in ``preprocess()`` with :meth:`Dataset.checkpoint`; ``"raw"``
     (the raw recording, before ``preprocess()``) and ``"end"`` (its result)
     are always there. The fix is a method ``fix(self, d)`` that returns the
     recording; it can exclude it with ``raise Exclude("reason")``.
@@ -205,7 +205,7 @@ class _Run:
         if self.options.capture == name:
             raise Captured(d if keep is None else _kept(d, keep))
         names = self.options.names
-        if (self.options.folder is not None and name not in (START, END)
+        if (self.options.folder is not None and name not in (RAW, END)
                 and names is not None and (names is True or name in names)):
             self._store(name, d, keep)
         if self.subject is None:
@@ -263,7 +263,7 @@ def _kept(d: "EyeData", keep) -> "EyeData":
 
 
 class _WithFixes:
-    """The ``preprocess()`` of a dataset class with the fixes at ``"start"``
+    """The ``preprocess()`` of a dataset class with the fixes at ``"raw"``
     and ``"end"`` and the checkpoints of the recording (see :class:`_Run`).
     A ``preprocess()`` called inside another (e.g., ``super().preprocess()``)
     runs as it is. A class (not a closure), so that a dataset class defined in
@@ -284,7 +284,7 @@ class _WithFixes:
         run = _Run.of(ds, d)
         token = _RUN.set(run)
         try:
-            d = run.at(START, d)
+            d = run.at(RAW, d)
             d = self.func(ds, d, *args, **kwargs)
             d = run.at(END, d)
             run.check_reached()
