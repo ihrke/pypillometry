@@ -675,8 +675,8 @@ class Dataset(AnnotationsMixin):
         interpolated), and a fix of the recording is applied (see
         :func:`~pypillometry.datasets.fix`): the preprocessing goes on
         with what the fix returns. Without a fix, `d` is returned as it is.
-        ``"raw"`` (the raw recording) and ``"end"`` (the result of
-        ``preprocess()``) are checkpoints without calling this.
+        ``"raw"`` (or ``"start"``: the raw recording) and ``"end"`` (the
+        result of ``preprocess()``) are checkpoints without calling this.
 
         Outside :meth:`preprocess` (e.g., when running its code step by
         step in a notebook), the fix is applied too (``d.info`` gives the
@@ -815,7 +815,7 @@ class Dataset(AnnotationsMixin):
         if task is not None and task not in self.tasks:
             raise ValueError(f"Unknown task '{task}' in '{self.name}'; "
                              f"available: {list(self.tasks)}")
-        _fixes.check_name(at)
+        at = _fixes.check_name(at)
         old = self._trial_fixes
         self._trial_fixes = {**old, (subject, task, at): fn}
         try:

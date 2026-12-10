@@ -567,7 +567,7 @@ class PreprocessedDataset(AnnotationsMixin):
             read from ``<cache>/checkpoints/``, where
             :meth:`Dataset.preprocessed` stores it (`checkpoints`); an
             error if it is not stored there (``preprocess()`` is not run).
-            ``"raw"``: the raw recording; ``"end"``: the result of
+            ``"raw"`` (or ``"start"``): the raw recording; ``"end"``: the result of
             ``preprocess()`` before the fix at ``"end"`` (stored only if
             named in `checkpoints`)
 
@@ -589,7 +589,7 @@ class PreprocessedDataset(AnnotationsMixin):
         cache folder; never preprocessed (an error if it is not stored)."""
         from ..eyedata import EyeData
         raw = self.raw
-        _fixes.check_name(name)
+        name = _fixes.check_name(name)
         raw._recording_files(subject, task, excluded)
         if name == _fixes.RAW:
             return raw._load(subject, task, excluded=True)

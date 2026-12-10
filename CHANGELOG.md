@@ -12,10 +12,7 @@
 
 - `dsp.load()`, `dsp.view()`, `dsp.plot()` with `checkpoint=`: read only from the cache folder, an error if not stored there (no preprocessing)
 - `dsp.view()`, `dsp.plot()` with `checkpoint=`: only the recording at the checkpoint
-
-### Breaking changes
-
-- built-in checkpoint `"start"` renamed to `"raw"` (e.g. `pp.datasets.fix(..., at="raw")`)
+- built-in checkpoint `"start"` is now called `"raw"` (`"start"` still works)
 
 ## 2.4.1 (2026-12-09)
 

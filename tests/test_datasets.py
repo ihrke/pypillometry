@@ -1673,6 +1673,7 @@ class TestFixes:
             pp.datasets.fix("1", at="a b")
         f = pp.datasets.fix(["1", 2], task="a")(lambda self, d: d)
         assert f._pp_fixes == [(("1", "2"), "a", "end")]
+        assert pp.datasets.fix("1", at="start")(f)._pp_fixes[-1] == (("1",), None, "raw")
 
     def test_fixes_table(self, checked):
         df = checked().fixes()
@@ -1738,6 +1739,8 @@ class TestFixes:
             ds.preprocess(ds.load(1, "a"))
         with pytest.raises(ValueError, match="built-in"):
             ds.checkpoint("end", ds.load(1, "a"))
+        with pytest.raises(ValueError, match="'start' is a built-in"):
+            ds.checkpoint("start", ds.load(1, "a"))
 
         class NoData(Checked):
             @pp.datasets.fix("1", task="a")
@@ -1762,6 +1765,7 @@ class TestFixes:
         dsp = checked().preprocessed()
         Checked.calls.clear()
         assert _value(dsp.load(2, "a", checkpoint="raw")) == 2
+        assert _value(dsp.load(2, "a", checkpoint="start")) == 2    # alias
         with pytest.raises(ValueError, match="No checkpoint 'added' stored.*none stored"):
             dsp.load(2, "a", checkpoint="added")
         assert Checked.calls == []
@@ -1859,6 +1863,8 @@ class TestFixes:
             assert _value(dsp.load(1, "b")) == -202
         ds = checked()
         with ds.try_fix(1, plus_ten, at="raw"):
+            assert _value(ds.preprocess(ds.load(1, "a"))) == 222
+        with ds.try_fix(1, plus_ten, at="start"):                  # alias
             assert _value(ds.preprocess(ds.load(1, "a"))) == 222
         with pytest.raises(ValueError, match="Unknown task"):
             with ds.try_fix(1, plus_ten, task="c"):
