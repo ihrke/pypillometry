@@ -1187,6 +1187,12 @@ class SegmentedEyeData(state.VersionedState):
         """Time window in ms as (first, last time point)."""
         return (self.tx.min(), self.tx.max())
 
+    @property
+    def meta(self) -> Mapping[str, np.ndarray]:
+        """Metadata of the segments (the metadata of their :attr:`epochs`,
+        column name -> array with one value per segment; read-only)."""
+        return self.epochs.meta
+
     def __getitem__(self, channel: str) -> ma.MaskedArray:
         """The segments of `channel` (masked array, time points x segments)."""
         try:
@@ -1407,6 +1413,50 @@ class SegmentedEyeData(state.VersionedState):
         5
         """
         return self._take(self.epochs.events._filter_mask(selector, exact, **conditions))
+
+    def set_meta(self, name: str, values, select=None,
+                 exact: bool = False) -> 'SegmentedEyeData':
+        """
+        New segments with a metadata column set (in the metadata of their
+        :attr:`epochs`, see :meth:`Events.set_meta
+        <pypillometry.Events.set_meta>`).
+
+        The column can be used like the other metadata, e.g., to select
+        segments (:meth:`filter`) or to average them (:meth:`average`).
+
+        Parameters
+        ----------
+        name : str
+            name of the column (a new or an existing one)
+        values : scalar or array-like
+            one value for all (selected) segments, or one value per segment
+            (or per selected segment, if `select` is given); None or NaN for
+            missing values
+        select : str, callable, tuple or boolean array, optional
+            only set the values of these segments (selected by their epochs as
+            with :meth:`filter`); the others keep their value (or get a
+            missing value, for a new column)
+        exact : bool, optional
+            if True, a string `select` matches only labels equal to it
+
+        Returns
+        -------
+        SegmentedEyeData
+            new object with the column set
+
+        Examples
+        --------
+        >>> import pypillometry as pp
+        >>> from pypillometry import u
+        >>> d = pp.get_example_data("rlmw_002_short")
+        >>> seg = d.get_segments(d.get_epochs("S_", (-500, 2500) * u.ms))
+        >>> seg = seg.set_meta("block", np.arange(seg.n_segments) // 5)
+        >>> seg.average(by="block").meta["n_trials"].tolist()
+        [5, 5]
+        """
+        new = self._copy()
+        new.epochs = self.epochs.set_meta(name, values, select, exact)
+        return new
 
     # ----------------------------------------------------------------------
     # Mask policies

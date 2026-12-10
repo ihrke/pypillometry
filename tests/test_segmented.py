@@ -224,7 +224,9 @@ class TestTrialSelection(unittest.TestCase):
         seg = make(np.ones((5, 2)), np.arange(5.), sampling_rate=1000.)
         self.assertTrue(np.isnan(seg.epochs.onsets).all())
         self.assertEqual(seg.epochs.window, (0., 5.))
+        self.assertEqual(dict(seg.meta), {})
         self.assertEqual(seg.keep(np.array([True, False])).n_segments, 1)
+        self.assertEqual(seg.set_meta("x", [1, 2]).filter(x=2).n_segments, 1)
 
     def test_intervals_become_epochs(self):
         """Intervals (old files) become Epochs at their starts"""
@@ -237,11 +239,24 @@ class TestTrialSelection(unittest.TestCase):
         self.assertEqual(seg.epochs.label, "iv")
         kept = seg.keep(np.array([True, False, True]))
         self.assertEqual(list(kept.epochs.labels), ["a", "c"])
-        np.testing.assert_array_equal(kept.epochs.meta["x"], [1, 3])
+        np.testing.assert_array_equal(kept.meta["x"], [1, 3])
         # sample indices: no time
         iv = Intervals([(0, 10), (20, 30)], units="samples")
         seg = make(np.ones((5, 2)), np.arange(5.), epochs=iv)
         self.assertTrue(np.isnan(seg.epochs.onsets).all())
+
+    def test_set_meta(self):
+        seg = self.seg.set_meta("block", [1, 1, 2, 2])
+        np.testing.assert_array_equal(seg.meta["block"], [1, 1, 2, 2])
+        self.assertNotIn("block", self.seg.meta)          # a new object
+        self.assertEqual(seg.filter(block=2).n_segments, 2)
+        seg = seg.set_meta("block", 3, select=seg.meta["cond"] == "easy")
+        np.testing.assert_array_equal(seg.meta["block"], [3, 1, 3, 2])
+        avg = seg.average(by="block")
+        self.assertEqual(avg.n_segments, 3)
+        self.assertEqual(avg.set_meta("x", [1, 2, 3]).filter(x=1).n_segments, 1)
+        with self.assertRaisesRegex(ValueError, "values"):
+            self.seg.set_meta("block", [1, 2])
 
     def test_old_state_without_epochs(self):
         """older states with epochs None or Intervals are loaded with Epochs"""
