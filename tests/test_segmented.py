@@ -140,10 +140,9 @@ class TestCreation(unittest.TestCase):
         self.assertEqual(seg.name, "cue")
 
     def test_epochs_kept(self):
-        iv = Intervals([(0, 100), (200, 300)], units="ms", label="test_intervals",
-                       event_labels=["ev1", "ev2"])
-        seg = make(np.random.randn(50, 2), np.linspace(0, 100, 50), epochs=iv)
-        self.assertIs(seg.epochs, iv)
+        ep = pp.Epochs([0, 200], (0, 100), labels=["ev1", "ev2"], label="test")
+        seg = make(np.random.randn(50, 2), np.linspace(0, 100, 50), epochs=ep)
+        self.assertIs(seg.epochs, ep)
         self.assertFalse(hasattr(seg, "intervals"))
 
 
@@ -220,21 +219,55 @@ class TestTrialSelection(unittest.TestCase):
         with self.assertRaisesRegex(KeyError, "no metadata column"):
             self.seg.filter(block=1)
 
-    def test_filter_needs_epochs(self):
-        seg = make(np.ones((5, 2)), np.arange(5.))
-        with self.assertRaisesRegex(ValueError, "no epochs"):
-            seg.filter("a")
+    def test_without_epochs(self):
+        """segments made without epochs get Epochs without a time"""
+        seg = make(np.ones((5, 2)), np.arange(5.), sampling_rate=1000.)
+        self.assertTrue(np.isnan(seg.epochs.onsets).all())
+        self.assertEqual(seg.epochs.window, (0., 5.))
+        self.assertEqual(dict(seg.meta), {})
         self.assertEqual(seg.keep(np.array([True, False])).n_segments, 1)
+        self.assertEqual(seg.set_meta("x", [1, 2]).filter(x=2).n_segments, 1)
 
-    def test_keep_intervals(self):
+    def test_intervals_become_epochs(self):
+        """Intervals (old files) become Epochs at their starts"""
         iv = Intervals([(0, 100), (200, 300), (400, 500)], units="ms", label="iv",
                        event_labels=["a", "b", "c"], event_onsets=[0, 200, 400],
                        event_meta={"x": [1, 2, 3]})
         seg = make(np.ones((5, 3)), np.arange(5.), epochs=iv)
+        self.assertIsInstance(seg.epochs, pp.Epochs)
+        np.testing.assert_array_equal(np.asarray(seg.epochs)[:, 0], [0, 200, 400])
+        self.assertEqual(seg.epochs.label, "iv")
         kept = seg.keep(np.array([True, False, True]))
-        self.assertEqual(kept.epochs.intervals, [(0, 100), (400, 500)])
-        self.assertEqual(list(kept.epochs.event_labels), ["a", "c"])
-        np.testing.assert_array_equal(kept.epochs.event_meta["x"], [1, 3])
+        self.assertEqual(list(kept.epochs.labels), ["a", "c"])
+        np.testing.assert_array_equal(kept.meta["x"], [1, 3])
+        # sample indices: no time
+        iv = Intervals([(0, 10), (20, 30)], units="samples")
+        seg = make(np.ones((5, 2)), np.arange(5.), epochs=iv)
+        self.assertTrue(np.isnan(seg.epochs.onsets).all())
+
+    def test_set_meta(self):
+        seg = self.seg.set_meta("block", [1, 1, 2, 2])
+        np.testing.assert_array_equal(seg.meta["block"], [1, 1, 2, 2])
+        self.assertNotIn("block", self.seg.meta)          # a new object
+        self.assertEqual(seg.filter(block=2).n_segments, 2)
+        seg = seg.set_meta("block", 3, select=seg.meta["cond"] == "easy")
+        np.testing.assert_array_equal(seg.meta["block"], [3, 1, 3, 2])
+        avg = seg.average(by="block")
+        self.assertEqual(avg.n_segments, 3)
+        self.assertEqual(avg.set_meta("x", [1, 2, 3]).filter(x=1).n_segments, 1)
+        with self.assertRaisesRegex(ValueError, "values"):
+            self.seg.set_meta("block", [1, 2])
+
+    def test_old_state_without_epochs(self):
+        """older states with epochs None or Intervals are loaded with Epochs"""
+        for epochs in (None, Intervals([(0, 100), (200, 300), (400, 500), (600, 700)],
+                                       units="ms")):
+            st = state.to_state(self.seg)
+            st["epochs"] = None if epochs is None else \
+                {"class": "Intervals", **epochs._to_state()}
+            seg = state.from_state(st)
+            self.assertIsInstance(seg.epochs, pp.Epochs)
+            self.assertEqual(len(seg.epochs), 4)
 
 
 class TestDisplay(unittest.TestCase):
@@ -677,7 +710,7 @@ class TestIO(unittest.TestCase):
     def test_single_channel_layout(self):
         s = state.from_state(self.single_channel_state())
         self.assertEqual(s.channels, ["left_pupil"])
-        self.assertIsNone(s.epochs)
+        self.assertTrue(np.isnan(s.epochs.onsets).all())
         self.assertTrue(s["left_pupil"].mask[0, 0])
         self.assertNotIn("variable", state.to_state(s))
 
@@ -808,7 +841,8 @@ class TestAverage(unittest.TestCase):
         avg = seg.average()
         np.testing.assert_allclose(avg["left_pupil"][:, 0], [0.5, 2.5, 4.5, 6.5, 8.5])
         self.assertEqual(avg.epochs.window, (0., 5.))
-        with self.assertRaisesRegex(KeyError, "available: none"):
+        self.assertEqual(list(avg.epochs.labels), ["average"])
+        with self.assertRaisesRegex(KeyError, "available: label"):
             seg.average(by="cond")
 
     def test_meanfct(self):
