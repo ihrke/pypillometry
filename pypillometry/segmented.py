@@ -291,8 +291,9 @@ def _as_epochs(epochs, n, tx, sampling_rate) -> "Epochs":
     """
     The Epochs of `n` segments with time axis `tx` from `epochs`: Epochs
     as they are; None -> Epochs without a time; Intervals (segments from
-    old files that were not event-locked) -> Epochs at their starts (no
-    time if they are in sample indices) with their labels and metadata.
+    old files that were not event-locked) -> Epochs whose spans start where
+    the intervals start (no time if they are in sample indices), with their
+    labels and metadata.
     """
     from .epochs import Epochs
     if epochs is None:
@@ -305,8 +306,9 @@ def _as_epochs(epochs, n, tx, sampling_rate) -> "Epochs":
                          label=epochs.label)
     if epochs.units == "samples":
         return ep
-    starts = np.asarray(epochs, dtype=float)[:, 0]
-    return Epochs(parse_time(starts, to="ms", default=epochs.units), ep.window,
+    starts = parse_time(np.asarray(epochs, dtype=float)[:, 0], to="ms",
+                        default=epochs.units)
+    return Epochs(starts - ep.window[0], ep.window,
                   labels=labels, meta=epochs.event_meta, label=epochs.label)
 
 

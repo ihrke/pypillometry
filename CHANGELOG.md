@@ -14,7 +14,7 @@
 - `dsp.load()`, `dsp.view()`, `dsp.plot()` with `checkpoint=`: read only from the cache folder, an error if not stored there (no preprocessing)
 - `dsp.view()`, `dsp.plot()` with `checkpoint=`: only the recording at the checkpoint
 - built-in checkpoint `"start"` is now called `"raw"` (`"start"` still works)
-- segments always have `Epochs`: without a time if made without epochs, at their starts for `Intervals` of old files
+- segments always have `Epochs`: without a time if made without epochs, starting at the intervals for `Intervals` of old files
 
 ## 2.4.1 (2026-12-09)
 

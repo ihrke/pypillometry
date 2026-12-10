@@ -218,10 +218,13 @@ class TestMigratedState:
         st = format2_state("segmented.h5")
         st["intervals"]["interval_window"] = None
         s = state.from_state(st)
-        assert isinstance(s.epochs, pp.Intervals)
-        assert state.to_state(s)["epochs"]["class"] == "Intervals"
-        assert s.epochs.intervals == [tuple(r) for r in
-                                         format2_state("segmented.h5")["intervals"]["intervals"]]
+        # Epochs whose spans start at the intervals (labels and metadata kept)
+        assert isinstance(s.epochs, pp.Epochs)
+        assert state.to_state(s)["epochs"]["class"] == "Epochs"
+        iv = format2_state("segmented.h5")["intervals"]
+        np.testing.assert_allclose(np.asarray(s.epochs)[:, 0], np.asarray(iv["intervals"])[:, 0])
+        assert list(s.epochs.labels) == list(iv["event_labels"])
+        assert "rt" in s.epochs.meta
 
 
 def assert_same_state(a, b):

@@ -235,7 +235,7 @@ class TestTrialSelection(unittest.TestCase):
                        event_meta={"x": [1, 2, 3]})
         seg = make(np.ones((5, 3)), np.arange(5.), epochs=iv)
         self.assertIsInstance(seg.epochs, pp.Epochs)
-        np.testing.assert_array_equal(seg.epochs.onsets, [0, 200, 400])
+        np.testing.assert_array_equal(np.asarray(seg.epochs)[:, 0], [0, 200, 400])
         self.assertEqual(seg.epochs.label, "iv")
         kept = seg.keep(np.array([True, False, True]))
         self.assertEqual(list(kept.epochs.labels), ["a", "c"])
