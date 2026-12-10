@@ -384,7 +384,7 @@ class Dataset(AnnotationsMixin):
 
     def __init_subclass__(cls, **kwargs):
         super().__init_subclass__(**kwargs)
-        # the fixes at "start"/"end" and the checkpoints (see _fixes.py)
+        # the fixes at "raw"/"end" and the checkpoints (see _fixes.py)
         if "preprocess" in cls.__dict__:
             setattr(cls, "preprocess", _fixes.with_fixes(cls.__dict__["preprocess"]))
 
@@ -636,10 +636,12 @@ class Dataset(AnnotationsMixin):
             read or preprocessed is excluded (reason ``"error: ..."``)
         checkpoints : bool, str or list, optional
             store the recordings at these checkpoints of the preprocessing
-            (see :meth:`checkpoint`; True: all) in
+            (see :meth:`checkpoint`; True: all; ``"end"``, the result of
+            ``preprocess()`` before the fix there, only if named) in
             ``<cache>/checkpoints/<name>/``, for
             :meth:`PreprocessedDataset.load(checkpoint=...)
-            <PreprocessedDataset.load>`; needs `cache`. Only recordings
+            <PreprocessedDataset.load>` (which reads them only from there);
+            needs `cache`. Only recordings
             preprocessed now are stored. Default: none (those stored
             earlier stay until :meth:`PreprocessedDataset.remove_checkpoints`)
         **kwargs
@@ -673,8 +675,8 @@ class Dataset(AnnotationsMixin):
         interpolated), and a fix of the recording is applied (see
         :func:`~pypillometry.datasets.fix`): the preprocessing goes on
         with what the fix returns. Without a fix, `d` is returned as it is.
-        ``"start"`` (the raw recording) and ``"end"`` (the result of
-        ``preprocess()``) are checkpoints without calling this.
+        ``"raw"`` (or ``"start"``: the raw recording) and ``"end"`` (the
+        result of ``preprocess()``) are checkpoints without calling this.
 
         Outside :meth:`preprocess` (e.g., when running its code step by
         step in a notebook), the fix is applied too (``d.info`` gives the
@@ -684,7 +686,7 @@ class Dataset(AnnotationsMixin):
         ----------
         name : str
             name of the checkpoint (letters, digits, ``_``, ``-``, ``.``;
-            not ``"start"`` or ``"end"``); each name once in ``preprocess()``
+            not ``"raw"`` or ``"end"``); each name once in ``preprocess()``
         d : EyeData
             the recording at this point
         keep : str or list, optional
@@ -813,7 +815,7 @@ class Dataset(AnnotationsMixin):
         if task is not None and task not in self.tasks:
             raise ValueError(f"Unknown task '{task}' in '{self.name}'; "
                              f"available: {list(self.tasks)}")
-        _fixes.check_name(at)
+        at = _fixes.check_name(at)
         old = self._trial_fixes
         self._trial_fixes = {**old, (subject, task, at): fn}
         try:

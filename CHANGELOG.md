@@ -6,6 +6,13 @@
 
 - `pp.Dataset`: `read_table()` and `read_trials()` can be overridden to read the tables of a study
 - `ds.table()`: warning if the subject IDs of a table match no recording
+- `ds.preprocessed(checkpoints=...)`: `"end"` is stored if named
+
+### Changed behaviour
+
+- `dsp.load()`, `dsp.view()`, `dsp.plot()` with `checkpoint=`: read only from the cache folder, an error if not stored there (no preprocessing)
+- `dsp.view()`, `dsp.plot()` with `checkpoint=`: only the recording at the checkpoint
+- built-in checkpoint `"start"` is now called `"raw"` (`"start"` still works)
 
 ## 2.4.1 (2026-12-09)
 

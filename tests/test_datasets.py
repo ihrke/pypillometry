@@ -1622,9 +1622,17 @@ class Checked(Dummy):
         d.data["left_pupil"] = -d.data["left_pupil"]
         return d
 
-    @pp.datasets.fix("10", at="start")
+    @pp.datasets.fix("10", at="raw")
     def bad_eye(self, d):
         raise pp.datasets.Exclude("bad eye")
+
+
+class CheckedShifted(Checked):
+    """Checked with a checkpoint "shifted" after a time reset (raw 500 ms -> 0)."""
+
+    def preprocess(self, d, add=100):
+        d = self.checkpoint("shifted", d.reset_time(500, inplace=False))
+        return super().preprocess(d, add)
 
 
 class CheckedChanged(Checked):
@@ -1665,12 +1673,13 @@ class TestFixes:
             pp.datasets.fix("1", at="a b")
         f = pp.datasets.fix(["1", 2], task="a")(lambda self, d: d)
         assert f._pp_fixes == [(("1", "2"), "a", "end")]
+        assert pp.datasets.fix("1", at="start")(f)._pp_fixes[-1] == (("1",), None, "raw")
 
     def test_fixes_table(self, checked):
         df = checked().fixes()
         assert list(df["subject"]) == ["1", "2", "10"]
         assert df["task"].iloc[0] == "b" and df["task"].iloc[1:].isna().all()
-        assert list(df["at"]) == ["end", "added", "start"]
+        assert list(df["at"]) == ["end", "added", "raw"]
         assert list(df["fix"]) == ["negate", "plus_one", "bad_eye"]
         assert list(df["description"]) == ["", "One more.", ""]
         assert len(checked(CheckedFewer).fixes()) == 2
@@ -1730,6 +1739,8 @@ class TestFixes:
             ds.preprocess(ds.load(1, "a"))
         with pytest.raises(ValueError, match="built-in"):
             ds.checkpoint("end", ds.load(1, "a"))
+        with pytest.raises(ValueError, match="'start' is a built-in"):
+            ds.checkpoint("start", ds.load(1, "a"))
 
         class NoData(Checked):
             @pp.datasets.fix("1", task="a")
@@ -1750,28 +1761,40 @@ class TestFixes:
         assert _value(ds.preprocess(ds.load(1, "b"))) == -2
 
     def test_load_checkpoint(self, checked, tmp_path):
-        # without a cache: preprocessed up to the checkpoint
+        # without a cache: only "raw"; preprocess() is not run
         dsp = checked().preprocessed()
         Checked.calls.clear()
-        assert _value(dsp.load(2, "a", checkpoint="added")) == 102   # before the fix
-        assert _value(dsp.load(2, "a", checkpoint="start")) == 2
-        assert _value(dsp.load(1, "b", checkpoint="end")) == 202
-        with pytest.raises(ValueError, match="does not reach the checkpoint 'other'"):
-            dsp.load(2, "a", checkpoint="other")
-        with pytest.raises(ValueError, match="excluded"):
-            dsp.load(10, "a", checkpoint="added")
-        # with a cache and checkpoints: read from there
+        assert _value(dsp.load(2, "a", checkpoint="raw")) == 2
+        assert _value(dsp.load(2, "a", checkpoint="start")) == 2    # alias
+        with pytest.raises(ValueError, match="No checkpoint 'added' stored.*none stored"):
+            dsp.load(2, "a", checkpoint="added")
+        assert Checked.calls == []
         with pytest.raises(ValueError, match="needs a cache"):
             checked().preprocessed(checkpoints=True)
+        with pytest.raises(ValueError, match="raw recording"):
+            checked().preprocessed(cache=str(tmp_path / "x"), checkpoints="raw")
+        # with a cache and checkpoints: read from there
         cache = tmp_path / "prep"
-        dsp = checked().preprocessed(cache=str(cache), checkpoints="added")
+        dsp = checked().preprocessed(cache=str(cache), checkpoints=["added", "end"])
         fname = cache / "checkpoints" / "added" / "sub-2_task-a.pypil"
         assert _value(pp.EyeData.from_file(str(fname))) == 102
         assert len(os.listdir(cache / "checkpoints" / "added")) == 4   # not 10 (excluded)
         Checked.calls.clear()
-        assert _value(dsp.load(2, "a", checkpoint="added")) == 102
+        assert _value(dsp.load(2, "a", checkpoint="added")) == 102   # before the fix
+        assert _value(dsp.load(1, "b", checkpoint="end")) == 202     # before the fix
+        with pytest.raises(ValueError, match="No checkpoint 'other'.*stored: added, end"):
+            dsp.load(2, "a", checkpoint="other")
+        with pytest.raises(ValueError, match="excluded"):
+            dsp.load(10, "a", checkpoint="added")
+        with dsp.try_fix(2, lambda d: d, at="added"):
+            with pytest.raises(ValueError, match="inside try_fix"):
+                dsp.load(2, "a", checkpoint="added")
         assert Checked.calls == []
         assert dsp.stored_checkpoints().to_dict("records")[0]["recordings"] == 4
+        # True: all but "end"
+        cache = tmp_path / "all"
+        checked().preprocessed(cache=str(cache), checkpoints=True)
+        assert os.listdir(cache / "checkpoints") == ["added"]
 
     def test_keep(self, checked, tmp_path):
         class Kept(Dummy):
@@ -1839,24 +1862,47 @@ class TestFixes:
             assert _value(dsp.load(1, "a")) == 212
             assert _value(dsp.load(1, "b")) == -202
         ds = checked()
-        with ds.try_fix(1, plus_ten, at="start"):
+        with ds.try_fix(1, plus_ten, at="raw"):
+            assert _value(ds.preprocess(ds.load(1, "a"))) == 222
+        with ds.try_fix(1, plus_ten, at="start"):                  # alias
             assert _value(ds.preprocess(ds.load(1, "a"))) == 222
         with pytest.raises(ValueError, match="Unknown task"):
             with ds.try_fix(1, plus_ten, task="c"):
                 pass
 
-    def test_view_checkpoint(self, checked):
-        dsp = checked().preprocessed()
-        with mock.patch("pypillometry.viewer.view", return_value=None) as view:
-            dsp.view(2, "a", checkpoint="added")
-        cp, = view.call_args.kwargs["overlay"]
-        assert cp.name == "added" and _value(cp) == 102
-        assert view.call_args.kwargs["overlay_behind"] == ["added"]
+    def test_view_checkpoint(self, checked, tmp_path):
+        dsp = checked(CheckedShifted).preprocessed(cache=str(tmp_path / "prep"),
+                                                   checkpoints=True)
+        Checked.calls.clear()
+
+        def view(*args, selections=None, **kwargs):
+            with mock.patch("pypillometry.viewer.view", return_value=selections) as v:
+                dsp.view(2, "a", *args, **kwargs)
+            return v.call_args
+
+        # only the checkpoint, no overlay
+        call = view(checkpoint="added")
+        shown, = call.args
+        assert _value(shown) == 102 and "overlay" not in call.kwargs
+        assert shown.name == "sub-2_task-a (checkpoint 'added')"
+        # annotations stored and shown on the clock of the checkpoint
+        view(checkpoint="shifted",
+             selections={"pupil": pp.Intervals([(0.0, 0.1)], units="sec")})
+        assert list(dsp.annotations()[["start", "end"]].itertuples(
+            index=False, name=None)) == [(500, 600)]
+        marks = view(checkpoint="shifted").kwargs["marks"]
+        assert marks["annotations"].intervals == [(0, 100)]
+        marks = view(checkpoint="raw").kwargs["marks"]
+        assert marks["annotations"].intervals == [(500, 600)]
+        with pytest.raises(ValueError, match="No checkpoint 'other' stored"):
+            view(checkpoint="other")
+        assert Checked.calls == []
         import matplotlib
         matplotlib.use("Agg")
         fig = dsp.plot(2, "a", checkpoint="added")
-        labels = {line.get_label() for line in fig.axes[0].get_lines()}
-        assert "added (left)" in labels
+        assert {line.get_label() for line in fig.axes[0].get_lines()} == {"left"}
+        assert fig._suptitle.get_text() == "sub-2_task-a (checkpoint 'added')"
+        assert Checked.calls == []
 
     def test_aligned_checkpoint(self):
         from pypillometry.datasets import PreprocessedDataset
@@ -1886,7 +1932,7 @@ class TestFixes:
 class FixedLocal(LocalPrep):
     """LocalPrep with a fix (picklable: for n_jobs > 1)."""
 
-    @pp.datasets.fix("2", at="start")
+    @pp.datasets.fix("2", at="raw")
     def double(self, d):
         d.data["left_pupil"] = d.data["left_pupil"] * 2
         return d

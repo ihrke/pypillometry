@@ -189,7 +189,10 @@ class PreprocessedDataset(AnnotationsMixin):
             raise ValueError("checkpoints= needs a cache folder (cache=)")
         elif checkpoints is not True:
             names = [checkpoints] if isinstance(checkpoints, str) else list(checkpoints)
-            checkpoints = tuple(_fixes.check_name(n, builtin=False) for n in names)
+            checkpoints = tuple(_fixes.check_name(n) for n in names)
+            if _fixes.RAW in checkpoints:
+                raise ValueError(f"checkpoints: '{_fixes.RAW}' is the raw recording "
+                                 "(not stored)")
         self.checkpoints = checkpoints
         subjects = {s for s, _, _ in dataset._recording_index}
         unknown = sorted({s for s, _, _ in dataset._class_fixes()} - subjects)
@@ -230,6 +233,14 @@ class PreprocessedDataset(AnnotationsMixin):
             return None
         return os.path.join(self._folder, CHECKPOINT_DIR, name,
                             self.raw._recording_name(subject, task) + ".pypil")
+
+    def _stored_checkpoints_of(self, subject, task) -> list[str]:
+        """The names of the checkpoints stored for a recording."""
+        if self.cache is None:
+            return []
+        return [os.path.basename(os.path.dirname(f))
+                for f in self._checkpoint_files(self.raw, [(subject, task)])
+                if f.endswith(".pypil")]
 
     def _checkpoint_files(self, dataset: Dataset, keys) -> list[str]:
         """The checkpoint files of the recordings `keys` that exist."""
@@ -537,7 +548,7 @@ class PreprocessedDataset(AnnotationsMixin):
         From the cache folder if it is there, else the raw recording is
         loaded and preprocessed (see :meth:`Dataset.preprocess`). With
         `checkpoint`, the recording at that checkpoint of the preprocessing
-        (see :meth:`Dataset.checkpoint`).
+        (see :meth:`Dataset.checkpoint`), as stored in the cache folder.
 
         Parameters
         ----------
@@ -553,10 +564,12 @@ class PreprocessedDataset(AnnotationsMixin):
         checkpoint : str, optional
             the recording at this checkpoint, before the fix there (if any;
             see :func:`~pypillometry.datasets.fix`), e.g. to develop a fix:
-            from ``<cache>/checkpoints/`` if it was stored (see
-            :meth:`Dataset.preprocessed`), else preprocessed up to there.
-            ``"start"``: the raw recording; ``"end"``: the result of
-            ``preprocess()`` before the fix at ``"end"``
+            read from ``<cache>/checkpoints/``, where
+            :meth:`Dataset.preprocessed` stores it (`checkpoints`); an
+            error if it is not stored there (``preprocess()`` is not run).
+            ``"raw"`` (or ``"start"``): the raw recording; ``"end"``: the result of
+            ``preprocess()`` before the fix at ``"end"`` (stored only if
+            named in `checkpoints`)
 
         Returns
         -------
@@ -572,28 +585,27 @@ class PreprocessedDataset(AnnotationsMixin):
 
     def _load_checkpoint(self, subject: str, task: Optional[str], name: str,
                          excluded: bool = False) -> "EyeData":
-        """The recording at the checkpoint `name` (before its fix)."""
+        """The recording at the checkpoint `name` (before its fix), from the
+        cache folder; never preprocessed (an error if it is not stored)."""
         from ..eyedata import EyeData
         raw = self.raw
-        _fixes.check_name(name)
+        name = _fixes.check_name(name)
         raw._recording_files(subject, task, excluded)
+        if name == _fixes.RAW:
+            return raw._load(subject, task, excluded=True)
         which = f"{self._recording_name(subject, task)} of '{self.name}'"
-        d = raw._load(subject, task, excluded=True)
-        if name == _fixes.START:
-            return d
+        if self._trying(subject, task):
+            raise ValueError(f"checkpoint='{name}' inside try_fix(): the checkpoints "
+                             f"stored for {which} do not have the fix that is tried")
         fname = self._checkpoint_file(subject, task, name)
-        if fname is not None and os.path.exists(fname) and not self._trying(subject, task):
-            return EyeData.from_file(fname)
-        try:
-            _fixes.with_options(raw.preprocess, _fixes.Options(capture=name), d,
-                                **self.kwargs)
-        except _fixes.Captured as c:
-            return c.d
-        except Exclude as e:
-            raise ValueError(f"{which} is excluded before the checkpoint '{name}': "
-                             f"{e}") from None
-        raise ValueError(f"preprocess() of '{self.name}' does not reach the "
-                         f"checkpoint '{name}' for {which}")
+        if fname is None or not os.path.exists(fname):
+            stored = self._stored_checkpoints_of(subject, task)
+            raise ValueError(
+                f"No checkpoint '{name}' stored for {which} ("
+                + (f"stored: {', '.join(stored)}" if stored else "none stored")
+                + "); checkpoints are stored by preprocessed(cache=..., "
+                "checkpoints=...)")
+        return EyeData.from_file(fname)
 
     def _load_prep(self, subject: str, task: Optional[str]) -> "EyeData":
         """:meth:`load` with the subject ID and task."""
@@ -693,9 +705,16 @@ class PreprocessedDataset(AnnotationsMixin):
             return d, None, title
         return d, prep, title
 
+    def _shown_checkpoint(self, subject, task, name: str, excluded: bool) -> "EyeData":
+        """The recording at the checkpoint `name` for :meth:`view` and
+        :meth:`plot` (named after it)."""
+        d = self._load_checkpoint(subject, task, name, excluded)
+        d.name = f"{self._recording_name(subject, task)} (checkpoint '{name}')"
+        return d
+
     @staticmethod
     def _aligned_raw(d: "EyeData", prep: "EyeData") -> "EyeData":
-        """The raw recording (or one at a checkpoint) `d` on the clock of
+        """The raw recording `d` on the clock of
         the preprocessed `prep` (see :meth:`EyeData.reset_time
         <pypillometry.EyeData.reset_time>` and :meth:`EyeData.remove_intervals
         <pypillometry.EyeData.remove_intervals>`): shifted, or, if gaps were
@@ -755,13 +774,15 @@ class PreprocessedDataset(AnnotationsMixin):
             (``annotations``, ``annotations:<label>``): True (default) all
             labels, False none, or the labels
         checkpoint : str, optional
-            in place of the raw data, the recording at this checkpoint of
-            the preprocessing (see :meth:`load`), labelled with its name
+            only the recording at this checkpoint of the preprocessing, as
+            stored in the cache folder (see :meth:`load`), without the
+            preprocessed recording or the raw data; the annotations are
+            shown and stored on its clock
         **kwargs
             passed on to :func:`pypillometry.view` (e.g., `variables`,
             `eyes`, `marks`); more overlays in `overlay` are added to the
             raw data, `colors` can change the color of the raw data (key
-            ``"raw"``, or the name of the checkpoint)
+            ``"raw"``)
 
         Returns
         -------
@@ -778,22 +799,22 @@ class PreprocessedDataset(AnnotationsMixin):
         """
         from ..viewer import view
         subject, task = self.raw._subject_ids(subject)[0], self.raw._task(task)
+        if checkpoint is not None:
+            d = self._shown_checkpoint(subject, task, checkpoint, excluded)
+            return self._view_and_annotate(subject, task, d, annotate, annotations,
+                                           view, d, **kwargs)
         d, prep, _ = self._raw_and_preprocessed(subject, task, excluded)
         if prep is None:
             return self._view_and_annotate(subject, task, d, annotate, annotations,
                                            view, d, **kwargs)
-        label = "raw"
-        if checkpoint is not None:
-            d = self._load_checkpoint(subject, task, checkpoint, excluded=True)
-            label = checkpoint
         d = self._aligned_raw(d, prep)
-        d.name = label
+        d.name = "raw"
         overlay = kwargs.pop("overlay", None)
         others = [] if overlay is None else \
             list(overlay) if isinstance(overlay, (list, tuple)) else [overlay]
-        colors = {label: RAW_COLOR, **(kwargs.pop("colors", None) or {})}
+        colors = {"raw": RAW_COLOR, **(kwargs.pop("colors", None) or {})}
         behind = kwargs.pop("overlay_behind", None)
-        behind = [label] + ([behind] if isinstance(behind, str) else list(behind or []))
+        behind = ["raw"] + ([behind] if isinstance(behind, str) else list(behind or []))
         return self._view_and_annotate(subject, task, prep, annotate, annotations,
                                        view, prep, overlay=[d] + others, colors=colors,
                                        overlay_behind=behind, **kwargs)
@@ -825,8 +846,9 @@ class PreprocessedDataset(AnnotationsMixin):
             which variables and eyes (see :meth:`d.plot.plot_timeseries
             <pypillometry.plot.PlotNamespace.plot_timeseries>`); default all
         checkpoint : str, optional
-            in place of the raw data, the recording at this checkpoint of
-            the preprocessing (see :meth:`load`; legend ``<checkpoint> (<eye>)``)
+            only the recording at this checkpoint of the preprocessing, as
+            stored in the cache folder (see :meth:`load`), without the
+            preprocessed recording or the raw data
         **kwargs
             passed on to :meth:`d.plot.plot_timeseries
             <pypillometry.plot.PlotNamespace.plot_timeseries>` of the preprocessed
@@ -845,18 +867,18 @@ class PreprocessedDataset(AnnotationsMixin):
         """
         from ..plot._bands import without_band_variables
         subject, task = self.raw._subject_ids(subject)[0], self.raw._task(task)
-        d, prep, title = self._raw_and_preprocessed(subject, task, excluded)
-        kwargs.setdefault("title", title)
         var_eyes = {} if variables is None else {"variables": variables}
         if eyes is not None:
             var_eyes["eyes"] = eyes
+        if checkpoint is not None:
+            d = self._shown_checkpoint(subject, task, checkpoint, excluded)
+            kwargs.setdefault("title", d.name)
+            return d.plot.plot_timeseries(**var_eyes, **kwargs)
+        d, prep, title = self._raw_and_preprocessed(subject, task, excluded)
+        kwargs.setdefault("title", title)
         if prep is None:
             return d.plot.plot_timeseries(**var_eyes, **kwargs)
         fig = prep.plot.plot_timeseries(**var_eyes, **kwargs)
-        label = "raw"
-        if checkpoint is not None:
-            d = self._load_checkpoint(subject, task, checkpoint, excluded=True)
-            label = checkpoint
         d = self._aligned_raw(d, prep)
         # the plots of the variables, in the order of plot_timeseries()
         pairs = prep.data.select(eyes or [], variables or [])
@@ -870,7 +892,7 @@ class PreprocessedDataset(AnnotationsMixin):
             if not raw_eyes:
                 continue
             xlabel = ax.get_xlabel()
-            d.plot.plot_timeseries(variables=var, eyes=raw_eyes, axes=[ax], label=label,
+            d.plot.plot_timeseries(variables=var, eyes=raw_eyes, axes=[ax], label="raw",
                               style=RAW_STYLE, show_onsets="none", show_bands=False,
                               shade_masked=False, **raw_kwargs)
             ax.set_xlabel(xlabel)
