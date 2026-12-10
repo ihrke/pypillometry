@@ -1627,6 +1627,14 @@ class Checked(Dummy):
         raise pp.datasets.Exclude("bad eye")
 
 
+class CheckedShifted(Checked):
+    """Checked with a checkpoint "shifted" after a time reset (raw 500 ms -> 0)."""
+
+    def preprocess(self, d, add=100):
+        d = self.checkpoint("shifted", d.reset_time(500, inplace=False))
+        return super().preprocess(d, add)
+
+
 class CheckedChanged(Checked):
     """Checked with another fix for subject 2."""
 
@@ -1856,18 +1864,39 @@ class TestFixes:
             with ds.try_fix(1, plus_ten, task="c"):
                 pass
 
-    def test_view_checkpoint(self, checked):
-        dsp = checked().preprocessed()
-        with mock.patch("pypillometry.viewer.view", return_value=None) as view:
-            dsp.view(2, "a", checkpoint="added")
-        cp, = view.call_args.kwargs["overlay"]
-        assert cp.name == "added" and _value(cp) == 102
-        assert view.call_args.kwargs["overlay_behind"] == ["added"]
+    def test_view_checkpoint(self, checked, tmp_path):
+        dsp = checked(CheckedShifted).preprocessed(cache=str(tmp_path / "prep"),
+                                                   checkpoints=True)
+        Checked.calls.clear()
+
+        def view(*args, selections=None, **kwargs):
+            with mock.patch("pypillometry.viewer.view", return_value=selections) as v:
+                dsp.view(2, "a", *args, **kwargs)
+            return v.call_args
+
+        # only the checkpoint, no overlay
+        call = view(checkpoint="added")
+        shown, = call.args
+        assert _value(shown) == 102 and "overlay" not in call.kwargs
+        assert shown.name == "sub-2_task-a (checkpoint 'added')"
+        # annotations stored and shown on the clock of the checkpoint
+        view(checkpoint="shifted",
+             selections={"pupil": pp.Intervals([(0.0, 0.1)], units="sec")})
+        assert list(dsp.annotations()[["start", "end"]].itertuples(
+            index=False, name=None)) == [(500, 600)]
+        marks = view(checkpoint="shifted").kwargs["marks"]
+        assert marks["annotations"].intervals == [(0, 100)]
+        marks = view(checkpoint="raw").kwargs["marks"]
+        assert marks["annotations"].intervals == [(500, 600)]
+        with pytest.raises(ValueError, match="No checkpoint 'other' stored"):
+            view(checkpoint="other")
+        assert Checked.calls == []
         import matplotlib
         matplotlib.use("Agg")
         fig = dsp.plot(2, "a", checkpoint="added")
-        labels = {line.get_label() for line in fig.axes[0].get_lines()}
-        assert "added (left)" in labels
+        assert {line.get_label() for line in fig.axes[0].get_lines()} == {"left"}
+        assert fig._suptitle.get_text() == "sub-2_task-a (checkpoint 'added')"
+        assert Checked.calls == []
 
     def test_aligned_checkpoint(self):
         from pypillometry.datasets import PreprocessedDataset
