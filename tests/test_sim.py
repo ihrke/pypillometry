@@ -506,3 +506,11 @@ def test_comb():
     assert Comb.from_dict(Comb(rate="3/min").to_dict()) == Comb(rate="3/min")
     with pytest.raises(ValueError, match="missing"):
         Comb(missing=2)
+
+
+def test_fixations_have_the_drawn_durations():
+    """Zero SD: 300-ms fixations (the last one cut at the end of 1 s)."""
+    d = Simulation("1 s", fs=1000, seed=1).pupil().gaze(mean=300, sd=0).run()
+    x = np.asarray(d.data["left_x"])
+    changes = np.flatnonzero(np.diff(x) != 0) + 1
+    np.testing.assert_array_equal(changes, [300, 600, 900])

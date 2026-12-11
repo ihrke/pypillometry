@@ -246,7 +246,8 @@ class Fixations(SimStep):
     ----------
     mean, sd : float, str or Quantity
         mean and standard deviation of the duration of the fixations (plain
-        numbers are ms; at least 50 ms); default 300 and 100 ms
+        numbers are ms; at least 50 ms; the last fixation is cut at the
+        end of the recording); default 300 and 100 ms
     screen : tuple of int, optional
         width and height of the screen in pixels; default: the screen of
         the experimental setup of the simulation, or (1920, 1080)
@@ -281,9 +282,13 @@ class Fixations(SimStep):
         mean = float(parse_time(self.mean, to="ms"))
         sd = float(parse_time(self.sd, to="ms"))
         total = run.n * 1000.0 / run.fs
-        n_fix = int(total / mean) + 1
-        durations = np.clip(rng.normal(mean, sd, n_fix), 50, None)
-        durations *= total / durations.sum()        # fill the whole recording
+        # fixations of the drawn durations until the end of the recording
+        # (the last one is cut there)
+        durations = np.zeros(0)
+        while durations.sum() < total:
+            n_more = int((total - durations.sum()) / max(mean, 50.)) + 1
+            durations = np.r_[durations, np.clip(rng.normal(mean, sd, n_more), 50, None)]
+        n_fix = len(durations)
         starts = np.r_[0, np.cumsum(durations)[:-1]]
         idx = np.searchsorted(starts, np.arange(run.n) * 1000.0 / run.fs, side="right") - 1
         x = rng.uniform(0, width, n_fix)[idx]
