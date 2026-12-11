@@ -2457,6 +2457,17 @@ class EyeData(state.VersionedState):
                     pairs.append((k, f"{new}{k[len(old):]}"))
         return pairs
 
+    def _warn_sd_left(self, keys, what: str) -> None:
+        """Warn about the standard deviations (``<key>_sd``) of `keys` that
+        are not among `keys` themselves: `what` (e.g., "scaled") does not
+        apply to them."""
+        from ..segmented import SD_SUFFIX
+        left = [k + SD_SUFFIX for k in keys
+                if k + SD_SUFFIX in self.data and k + SD_SUFFIX not in keys]
+        if left:
+            logger.warning(f"the standard deviations {', '.join(left)} are not {what} "
+                           "with their channels; change them as well if needed")
+
     def _move_keys(self, pairs, overwrite, copy, inplace) -> Self:
         """copy (`copy`) or rename the keys (old, new) in `pairs`, with the
         parameters of :meth:`scale`; all are checked first. With
@@ -2466,6 +2477,7 @@ class EyeData(state.VersionedState):
         obj = self._get_inplace(inplace)
         for a, b in pairs:
             obj.data._new_key(a, b, overwrite)
+        self._warn_sd_left([a for a, _ in pairs], "copied" if copy else "renamed")
         if overwrite:
             for a, b in pairs:
                 stale = band_keys(obj.data, b)
@@ -3421,6 +3433,7 @@ class EyeData(state.VersionedState):
             key = f"{eye}_{var}"
             obj.data.set_with_mask(key, (obj.data[key] - center[key]) / scale[key],
                                    preserve_mask=True)
+        obj._warn_sd_left([f"{eye}_{var}" for eye, var in pairs], "scaled")
         return obj
 
     @step
@@ -3473,6 +3486,7 @@ class EyeData(state.VersionedState):
             key = f"{eye}_{var}"
             obj.data.set_with_mask(key, obj.data[key] * scale[key] + center[key],
                                    preserve_mask=True)
+        obj._warn_sd_left([f"{eye}_{var}" for eye, var in pairs], "unscaled")
         # the unscaled channels have no scaling parameters any more
         if stored:
             keys = {f"{eye}_{var}" for eye, var in pairs}

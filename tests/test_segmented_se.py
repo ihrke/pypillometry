@@ -325,3 +325,19 @@ def test_average_of_one_trial_keeps_its_se():
                            sampling_rate=1000., se={"left_pupil": np.full((3, 1), 2.)})
     np.testing.assert_allclose(seg.average().se["left_pupil"], 2.)
 
+
+
+def test_warning_for_sd_left_behind():
+    msgs = []
+    sink = pp.logger.add(lambda m: msgs.append(str(m)), level="WARNING")
+    try:
+        d = eyedata()
+        d.scale("pupil", inplace=False)
+        assert any("left_pupil_sd are not scaled" in m for m in msgs)
+        d.rename_variable("pupil", "size", inplace=False)
+        assert any("left_pupil_sd are not renamed" in m for m in msgs)
+        n = len(msgs)
+        d.rename_eye("left", "both", inplace=False)    # the sd is renamed too
+        assert len(msgs) == n
+    finally:
+        pp.logger.remove(sink)
