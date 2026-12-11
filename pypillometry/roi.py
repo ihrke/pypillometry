@@ -124,11 +124,15 @@ class CircularROI(ROI):
         Name of the ROI
     setup : ExperimentalSetup, optional
         Experimental setup for coordinate conversions
+    aspect : float, optional
+        vertical radius / `radius` (in pixels; default 1): an ellipse in
+        pixels, e.g., for a circle on a screen whose pixels are not square
+        (see :meth:`from_mm`)
 
     Raises
     ------
     ValueError
-        If radius is negative
+        If radius is negative or aspect is not positive
 
     Examples
     --------
@@ -146,13 +150,17 @@ class CircularROI(ROI):
         center: Tuple[float, float], 
         radius: float, 
         name: str = None,
-        setup: Optional["ExperimentalSetup"] = None
+        setup: Optional["ExperimentalSetup"] = None,
+        aspect: float = 1.0
     ):
         super().__init__(name, setup)
         self.center = np.array(center)
         if radius < 0:
             raise ValueError("Radius cannot be negative")
+        if not aspect > 0:
+            raise ValueError(f"aspect must be positive, got {aspect!r}")
         self.radius = float(radius)
+        self.aspect = float(aspect)
     
     @classmethod
     def from_mm(
@@ -201,11 +209,11 @@ class CircularROI(ROI):
         # mm_to_pixels expects centered coordinates and returns pixel coordinates
         cx_px, cy_px = setup.mm_to_pixels(center_mm[0], center_mm[1], centered=True)
         
-        # Convert radius (use average of x/y scale factors for non-square pixels)
-        avg_mm_per_pixel = (setup.mm_per_pixel_x + setup.mm_per_pixel_y) / 2
-        radius_px = radius_mm / avg_mm_per_pixel
-        
-        return cls((cx_px, cy_px), radius_px, name=name, setup=setup)
+        # a circle in mm: an ellipse in pixels if the pixels are not square
+        radius_px = radius_mm / setup.mm_per_pixel_x
+        aspect = setup.mm_per_pixel_x / setup.mm_per_pixel_y
+
+        return cls((cx_px, cy_px), radius_px, name=name, setup=setup, aspect=aspect)
     
     @classmethod
     def from_degrees(
@@ -293,10 +301,9 @@ class CircularROI(ROI):
             a boolean array of length n
         """
         coords = np.asarray(coords)
-        if coords.ndim == 1:
-            return np.sqrt(np.sum((coords - self.center)**2)) <= self.radius
-        else:
-            return np.sqrt(np.sum((coords - self.center)**2, axis=1)) <= self.radius
+        # the vertical distance in units of the horizontal radius
+        scale = np.array([1., 1. / getattr(self, "aspect", 1.)])
+        return np.sqrt(np.sum(((coords - self.center) * scale)**2, axis=-1)) <= self.radius
     
     def plot(self, ax=None, **kwargs) -> "Axes":
         """Plot the circular ROI.
@@ -306,7 +313,7 @@ class CircularROI(ROI):
         ax : matplotlib.axes.Axes, optional
             The axes to plot on. If None, the current axes will be used.
         **kwargs : dict
-            Additional keyword arguments passed to patches.Circle.
+            Additional keyword arguments passed to patches.Ellipse.
             Common options include:
             - facecolor: color of the circle fill
             - edgecolor: color of the circle edge
@@ -354,13 +361,17 @@ class CircularROI(ROI):
         if 'label' not in kwargs and self.name:
             kwargs['label'] = self.name
             
-        circle = patches.Circle(self.center, self.radius, **kwargs)
+        aspect = getattr(self, "aspect", 1.)
+        circle = patches.Ellipse(self.center, 2 * self.radius, 2 * self.radius * aspect,
+                                 **kwargs)
         ax.add_patch(circle)
         return ax
     
     def __str__(self) -> str:
         """String representation of the circular ROI."""
-        return f"{super().__str__()}(center={self.center}, radius={self.radius})"
+        aspect = getattr(self, "aspect", 1.)
+        extra = "" if aspect == 1 else f", aspect={aspect:g}"
+        return f"{super().__str__()}(center={self.center}, radius={self.radius}{extra})"
 
 
 class RectangularROI(ROI):

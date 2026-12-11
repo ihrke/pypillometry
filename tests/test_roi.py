@@ -154,3 +154,17 @@ def test_from_degrees_plain_numbers_are_degrees():
     r2 = pp.RectangularROI.from_degrees(("-5 deg", "-2.5 deg"), ("5 deg", "2.5 deg"), setup)
     np.testing.assert_allclose(r1.min_coords, r2.min_coords)
     np.testing.assert_allclose(r1.max_coords, r2.max_coords)
+
+
+def test_circle_in_mm_with_non_square_pixels():
+    """1 mm wide and 2 mm high pixels: a 10-mm circle is 10 px wide and 5 px high."""
+    from pypillometry import ExperimentalSetup, CircularROI
+    setup = ExperimentalSetup(screen_resolution=(100, 100),
+                              physical_screen_size=("100 mm", "200 mm"))
+    roi = CircularROI.from_mm((0, 0), 10, setup=setup)
+    cx, cy = roi.center
+    assert (cx + 9, cy) in roi          # 9 mm right
+    assert (cx, cy + 6) not in roi      # 12 mm down
+    assert (cx, cy + 4.5) in roi        # 9 mm down
+    np.testing.assert_array_equal(
+        roi.contains(np.array([[cx + 9, cy], [cx, cy + 6]])), [True, False])
