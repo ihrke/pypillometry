@@ -2542,7 +2542,8 @@ class PupilNamespace(Namespace["EyeData"]):
         it is subtracted from the pupil signal before estimating the response;
         otherwise, a baseline of zero is used.
 
-        Only the usable samples under the mask `policy` are used for the
+        Only the samples where the pupil (and its baseline, if any) is
+        usable under the mask `policy` are used for the
         fit: by default, NaN, masked samples (e.g., blinks applied as mask)
         and the excluded periods (see
         :meth:`~pypillometry.EyeData.exclude_intervals`, e.g., breaks)
@@ -2619,14 +2620,20 @@ class PupilNamespace(Namespace["EyeData"]):
         obj.params["response"] = dict(obj.params.get("response", {}))
         for eye in eyes:
             logger.debug("Estimating response for eye %s"%eye)
-            if not eye+"_baseline" in obj.data.keys():
+            has_base = eye+"_baseline" in obj.data.keys()
+            if not has_base:
                 logger.warning("Eye %s: no baseline estimated yet, using zero as baseline"%eye)
                 base=np.zeros(len(obj.tx))
             else:
                 base=obj.data[eye,"baseline"]
-        
+
+            def usable(pol):
+                """samples where the pupil and its baseline are usable under `pol`"""
+                ok = ~obj.mask(eye, "pupil", pol)
+                return ok & ~obj.mask(eye, "baseline", pol) if has_base else ok
+
             syd = obj.data[eye,"pupil"]-base
-            valid = ~obj.mask(eye, "pupil", policy) & np.isfinite(syd)
+            valid = usable(policy) & np.isfinite(syd)
             pred, coef, npar_est, tmax_est, x1=pupil.pupil_response(obj.tx, syd, 
                                                             obj.events.onsets, obj.fs, 
                                                             npar=npar, tmax=tmax, verbose=verbose,
@@ -2638,8 +2645,7 @@ class PupilNamespace(Namespace["EyeData"]):
                 logger.info(f"Eye {eye}: {nout} of {len(coef)} events left out of the "
                             f"response fit (less than {min_valid:g} of their response "
                             "on usable samples); their coefficient is NaN")
-            share_observed = pupil.pupil_response_coverage(
-                x1, ~obj.mask(eye, "pupil", "strict"))
+            share_observed = pupil.pupil_response_coverage(x1, usable("strict"))
             
             obj.data[eye+"_response"]=pred
 

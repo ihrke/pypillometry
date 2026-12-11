@@ -187,3 +187,16 @@ def test_response_without_events_raises():
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_masked_baseline_is_not_used():
+    """Samples whose baseline is masked are not usable for the response fit."""
+    d = fake_pupil(shift=0.)
+    d.data["left_baseline"] = np.full(len(d.tx), 3000.)
+    d.data.add_mask("left_baseline", np.arange(len(d.tx)) < 2000)
+    d.pupil.estimate_response(npar=10, tmax=900, inplace=True)
+    par = d.params["response"]["left_pupil"]
+    early = d.events.onsets < 19000
+    assert np.isnan(par["coef"][early]).all()
+    assert (par["valid"][early] < 0.5).all() and (par["observed"][early] < 0.5).all()
+    assert np.isfinite(par["coef"][~early]).all()
