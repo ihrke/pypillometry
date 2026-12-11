@@ -568,10 +568,11 @@ def pupil_response(tx, sy, event_onsets, fs, npar="free", tmax="free", verbose=1
         used for the fit (e.g., False in long gaps); None: all samples
         that are not NaN
     min_valid : float
-        events whose share of the response on valid samples (see
-        :py:func:`pupil_response_coverage()`) is below this are left out
-        of the fit (their amplitude cannot be estimated reliably); default 0
-        (all events are used)
+        events whose share of the whole response on valid samples (see
+        :py:func:`pupil_response_coverage()`; the part after the end of the
+        data is not valid) is below this are left out of the fit (their
+        amplitude cannot be estimated reliably); default 0 (all events are
+        used)
 
     Returns
     -------
@@ -602,7 +603,7 @@ def pupil_response(tx, sy, event_onsets, fs, npar="free", tmax="free", verbose=1
         x1=pupil_build_design_matrix(tx, event_onsets, fs, npar, tmax, maxdur)
         coef=np.full(x1.shape[0], np.nan)
         use = np.ones(x1.shape[0], dtype=bool) if min_valid <= 0 \
-            else pupil_response_coverage(x1, valid) >= min_valid
+            else pupil_response_coverage(x1, valid, _kernel_sum(npar, tmax, fs)) >= min_valid
         coef[use], sse = _nnls_gram(x1[use][:, valid], syv)
         return x1, coef, sse
 
@@ -632,7 +633,14 @@ def pupil_response(tx, sy, event_onsets, fs, npar="free", tmax="free", verbose=1
     return pred, coef, npar, tmax, x1
 
 
-def pupil_response_coverage(x1, valid) -> np.ndarray:
+def _kernel_sum(npar, tmax, fs) -> float:
+    """Sum of the samples of the whole kernel of
+    :py:func:`pupil_build_design_matrix()` (the response of one event)."""
+    return float(pupil_kernel(duration=pupil_get_max_duration(npar, tmax), fs=fs,
+                              npar=npar, tmax=tmax).sum())
+
+
+def pupil_response_coverage(x1, valid, total=None) -> np.ndarray:
     """
     Share of each event's response that falls on valid samples.
 
@@ -647,14 +655,19 @@ def pupil_response_coverage(x1, valid) -> np.ndarray:
         design matrix (nevents x n), see :py:func:`pupil_build_design_matrix()`
     valid : np.ndarray
         boolean array (length n), True for valid samples
+    total : float or None
+        the sum of the whole response of an event (the kernel), so that
+        the part of the response after the end of the data counts as not
+        valid (an event at the very end gets a share near 0); None: the
+        sum of each row of `x1` (the part of the response in the data)
 
     Returns
     -------
     np.ndarray
         share (0-1) for each event; NaN for events without response in
-        the data (e.g., at the very end)
+        the data if `total` is None
     """
-    total = x1.sum(axis=1)
+    total = x1.sum(axis=1) if total is None else np.full(x1.shape[0], float(total))
     with np.errstate(invalid="ignore", divide="ignore"):
         return np.where(total > 0, np.dot(x1, np.asarray(valid, dtype=float)) / total,
                         np.nan)

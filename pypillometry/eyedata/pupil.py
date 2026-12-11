@@ -2555,7 +2555,7 @@ class PupilNamespace(Namespace["EyeData"]):
         and the excluded periods (see
         :meth:`~pypillometry.EyeData.exclude_intervals`, e.g., breaks)
         are not used, interpolated samples (e.g., blinks) are. For each
-        event, the share of its response that falls on usable samples
+        event, the share of its whole response that falls on usable samples
         (`valid`) and the share that falls on real data (`observed`:
         usable under the ``"strict"`` policy, i.e., not interpolated either)
         are stored with the parameters (weighted by the response, see
@@ -2607,8 +2607,9 @@ class PupilNamespace(Namespace["EyeData"]):
         estimated parameters (`npar`, `tmax`, the coefficients `coef` and the
         `bounds`) are stored in ``params["response"]["<eye>_pupil"]`` (e.g.,
         ``params["response"]["left_pupil"]``), together with
-        the shares `valid` and `observed` (0-1, one per event; NaN for
-        events without response in the data, e.g., at the very end). They
+        the shares `valid` and `observed` (0-1, one per event; of the whole
+        response, so that an event near the end, whose response is mostly
+        after the data, has a small share and a NaN coefficient). They
         are dropped when the events change (e.g., by
         :meth:`~pypillometry.EyeData.set_events` or
         :meth:`~pypillometry.EyeData.crop`).
@@ -2649,13 +2650,15 @@ class PupilNamespace(Namespace["EyeData"]):
                                                             npar=npar, tmax=tmax, verbose=verbose,
                                                             bounds=bounds, valid=valid,
                                                             min_valid=min_valid)
-            share_valid = pupil.pupil_response_coverage(x1, valid)
+            # shares of the whole response (the part after the end is missing)
+            total = pupil._kernel_sum(npar_est, tmax_est, obj.fs)
+            share_valid = pupil.pupil_response_coverage(x1, valid, total)
             nout = int(np.sum(np.isnan(coef)))
             if nout > 0:
                 logger.info(f"Eye {eye}: {nout} of {len(coef)} events left out of the "
                             f"response fit (less than {min_valid:g} of their response "
                             "on usable samples); their coefficient is NaN")
-            share_observed = pupil.pupil_response_coverage(x1, usable("strict"))
+            share_observed = pupil.pupil_response_coverage(x1, usable("strict"), total)
             
             obj.data[eye+"_response"]=pred
 

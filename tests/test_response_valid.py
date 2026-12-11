@@ -212,3 +212,15 @@ def test_response_estimates_dropped_when_the_events_change():
     assert "response" not in c.params
     d.set_events(pp.Events(d.events.onsets[:2], d.events.labels[:2]))
     assert "response" not in d.params
+
+
+def test_event_at_the_very_end_is_not_estimable():
+    """The response of an event 20 ms before the end is almost entirely
+    after the data: share near 0, coefficient NaN (not a fitted 0)."""
+    d = fake_pupil(duration=20, shift=0.)
+    d.set_events(pp.Events(np.append(d.events.onsets, d.tx[-1] - 20),
+                           np.append(d.events.labels, "late")))
+    d.pupil.estimate_response(npar=10, tmax=900, inplace=True)
+    par = d.params["response"]["left_pupil"]
+    assert par["valid"][-1] < 0.01 and np.isnan(par["coef"][-1])
+    assert (par["valid"][:-1] > 0.5).all()
