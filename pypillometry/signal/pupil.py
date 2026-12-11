@@ -198,7 +198,7 @@ def pupil_signal_quality(signal, fs, mask=None, lowpass_cutoff=4.0,
     
     # Handle masked array vs regular array + mask
     if isinstance(signal, np.ma.MaskedArray):
-        data = signal.data.copy()
+        data = np.array(signal.data, dtype=float)
         invalid_mask = signal.mask
         # Handle scalar mask (all False or all True)
         if isinstance(invalid_mask, np.bool_):
@@ -206,7 +206,7 @@ def pupil_signal_quality(signal, fs, mask=None, lowpass_cutoff=4.0,
     else:
         if mask is None:
             raise ValueError("mask must be provided when signal is a regular numpy array")
-        data = signal.copy()
+        data = np.array(signal, dtype=float)
         invalid_mask = np.asarray(mask, dtype=bool)
     
     # Check for NaN in valid (unmasked) data

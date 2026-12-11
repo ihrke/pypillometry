@@ -307,3 +307,9 @@ def test_signal_quality_noise_power_next_to_gaps():
     # the sample next to the gap: half of its window is in the gap
     assert withgap[999] == pytest.approx(np.mean(nogap[900:1000]), rel=0.5)
     assert withgap[999] > 0.6 * nogap[500]
+
+
+def test_signal_quality_integer_input():
+    x = np.tile([100, 102], 500)
+    q = pupil_signal_quality(x, fs=100, mask=np.zeros(1000, bool), metric="noise_power")
+    assert np.isfinite(q).all()
