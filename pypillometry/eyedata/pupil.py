@@ -2670,6 +2670,10 @@ class PupilNamespace(Namespace["EyeData"]):
         from `midpoint` is computed and the pupil signal is multiplied by the
         correction factor :math:`\sqrt{1+\Delta^2/d^2}`, where :math:`d` is the
         eye-to-screen distance from the experimental setup.
+        Where the gaze is unusable (e.g., masked by
+        :meth:`~pypillometry.EyeData.gaze.mask_offscreen`), the corrected
+        pupil gets the layers that mask the gaze; where it is NaN, the
+        corrected pupil is NaN.
         For a more complete model that also estimates the camera position,
         see :meth:`fit_foreshortening`.
 
@@ -2746,6 +2750,11 @@ class PupilNamespace(Namespace["EyeData"]):
                 obj.data.set_with_mask(key, corrected, preserve_mask=True)
             else:
                 obj.data._set_channel(target, corrected, obj.data.layers[key])
+            # the correction needs usable gaze: where the gaze is unusable
+            # (e.g., offscreen), the pupil gets the layers that mask it
+            gaze = obj.data.get_policy_mask(vx) | obj.data.get_policy_mask(vy)
+            bits = (obj.data.layers[vx] | obj.data.layers[vy]) & obj.data._missing_bits()
+            obj.data.layers[target][gaze] |= bits[gaze]
 
         return obj
 

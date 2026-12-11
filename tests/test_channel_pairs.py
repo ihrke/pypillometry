@@ -255,6 +255,15 @@ class TestIncompleteGazeMethods:
         with pytest.raises(KeyError, match="right_x"):
             d.pupil.correct_foreshortening(eyes="right")
 
+    def test_correct_foreshortening_masks_unusable_gaze(self, incomplete_eyedata):
+        d = incomplete_eyedata
+        d.data["left_x"][50:60] = 5000
+        d.gaze.mask_offscreen()
+        d.pupil.correct_foreshortening(eyes="left", store_as="pupilc")
+        mask = d.data.mask["left_pupilc"]
+        assert mask[50:60].all()
+        assert not (mask & ~d.data.mask["left_pupil"])[np.r_[0:50, 60:len(mask)]].any()
+
     def test_mask_offscreen_coords(self, incomplete_eyedata):
         d = incomplete_eyedata
         d.data["left_x"][50:60] = 5000
