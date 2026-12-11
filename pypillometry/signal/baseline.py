@@ -98,7 +98,9 @@ def bspline(txd, knots, spline_degree=3) -> np.ndarray:
                               [knots[num_knots-1]]*spline_degree) )
     for i in range(num_basis):
         B[i,:] = build_b_spline(txd, ext_knots, i, spline_degree+1)
-    B[num_basis-1,n-1]=1
+    # the intervals are half-open: the last basis function is 1 at the
+    # upper boundary knot
+    B[num_basis-1, txd == knots[num_knots-1]] = 1
     return B.T
 
 def butter_lowpass(cutoff, fs, order=5) -> tuple[np.ndarray, np.ndarray]:

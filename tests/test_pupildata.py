@@ -467,3 +467,9 @@ def test_iter_bspline_response_at_the_downsampled_rate(monkeypatch):
     sy = np.cumsum(rng.normal(size=len(tx)))
     with pytest.raises(Stop):
         baseline.baseline_envelope_iter_bspline(tx, sy, [1000.], 75, fsd=10, seed=1)
+
+
+def test_bspline_partition_of_unity():
+    from pypillometry.signal.baseline import bspline
+    np.testing.assert_allclose(bspline(np.array([0., 1, 2]), np.array([0., 3])).sum(axis=1), 1)
+    np.testing.assert_allclose(bspline(np.array([0., 1, 3]), np.array([0., 3])).sum(axis=1), 1)
