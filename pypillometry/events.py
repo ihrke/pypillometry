@@ -23,8 +23,9 @@ __all__ = [
 ]
 
 
-# names that cannot be used for metadata columns
-_RESERVED = ("onset", "label")
+# names that cannot be used for metadata columns (the columns of the
+# tables of Events, Epochs and Intervals)
+_RESERVED = ("onset", "label", "start", "end")
 
 
 def _is_missing(v) -> bool:
@@ -219,8 +220,8 @@ class Events(Stateful):
     data_time_range : tuple or None, optional
         Time range (min, max) of the original dataset (in same units as onsets)
     meta : dict or None, optional
-        metadata: column name -> values (one per event); "onset" and
-        "label" cannot be used as names
+        metadata: column name -> values (one per event); "onset",
+        "label", "start" and "end" cannot be used as names
     needs_sync : bool, optional
         True if the onsets are on another clock than the eye tracker (e.g.,
         from a behaviour log) and still have to be mapped with

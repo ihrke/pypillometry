@@ -4,6 +4,7 @@ filter() by metadata, set_meta(), fill_meta() and add_latency().
 """
 import unittest
 import numpy as np
+import pytest
 import pandas as pd
 import pypillometry as pp
 from pypillometry.events import Events, sync_clocks
@@ -466,3 +467,9 @@ def test_merge_table_keeps_large_integer_keys_apart():
     ev = pp.Events([0, 100], ["a", "b"], meta={"id": np.array([2**53 + 1, 5])})
     ev = ev.merge_table({"id": [2**53, 5.0], "cond": ["wrong", "five"]}, on="id")
     assert ev.meta["cond"].tolist() == ["", "five"]
+
+
+@pytest.mark.parametrize("name", ["start", "end"])
+def test_meta_names_of_table_columns_are_reserved(name):
+    with pytest.raises(ValueError, match="reserved"):
+        pp.Events([0.], ["a"], meta={name: [1]})
