@@ -1022,7 +1022,8 @@ class EyeDataDict(MutableMapping, Stateful):
         window has no usable sample holds the mean of the stored values and
         stays unusable: if the layers that cover more than half of the window
         do not make it unusable, it gets the layers of its samples that make
-        them unusable under `policy`.
+        them unusable under `policy`; if that is not enough either (e.g., the
+        recording-wide layers cover only half of it), its value is NaN.
         """
         from ..signal import baseline
         nd = EyeDataDict()
@@ -1044,12 +1045,15 @@ class EyeDataDict(MutableMapping, Stateful):
             # layers that cover more than half of it do not make it unusable,
             # it gets the masking layers of its samples (if there are none,
             # all its values are NaN, and so is the new value)
-            todo = allmasked & ~nd.get_policy_mask(k, MaskPolicy(pol.layers, pol.unless, nan=False,
-                                                              exclude=pol.exclude))
+            nonan = MaskPolicy(pol.layers, pol.unless, nan=False, exclude=pol.exclude)
+            todo = allmasked & ~nd.get_policy_mask(k, nonan)
             if todo.any():
                 present = np.bitwise_or.reduceat(self.layers[k] & masking,
                                                  np.arange(0, len(v), factor))
                 nd.layers[k][todo] |= present[todo]
+                # still usable (e.g., the window was half excluded and half
+                # NaN; the recording-wide layer covers only half of it): NaN
+                nd.data[k][todo & ~nd.get_policy_mask(k, nonan)] = np.nan
         return nd
 
     def _merge_usage(self, keys, policy) -> NDArray:

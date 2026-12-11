@@ -442,3 +442,14 @@ def test_masked_array_keeps_mask():
     assert d.mask["left_pupil"].tolist() == [0, 1, 0]
     e = pp.EyeData(left_pupil=a, sampling_rate=100)
     assert e["left_pupil"].mask.tolist() == [False, True, False]
+
+
+def test_decimate_window_without_usable_sample_stays_masked():
+    """A window with one excluded and one NaN sample has no usable sample."""
+    p = np.arange(12, dtype=float)
+    p[1] = np.nan
+    d = pp.EyeData(left_pupil=p, sampling_rate=1000)
+    d = d.exclude_intervals(pp.Intervals([(0, 1)], units="samples"))
+    out = d.downsample(2, dsfac=True, inplace=False)
+    assert out["left_pupil"].mask[0]
+    assert not out["left_pupil"].mask[1:].any()
