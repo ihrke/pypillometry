@@ -8,6 +8,7 @@
 - `ds.table()`: warning if the subject IDs of a table match no recording
 - `ds.preprocessed(checkpoints=...)`: `"end"` is stored if named
 - `seg.set_meta()`, `seg.meta`: metadata of segments (e.g., for `filter()`, `average(by=...)`)
+- `d.pupil.blinks_couple_eyes()`: each blink is masked in both eyes (union of the blinks of a pair, copies of blinks found in one eye only)
 
 ### Changed behaviour
 

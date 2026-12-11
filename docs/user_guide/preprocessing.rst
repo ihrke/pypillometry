@@ -42,6 +42,7 @@ distorted as the eyelid covers the pupil.
    EyeData.pupil.blinks_interpolate
    EyeData.pupil.blinks_optimize_parameters
    EyeData.pupil.blinks_extend_adaptive
+   EyeData.pupil.blinks_couple_eyes
    EyeData.get_blinks
    EyeData.get_interpolated
    EyeData.blink_stats
@@ -99,6 +100,10 @@ When the lid opens slowly after blinks (the signal climbs back over a few
 hundred ms after the dropout),
 :meth:`~EyeData.pupil.blinks_extend_adaptive` extends the blinks by a margin
 that is tuned on transplanted blinks and can change over the recording.
+
+In binocular data, :meth:`~EyeData.pupil.blinks_couple_eyes` masks each
+blink in both eyes, so that no artifact stays in the eye whose blink was
+found shorter or not at all.
 
 Blinks differ a lot between participants, and checking the result for
 each participant is worth the effort. The tutorial :doc:`/notebooks/blinks`
