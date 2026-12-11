@@ -242,7 +242,7 @@ class TestAverage:
         avg = seg.average(meanfct=np.ma.median, weighting="precision")
         np.testing.assert_allclose(avg["left_pupil"][:, 0],
                                    np.ma.median(seg["left_pupil"], axis=1))
-        assert "left_pupil" in avg.se
+        assert "left_pupil" not in avg.se   # the se is that of the mean
 
     def test_group_segments(self):
         seg = self.data()

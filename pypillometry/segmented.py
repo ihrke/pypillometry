@@ -1803,9 +1803,10 @@ class SegmentedEyeData(state.VersionedState):
             name of the result (default: the name of the segments)
         weighting : str, optional
             for channels with `se`: ``"equal"`` (default; the mean, as
-            before) or ``"precision"`` (see above). Precision weights need
-            the mean: with another `meanfct`, these channels are averaged
-            with `meanfct` (with a warning).
+            before) or ``"precision"`` (see above). The standard errors are
+            those of the mean: with another `meanfct`, these channels are
+            averaged with `meanfct` and the average has no `se` (with a
+            warning).
 
         Returns
         -------
@@ -1851,23 +1852,22 @@ class SegmentedEyeData(state.VersionedState):
 
         if weighting not in ("precision", "equal"):
             raise ValueError(f"unknown weighting {weighting!r}; use 'precision' or 'equal'")
-        if self.se and weighting == "precision" and not _is_mean(meanfct):
-            logger.warning("precision weights need the mean: the channels with se are "
-                           "averaged with equal weights and meanfct")
-            weighting = "equal"
+        use_se = _is_mean(meanfct)
+        if self.se and not use_se:
+            logger.warning("the standard errors (se) are those of the mean: with another "
+                           "meanfct, the channels with se are averaged with meanfct and "
+                           "the average has no se")
         n_trials = self._n_trials()
         data, shares, errors = {}, {}, {}
         for ch, arr in self.data.items():
             share = self._valid_share(ch)
-            err = self.se.get(ch)
+            err = self.se.get(ch) if use_se else None
             cols, share_cols, err_cols = [], [], []
             for g in idx:
                 if err is None:
                     cols.append(ma.asarray(meanfct(arr[:, g], axis=1)))
                 else:
                     m, e = _mean_se(arr[:, g], err[:, g], weighting)
-                    if not _is_mean(meanfct):
-                        m = ma.asarray(meanfct(arr[:, g], axis=1))
                     cols.append(m)
                     err_cols.append(e)
                 w = n_trials[g] if np.isfinite(n_trials[g]).all() else np.ones(len(g))
