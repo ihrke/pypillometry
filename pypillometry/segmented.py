@@ -62,6 +62,37 @@ def _segment_starts(eyedata, t) -> np.ndarray:
     return np.atleast_1d(_ms_to_samples(eyedata, t - dt / 2 + dt * 1e-3))
 
 
+def _epoch_samples(eyedata, epochs) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """
+    Time axis of the segments of `epochs` and, per time point and epoch,
+    the index of its sample in `eyedata` and whether there is one.
+
+    Each segment starts at the sample nearest to ``onset + w0`` (see
+    :func:`_segment_starts`); its time points follow the clock of the
+    data: the samples are counted in steps of ``1000/fs`` ms (each time
+    difference rounded to whole steps, so that jitter and drift of the
+    time stamps do not matter), and a time point without a sample (e.g., a
+    missing time stamp, or outside the data) has none.
+    """
+    w0, w1 = epochs.window
+    n = eyedata._samples(w1 - w0, rounding="nearest")
+    tx = w0 + np.arange(n) * 1000. / eyedata.fs
+    dt = 1000. / eyedata.fs
+    # the step of each sample on the grid of the sampling rate
+    ticks = np.r_[0, np.cumsum(np.maximum(np.rint(np.diff(eyedata.tx) / dt), 1))]
+    nx = len(ticks)
+    starts = _segment_starts(eyedata, epochs.onsets + w0)
+    # step of the start (extrapolated outside the data)
+    first = np.where(starts < 0, starts,
+                     np.where(starts >= nx, ticks[-1] + starts - (nx - 1),
+                              ticks[np.clip(starts, 0, nx - 1)]))
+    target = first[None, :] + np.arange(n)[:, None]
+    ix = np.searchsorted(ticks, target)
+    inside = (ix < nx) & (target >= 0)
+    inside[inside] = ticks[ix[inside]] == target[inside]
+    return tx, ix, inside
+
+
 def _extract_epochs(eyedata, epochs, variable,
                     policy="default") -> tuple[np.ndarray, ma.MaskedArray, np.ndarray]:
     """
@@ -73,18 +104,15 @@ def _extract_epochs(eyedata, epochs, variable,
     The length and the time axis come from the window: ``w0 + arange(n) *
     1000/fs`` ms, with ``n`` the window length in samples (rounded). Each
     segment starts at the sample nearest to ``onset + w0`` (see
-    :func:`_segment_starts`). Parts outside the data are masked (their
-    values are NaN, their layers 0).
+    :func:`_segment_starts`) and follows the time stamps (see
+    :func:`_epoch_samples`). Time points without a sample (outside the
+    data, or missing time stamps) are masked (their values are NaN, their
+    layers 0).
     """
     if np.isnan(epochs.onsets).any():
         raise ValueError("these epochs have no time (their onsets are NaN, e.g., the "
                          "columns of averaged segments), so no segments can be cut")
-    w0, w1 = epochs.window
-    n = eyedata._samples(w1 - w0, rounding="nearest")
-    tx = w0 + np.arange(n) * 1000. / eyedata.fs
-    starts = _segment_starts(eyedata, epochs.onsets + w0)
-    ix = starts[None, :] + np.arange(n)[:, None]
-    inside = (ix >= 0) & (ix < len(eyedata.tx))
+    tx, ix, inside = _epoch_samples(eyedata, epochs)
     values = np.full(ix.shape, np.nan)
     mask = np.ones(ix.shape, dtype=bool)
     values[inside] = eyedata.data[variable][ix[inside]]
@@ -120,11 +148,7 @@ SD_SUFFIX = "_sd"
 def _extract_values(eyedata, epochs, channel) -> np.ndarray:
     """Values of `channel` in the segments of `epochs` (time points x
     epochs; NaN outside the data), as :func:`_extract_epochs`."""
-    w0, w1 = epochs.window
-    n = eyedata._samples(w1 - w0, rounding="nearest")
-    starts = _segment_starts(eyedata, epochs.onsets + w0)
-    ix = starts[None, :] + np.arange(n)[:, None]
-    inside = (ix >= 0) & (ix < len(eyedata.tx))
+    _, ix, inside = _epoch_samples(eyedata, epochs)
     values = np.full(ix.shape, np.nan)
     values[inside] = eyedata.data[channel][ix[inside]]
     return values

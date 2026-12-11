@@ -1011,3 +1011,20 @@ def test_setting_a_channel_checks_the_number_of_epochs():
     with pytest.raises(ValueError, match="1 epochs"):
         s["left_pupil"] = np.ones((2, 2))
     s["left_pupil"] = np.ones((2, 1))
+
+
+def test_epochs_follow_the_time_stamps():
+    """A missing time stamp is a masked time point, not a shift of the segment."""
+    t = np.array([0, 10, 20, 40, 50, 60.])
+    d = pp.EyeData(time=t, left_pupil=t, sampling_rate=100,
+                   fill_time_discontinuities=False)
+    seg = d.get_segments(pp.Epochs([20], (0, 30)))
+    np.testing.assert_array_equal(seg.tx, [0, 10, 20])
+    x = seg["left_pupil"][:, 0]
+    assert x.mask.tolist() == [False, True, False]
+    assert x[0] == 20 and x[2] == 40
+    # jitter of the time stamps (300 Hz in whole ms) does not matter
+    t = np.round(np.arange(300) * 1000 / 300)
+    d = pp.EyeData(time=t, left_pupil=t, sampling_rate=300)
+    seg = d.get_segments(pp.Epochs([500], (0, 100)))
+    assert not seg["left_pupil"].mask.any()
