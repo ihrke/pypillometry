@@ -88,6 +88,43 @@ def _confirmed_by(blinks, candidates, tolerance, min_overlap=0.5) -> list:
     return sorted(out)
 
 
+def _blink_pairs(a, b, tolerance) -> list[tuple[np.ndarray, np.ndarray]]:
+    """
+    Blinks of two eyes that belong together: `a` and `b` (n x 2,
+    end-exclusive, sorted, not overlapping within an eye) are linked if they
+    overlap or are at most `tolerance` samples apart; linked blinks form a
+    group (e.g. one blink of `a` with two of `b`). Returns one tuple
+    ``(indices in a, indices in b)`` per group, including the blinks of
+    only one eye (the other array empty), in the order of time.
+    """
+    a = np.asarray(a, dtype=int).reshape(-1, 2)
+    b = np.asarray(b, dtype=int).reshape(-1, 2)
+    na = len(a)
+    parent = list(range(na + len(b)))
+
+    def find(i) -> int:
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    for i, (s, e) in enumerate(a):
+        # blinks of b that end after s - tolerance and start before e + tolerance
+        lo = np.searchsorted(b[:, 1], s - tolerance, side="left")
+        hi = np.searchsorted(b[:, 0], e + tolerance, side="right")
+        for j in range(lo, hi):
+            parent[find(na + j)] = find(i)
+    groups = {}
+    for i in range(len(parent)):
+        groups.setdefault(find(i), []).append(i)
+    out = []
+    for members in groups.values():
+        m = np.array(members)
+        out.append((m[m < na], m[m >= na] - na))
+    start = [min([a[i, 0] for i in ia] + [b[j, 0] for j in ib]) for ia, ib in out]
+    return [out[k] for k in np.argsort(start, kind="stable")]
+
+
 def _sample_noise(raw) -> float:
     """Standard deviation of the noise of a sample of `raw` (NaN: missing):
     the robust standard deviation (1.4826 MAD) of the differences of
@@ -1481,6 +1518,149 @@ class PupilNamespace(Namespace["EyeData"]):
                 units="samples",
                 label=f"{eye}_{var}_blinks")
             obj.set_blinks(merged_intervals, eyes=[eye], variables=[var])
+        return obj
+
+    @step
+    @keephistory
+    def blinks_couple_eyes(self, eyes=("left", "right"), tolerance: float=50,
+                           unpaired: str="copy", max_shift=None,
+                           inplace=None) -> "EyeData":
+        """
+        Mask each blink in both eyes.
+
+        The lid covers both eyes at the same time, but the blinks found in
+        the two eyes often differ: one eye's blink ends earlier (and keeps
+        the end of the reopening), or a blink is found in one eye only
+        (the other eye kept enough of the pupil, e.g. a blink that covered
+        it only partly). This method makes the ``"blink"`` layers of the
+        two eyes agree:
+
+        - blinks of the two eyes that overlap or are at most `tolerance`
+          apart are a pair (with chains, e.g. one blink in one eye and two
+          in the other); both eyes get the whole span of the pair, from the
+          first start to the last end
+        - a blink of only one eye is copied into the other eye
+          (`unpaired="copy"`, default) or left as it is (``"keep"``)
+
+        What is a blink is decided by the blink layers (e.g., by the
+        settings of :meth:`blinks_detect`). A blink is never extended or
+        copied into missing samples of the other eye that are not a blink
+        there (e.g., a loss of tracking of that eye): that eye keeps its
+        blinks of the pair (or gets no copy), so that the interpolation
+        does not fill a part of a gap that stays missing. With `max_shift`,
+        a pair where one eye's blinks would be extended by more than this
+        at the start or the end is left as it is. Blinks are cut at
+        excluded periods, and blinks that overlap after coupling are
+        merged.
+
+        Run it after the blinks have their final extent (e.g., after
+        :meth:`blinks_extend_adaptive`) and before they are interpolated.
+        Both eyes must have pupil data without interpolated samples.
+
+        Parameters
+        ----------
+        eyes : tuple
+            the two eyes (default ``("left", "right")``)
+        tolerance : float, str or Quantity
+            largest gap between the blinks of the two eyes of a pair (in
+            ms, or with units; default 50 ms)
+        unpaired : str
+            ``"copy"`` (default): a blink of only one eye is copied into the
+            other; ``"keep"``: it stays in its eye only
+        max_shift : float, str, Quantity or None
+            pairs where the start or the end of one eye's blinks would move
+            by more than this (in ms, or with units) are left as they are;
+            None (default): no limit
+        inplace : bool or None
+            if `True`, make change in-place and return the object
+            if `False`, make and return copy before making changes
+            if `None`, use the object-level setting
+
+        Returns
+        -------
+        :class:`~pypillometry.EyeData`
+            the object with the coupled blinks
+
+        Examples
+        --------
+        >>> d = d.pupil.blinks_detect().pupil.blinks_couple_eyes()  # doctest: +SKIP
+        """
+        self._d._require("pupil")
+        if unpaired not in ("copy", "keep"):
+            raise ValueError(f"unpaired must be 'copy' or 'keep', got {unpaired!r}")
+        eyes = tuple(eyes)
+        if len(eyes) != 2 or eyes[0] == eyes[1]:
+            raise ValueError(f"eyes must be two different eyes, got {eyes!r}")
+        obj = self._d._get_inplace(inplace)
+        missing_eyes = [e for e in eyes if f"{e}_pupil" not in obj.data]
+        if missing_eyes:
+            raise ValueError(f"no pupil data for {', '.join(missing_eyes)}")
+        for e in eyes:
+            if obj.data.get_layer(f"{e}_pupil", "interpolated").any():
+                logger.warning(f"{e}_pupil has interpolated samples; coupling the blinks "
+                               "skipped (couple them before interpolating)")
+                return obj
+        tol = obj._samples(tolerance, rounding="nearest")
+        shift = None if max_shift is None else obj._samples(max_shift, rounding="nearest")
+
+        blinks, inblink, free = {}, {}, {}
+        for e in eyes:
+            key = f"{e}_pupil"
+            iv = obj.get_blinks(e, "pupil", units="samples")[key]
+            bl = np.array([(int(s), int(t)) for s, t in iv], dtype=int).reshape(-1, 2)
+            blinks[e] = bl[np.argsort(bl[:, 0], kind="stable")]
+            inblink[e] = obj.data.get_layer(key, "blink").astype(bool)
+            raw = np.asarray(obj.data[key], dtype=float)
+            gap = ~np.isfinite(raw) | (raw == 0)
+            # cumulative count of missing samples that are not blinks
+            free[e] = np.r_[0, np.cumsum(gap & ~inblink[e])]
+
+        def fits(e, s, t) -> bool:
+            """True if [s, t) has no missing samples of `e` that are not blinks"""
+            return free[e][t] - free[e][s] == 0
+
+        n = len(obj)
+        new = {e: [] for e in eyes}
+        counts = {e: Counter() for e in eyes}
+        for ia, ib in _blink_pairs(blinks[eyes[0]], blinks[eyes[1]], tol):
+            own = {eyes[0]: blinks[eyes[0]][ia], eyes[1]: blinks[eyes[1]][ib]}
+            both = np.concatenate(list(own.values()))
+            s, t = int(max(both[:, 0].min(), 0)), int(min(both[:, 1].max(), n))
+            paired = len(ia) > 0 and len(ib) > 0
+            if paired and shift is not None and any(
+                    own[e][:, 0].min() - s > shift or t - own[e][:, 1].max() > shift
+                    for e in eyes):
+                for e in eyes:
+                    new[e].extend(map(tuple, own[e]))
+                    counts[e]["shift"] += 1
+                continue
+            for e in eyes:
+                if not paired and len(own[e]):
+                    new[e].extend(map(tuple, own[e]))       # the eye with the blink
+                    continue
+                if not paired and unpaired == "keep":
+                    continue
+                if fits(e, s, t):
+                    new[e].append((s, t))
+                    counts[e]["paired" if paired else "copied"] += 1
+                else:
+                    new[e].extend(map(tuple, own[e]))
+                    counts[e]["gap"] += 1
+
+        excl = obj._excluded_mask()
+        for e in eyes:
+            key = f"{e}_pupil"
+            mask = Intervals(new[e], "samples").to_mask(obj).astype(bool) & ~excl
+            obj.set_blinks(Intervals(Intervals.from_mask(mask).intervals, "samples",
+                                     label=f"{key}_blinks"), eyes=[e], variables=["pupil"])
+            c = counts[e]
+            added = int((mask & ~inblink[e]).sum())
+            logger.info(f"{key}: {c['paired']} pairs coupled, {c['copied']} blinks copied "
+                        f"from the other eye; {added * 1000 / obj.fs:.0f} ms added"
+                        + (f"; {c['gap']} not extended or copied (missing samples of this "
+                           "eye that are not blinks)" if c["gap"] else "")
+                        + (f"; {c['shift']} pairs left as they were (more than max_shift)"
+                           if c["shift"] else ""))
         return obj
 
     def _window(self, obj, window) -> tuple:
