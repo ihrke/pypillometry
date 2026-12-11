@@ -433,3 +433,12 @@ class TestRenameCopyKey:
             d.copy_key("left_pupil", "left_pupil")
         d.rename("left_pupil", "left_x", overwrite=True)
         assert list(d) == ["left_x"] and d["left_x"][0] == 1
+
+
+def test_masked_array_keeps_mask():
+    """The mask of a masked array survives construction (EyeDataDict and EyeData)."""
+    a = np.ma.masked_array([1., 999., 3.], mask=[0, 1, 0])
+    d = EyeDataDict(left_pupil=a)
+    assert d.mask["left_pupil"].tolist() == [0, 1, 0]
+    e = pp.EyeData(left_pupil=a, sampling_rate=100)
+    assert e["left_pupil"].mask.tolist() == [False, True, False]

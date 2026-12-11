@@ -441,7 +441,9 @@ class EyeDataDict(MutableMapping, Stateful):
     def __setitem__(self, key: str | tuple[str, str], value: NDArray) -> None:
         if value is None or len(value) == 0:
             return
-        value = np.array(value).astype(float)
+        # the mask of a masked array is kept (``"user"`` layer)
+        mask = np.ma.getmaskarray(value) if isinstance(value, np.ma.MaskedArray) else None
+        value = np.array(np.ma.getdata(value)).astype(float)
         if self.length > 0 and self.shape is not None:
             if value.shape != self.shape:
                 raise ValueError(
@@ -457,6 +459,8 @@ class EyeDataDict(MutableMapping, Stateful):
         self.data[key] = value
         self.layers[key] = np.zeros(self.shape, dtype=LAYER_DTYPE)  # NaN: from the values
         self._init_rec_layers()
+        if mask is not None and mask.any():
+            self.set_mask(key, mask)
 
     def set_with_mask(self, key: Union[str, Tuple[str, str]], value: NDArray, 
                       mask: Optional[NDArray] = None, preserve_mask: bool = False) -> None:
