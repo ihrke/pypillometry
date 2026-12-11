@@ -3140,7 +3140,9 @@ class PupilNamespace(Namespace["EyeData"]):
             spline_knots=knots,
             spline_degree=3,
             fit_intervals=intervals,
-            fit_metrics=fit_metrics
+            fit_metrics=fit_metrics,
+            r=r,
+            d=d,
         )
         
         return calibration

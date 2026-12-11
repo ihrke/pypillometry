@@ -377,6 +377,17 @@ class TestFitForeshorteningMethod:
         
         return data, theta_true, phi_true, r_true, d_true
     
+    def test_fit_with_explicit_distances_is_usable(self):
+        """r and d given to the fit (not in the setup) are kept in the calibration."""
+        data, *_ = self.create_synthetic_data(n_samples=500, fs=100.0)
+        data.experimental_setup = ExperimentalSetup(
+            screen_resolution=(1920, 1080), physical_screen_size=("520 mm", "290 mm"))
+        calib = data.pupil.fit_foreshortening(eye="left", r="60 cm", d="70 cm",
+                                              target_fs=50.0, lowpass_freq=3.0,
+                                              verbose=False)
+        assert (calib.r, calib.d) == (600.0, 700.0)
+        assert np.isfinite(calib.get_correction_factor(960, 540))
+
     def test_fit_no_optimize_warning(self):
         """the optimizer is called without unknown options (bug 1.5)"""
         import warnings

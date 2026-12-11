@@ -442,6 +442,10 @@ class ForeshorteningCalibration:
         Fit quality metrics; :meth:`~pypillometry.eyedata.pupil.PupilNamespace.fit_foreshortening`
         stores 'r2', 'rmse', 'n_samples', 'loss', 'n_iterations' and
         'converged'. Default is an empty dict.
+    r, d : float, optional
+        Eye-to-camera and eye-to-screen distance (mm) used in the fit
+        (:meth:`~pypillometry.eyedata.pupil.PupilNamespace.fit_foreshortening`
+        stores them); if None, those of `experimental_setup` are used
     
     Attributes
     ----------
@@ -463,6 +467,9 @@ class ForeshorteningCalibration:
         Intervals used for fitting, if any
     fit_metrics : dict
         Fit quality metrics (R², RMSE, etc.)
+    r, d : float or None
+        Eye-to-camera and eye-to-screen distance (mm) of the fit (None:
+        those of `experimental_setup`)
     
     Examples
     --------
@@ -511,6 +518,8 @@ class ForeshorteningCalibration:
         spline_degree: int = 3,
         fit_intervals: Optional[Intervals] = None,
         fit_metrics: Optional[Dict] = None,
+        r: Optional[float] = None,
+        d: Optional[float] = None,
     ) -> None:
         """
         Initialize ForeshorteningCalibration.
@@ -535,6 +544,9 @@ class ForeshorteningCalibration:
             Intervals used for fitting
         fit_metrics : dict or None
             Fit quality metrics
+        r, d : float or None
+            Eye-to-camera and eye-to-screen distance (mm) of the fit; if
+            None, those of `experimental_setup`
         """
         from scipy.interpolate import BSpline
         self.eye = eye
@@ -546,6 +558,8 @@ class ForeshorteningCalibration:
         self.spline_degree = spline_degree
         self.fit_intervals = fit_intervals
         self.fit_metrics = fit_metrics if fit_metrics is not None else {}
+        self.r = None if r is None else float(r)
+        self.d = None if d is None else float(d)
         
         # Create BSpline object for efficient evaluation
         self._spline = BSpline(
@@ -621,8 +635,8 @@ class ForeshorteningCalibration:
         ------
         ValueError
             If `from_pixels` is True and the setup has no screen info, or if
-            the setup has no camera position or eye-to-screen distance
-            (r and d are taken from `experimental_setup`).
+            the distances `r` and `d` of the calibration are not set and the
+            setup has no camera position or eye-to-screen distance.
         
         Notes
         -----
@@ -662,8 +676,11 @@ class ForeshorteningCalibration:
         
         # Compute cos(alpha)
         eye_offset = 0.0  # Monocular for now
+        # the distances of the fit (older calibrations have none)
+        r = setup.r if getattr(self, "r", None) is None else self.r
+        d = setup.d if getattr(self, "d", None) is None else self.d
         cos_alpha = _compute_cos_alpha_vectorized(
-            x_mm, y_mm, self.theta, self.phi, setup.r, setup.d, eye_offset
+            x_mm, y_mm, self.theta, self.phi, r, d, eye_offset
         )
         
         # Compute correction factor
