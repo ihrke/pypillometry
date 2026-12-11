@@ -19,7 +19,8 @@ combine the steps first: ``d | (a | b)``, or ``preproc = a | b; d | preproc``.
 
 import functools
 import inspect
-from typing import TYPE_CHECKING, Any, Callable, Iterator, NoReturn, TypeVar, cast, overload
+from typing import (TYPE_CHECKING, Any, Callable, Concatenate, Iterator, NoReturn, ParamSpec,
+                    TypeVar, cast, overload)
 
 from .namespace import Namespace
 
@@ -28,6 +29,8 @@ if TYPE_CHECKING:
 
 # a function; the decorators keep its signature (for type checkers and editors)
 F = TypeVar("F", bound=Callable[..., Any])
+# the parameters of a method (without `self`), for the generic step factories
+P = ParamSpec("P")
 
 
 def step(func: F) -> F:
@@ -59,7 +62,7 @@ def step(func: F) -> F:
     return cast(F, wrapper)
 
 
-def generic_step(method) -> Callable[..., "Step"]:
+def generic_step(method: Callable[Concatenate[Any, P], Any]) -> Callable[P, "Step"]:
     """
     Make the top-level step factory (e.g., ``pp.crop``) for a generic method.
 
@@ -77,17 +80,18 @@ def generic_step(method) -> Callable[..., "Step"]:
     callable
         the step factory
     """
+    name: str = getattr(method, "__name__", repr(method))
     if not getattr(method, "_is_step", False):
-        raise TypeError(f"{method.__name__} is not a step (decorate it with @step)")
+        raise TypeError(f"{name} is not a step (decorate it with @step)")
 
     @functools.wraps(method)
-    def factory(*args, **kwargs) -> "Step":
+    def factory(*args: P.args, **kwargs: P.kwargs) -> "Step":
         return Step(method, args, kwargs)
     sig = inspect.signature(method)
     params = [p for p in list(sig.parameters.values())[1:] if p.name != "inplace"]
     factory.__signature__ = sig.replace(parameters=params)
-    factory.__doc__ = (f"Pipeline step for :meth:`~pypillometry.EyeData.{method.__name__}`"
-                       f" (``d | pp.{method.__name__}(...)``).\n\n"
+    factory.__doc__ = (f"Pipeline step for :meth:`~pypillometry.EyeData.{name}`"
+                       f" (``d | pp.{name}(...)``).\n\n"
                        + inspect.cleandoc(method.__doc__ or ""))
     return factory
 
