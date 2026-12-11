@@ -460,7 +460,9 @@ mean over the trials is the ERPD (bottom, with the standard error):
 
 All channels share the epochs, so trials are selected once for all of
 them: :meth:`~SegmentedEyeData.filter` selects by label or metadata of
-the epochs, :meth:`~SegmentedEyeData.keep` with a boolean array.
+the epochs, :meth:`~SegmentedEyeData.keep` with a boolean array
+(:meth:`~SegmentedEyeData.set_meta` adds metadata columns to select or
+average by).
 :meth:`~SegmentedEyeData.drop_missing` rejects trials with too much
 missing data (with ``policy="strict"``, interpolated samples count as
 missing):

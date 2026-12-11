@@ -772,8 +772,10 @@ segments.</p>
 <p>The dwell time is the number of usable samples in the ROI times the
 sampling interval; masked samples are not counted. Trials without
 usable samples in the window get NaN. For averaged segments, whose
-ROI channels are shares of trials, it is the mean dwell time of the
-trials of each average.</p>
+ROI channels are shares of the usable trials, it is the mean dwell
+time of the trials of each average (each time point weighted by
+its share of usable trials; trials without any usable sample count
+as 0 here).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -790,8 +792,7 @@ that side open; default: the whole segments</p></li>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>a table (column name -&gt; array with one value per trial): the
-onsets, labels and metadata of the epochs (if the segments have
-them) and the dwell time of each eye in ms (<code class="docutils literal notranslate"><span class="pre">&quot;&lt;eye&gt;_&lt;roi</span>
+onsets, labels and metadata of the epochs and the dwell time of each eye in ms (<code class="docutils literal notranslate"><span class="pre">&quot;&lt;eye&gt;_&lt;roi</span>
 <span class="pre">name&gt;&quot;</span></code>), displayed as a table (see <a class="reference internal" href="pypillometry.Table.html#pypillometry.Table" title="pypillometry.Table"><code class="xref py py-class docutils literal notranslate"><span class="pre">Table</span></code></a>)</p>
 </dd>
 </dl>
@@ -834,8 +835,7 @@ default <code class="docutils literal notranslate"><span class="pre">(0,</span> 
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>a table (column name -&gt; array with one value per trial): the
-onsets, labels and metadata of the epochs (if the segments have
-them) and the time of the first entry of each eye in ms
+onsets, labels and metadata of the epochs and the time of the first entry of each eye in ms
 (<code class="docutils literal notranslate"><span class="pre">&quot;&lt;eye&gt;_&lt;roi</span> <span class="pre">name&gt;&quot;</span></code>), displayed as a table (see <a class="reference internal" href="pypillometry.Table.html#pypillometry.Table" title="pypillometry.Table"><code class="xref py py-class docutils literal notranslate"><span class="pre">Table</span></code></a>)</p>
 </dd>
 </dl>

@@ -830,15 +830,14 @@ window.runMermaid = runMermaid;</script>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.units</span><span class="w"> </span><span class="kn">import</span> <span class="n">parse_time</span><span class="p">,</span> <span class="n">_ms_to_samples</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.convenience</span><span class="w"> </span><span class="kn">import</span> <span class="n">_warn_if_ignores_mask</span><span class="p">,</span> <span class="n">_check_accepts_axis</span><span class="p">,</span> <span class="n">_plain_values</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.eyedata.namespace</span><span class="w"> </span><span class="kn">import</span> <span class="n">Namespace</span><span class="p">,</span> <span class="n">accessor</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">.eyedata.eyedatadict</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">LAYER_DTYPE</span><span class="p">,</span> <span class="n">MAX_LAYERS</span><span class="p">,</span> <span class="n">STANDARD_LAYERS</span><span class="p">,</span> <span class="n">_as_policy</span><span class="p">,</span>
-                                  <span class="n">_policy_mask</span><span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.eyedata.eyedatadict</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">LAYER_DTYPE</span><span class="p">,</span> <span class="n">MAX_LAYERS</span><span class="p">,</span> <span class="n">REC_LAYERS</span><span class="p">,</span> <span class="n">STANDARD_LAYERS</span><span class="p">,</span>
+                                  <span class="n">_as_policy</span><span class="p">,</span> <span class="n">_layer_bits</span><span class="p">,</span> <span class="n">_policy_mask</span><span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.templates</span><span class="w"> </span><span class="kn">import</span> <span class="n">render</span><span class="p">,</span> <span class="n">sparkline</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.table</span><span class="w"> </span><span class="kn">import</span> <span class="n">Table</span>
 
 <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">matplotlib.axes</span><span class="w"> </span><span class="kn">import</span> <span class="n">Axes</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">.epochs</span><span class="w"> </span><span class="kn">import</span> <span class="n">Epochs</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">.intervals</span><span class="w"> </span><span class="kn">import</span> <span class="n">Intervals</span>
 
 <span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span>
     <span class="s2">"SegmentedEyeData"</span><span class="p">,</span> <span class="s2">"concat_segments"</span><span class="p">,</span> <span class="s2">"group_segments"</span><span class="p">,</span>
@@ -864,6 +863,37 @@ window.runMermaid = runMermaid;</script>
     <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">atleast_1d</span><span class="p">(</span><span class="n">_ms_to_samples</span><span class="p">(</span><span class="n">eyedata</span><span class="p">,</span> <span class="n">t</span> <span class="o">-</span> <span class="n">dt</span> <span class="o">/</span> <span class="mi">2</span> <span class="o">+</span> <span class="n">dt</span> <span class="o">*</span> <span class="mf">1e-3</span><span class="p">))</span>
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_epoch_samples</span><span class="p">(</span><span class="n">eyedata</span><span class="p">,</span> <span class="n">epochs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Time axis of the segments of `epochs` and, per time point and epoch,</span>
+<span class="sd">    the index of its sample in `eyedata` and whether there is one.</span>
+
+<span class="sd">    Each segment starts at the sample nearest to ``onset + w0`` (see</span>
+<span class="sd">    :func:`_segment_starts`); its time points follow the clock of the</span>
+<span class="sd">    data: the samples are counted in steps of ``1000/fs`` ms (each time</span>
+<span class="sd">    difference rounded to whole steps, so that jitter and drift of the</span>
+<span class="sd">    time stamps do not matter), and a time point without a sample (e.g., a</span>
+<span class="sd">    missing time stamp, or outside the data) has none.</span>
+<span class="sd">    """</span>
+    <span class="n">w0</span><span class="p">,</span> <span class="n">w1</span> <span class="o">=</span> <span class="n">epochs</span><span class="o">.</span><span class="n">window</span>
+    <span class="n">n</span> <span class="o">=</span> <span class="n">eyedata</span><span class="o">.</span><span class="n">_samples</span><span class="p">(</span><span class="n">w1</span> <span class="o">-</span> <span class="n">w0</span><span class="p">,</span> <span class="n">rounding</span><span class="o">=</span><span class="s2">"nearest"</span><span class="p">)</span>
+    <span class="n">tx</span> <span class="o">=</span> <span class="n">w0</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">n</span><span class="p">)</span> <span class="o">*</span> <span class="mf">1000.</span> <span class="o">/</span> <span class="n">eyedata</span><span class="o">.</span><span class="n">fs</span>
+    <span class="n">dt</span> <span class="o">=</span> <span class="mf">1000.</span> <span class="o">/</span> <span class="n">eyedata</span><span class="o">.</span><span class="n">fs</span>
+    <span class="c1"># the step of each sample on the grid of the sampling rate</span>
+    <span class="n">ticks</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">r_</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">cumsum</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">rint</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">diff</span><span class="p">(</span><span class="n">eyedata</span><span class="o">.</span><span class="n">tx</span><span class="p">)</span> <span class="o">/</span> <span class="n">dt</span><span class="p">),</span> <span class="mi">1</span><span class="p">))]</span>
+    <span class="n">nx</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">ticks</span><span class="p">)</span>
+    <span class="n">starts</span> <span class="o">=</span> <span class="n">_segment_starts</span><span class="p">(</span><span class="n">eyedata</span><span class="p">,</span> <span class="n">epochs</span><span class="o">.</span><span class="n">onsets</span> <span class="o">+</span> <span class="n">w0</span><span class="p">)</span>
+    <span class="c1"># step of the start (extrapolated outside the data)</span>
+    <span class="n">first</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">starts</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">,</span> <span class="n">starts</span><span class="p">,</span>
+                     <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">starts</span> <span class="o">&gt;=</span> <span class="n">nx</span><span class="p">,</span> <span class="n">ticks</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="n">starts</span> <span class="o">-</span> <span class="p">(</span><span class="n">nx</span> <span class="o">-</span> <span class="mi">1</span><span class="p">),</span>
+                              <span class="n">ticks</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">starts</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">nx</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)]))</span>
+    <span class="n">target</span> <span class="o">=</span> <span class="n">first</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="p">:]</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">n</span><span class="p">)[:,</span> <span class="kc">None</span><span class="p">]</span>
+    <span class="n">ix</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">searchsorted</span><span class="p">(</span><span class="n">ticks</span><span class="p">,</span> <span class="n">target</span><span class="p">)</span>
+    <span class="n">inside</span> <span class="o">=</span> <span class="p">(</span><span class="n">ix</span> <span class="o">&lt;</span> <span class="n">nx</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">target</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">)</span>
+    <span class="n">inside</span><span class="p">[</span><span class="n">inside</span><span class="p">]</span> <span class="o">=</span> <span class="n">ticks</span><span class="p">[</span><span class="n">ix</span><span class="p">[</span><span class="n">inside</span><span class="p">]]</span> <span class="o">==</span> <span class="n">target</span><span class="p">[</span><span class="n">inside</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">tx</span><span class="p">,</span> <span class="n">ix</span><span class="p">,</span> <span class="n">inside</span>
+
+
 <span class="k">def</span><span class="w"> </span><span class="nf">_extract_epochs</span><span class="p">(</span><span class="n">eyedata</span><span class="p">,</span> <span class="n">epochs</span><span class="p">,</span> <span class="n">variable</span><span class="p">,</span>
                     <span class="n">policy</span><span class="o">=</span><span class="s2">"default"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">ma</span><span class="o">.</span><span class="n">MaskedArray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""</span>
@@ -875,18 +905,15 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    The length and the time axis come from the window: ``w0 + arange(n) *</span>
 <span class="sd">    1000/fs`` ms, with ``n`` the window length in samples (rounded). Each</span>
 <span class="sd">    segment starts at the sample nearest to ``onset + w0`` (see</span>
-<span class="sd">    :func:`_segment_starts`). Parts outside the data are masked (their</span>
-<span class="sd">    values are NaN, their layers 0).</span>
+<span class="sd">    :func:`_segment_starts`) and follows the time stamps (see</span>
+<span class="sd">    :func:`_epoch_samples`). Time points without a sample (outside the</span>
+<span class="sd">    data, or missing time stamps) are masked (their values are NaN, their</span>
+<span class="sd">    layers 0).</span>
 <span class="sd">    """</span>
     <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">isnan</span><span class="p">(</span><span class="n">epochs</span><span class="o">.</span><span class="n">onsets</span><span class="p">)</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"these epochs have no time (their onsets are NaN, e.g., the "</span>
                          <span class="s2">"columns of averaged segments), so no segments can be cut"</span><span class="p">)</span>
-    <span class="n">w0</span><span class="p">,</span> <span class="n">w1</span> <span class="o">=</span> <span class="n">epochs</span><span class="o">.</span><span class="n">window</span>
-    <span class="n">n</span> <span class="o">=</span> <span class="n">eyedata</span><span class="o">.</span><span class="n">_samples</span><span class="p">(</span><span class="n">w1</span> <span class="o">-</span> <span class="n">w0</span><span class="p">,</span> <span class="n">rounding</span><span class="o">=</span><span class="s2">"nearest"</span><span class="p">)</span>
-    <span class="n">tx</span> <span class="o">=</span> <span class="n">w0</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">n</span><span class="p">)</span> <span class="o">*</span> <span class="mf">1000.</span> <span class="o">/</span> <span class="n">eyedata</span><span class="o">.</span><span class="n">fs</span>
-    <span class="n">starts</span> <span class="o">=</span> <span class="n">_segment_starts</span><span class="p">(</span><span class="n">eyedata</span><span class="p">,</span> <span class="n">epochs</span><span class="o">.</span><span class="n">onsets</span> <span class="o">+</span> <span class="n">w0</span><span class="p">)</span>
-    <span class="n">ix</span> <span class="o">=</span> <span class="n">starts</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="p">:]</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">n</span><span class="p">)[:,</span> <span class="kc">None</span><span class="p">]</span>
-    <span class="n">inside</span> <span class="o">=</span> <span class="p">(</span><span class="n">ix</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">ix</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">eyedata</span><span class="o">.</span><span class="n">tx</span><span class="p">))</span>
+    <span class="n">tx</span><span class="p">,</span> <span class="n">ix</span><span class="p">,</span> <span class="n">inside</span> <span class="o">=</span> <span class="n">_epoch_samples</span><span class="p">(</span><span class="n">eyedata</span><span class="p">,</span> <span class="n">epochs</span><span class="p">)</span>
     <span class="n">values</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">ix</span><span class="o">.</span><span class="n">shape</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
     <span class="n">mask</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">ix</span><span class="o">.</span><span class="n">shape</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>
     <span class="n">values</span><span class="p">[</span><span class="n">inside</span><span class="p">]</span> <span class="o">=</span> <span class="n">eyedata</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="n">variable</span><span class="p">][</span><span class="n">ix</span><span class="p">[</span><span class="n">inside</span><span class="p">]]</span>
@@ -897,6 +924,16 @@ window.runMermaid = runMermaid;</script>
     <span class="n">layers</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">ix</span><span class="o">.</span><span class="n">shape</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">LAYER_DTYPE</span><span class="p">)</span>
     <span class="n">layers</span><span class="p">[</span><span class="n">inside</span><span class="p">]</span> <span class="o">=</span> <span class="n">bits</span><span class="p">[</span><span class="n">ix</span><span class="p">[</span><span class="n">inside</span><span class="p">]]</span>
     <span class="k">return</span> <span class="n">tx</span><span class="p">,</span> <span class="n">ma</span><span class="o">.</span><span class="n">masked_array</span><span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="n">mask</span><span class="o">=</span><span class="n">mask</span><span class="p">),</span> <span class="n">layers</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_segment_policy_mask</span><span class="p">(</span><span class="n">bits</span><span class="p">,</span> <span class="n">layer_names</span><span class="p">,</span> <span class="n">policy</span><span class="p">,</span> <span class="n">values</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Mask (True: unusable) of segment layers `bits` under `policy`; the</span>
+<span class="sd">    bits of the recording-wide layers (e.g., excluded periods), which the</span>
+<span class="sd">    segments store with the layers of the channel, mask regardless of</span>
+<span class="sd">    `unless` (as in the data they were cut from)."""</span>
+    <span class="n">rec</span> <span class="o">=</span> <span class="n">LAYER_DTYPE</span><span class="p">(</span><span class="n">_layer_bits</span><span class="p">(</span><span class="n">layer_names</span><span class="p">,</span> <span class="n">REC_LAYERS</span><span class="p">))</span>
+    <span class="n">bits</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">bits</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">LAYER_DTYPE</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">_policy_mask</span><span class="p">(</span><span class="n">bits</span> <span class="o">&amp;</span> <span class="o">~</span><span class="n">rec</span><span class="p">,</span> <span class="n">layer_names</span><span class="p">,</span> <span class="n">policy</span><span class="p">,</span> <span class="n">values</span><span class="p">,</span> <span class="n">rec_layers</span><span class="o">=</span><span class="n">bits</span> <span class="o">&amp;</span> <span class="n">rec</span><span class="p">)</span>
 
 
 <span class="c1">#: internal layer of segments: samples masked by a later step (e.g., a</span>
@@ -912,11 +949,7 @@ window.runMermaid = runMermaid;</script>
 <span class="k">def</span><span class="w"> </span><span class="nf">_extract_values</span><span class="p">(</span><span class="n">eyedata</span><span class="p">,</span> <span class="n">epochs</span><span class="p">,</span> <span class="n">channel</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Values of `channel` in the segments of `epochs` (time points x</span>
 <span class="sd">    epochs; NaN outside the data), as :func:`_extract_epochs`."""</span>
-    <span class="n">w0</span><span class="p">,</span> <span class="n">w1</span> <span class="o">=</span> <span class="n">epochs</span><span class="o">.</span><span class="n">window</span>
-    <span class="n">n</span> <span class="o">=</span> <span class="n">eyedata</span><span class="o">.</span><span class="n">_samples</span><span class="p">(</span><span class="n">w1</span> <span class="o">-</span> <span class="n">w0</span><span class="p">,</span> <span class="n">rounding</span><span class="o">=</span><span class="s2">"nearest"</span><span class="p">)</span>
-    <span class="n">starts</span> <span class="o">=</span> <span class="n">_segment_starts</span><span class="p">(</span><span class="n">eyedata</span><span class="p">,</span> <span class="n">epochs</span><span class="o">.</span><span class="n">onsets</span> <span class="o">+</span> <span class="n">w0</span><span class="p">)</span>
-    <span class="n">ix</span> <span class="o">=</span> <span class="n">starts</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="p">:]</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">n</span><span class="p">)[:,</span> <span class="kc">None</span><span class="p">]</span>
-    <span class="n">inside</span> <span class="o">=</span> <span class="p">(</span><span class="n">ix</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">ix</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">eyedata</span><span class="o">.</span><span class="n">tx</span><span class="p">))</span>
+    <span class="n">_</span><span class="p">,</span> <span class="n">ix</span><span class="p">,</span> <span class="n">inside</span> <span class="o">=</span> <span class="n">_epoch_samples</span><span class="p">(</span><span class="n">eyedata</span><span class="p">,</span> <span class="n">epochs</span><span class="p">)</span>
     <span class="n">values</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">ix</span><span class="o">.</span><span class="n">shape</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
     <span class="n">values</span><span class="p">[</span><span class="n">inside</span><span class="p">]</span> <span class="o">=</span> <span class="n">eyedata</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="n">channel</span><span class="p">][</span><span class="n">ix</span><span class="p">[</span><span class="n">inside</span><span class="p">]]</span>
     <span class="k">return</span> <span class="n">values</span>
@@ -990,26 +1023,6 @@ window.runMermaid = runMermaid;</script>
     <span class="k">return</span> <span class="n">out</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_keep_epochs</span><span class="p">(</span><span class="n">epochs</span><span class="p">,</span> <span class="n">mask</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"Epochs | Intervals | None"</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""The epochs (Epochs, Intervals or None) where `mask` is True."""</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">.epochs</span><span class="w"> </span><span class="kn">import</span> <span class="n">Epochs</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">.intervals</span><span class="w"> </span><span class="kn">import</span> <span class="n">Intervals</span>
-    <span class="k">if</span> <span class="n">epochs</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">return</span> <span class="kc">None</span>
-    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">epochs</span><span class="p">,</span> <span class="n">Epochs</span><span class="p">):</span>
-        <span class="k">return</span> <span class="n">epochs</span><span class="o">.</span><span class="n">keep</span><span class="p">(</span><span class="n">mask</span><span class="p">)</span>
-    <span class="c1"># Intervals (segments from old files that were not event-locked)</span>
-    <span class="n">idx</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">mask</span><span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">pick</span><span class="p">(</span><span class="n">values</span><span class="p">):</span>
-        <span class="k">return</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">values</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">[</span><span class="n">values</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">idx</span><span class="p">]</span>
-    <span class="n">meta</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">epochs</span><span class="o">.</span><span class="n">event_meta</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> \
-        <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">v</span><span class="p">)[</span><span class="n">idx</span><span class="p">]</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">epochs</span><span class="o">.</span><span class="n">event_meta</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
-    <span class="k">return</span> <span class="n">Intervals</span><span class="p">(</span><span class="n">pick</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="n">epochs</span><span class="o">.</span><span class="n">intervals</span><span class="p">)),</span> <span class="n">units</span><span class="o">=</span><span class="n">epochs</span><span class="o">.</span><span class="n">units</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="n">epochs</span><span class="o">.</span><span class="n">label</span><span class="p">,</span>
-                     <span class="n">event_labels</span><span class="o">=</span><span class="n">pick</span><span class="p">(</span><span class="n">epochs</span><span class="o">.</span><span class="n">event_labels</span><span class="p">),</span>
-                     <span class="n">event_onsets</span><span class="o">=</span><span class="n">pick</span><span class="p">(</span><span class="n">epochs</span><span class="o">.</span><span class="n">event_onsets</span><span class="p">),</span> <span class="n">event_meta</span><span class="o">=</span><span class="n">meta</span><span class="p">)</span>
-
-
 <span class="k">def</span><span class="w"> </span><span class="nf">_policy_key</span><span class="p">(</span><span class="n">policy</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""What a mask policy masks (its name does not matter), to compare policies."""</span>
     <span class="k">if</span> <span class="n">policy</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
@@ -1065,6 +1078,10 @@ window.runMermaid = runMermaid;</script>
     <span class="k">if</span> <span class="n">window</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">&lt;</span> <span class="n">lo</span> <span class="ow">or</span> <span class="n">window</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">&gt;</span> <span class="n">hi</span> <span class="o">+</span> <span class="n">step</span> <span class="o">/</span> <span class="mi">2</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"baseline window (</span><span class="si">{</span><span class="n">window</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">window</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2">) ms is not "</span>
                          <span class="sa">f</span><span class="s2">"within the segments; </span><span class="si">{</span><span class="n">seg</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">_window_mask</span><span class="p">(</span><span class="n">tx</span><span class="p">,</span> <span class="n">window</span><span class="p">)</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"baseline window (</span><span class="si">{</span><span class="n">window</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">window</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2">) ms contains "</span>
+                         <span class="sa">f</span><span class="s2">"no time point of the segments (start inclusive, end "</span>
+                         <span class="sa">f</span><span class="s2">"exclusive); </span><span class="si">{</span><span class="n">seg</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_window_mask</span><span class="p">(</span><span class="n">tx</span><span class="p">,</span> <span class="n">window</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
@@ -1107,6 +1124,31 @@ window.runMermaid = runMermaid;</script>
     <span class="k">if</span> <span class="n">window</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">window</span> <span class="o">=</span> <span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">tx</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span> <span class="nb">float</span><span class="p">(</span><span class="n">tx</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span> <span class="o">+</span> <span class="n">_time_step</span><span class="p">(</span><span class="n">tx</span><span class="p">,</span> <span class="n">sampling_rate</span><span class="p">))</span>
     <span class="k">return</span> <span class="n">Epochs</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">),</span> <span class="n">window</span><span class="p">,</span> <span class="n">labels</span><span class="o">=</span><span class="n">labels</span><span class="p">,</span> <span class="n">meta</span><span class="o">=</span><span class="n">meta</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="n">label</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_as_epochs</span><span class="p">(</span><span class="n">epochs</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="n">tx</span><span class="p">,</span> <span class="n">sampling_rate</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"Epochs"</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    The Epochs of `n` segments with time axis `tx` from `epochs`: Epochs</span>
+<span class="sd">    as they are; None -&gt; Epochs without a time; Intervals (segments from</span>
+<span class="sd">    old files that were not event-locked) -&gt; Epochs whose spans start where</span>
+<span class="sd">    the intervals start (no time if they are in sample indices), with their</span>
+<span class="sd">    labels and metadata.</span>
+<span class="sd">    """</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">.epochs</span><span class="w"> </span><span class="kn">import</span> <span class="n">Epochs</span>
+    <span class="k">if</span> <span class="n">epochs</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">_untimed_epochs</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">tx</span><span class="p">,</span> <span class="n">sampling_rate</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">epochs</span><span class="p">,</span> <span class="n">Epochs</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">epochs</span>
+    <span class="n">labels</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">epochs</span><span class="o">.</span><span class="n">event_labels</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> \
+        <span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">lab</span><span class="p">)</span> <span class="k">for</span> <span class="n">lab</span> <span class="ow">in</span> <span class="n">epochs</span><span class="o">.</span><span class="n">event_labels</span><span class="p">]</span>
+    <span class="n">ep</span> <span class="o">=</span> <span class="n">_untimed_epochs</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">tx</span><span class="p">,</span> <span class="n">sampling_rate</span><span class="p">,</span> <span class="n">labels</span><span class="o">=</span><span class="n">labels</span><span class="p">,</span> <span class="n">meta</span><span class="o">=</span><span class="n">epochs</span><span class="o">.</span><span class="n">event_meta</span><span class="p">,</span>
+                         <span class="n">label</span><span class="o">=</span><span class="n">epochs</span><span class="o">.</span><span class="n">label</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">epochs</span><span class="o">.</span><span class="n">units</span> <span class="o">==</span> <span class="s2">"samples"</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">ep</span>
+    <span class="n">starts</span> <span class="o">=</span> <span class="n">parse_time</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">epochs</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)[:,</span> <span class="mi">0</span><span class="p">],</span> <span class="n">to</span><span class="o">=</span><span class="s2">"ms"</span><span class="p">,</span>
+                        <span class="n">default</span><span class="o">=</span><span class="n">epochs</span><span class="o">.</span><span class="n">units</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">Epochs</span><span class="p">(</span><span class="n">starts</span> <span class="o">-</span> <span class="n">ep</span><span class="o">.</span><span class="n">window</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">ep</span><span class="o">.</span><span class="n">window</span><span class="p">,</span>
+                  <span class="n">labels</span><span class="o">=</span><span class="n">labels</span><span class="p">,</span> <span class="n">meta</span><span class="o">=</span><span class="n">epochs</span><span class="o">.</span><span class="n">event_meta</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="n">epochs</span><span class="o">.</span><span class="n">label</span><span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_all_equal</span><span class="p">(</span><span class="n">values</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
@@ -1165,8 +1207,9 @@ window.runMermaid = runMermaid;</script>
 
 <span class="sd">    Without errors (`se` 0), both are the mean and the standard error of</span>
 <span class="sd">    the mean (SEM). Masked values are left out; with no value, the mean is</span>
-<span class="sd">    masked; with one, the mean is the value and its standard error NaN (as</span>
-<span class="sd">    the SEM).</span>
+<span class="sd">    masked; with one, the mean is the value and its standard error the</span>
+<span class="sd">    error of the value (the spread of the quantities is unknown), or NaN</span>
+<span class="sd">    (as the SEM) if the value has no error.</span>
 <span class="sd">    """</span>
     <span class="k">if</span> <span class="n">weighting</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"precision"</span><span class="p">,</span> <span class="s2">"equal"</span><span class="p">):</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"unknown weighting </span><span class="si">{</span><span class="n">weighting</span><span class="si">!r}</span><span class="s2">; use 'precision' or 'equal'"</span><span class="p">)</span>
@@ -1194,7 +1237,9 @@ window.runMermaid = runMermaid;</script>
             <span class="n">err</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">valid</span><span class="p">,</span> <span class="n">denom</span><span class="p">,</span> <span class="mf">0.</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">))</span> <span class="o">/</span> <span class="n">n</span>
     <span class="n">one</span> <span class="o">=</span> <span class="n">n</span> <span class="o">==</span> <span class="mi">1</span>
     <span class="n">mean</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">one</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nansum</span><span class="p">(</span><span class="n">xv</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span> <span class="n">mean</span><span class="p">)</span>
-    <span class="n">err</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">n</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span> <span class="n">err</span><span class="p">)</span>
+    <span class="c1"># one value: its own error if it has one (s2 is 0 for the others)</span>
+    <span class="n">single</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">s2</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">))</span>
+    <span class="n">err</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">n</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">one</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">single</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">),</span> <span class="n">single</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">),</span> <span class="n">err</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">ma</span><span class="o">.</span><span class="n">masked_array</span><span class="p">(</span><span class="n">mean</span><span class="p">,</span> <span class="n">mask</span><span class="o">=</span><span class="n">n</span> <span class="o">==</span> <span class="mi">0</span><span class="p">),</span> <span class="n">err</span>
 
 
@@ -1243,7 +1288,9 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">            units (e.g., ``(-200, 0) * u.ms``):</span>
 
 <span class="sd">            - If None, no baseline correction is applied</span>
-<span class="sd">            - If tuple (start, end), the mean value in this time window is subtracted</span>
+<span class="sd">            - If tuple (start, end), the mean value in this time window is</span>
+<span class="sd">              subtracted (the time points from start, inclusive, to end,</span>
+<span class="sd">              exclusive)</span>
 <span class="sd">            - If float, the value at the time point closest to this value is used</span>
 
 <span class="sd">            Default is 0 (baseline at event onset).</span>
@@ -1257,7 +1304,9 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">            baseline: for a window, the mean `se` of its samples (an upper</span>
 <span class="sd">            bound, as the errors of neighbouring reconstructed samples are</span>
 <span class="sd">            correlated), taken as independent of the error of each value;</span>
-<span class="sd">            for ``"divide"`` and ``"percent"``, to first order</span>
+<span class="sd">            for ``"divide"`` and ``"percent"``, to first order. For a</span>
+<span class="sd">            single time point, the `se` at that time point is 0 (the value</span>
+<span class="sd">            is its own baseline)</span>
 <span class="sd">        eyes : str or list of str, optional</span>
 <span class="sd">            eyes whose pupil channels are corrected (default: all)</span>
 <span class="sd">        inplace : bool or None, optional</span>
@@ -1318,13 +1367,13 @@ window.runMermaid = runMermaid;</script>
                 <span class="n">base</span> <span class="o">=</span> <span class="n">arr</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
                 <span class="n">base_err</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">err</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">err</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
             <span class="k">else</span><span class="p">:</span>
-                <span class="c1"># time window</span>
-                <span class="n">i0</span><span class="p">,</span> <span class="n">i1</span> <span class="o">=</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">argmin</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">bw</span> <span class="o">-</span> <span class="n">seg</span><span class="o">.</span><span class="n">tx</span><span class="p">))</span> <span class="k">for</span> <span class="n">bw</span> <span class="ow">in</span> <span class="n">window</span><span class="p">)</span>
-                <span class="n">base</span> <span class="o">=</span> <span class="n">arr</span><span class="p">[</span><span class="n">i0</span><span class="p">:</span><span class="n">i1</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+                <span class="c1"># time window (start inclusive, end exclusive)</span>
+                <span class="n">sel</span> <span class="o">=</span> <span class="n">_window_mask</span><span class="p">(</span><span class="n">seg</span><span class="o">.</span><span class="n">tx</span><span class="p">,</span> <span class="n">window</span><span class="p">)</span>
+                <span class="n">base</span> <span class="o">=</span> <span class="n">arr</span><span class="p">[</span><span class="n">sel</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
                 <span class="c1"># the errors of reconstructed samples are correlated: the</span>
                 <span class="c1"># mean of their se is an upper bound of the se of the mean</span>
                 <span class="n">base_err</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">err</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">ma</span><span class="o">.</span><span class="n">filled</span><span class="p">(</span><span class="n">ma</span><span class="o">.</span><span class="n">masked_array</span><span class="p">(</span>
-                    <span class="n">err</span><span class="p">[</span><span class="n">i0</span><span class="p">:</span><span class="n">i1</span><span class="p">],</span> <span class="n">mask</span><span class="o">=</span><span class="n">ma</span><span class="o">.</span><span class="n">getmaskarray</span><span class="p">(</span><span class="n">arr</span><span class="p">[</span><span class="n">i0</span><span class="p">:</span><span class="n">i1</span><span class="p">]))</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">),</span> <span class="mf">0.</span><span class="p">)</span>
+                    <span class="n">err</span><span class="p">[</span><span class="n">sel</span><span class="p">],</span> <span class="n">mask</span><span class="o">=</span><span class="n">ma</span><span class="o">.</span><span class="n">getmaskarray</span><span class="p">(</span><span class="n">arr</span><span class="p">[</span><span class="n">sel</span><span class="p">]))</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">),</span> <span class="mf">0.</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">method</span> <span class="o">==</span> <span class="s2">"subtract"</span><span class="p">:</span>
                 <span class="n">new</span> <span class="o">=</span> <span class="n">arr</span> <span class="o">-</span> <span class="n">base</span>
             <span class="k">elif</span> <span class="n">method</span> <span class="o">==</span> <span class="s2">"divide"</span><span class="p">:</span>
@@ -1343,6 +1392,9 @@ window.runMermaid = runMermaid;</script>
                             <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">ma</span><span class="o">.</span><span class="n">getdata</span><span class="p">(</span><span class="n">base</span><span class="p">))</span>
                     <span class="n">errors</span><span class="p">[</span><span class="n">ch</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">ma</span><span class="o">.</span><span class="n">getmaskarray</span><span class="p">(</span><span class="n">new</span><span class="p">),</span> <span class="mf">0.</span><span class="p">,</span> <span class="n">e</span><span class="p">)</span> <span class="o">*</span> \
                         <span class="p">(</span><span class="mf">100.</span> <span class="k">if</span> <span class="n">method</span> <span class="o">==</span> <span class="s2">"percent"</span> <span class="k">else</span> <span class="mf">1.</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">ndim</span><span class="p">(</span><span class="n">window</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+                    <span class="c1"># the baseline itself: x - x (or x / x) has no error</span>
+                    <span class="n">errors</span><span class="p">[</span><span class="n">ch</span><span class="p">][</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="mf">0.</span>
         <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Baseline correction (</span><span class="si">{</span><span class="n">method</span><span class="si">}</span><span class="s2">) applied using window </span><span class="si">{</span><span class="n">window</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 
         <span class="k">if</span> <span class="n">inplace</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
@@ -1510,11 +1562,8 @@ window.runMermaid = runMermaid;</script>
         <span class="k">return</span> <span class="p">[</span><span class="n">_split_channel</span><span class="p">(</span><span class="n">ch</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">ch</span> <span class="ow">in</span> <span class="n">chs</span><span class="p">]</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_table</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">values</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Table</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Table with the epochs' onsets, labels and metadata (if the</span>
-<span class="sd">        segments have Epochs) and `values`."""</span>
-        <span class="kn">from</span><span class="w"> </span><span class="nn">.epochs</span><span class="w"> </span><span class="kn">import</span> <span class="n">Epochs</span>
-        <span class="n">ep</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_d</span><span class="o">.</span><span class="n">epochs</span>
-        <span class="n">columns</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">ep</span><span class="o">.</span><span class="n">events</span><span class="o">.</span><span class="n">to_table</span><span class="p">())</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">ep</span><span class="p">,</span> <span class="n">Epochs</span><span class="p">)</span> <span class="k">else</span> <span class="p">{}</span>
+<span class="w">        </span><span class="sd">"""Table with the epochs' onsets, labels and metadata and `values`."""</span>
+        <span class="n">columns</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_d</span><span class="o">.</span><span class="n">epochs</span><span class="o">.</span><span class="n">events</span><span class="o">.</span><span class="n">to_table</span><span class="p">())</span>
         <span class="n">columns</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">values</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">Table</span><span class="p">(</span><span class="n">columns</span><span class="p">)</span>
 
@@ -1594,8 +1643,10 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        The dwell time is the number of usable samples in the ROI times the</span>
 <span class="sd">        sampling interval; masked samples are not counted. Trials without</span>
 <span class="sd">        usable samples in the window get NaN. For averaged segments, whose</span>
-<span class="sd">        ROI channels are shares of trials, it is the mean dwell time of the</span>
-<span class="sd">        trials of each average.</span>
+<span class="sd">        ROI channels are shares of the usable trials, it is the mean dwell</span>
+<span class="sd">        time of the trials of each average (each time point weighted by</span>
+<span class="sd">        its share of usable trials; trials without any usable sample count</span>
+<span class="sd">        as 0 here).</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
@@ -1613,8 +1664,7 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        -------</span>
 <span class="sd">        Table</span>
 <span class="sd">            a table (column name -&gt; array with one value per trial): the</span>
-<span class="sd">            onsets, labels and metadata of the epochs (if the segments have</span>
-<span class="sd">            them) and the dwell time of each eye in ms (``"&lt;eye&gt;_&lt;roi</span>
+<span class="sd">            onsets, labels and metadata of the epochs and the dwell time of each eye in ms (``"&lt;eye&gt;_&lt;roi</span>
 <span class="sd">            name&gt;"``), displayed as a table (see :class:`~pypillometry.Table`)</span>
 
 <span class="sd">        Examples</span>
@@ -1635,8 +1685,13 @@ window.runMermaid = runMermaid;</script>
         <span class="n">values</span> <span class="o">=</span> <span class="p">{}</span>
         <span class="k">for</span> <span class="n">eye</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_roi_eyes</span><span class="p">(</span><span class="n">roi</span><span class="p">,</span> <span class="n">eyes</span><span class="p">):</span>
             <span class="n">hits</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_roi_data</span><span class="p">(</span><span class="n">roi</span><span class="p">,</span> <span class="n">eye</span><span class="p">)[</span><span class="n">sel</span><span class="p">]</span>
-            <span class="n">n_in</span> <span class="o">=</span> <span class="n">ma</span><span class="o">.</span><span class="n">filled</span><span class="p">(</span><span class="n">ma</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">hits</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
-            <span class="n">values</span><span class="p">[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">eye</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">n_in</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span> <span class="o">*</span> <span class="n">step</span>
+            <span class="n">ch</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">eye</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span>
+            <span class="c1"># share of the usable trials at each time point (averages)</span>
+            <span class="n">share</span> <span class="o">=</span> <span class="p">(</span><span class="n">seg</span><span class="o">.</span><span class="n">_valid_share</span><span class="p">(</span><span class="n">ch</span><span class="p">)[</span><span class="n">sel</span><span class="p">]</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">roi</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span>
+                     <span class="k">else</span> <span class="mf">1.</span> <span class="o">-</span> <span class="n">ma</span><span class="o">.</span><span class="n">getmaskarray</span><span class="p">(</span><span class="n">hits</span><span class="p">))</span>
+            <span class="n">n_in</span> <span class="o">=</span> <span class="p">(</span><span class="n">ma</span><span class="o">.</span><span class="n">filled</span><span class="p">(</span><span class="n">hits</span><span class="p">,</span> <span class="mf">0.</span><span class="p">)</span> <span class="o">*</span> <span class="n">share</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+            <span class="n">n_in</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">ma</span><span class="o">.</span><span class="n">getmaskarray</span><span class="p">(</span><span class="n">hits</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span> <span class="n">n_in</span><span class="p">)</span>
+            <span class="n">values</span><span class="p">[</span><span class="n">ch</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">n_in</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span> <span class="o">*</span> <span class="n">step</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_table</span><span class="p">(</span><span class="n">values</span><span class="p">)</span></div>
 
 
@@ -1669,8 +1724,7 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        -------</span>
 <span class="sd">        Table</span>
 <span class="sd">            a table (column name -&gt; array with one value per trial): the</span>
-<span class="sd">            onsets, labels and metadata of the epochs (if the segments have</span>
-<span class="sd">            them) and the time of the first entry of each eye in ms</span>
+<span class="sd">            onsets, labels and metadata of the epochs and the time of the first entry of each eye in ms</span>
 <span class="sd">            (``"&lt;eye&gt;_&lt;roi name&gt;"``), displayed as a table (see :class:`~pypillometry.Table`)</span>
 
 <span class="sd">        Examples</span>
@@ -1843,9 +1897,8 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        array of shape (time points, segments); arrays that are not masked</span>
 <span class="sd">        arrays are masked where they are NaN</span>
 <span class="sd">    epochs : Epochs, optional</span>
-<span class="sd">        the epochs the segments were cut from (one per segment); segments</span>
-<span class="sd">        from old files made from intervals that were not event-locked keep</span>
-<span class="sd">        these Intervals</span>
+<span class="sd">        the epochs the segments were cut from (one per segment); if None,</span>
+<span class="sd">        Epochs without a time (NaN onsets) and without metadata</span>
 <span class="sd">    sampling_rate : float, optional</span>
 <span class="sd">        sampling rate in Hz</span>
 <span class="sd">    valid_share : dict, optional</span>
@@ -1893,7 +1946,8 @@ window.runMermaid = runMermaid;</script>
     <span class="n">pupil</span> <span class="o">=</span> <span class="n">accessor</span><span class="p">(</span><span class="n">SegmentedPupilNamespace</span><span class="p">)</span>
     <span class="n">gaze</span> <span class="o">=</span> <span class="n">accessor</span><span class="p">(</span><span class="n">SegmentedGazeNamespace</span><span class="p">)</span>
 
-    <span class="c1"># state (see pypillometry.state); `epochs` is Epochs or Intervals</span>
+    <span class="c1"># state (see pypillometry.state); `epochs` is Epochs (older states may have</span>
+    <span class="c1"># None or Intervals, see _set_state)</span>
     <span class="n">_STATE_FIELDS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"name"</span><span class="p">,</span> <span class="s2">"tx"</span><span class="p">,</span> <span class="p">(</span><span class="s2">"data"</span><span class="p">,</span> <span class="s2">"dict:masked"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"epochs"</span><span class="p">,</span> <span class="s2">"tagged"</span><span class="p">),</span>
                      <span class="s2">"sampling_rate"</span><span class="p">,</span> <span class="s2">"valid_share"</span><span class="p">,</span> <span class="s2">"se"</span><span class="p">,</span> <span class="s2">"layers"</span><span class="p">,</span> <span class="s2">"layer_names"</span><span class="p">,</span>
                      <span class="p">(</span><span class="s2">"policy"</span><span class="p">,</span> <span class="s2">"policy"</span><span class="p">))</span>
@@ -1922,7 +1976,7 @@ window.runMermaid = runMermaid;</script>
             <span class="bp">self</span><span class="p">[</span><span class="n">channel</span><span class="p">]</span> <span class="o">=</span> <span class="n">values</span>
         <span class="k">if</span> <span class="n">epochs</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">epochs</span><span class="p">)</span> <span class="o">!=</span> <span class="bp">self</span><span class="o">.</span><span class="n">n_segments</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">epochs</span><span class="p">)</span><span class="si">}</span><span class="s2"> epochs for </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">n_segments</span><span class="si">}</span><span class="s2"> segments"</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">epochs</span> <span class="o">=</span> <span class="n">epochs</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">epochs</span> <span class="o">=</span> <span class="n">_as_epochs</span><span class="p">(</span><span class="n">epochs</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">n_segments</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">tx</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">sampling_rate</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">channel</span><span class="p">,</span> <span class="n">share</span> <span class="ow">in</span> <span class="p">(</span><span class="n">valid_share</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
             <span class="n">share</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">share</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">share</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="bp">self</span><span class="p">[</span><span class="n">channel</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span><span class="p">:</span>
@@ -1946,6 +2000,11 @@ window.runMermaid = runMermaid;</script>
                 <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"layers of channel </span><span class="si">{</span><span class="n">channel</span><span class="si">!r}</span><span class="s2"> have bits that are not "</span>
                                  <span class="sa">f</span><span class="s2">"in layer_names (</span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">layer_names</span><span class="p">)</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="s1">'none'</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">layers</span><span class="p">[</span><span class="n">channel</span><span class="p">]</span> <span class="o">=</span> <span class="n">bits</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">LAYER_DTYPE</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_set_state</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">st</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">_set_state</span><span class="p">(</span><span class="n">st</span><span class="p">)</span>
+        <span class="c1"># older states may have no epochs or Intervals</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">epochs</span> <span class="o">=</span> <span class="n">_as_epochs</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">epochs</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">n_segments</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">tx</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">sampling_rate</span><span class="p">)</span>
 
 <div class="viewcode-block" id="SegmentedEyeData.set_se">
 <a class="viewcode-back" href="../../api/generated/pypillometry.SegmentedEyeData.html#pypillometry.SegmentedEyeData.set_se">[docs]</a>
@@ -2015,6 +2074,12 @@ window.runMermaid = runMermaid;</script>
 <span class="w">        </span><span class="sd">"""Time window in ms as (first, last time point)."""</span>
         <span class="k">return</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">tx</span><span class="o">.</span><span class="n">min</span><span class="p">(),</span> <span class="bp">self</span><span class="o">.</span><span class="n">tx</span><span class="o">.</span><span class="n">max</span><span class="p">())</span>
 
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">meta</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""Metadata of the segments (the metadata of their :attr:`epochs`,</span>
+<span class="sd">        column name -&gt; array with one value per segment; read-only)."""</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">epochs</span><span class="o">.</span><span class="n">meta</span>
+
     <span class="k">def</span><span class="w"> </span><span class="fm">__getitem__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">channel</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ma</span><span class="o">.</span><span class="n">MaskedArray</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""The segments of `channel` (masked array, time points x segments)."""</span>
         <span class="k">try</span><span class="p">:</span>
@@ -2040,6 +2105,10 @@ window.runMermaid = runMermaid;</script>
         <span class="k">if</span> <span class="n">others</span> <span class="ow">and</span> <span class="n">values</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">!=</span> <span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="n">others</span><span class="p">[</span><span class="mi">0</span><span class="p">]]</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"channel </span><span class="si">{</span><span class="n">channel</span><span class="si">!r}</span><span class="s2"> has </span><span class="si">{</span><span class="n">values</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s2"> segments, "</span>
                              <span class="sa">f</span><span class="s2">"the others </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="n">others</span><span class="p">[</span><span class="mi">0</span><span class="p">]]</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="n">epochs</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"epochs"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>   <span class="c1"># none yet in the constructor</span>
+        <span class="k">if</span> <span class="n">epochs</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">values</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">epochs</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"channel </span><span class="si">{</span><span class="n">channel</span><span class="si">!r}</span><span class="s2"> has </span><span class="si">{</span><span class="n">values</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s2"> segments, "</span>
+                             <span class="sa">f</span><span class="s2">"but there are </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">epochs</span><span class="p">)</span><span class="si">}</span><span class="s2"> epochs"</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="n">channel</span><span class="p">]</span> <span class="o">=</span> <span class="n">values</span>
         <span class="c1"># a channel that is replaced keeps its share of usable trials (none</span>
         <span class="c1"># where it is masked now)</span>
@@ -2166,7 +2235,7 @@ window.runMermaid = runMermaid;</script>
         <span class="n">new</span><span class="o">.</span><span class="n">valid_share</span> <span class="o">=</span> <span class="p">{</span><span class="n">ch</span><span class="p">:</span> <span class="n">share</span><span class="p">[:,</span> <span class="n">mask</span><span class="p">]</span> <span class="k">for</span> <span class="n">ch</span><span class="p">,</span> <span class="n">share</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">valid_share</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
         <span class="n">new</span><span class="o">.</span><span class="n">se</span> <span class="o">=</span> <span class="p">{</span><span class="n">ch</span><span class="p">:</span> <span class="n">err</span><span class="p">[:,</span> <span class="n">mask</span><span class="p">]</span> <span class="k">for</span> <span class="n">ch</span><span class="p">,</span> <span class="n">err</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">se</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
         <span class="n">new</span><span class="o">.</span><span class="n">layers</span> <span class="o">=</span> <span class="p">{</span><span class="n">ch</span><span class="p">:</span> <span class="n">bits</span><span class="p">[:,</span> <span class="n">mask</span><span class="p">]</span> <span class="k">for</span> <span class="n">ch</span><span class="p">,</span> <span class="n">bits</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">layers</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
-        <span class="n">new</span><span class="o">.</span><span class="n">epochs</span> <span class="o">=</span> <span class="n">_keep_epochs</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">epochs</span><span class="p">,</span> <span class="n">mask</span><span class="p">)</span>
+        <span class="n">new</span><span class="o">.</span><span class="n">epochs</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">epochs</span><span class="o">.</span><span class="n">keep</span><span class="p">(</span><span class="n">mask</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">new</span>
 
 <div class="viewcode-block" id="SegmentedEyeData.keep">
@@ -2234,11 +2303,6 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        SegmentedEyeData</span>
 <span class="sd">            new object with the selected segments (and their epochs)</span>
 
-<span class="sd">        Raises</span>
-<span class="sd">        ------</span>
-<span class="sd">        ValueError</span>
-<span class="sd">            if the segments have no Epochs (e.g., from old files)</span>
-
 <span class="sd">        Examples</span>
 <span class="sd">        --------</span>
 <span class="sd">        &gt;&gt;&gt; import pypillometry as pp</span>
@@ -2250,10 +2314,54 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        &gt;&gt;&gt; seg.filter(half="first").n_segments</span>
 <span class="sd">        5</span>
 <span class="sd">        """</span>
-        <span class="kn">from</span><span class="w"> </span><span class="nn">.epochs</span><span class="w"> </span><span class="kn">import</span> <span class="n">Epochs</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">epochs</span><span class="p">,</span> <span class="n">Epochs</span><span class="p">):</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"the segments have no epochs to select from; use keep()"</span><span class="p">)</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_take</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">epochs</span><span class="o">.</span><span class="n">events</span><span class="o">.</span><span class="n">_filter_mask</span><span class="p">(</span><span class="n">selector</span><span class="p">,</span> <span class="n">exact</span><span class="p">,</span> <span class="o">**</span><span class="n">conditions</span><span class="p">))</span></div>
+
+
+<div class="viewcode-block" id="SegmentedEyeData.set_meta">
+<a class="viewcode-back" href="../../api/generated/pypillometry.SegmentedEyeData.html#pypillometry.SegmentedEyeData.set_meta">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">set_meta</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">values</span><span class="p">,</span> <span class="n">select</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                 <span class="n">exact</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'SegmentedEyeData'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        New segments with a metadata column set (in the metadata of their</span>
+<span class="sd">        :attr:`epochs`, see :meth:`Events.set_meta</span>
+<span class="sd">        &lt;pypillometry.Events.set_meta&gt;`).</span>
+
+<span class="sd">        The column can be used like the other metadata, e.g., to select</span>
+<span class="sd">        segments (:meth:`filter`) or to average them (:meth:`average`).</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        name : str</span>
+<span class="sd">            name of the column (a new or an existing one)</span>
+<span class="sd">        values : scalar or array-like</span>
+<span class="sd">            one value for all (selected) segments, or one value per segment</span>
+<span class="sd">            (or per selected segment, if `select` is given); None or NaN for</span>
+<span class="sd">            missing values</span>
+<span class="sd">        select : str, callable, tuple or boolean array, optional</span>
+<span class="sd">            only set the values of these segments (selected by their epochs as</span>
+<span class="sd">            with :meth:`filter`); the others keep their value (or get a</span>
+<span class="sd">            missing value, for a new column)</span>
+<span class="sd">        exact : bool, optional</span>
+<span class="sd">            if True, a string `select` matches only labels equal to it</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        SegmentedEyeData</span>
+<span class="sd">            new object with the column set</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; import pypillometry as pp</span>
+<span class="sd">        &gt;&gt;&gt; from pypillometry import u</span>
+<span class="sd">        &gt;&gt;&gt; d = pp.get_example_data("rlmw_002_short")</span>
+<span class="sd">        &gt;&gt;&gt; seg = d.get_segments(d.get_epochs("S_", (-500, 2500) * u.ms))</span>
+<span class="sd">        &gt;&gt;&gt; seg = seg.set_meta("block", np.arange(seg.n_segments) // 5)</span>
+<span class="sd">        &gt;&gt;&gt; seg.average(by="block").meta["n_trials"].tolist()</span>
+<span class="sd">        [5, 5]</span>
+<span class="sd">        """</span>
+        <span class="n">new</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_copy</span><span class="p">()</span>
+        <span class="n">new</span><span class="o">.</span><span class="n">epochs</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">epochs</span><span class="o">.</span><span class="n">set_meta</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">values</span><span class="p">,</span> <span class="n">select</span><span class="p">,</span> <span class="n">exact</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">new</span></div>
 
 
     <span class="c1"># ----------------------------------------------------------------------</span>
@@ -2270,10 +2378,10 @@ window.runMermaid = runMermaid;</script>
                              <span class="sa">f</span><span class="s2">"by hand and segments from older files have none), so no "</span>
                              <span class="sa">f</span><span class="s2">"other mask policy can be applied; policy=None uses its mask"</span><span class="p">)</span>
         <span class="n">values</span> <span class="o">=</span> <span class="n">ma</span><span class="o">.</span><span class="n">getdata</span><span class="p">(</span><span class="n">arr</span><span class="p">)</span>
-        <span class="n">mask</span> <span class="o">=</span> <span class="n">_policy_mask</span><span class="p">(</span><span class="n">bits</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">layer_names</span><span class="p">,</span> <span class="n">policy</span><span class="p">,</span> <span class="n">values</span><span class="p">)</span>
+        <span class="n">mask</span> <span class="o">=</span> <span class="n">_segment_policy_mask</span><span class="p">(</span><span class="n">bits</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">layer_names</span><span class="p">,</span> <span class="n">policy</span><span class="p">,</span> <span class="n">values</span><span class="p">)</span>
         <span class="c1"># masked beyond the policy of the segments (e.g., a missing baseline):</span>
         <span class="c1"># now, or before the policy was changed (layer _MASKED_LAYER)</span>
-        <span class="n">own</span> <span class="o">=</span> <span class="n">_policy_mask</span><span class="p">(</span><span class="n">bits</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">layer_names</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">policy</span><span class="p">,</span> <span class="n">values</span><span class="p">)</span>
+        <span class="n">own</span> <span class="o">=</span> <span class="n">_segment_policy_mask</span><span class="p">(</span><span class="n">bits</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">layer_names</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">policy</span><span class="p">,</span> <span class="n">values</span><span class="p">)</span>
         <span class="n">mask</span> <span class="o">|=</span> <span class="n">ma</span><span class="o">.</span><span class="n">getmaskarray</span><span class="p">(</span><span class="n">arr</span><span class="p">)</span> <span class="o">&amp;</span> <span class="o">~</span><span class="n">own</span>
         <span class="k">if</span> <span class="n">_MASKED_LAYER</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">layer_names</span><span class="p">:</span>
             <span class="n">mask</span> <span class="o">|=</span> <span class="p">(</span><span class="n">bits</span> <span class="o">&amp;</span> <span class="p">(</span><span class="mi">1</span> <span class="o">&lt;&lt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">layer_names</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="n">_MASKED_LAYER</span><span class="p">)))</span> <span class="o">!=</span> <span class="mi">0</span>
@@ -2456,7 +2564,7 @@ window.runMermaid = runMermaid;</script>
             <span class="n">values</span> <span class="o">=</span> <span class="n">ma</span><span class="o">.</span><span class="n">getdata</span><span class="p">(</span><span class="bp">self</span><span class="p">[</span><span class="n">ch</span><span class="p">])</span>
             <span class="c1"># remember the samples masked beyond the policy of the segments</span>
             <span class="n">later</span> <span class="o">=</span> <span class="n">ma</span><span class="o">.</span><span class="n">getmaskarray</span><span class="p">(</span><span class="bp">self</span><span class="p">[</span><span class="n">ch</span><span class="p">])</span> <span class="o">&amp;</span> \
-                <span class="o">~</span><span class="n">_policy_mask</span><span class="p">(</span><span class="n">bits</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">layer_names</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">policy</span><span class="p">,</span> <span class="n">values</span><span class="p">)</span>
+                <span class="o">~</span><span class="n">_segment_policy_mask</span><span class="p">(</span><span class="n">bits</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">layer_names</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">policy</span><span class="p">,</span> <span class="n">values</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">later</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
                 <span class="k">if</span> <span class="n">_MASKED_LAYER</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">new</span><span class="o">.</span><span class="n">layer_names</span><span class="p">:</span>
                     <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">new</span><span class="o">.</span><span class="n">layer_names</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="n">MAX_LAYERS</span><span class="p">:</span>
@@ -2488,8 +2596,7 @@ window.runMermaid = runMermaid;</script>
     <span class="k">def</span><span class="w"> </span><span class="nf">_n_trials</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Number of trials of each column (metadata ``n_trials``, otherwise 1;</span>
 <span class="sd">        NaN where it is not known)."""</span>
-        <span class="kn">from</span><span class="w"> </span><span class="nn">.epochs</span><span class="w"> </span><span class="kn">import</span> <span class="n">Epochs</span>
-        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">epochs</span><span class="p">,</span> <span class="n">Epochs</span><span class="p">)</span> <span class="ow">and</span> <span class="s2">"n_trials"</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">epochs</span><span class="o">.</span><span class="n">meta</span><span class="p">:</span>
+        <span class="k">if</span> <span class="s2">"n_trials"</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">epochs</span><span class="o">.</span><span class="n">meta</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">epochs</span><span class="o">.</span><span class="n">meta</span><span class="p">[</span><span class="s2">"n_trials"</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">n_segments</span><span class="p">)</span>
 
@@ -2532,7 +2639,8 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        average of averages (e.g., of participants) uses their `se` in the</span>
 <span class="sd">        same way; as the spread of the averages already contains their</span>
 <span class="sd">        uncertainty, its standard error is then the SEM of the averages</span>
-<span class="sd">        (or more, if they vary less than their `se`).</span>
+<span class="sd">        (or more, if they vary less than their `se`). Where a group has</span>
+<span class="sd">        only one usable value, the average keeps its `se`.</span>
 
 <span class="sd">        With ``weighting="precision"``, the values are weighted by ``1 /</span>
 <span class="sd">        (tau² + se²)`` instead, so that uncertain values count less (but</span>
@@ -2558,9 +2666,10 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">            name of the result (default: the name of the segments)</span>
 <span class="sd">        weighting : str, optional</span>
 <span class="sd">            for channels with `se`: ``"equal"`` (default; the mean, as</span>
-<span class="sd">            before) or ``"precision"`` (see above). Precision weights need</span>
-<span class="sd">            the mean: with another `meanfct`, these channels are averaged</span>
-<span class="sd">            with `meanfct` (with a warning).</span>
+<span class="sd">            before) or ``"precision"`` (see above). The standard errors are</span>
+<span class="sd">            those of the mean: with another `meanfct`, these channels are</span>
+<span class="sd">            averaged with `meanfct` and the average has no `se` (with a</span>
+<span class="sd">            warning).</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
@@ -2585,12 +2694,11 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        &gt;&gt;&gt; {k: v.tolist() for k, v in avg.epochs.meta.items()}</span>
 <span class="sd">        {'half': ['first', 'second'], 'n_trials': [5, 5]}</span>
 <span class="sd">        """</span>
-        <span class="kn">from</span><span class="w"> </span><span class="nn">.epochs</span><span class="w"> </span><span class="kn">import</span> <span class="n">Epochs</span>
         <span class="n">_check_accepts_axis</span><span class="p">(</span><span class="n">meanfct</span><span class="p">,</span> <span class="s2">"meanfct"</span><span class="p">)</span>
         <span class="n">_warn_if_ignores_mask</span><span class="p">(</span><span class="n">meanfct</span><span class="p">,</span> <span class="s2">"meanfct"</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
         <span class="n">by</span> <span class="o">=</span> <span class="n">_as_list</span><span class="p">(</span><span class="n">by</span><span class="p">)</span>
-        <span class="n">ep</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">epochs</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">epochs</span><span class="p">,</span> <span class="n">Epochs</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span>
-        <span class="n">table</span> <span class="o">=</span> <span class="p">{}</span> <span class="k">if</span> <span class="n">ep</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">{</span><span class="s2">"label"</span><span class="p">:</span> <span class="n">ep</span><span class="o">.</span><span class="n">labels</span><span class="p">,</span> <span class="o">**</span><span class="n">ep</span><span class="o">.</span><span class="n">meta</span><span class="p">}</span>
+        <span class="n">ep</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">epochs</span>
+        <span class="n">table</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"label"</span><span class="p">:</span> <span class="n">ep</span><span class="o">.</span><span class="n">labels</span><span class="p">,</span> <span class="o">**</span><span class="n">ep</span><span class="o">.</span><span class="n">meta</span><span class="p">}</span>
         <span class="n">missing</span> <span class="o">=</span> <span class="p">[</span><span class="n">b</span> <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">by</span> <span class="k">if</span> <span class="n">b</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">table</span><span class="p">]</span>
         <span class="k">if</span> <span class="n">missing</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">KeyError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"no metadata column(s) </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="nb">repr</span><span class="p">,</span><span class="w"> </span><span class="n">missing</span><span class="p">))</span><span class="si">}</span><span class="s2"> in the "</span>
@@ -2607,23 +2715,22 @@ window.runMermaid = runMermaid;</script>
 
         <span class="k">if</span> <span class="n">weighting</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"precision"</span><span class="p">,</span> <span class="s2">"equal"</span><span class="p">):</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"unknown weighting </span><span class="si">{</span><span class="n">weighting</span><span class="si">!r}</span><span class="s2">; use 'precision' or 'equal'"</span><span class="p">)</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">se</span> <span class="ow">and</span> <span class="n">weighting</span> <span class="o">==</span> <span class="s2">"precision"</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">_is_mean</span><span class="p">(</span><span class="n">meanfct</span><span class="p">):</span>
-            <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"precision weights need the mean: the channels with se are "</span>
-                           <span class="s2">"averaged with equal weights and meanfct"</span><span class="p">)</span>
-            <span class="n">weighting</span> <span class="o">=</span> <span class="s2">"equal"</span>
+        <span class="n">use_se</span> <span class="o">=</span> <span class="n">_is_mean</span><span class="p">(</span><span class="n">meanfct</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">se</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">use_se</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"the standard errors (se) are those of the mean: with another "</span>
+                           <span class="s2">"meanfct, the channels with se are averaged with meanfct and "</span>
+                           <span class="s2">"the average has no se"</span><span class="p">)</span>
         <span class="n">n_trials</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_n_trials</span><span class="p">()</span>
         <span class="n">data</span><span class="p">,</span> <span class="n">shares</span><span class="p">,</span> <span class="n">errors</span> <span class="o">=</span> <span class="p">{},</span> <span class="p">{},</span> <span class="p">{}</span>
         <span class="k">for</span> <span class="n">ch</span><span class="p">,</span> <span class="n">arr</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
             <span class="n">share</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_valid_share</span><span class="p">(</span><span class="n">ch</span><span class="p">)</span>
-            <span class="n">err</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">se</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">ch</span><span class="p">)</span>
+            <span class="n">err</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">se</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">ch</span><span class="p">)</span> <span class="k">if</span> <span class="n">use_se</span> <span class="k">else</span> <span class="kc">None</span>
             <span class="n">cols</span><span class="p">,</span> <span class="n">share_cols</span><span class="p">,</span> <span class="n">err_cols</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[],</span> <span class="p">[]</span>
             <span class="k">for</span> <span class="n">g</span> <span class="ow">in</span> <span class="n">idx</span><span class="p">:</span>
                 <span class="k">if</span> <span class="n">err</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
                     <span class="n">cols</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">ma</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">meanfct</span><span class="p">(</span><span class="n">arr</span><span class="p">[:,</span> <span class="n">g</span><span class="p">],</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)))</span>
                 <span class="k">else</span><span class="p">:</span>
                     <span class="n">m</span><span class="p">,</span> <span class="n">e</span> <span class="o">=</span> <span class="n">_mean_se</span><span class="p">(</span><span class="n">arr</span><span class="p">[:,</span> <span class="n">g</span><span class="p">],</span> <span class="n">err</span><span class="p">[:,</span> <span class="n">g</span><span class="p">],</span> <span class="n">weighting</span><span class="p">)</span>
-                    <span class="k">if</span> <span class="ow">not</span> <span class="n">_is_mean</span><span class="p">(</span><span class="n">meanfct</span><span class="p">):</span>
-                        <span class="n">m</span> <span class="o">=</span> <span class="n">ma</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">meanfct</span><span class="p">(</span><span class="n">arr</span><span class="p">[:,</span> <span class="n">g</span><span class="p">],</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">))</span>
                     <span class="n">cols</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">m</span><span class="p">)</span>
                     <span class="n">err_cols</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">e</span><span class="p">)</span>
                 <span class="n">w</span> <span class="o">=</span> <span class="n">n_trials</span><span class="p">[</span><span class="n">g</span><span class="p">]</span> <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">n_trials</span><span class="p">[</span><span class="n">g</span><span class="p">])</span><span class="o">.</span><span class="n">all</span><span class="p">()</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">g</span><span class="p">))</span>
@@ -2640,14 +2747,13 @@ window.runMermaid = runMermaid;</script>
                 <span class="ow">and</span> <span class="p">(</span><span class="n">col</span> <span class="ow">in</span> <span class="n">by</span> <span class="ow">or</span> <span class="nb">all</span><span class="p">(</span><span class="n">_all_equal</span><span class="p">(</span><span class="n">values</span><span class="p">[</span><span class="n">g</span><span class="p">])</span> <span class="k">for</span> <span class="n">g</span> <span class="ow">in</span> <span class="n">idx</span><span class="p">))}</span>
         <span class="n">total</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">n_trials</span><span class="p">[</span><span class="n">g</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="k">for</span> <span class="n">g</span> <span class="ow">in</span> <span class="n">idx</span><span class="p">])</span>
         <span class="n">meta</span><span class="p">[</span><span class="s2">"n_trials"</span><span class="p">]</span> <span class="o">=</span> <span class="n">total</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">int</span><span class="p">)</span> <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">total</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">()</span> <span class="k">else</span> <span class="n">total</span>
-        <span class="k">if</span> <span class="n">ep</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">all</span><span class="p">(</span><span class="n">_all_equal</span><span class="p">(</span><span class="n">ep</span><span class="o">.</span><span class="n">labels</span><span class="p">[</span><span class="n">g</span><span class="p">])</span> <span class="k">for</span> <span class="n">g</span> <span class="ow">in</span> <span class="n">idx</span><span class="p">):</span>
+        <span class="k">if</span> <span class="nb">all</span><span class="p">(</span><span class="n">_all_equal</span><span class="p">(</span><span class="n">ep</span><span class="o">.</span><span class="n">labels</span><span class="p">[</span><span class="n">g</span><span class="p">])</span> <span class="k">for</span> <span class="n">g</span> <span class="ow">in</span> <span class="n">idx</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">all</span><span class="p">(</span><span class="n">ep</span><span class="o">.</span><span class="n">labels</span><span class="p">[</span><span class="n">firsts</span><span class="p">]):</span>
             <span class="n">labels</span> <span class="o">=</span> <span class="n">ep</span><span class="o">.</span><span class="n">labels</span><span class="p">[</span><span class="n">firsts</span><span class="p">]</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">labels</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"/"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">table</span><span class="p">[</span><span class="n">b</span><span class="p">][</span><span class="n">g</span><span class="p">[</span><span class="mi">0</span><span class="p">]])</span> <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">by</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">"average"</span> <span class="k">for</span> <span class="n">g</span> <span class="ow">in</span> <span class="n">idx</span><span class="p">]</span>
         <span class="n">epochs</span> <span class="o">=</span> <span class="n">_untimed_epochs</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">idx</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">tx</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">sampling_rate</span><span class="p">,</span>
-                                 <span class="n">window</span><span class="o">=</span><span class="kc">None</span> <span class="k">if</span> <span class="n">ep</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">ep</span><span class="o">.</span><span class="n">window</span><span class="p">,</span>
-                                 <span class="n">labels</span><span class="o">=</span><span class="n">labels</span><span class="p">,</span> <span class="n">meta</span><span class="o">=</span><span class="n">meta</span><span class="p">,</span>
-                                 <span class="n">label</span><span class="o">=</span><span class="kc">None</span> <span class="k">if</span> <span class="n">ep</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">ep</span><span class="o">.</span><span class="n">label</span><span class="p">)</span>
+                                 <span class="n">window</span><span class="o">=</span><span class="n">ep</span><span class="o">.</span><span class="n">window</span><span class="p">,</span> <span class="n">labels</span><span class="o">=</span><span class="n">labels</span><span class="p">,</span> <span class="n">meta</span><span class="o">=</span><span class="n">meta</span><span class="p">,</span>
+                                 <span class="n">label</span><span class="o">=</span><span class="n">ep</span><span class="o">.</span><span class="n">label</span><span class="p">)</span>
         <span class="k">return</span> <span class="nb">type</span><span class="p">(</span><span class="bp">self</span><span class="p">)(</span><span class="n">name</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span> <span class="k">if</span> <span class="n">name</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">name</span><span class="p">,</span> <span class="n">tx</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">tx</span><span class="o">.</span><span class="n">copy</span><span class="p">(),</span>
                           <span class="n">data</span><span class="o">=</span><span class="n">data</span><span class="p">,</span> <span class="n">epochs</span><span class="o">=</span><span class="n">epochs</span><span class="p">,</span> <span class="n">sampling_rate</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">sampling_rate</span><span class="p">,</span>
                           <span class="n">valid_share</span><span class="o">=</span><span class="n">shares</span><span class="p">,</span> <span class="n">se</span><span class="o">=</span><span class="n">errors</span><span class="p">)</span></div>
@@ -2828,7 +2934,7 @@ window.runMermaid = runMermaid;</script>
         <span class="k">return</span> <span class="n">render</span><span class="p">(</span>
             <span class="s2">"segmented_repr.html"</span><span class="p">,</span> <span class="n">class_name</span><span class="o">=</span><span class="nb">type</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
             <span class="n">overview</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_overview</span><span class="p">(),</span> <span class="n">channels</span><span class="o">=</span><span class="n">channels</span><span class="p">,</span> <span class="n">columns</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_columns_text</span><span class="p">(),</span>
-            <span class="n">epochs</span><span class="o">=</span><span class="kc">None</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">epochs</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">repr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">epochs</span><span class="p">))</span>
+            <span class="n">epochs</span><span class="o">=</span><span class="nb">repr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">epochs</span><span class="p">))</span>
 
     <span class="c1"># ----------------------------------------------------------------------</span>
     <span class="c1"># Plotting</span>
@@ -3095,7 +3201,6 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        """</span>
         <span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
         <span class="kn">from</span><span class="w"> </span><span class="nn">mpl_toolkits.axes_grid1</span><span class="w"> </span><span class="kn">import</span> <span class="n">make_axes_locatable</span>
-        <span class="kn">from</span><span class="w"> </span><span class="nn">.epochs</span><span class="w"> </span><span class="kn">import</span> <span class="n">Epochs</span>
         <span class="kn">from</span><span class="w"> </span><span class="nn">.plot._axes</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_ax</span>
 
         <span class="k">if</span> <span class="n">channel</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
@@ -3107,10 +3212,10 @@ window.runMermaid = runMermaid;</script>
         <span class="n">order</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">n_segments</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">sort_by</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">sort_by</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
-                <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">epochs</span><span class="p">,</span> <span class="n">Epochs</span><span class="p">)</span> <span class="ow">or</span> <span class="n">sort_by</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">epochs</span><span class="o">.</span><span class="n">meta</span><span class="p">:</span>
-                    <span class="n">available</span> <span class="o">=</span> <span class="p">[]</span> <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">epochs</span><span class="p">,</span> <span class="n">Epochs</span><span class="p">)</span> <span class="k">else</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">epochs</span><span class="o">.</span><span class="n">meta</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">sort_by</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">epochs</span><span class="o">.</span><span class="n">meta</span><span class="p">:</span>
                     <span class="k">raise</span> <span class="ne">KeyError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"no metadata column </span><span class="si">{</span><span class="n">sort_by</span><span class="si">!r}</span><span class="s2"> in the epochs of the "</span>
-                                   <span class="sa">f</span><span class="s2">"segments (available: </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">available</span><span class="p">)</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="s1">'none'</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
+                                   <span class="sa">f</span><span class="s2">"segments (available: "</span>
+                                   <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">epochs</span><span class="o">.</span><span class="n">meta</span><span class="p">)</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="s1">'none'</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
                 <span class="n">values</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">epochs</span><span class="o">.</span><span class="n">meta</span><span class="p">[</span><span class="n">sort_by</span><span class="p">])</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="n">values</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">sort_by</span><span class="p">)</span>
@@ -3226,9 +3331,21 @@ window.runMermaid = runMermaid;</script>
 <span class="k">def</span><span class="w"> </span><span class="nf">_named_segments</span><span class="p">(</span><span class="n">segments</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="nb">list</span><span class="p">[</span><span class="s2">"SegmentedEyeData"</span><span class="p">]]:</span>
 <span class="w">    </span><span class="sd">"""(names, list of segments) of a list or dict of SegmentedEyeData: the</span>
 <span class="sd">    dict keys, otherwise the names of the segments, or numbers if these are</span>
-<span class="sd">    not unique."""</span>
+<span class="sd">    not unique.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        if dict keys are the same as strings (e.g., ``1`` and ``"1"``)</span>
+<span class="sd">    """</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">segments</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">):</span>
-        <span class="k">return</span> <span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">k</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">segments</span><span class="p">],</span> <span class="nb">list</span><span class="p">(</span><span class="n">segments</span><span class="o">.</span><span class="n">values</span><span class="p">())</span>
+        <span class="n">names</span> <span class="o">=</span> <span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">k</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">segments</span><span class="p">]</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">names</span><span class="p">))</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">names</span><span class="p">):</span>
+            <span class="n">same</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">({</span><span class="n">n</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">names</span> <span class="k">if</span> <span class="n">names</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="n">n</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">})</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"the keys of the segments must be distinct as strings "</span>
+                             <span class="sa">f</span><span class="s2">"(they name the participants); </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">same</span><span class="p">)</span><span class="si">}</span><span class="s2"> "</span>
+                             <span class="sa">f</span><span class="s2">"appear more than once (e.g., 1 and '1')"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">names</span><span class="p">,</span> <span class="nb">list</span><span class="p">(</span><span class="n">segments</span><span class="o">.</span><span class="n">values</span><span class="p">())</span>
     <span class="n">segments</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">segments</span><span class="p">)</span>
     <span class="n">names</span> <span class="o">=</span> <span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">s</span><span class="o">.</span><span class="n">name</span><span class="p">)</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">segments</span><span class="p">]</span>
     <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">names</span><span class="p">))</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">names</span><span class="p">):</span>
@@ -3315,9 +3432,7 @@ window.runMermaid = runMermaid;</script>
                              <span class="sa">f</span><span class="s2">"points) and </span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">seg</span><span class="o">.</span><span class="n">n_timepoints</span><span class="si">}</span><span class="s2">) differ"</span><span class="p">)</span>
 
     <span class="c1"># epochs: those of the segments (without a time if they have none)</span>
-    <span class="n">eps</span> <span class="o">=</span> <span class="p">[</span><span class="n">seg</span><span class="o">.</span><span class="n">epochs</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">seg</span><span class="o">.</span><span class="n">epochs</span><span class="p">,</span> <span class="n">Epochs</span><span class="p">)</span> <span class="k">else</span>
-           <span class="n">_untimed_epochs</span><span class="p">(</span><span class="n">seg</span><span class="o">.</span><span class="n">n_segments</span><span class="p">,</span> <span class="n">seg</span><span class="o">.</span><span class="n">tx</span><span class="p">,</span> <span class="n">seg</span><span class="o">.</span><span class="n">sampling_rate</span><span class="p">)</span>
-           <span class="k">for</span> <span class="n">seg</span> <span class="ow">in</span> <span class="n">segments</span><span class="p">]</span>
+    <span class="n">eps</span> <span class="o">=</span> <span class="p">[</span><span class="n">seg</span><span class="o">.</span><span class="n">epochs</span> <span class="k">for</span> <span class="n">seg</span> <span class="ow">in</span> <span class="n">segments</span><span class="p">]</span>
     <span class="k">if</span> <span class="n">key</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">any</span><span class="p">(</span><span class="n">key</span> <span class="ow">in</span> <span class="n">ep</span><span class="o">.</span><span class="n">meta</span> <span class="k">for</span> <span class="n">ep</span> <span class="ow">in</span> <span class="n">eps</span><span class="p">):</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"the epochs already have a metadata column </span><span class="si">{</span><span class="n">key</span><span class="si">!r}</span><span class="s2">; pass "</span>
                          <span class="sa">f</span><span class="s2">"another name as key= (or key=None)"</span><span class="p">)</span>

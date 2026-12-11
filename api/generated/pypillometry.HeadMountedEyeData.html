@@ -1512,7 +1512,9 @@ means (by default, interpolated samples are used, see <a class="reference intern
 A layer is kept for a new sample if it covers more than half of its
 window. A new sample whose window has no usable sample holds the
 mean of the stored values (NaN only if they are NaN) and stays
-unusable.</p>
+unusable. The time of a new sample is the middle of its window (the
+last window may be shorter: the middle of a full window), so that
+the time axis stays regular.</p>
 <p>The new sampling rate is <code class="docutils literal notranslate"><span class="pre">fs/factor</span></code>, the rate of the decimated
 data. It differs from <cite>fsd</cite> if <cite>fs/fsd</cite> is not an integer
 (e.g., 1000 Hz with <code class="docutils literal notranslate"><span class="pre">fsd=300</span></code> gives factor 3 and 333.3 Hz).</p>
@@ -2770,7 +2772,9 @@ with its stored blinks (False)</p></li>
 <li><p><strong>policy</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><a class="reference internal" href="pypillometry.MaskPolicy.html#pypillometry.MaskPolicy" title="pypillometry.MaskPolicy"><em>MaskPolicy</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em> of </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – mask policy that decides which samples are usable (see
 <a class="reference internal" href="#pypillometry.HeadMountedEyeData.mask" title="pypillometry.HeadMountedEyeData.mask"><code class="xref py py-meth docutils literal notranslate"><span class="pre">mask()</span></code></a>); default <code class="docutils literal notranslate"><span class="pre">&quot;default&quot;</span></code></p></li>
 <li><p><strong>name</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – name of the new eye; default <code class="docutils literal notranslate"><span class="pre">&quot;mean&quot;</span></code> (as in
-<a class="reference internal" href="pypillometry.eyedata.pupil.PupilNamespace.html#pypillometry.eyedata.pupil.PupilNamespace.merge_eyes" title="pypillometry.eyedata.pupil.PupilNamespace.merge_eyes"><code class="xref py py-meth docutils literal notranslate"><span class="pre">d.pupil.merge_eyes()</span></code></a>)</p></li>
+<a class="reference internal" href="pypillometry.eyedata.pupil.PupilNamespace.html#pypillometry.eyedata.pupil.PupilNamespace.merge_eyes" title="pypillometry.eyedata.pupil.PupilNamespace.merge_eyes"><code class="xref py py-meth docutils literal notranslate"><span class="pre">d.pupil.merge_eyes()</span></code></a>);
+if it is one of the merged eyes, its data are replaced by the
+merged data</p></li>
 <li><p><strong>inplace</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em> or </em><em>None</em><em>, </em><em>optional</em>) – if <cite>True</cite>, make change in-place and return the object;
 if <cite>False</cite>, make and return copy before making changes;
 if <cite>None</cite>, use the object-level setting (specified in the constructor)</p></li>
@@ -3060,7 +3064,9 @@ depending on <cite>inplace</cite>)</p>
 <dt class="sig sig-object py" id="pypillometry.HeadMountedEyeData.reset_time">
 <span class="sig-name descname"><span class="pre">reset_time</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">t0</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">inplace</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pypillometry.HeadMountedEyeData.reset_time" title="Link to this definition">#</a></dt>
 <dd><p>Resets time so that time <cite>t0</cite> becomes time zero.</p>
-<p><cite>t0</cite> is subtracted from the time-vector, the event onsets and the
+<p><cite>t0</cite> is subtracted from the time-vector, the event onsets, other
+times on the clock of the data (e.g., the start of the scene video
+of <a class="reference internal" href="#pypillometry.HeadMountedEyeData" title="pypillometry.HeadMountedEyeData"><code class="xref py py-class docutils literal notranslate"><span class="pre">HeadMountedEyeData</span></code></a>) and the
 periods in <code class="docutils literal notranslate"><span class="pre">params[&quot;removed_intervals&quot;]</span></code> (see
 <a class="reference internal" href="pypillometry.remove_intervals.html#pypillometry.remove_intervals" title="pypillometry.remove_intervals"><code class="xref py py-meth docutils literal notranslate"><span class="pre">remove_intervals()</span></code></a>). <code class="docutils literal notranslate"><span class="pre">params[&quot;time_zero&quot;]</span></code> holds the time
 of the recording (before all resets) that is now time zero.</p>
@@ -3194,7 +3200,9 @@ if empty, all available variables. Ignored if <cite>intervals</cite> is a dict.<
 <p>The onsets are converted to ms (the internal storage format) if
 needed. The time range of the data is not stored with the events.
 A warning is given for events that are marked as being on another
-clock (<cite>needs_sync</cite>, see <a class="reference internal" href="pypillometry.sync_clocks.html#pypillometry.sync_clocks" title="pypillometry.sync_clocks"><code class="xref py py-func docutils literal notranslate"><span class="pre">sync_clocks()</span></code></a>).</p>
+clock (<cite>needs_sync</cite>, see <a class="reference internal" href="pypillometry.sync_clocks.html#pypillometry.sync_clocks" title="pypillometry.sync_clocks"><code class="xref py py-func docutils literal notranslate"><span class="pre">sync_clocks()</span></code></a>). If the
+onsets or labels change, the stored response estimates
+(<code class="docutils literal notranslate"><span class="pre">params[&quot;response&quot;]</span></code>, one per event) are dropped.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>events</strong> (<a class="reference internal" href="pypillometry.Events.html#pypillometry.Events" title="pypillometry.Events"><em>Events</em></a>) – the new events (onsets, labels and metadata)</p>
@@ -3320,7 +3328,9 @@ intervals is not provided</p></li>
 <li><p><strong>statfct</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Callable" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Callable</span></code></a></span>) – function mapping a masked array to a single number; it must
 ignore masked samples (e.g., <cite>np.mean</cite> (default) or
 <cite>np.ma.median</cite>, but not <cite>np.median</cite>; a warning is logged
-otherwise). Intervals where all samples are masked give NaN.</p></li>
+otherwise). The samples of an interval are those of
+<a class="reference internal" href="pypillometry.Intervals.html#pypillometry.Intervals.to_mask" title="pypillometry.Intervals.to_mask"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Intervals.to_mask()</span></code></a>;
+intervals without usable samples give NaN.</p></li>
 <li><p><strong>units</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – units for plain numbers in <cite>window</cite> (if used); default “ms”</p></li>
 <li><p><strong>policy</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><a class="reference internal" href="pypillometry.MaskPolicy.html#pypillometry.MaskPolicy" title="pypillometry.MaskPolicy"><em>MaskPolicy</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em> of </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – mask policy: the samples that are unusable under it are masked
 (see <a class="reference internal" href="#pypillometry.HeadMountedEyeData.mask" title="pypillometry.HeadMountedEyeData.mask"><code class="xref py py-meth docutils literal notranslate"><span class="pre">mask()</span></code></a>); default <code class="docutils literal notranslate"><span class="pre">&quot;default&quot;</span></code> (interpolated samples

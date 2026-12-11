@@ -974,7 +974,8 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    The "signal" estimate is the lowpass-filtered version, and "noise" is the</span>
 <span class="sd">    high-frequency residual (original - lowpass).</span>
 <span class="sd">    </span>
-<span class="sd">    Local power is computed as the mean of squared values in a sliding window.</span>
+<span class="sd">    Local power is computed as the mean of squared values in a sliding window</span>
+<span class="sd">    (for the noise, of the valid samples in the window).</span>
 <span class="sd">    SNR = signal_power / noise_power indicates how much true signal there is</span>
 <span class="sd">    relative to measurement noise.</span>
 <span class="sd">    </span>
@@ -1003,7 +1004,7 @@ window.runMermaid = runMermaid;</script>
     
     <span class="c1"># Handle masked array vs regular array + mask</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">signal</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ma</span><span class="o">.</span><span class="n">MaskedArray</span><span class="p">):</span>
-        <span class="n">data</span> <span class="o">=</span> <span class="n">signal</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="n">data</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">signal</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
         <span class="n">invalid_mask</span> <span class="o">=</span> <span class="n">signal</span><span class="o">.</span><span class="n">mask</span>
         <span class="c1"># Handle scalar mask (all False or all True)</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">invalid_mask</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">bool_</span><span class="p">):</span>
@@ -1011,7 +1012,7 @@ window.runMermaid = runMermaid;</script>
     <span class="k">else</span><span class="p">:</span>
         <span class="k">if</span> <span class="n">mask</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"mask must be provided when signal is a regular numpy array"</span><span class="p">)</span>
-        <span class="n">data</span> <span class="o">=</span> <span class="n">signal</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="n">data</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">signal</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
         <span class="n">invalid_mask</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">mask</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>
     
     <span class="c1"># Check for NaN in valid (unmasked) data</span>
@@ -1040,7 +1041,11 @@ window.runMermaid = runMermaid;</script>
     <span class="c1"># Compute local power using sliding window</span>
     <span class="c1"># uniform_filter1d computes local mean, so we apply it to squared values</span>
     <span class="n">signal_power</span> <span class="o">=</span> <span class="n">uniform_filter1d</span><span class="p">(</span><span class="n">signal_smooth</span><span class="o">**</span><span class="mi">2</span><span class="p">,</span> <span class="n">window_samples</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s1">'nearest'</span><span class="p">)</span>
-    <span class="n">noise_power</span> <span class="o">=</span> <span class="n">uniform_filter1d</span><span class="p">(</span><span class="n">noise</span><span class="o">**</span><span class="mi">2</span><span class="p">,</span> <span class="n">window_samples</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s1">'nearest'</span><span class="p">)</span>
+    <span class="c1"># the noise power is the mean over the valid samples in the window only</span>
+    <span class="n">noise_sum</span> <span class="o">=</span> <span class="n">uniform_filter1d</span><span class="p">(</span><span class="n">noise</span><span class="o">**</span><span class="mi">2</span><span class="p">,</span> <span class="n">window_samples</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s1">'nearest'</span><span class="p">)</span>
+    <span class="n">n_valid</span> <span class="o">=</span> <span class="n">uniform_filter1d</span><span class="p">((</span><span class="o">~</span><span class="n">invalid_mask</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">),</span> <span class="n">window_samples</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s1">'nearest'</span><span class="p">)</span>
+    <span class="k">with</span> <span class="n">np</span><span class="o">.</span><span class="n">errstate</span><span class="p">(</span><span class="n">invalid</span><span class="o">=</span><span class="s2">"ignore"</span><span class="p">,</span> <span class="n">divide</span><span class="o">=</span><span class="s2">"ignore"</span><span class="p">):</span>
+        <span class="n">noise_power</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">n_valid</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">,</span> <span class="n">noise_sum</span> <span class="o">/</span> <span class="n">n_valid</span><span class="p">,</span> <span class="mf">0.</span><span class="p">)</span>
     
     <span class="c1"># Small epsilon to avoid division by zero</span>
     <span class="n">eps</span> <span class="o">=</span> <span class="mf">1e-10</span>
@@ -1387,10 +1392,11 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        used for the fit (e.g., False in long gaps); None: all samples</span>
 <span class="sd">        that are not NaN</span>
 <span class="sd">    min_valid : float</span>
-<span class="sd">        events whose share of the response on valid samples (see</span>
-<span class="sd">        :py:func:`pupil_response_coverage()`) is below this are left out</span>
-<span class="sd">        of the fit (their amplitude cannot be estimated reliably); default 0</span>
-<span class="sd">        (all events are used)</span>
+<span class="sd">        events whose share of the whole response on valid samples (see</span>
+<span class="sd">        :py:func:`pupil_response_coverage()`; the part after the end of the</span>
+<span class="sd">        data is not valid) is below this are left out of the fit (their</span>
+<span class="sd">        amplitude cannot be estimated reliably); default 0 (all events are</span>
+<span class="sd">        used)</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
@@ -1421,7 +1427,7 @@ window.runMermaid = runMermaid;</script>
         <span class="n">x1</span><span class="o">=</span><span class="n">pupil_build_design_matrix</span><span class="p">(</span><span class="n">tx</span><span class="p">,</span> <span class="n">event_onsets</span><span class="p">,</span> <span class="n">fs</span><span class="p">,</span> <span class="n">npar</span><span class="p">,</span> <span class="n">tmax</span><span class="p">,</span> <span class="n">maxdur</span><span class="p">)</span>
         <span class="n">coef</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">x1</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
         <span class="n">use</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">x1</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span> <span class="k">if</span> <span class="n">min_valid</span> <span class="o">&lt;=</span> <span class="mi">0</span> \
-            <span class="k">else</span> <span class="n">pupil_response_coverage</span><span class="p">(</span><span class="n">x1</span><span class="p">,</span> <span class="n">valid</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="n">min_valid</span>
+            <span class="k">else</span> <span class="n">pupil_response_coverage</span><span class="p">(</span><span class="n">x1</span><span class="p">,</span> <span class="n">valid</span><span class="p">,</span> <span class="n">_kernel_sum</span><span class="p">(</span><span class="n">npar</span><span class="p">,</span> <span class="n">tmax</span><span class="p">,</span> <span class="n">fs</span><span class="p">))</span> <span class="o">&gt;=</span> <span class="n">min_valid</span>
         <span class="n">coef</span><span class="p">[</span><span class="n">use</span><span class="p">],</span> <span class="n">sse</span> <span class="o">=</span> <span class="n">_nnls_gram</span><span class="p">(</span><span class="n">x1</span><span class="p">[</span><span class="n">use</span><span class="p">][:,</span> <span class="n">valid</span><span class="p">],</span> <span class="n">syv</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">x1</span><span class="p">,</span> <span class="n">coef</span><span class="p">,</span> <span class="n">sse</span>
 
@@ -1452,9 +1458,16 @@ window.runMermaid = runMermaid;</script>
 
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_kernel_sum</span><span class="p">(</span><span class="n">npar</span><span class="p">,</span> <span class="n">tmax</span><span class="p">,</span> <span class="n">fs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Sum of the samples of the whole kernel of</span>
+<span class="sd">    :py:func:`pupil_build_design_matrix()` (the response of one event)."""</span>
+    <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">pupil_kernel</span><span class="p">(</span><span class="n">duration</span><span class="o">=</span><span class="n">pupil_get_max_duration</span><span class="p">(</span><span class="n">npar</span><span class="p">,</span> <span class="n">tmax</span><span class="p">),</span> <span class="n">fs</span><span class="o">=</span><span class="n">fs</span><span class="p">,</span>
+                              <span class="n">npar</span><span class="o">=</span><span class="n">npar</span><span class="p">,</span> <span class="n">tmax</span><span class="o">=</span><span class="n">tmax</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span>
+
+
 <div class="viewcode-block" id="pupil_response_coverage">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.signal.pupil_response_coverage.html#pypillometry.signal.pupil_response_coverage">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">pupil_response_coverage</span><span class="p">(</span><span class="n">x1</span><span class="p">,</span> <span class="n">valid</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">pupil_response_coverage</span><span class="p">(</span><span class="n">x1</span><span class="p">,</span> <span class="n">valid</span><span class="p">,</span> <span class="n">total</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Share of each event's response that falls on valid samples.</span>
 
@@ -1469,14 +1482,19 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        design matrix (nevents x n), see :py:func:`pupil_build_design_matrix()`</span>
 <span class="sd">    valid : np.ndarray</span>
 <span class="sd">        boolean array (length n), True for valid samples</span>
+<span class="sd">    total : float or None</span>
+<span class="sd">        the sum of the whole response of an event (the kernel), so that</span>
+<span class="sd">        the part of the response after the end of the data counts as not</span>
+<span class="sd">        valid (an event at the very end gets a share near 0); None: the</span>
+<span class="sd">        sum of each row of `x1` (the part of the response in the data)</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
 <span class="sd">    np.ndarray</span>
 <span class="sd">        share (0-1) for each event; NaN for events without response in</span>
-<span class="sd">        the data (e.g., at the very end)</span>
+<span class="sd">        the data if `total` is None</span>
 <span class="sd">    """</span>
-    <span class="n">total</span> <span class="o">=</span> <span class="n">x1</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">total</span> <span class="o">=</span> <span class="n">x1</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span> <span class="k">if</span> <span class="n">total</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">x1</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="nb">float</span><span class="p">(</span><span class="n">total</span><span class="p">))</span>
     <span class="k">with</span> <span class="n">np</span><span class="o">.</span><span class="n">errstate</span><span class="p">(</span><span class="n">invalid</span><span class="o">=</span><span class="s2">"ignore"</span><span class="p">,</span> <span class="n">divide</span><span class="o">=</span><span class="s2">"ignore"</span><span class="p">):</span>
         <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">total</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">x1</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">valid</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">))</span> <span class="o">/</span> <span class="n">total</span><span class="p">,</span>
                         <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span></div>

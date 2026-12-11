@@ -753,10 +753,11 @@ each iteration is logged; otherwise passed as <cite>disp</cite> option to
 <li><p><strong>valid</strong> (<em>np.ndarray</em><em> or </em><em>None</em>) – boolean array (same length as <cite>sy</cite>), True for the samples that are
 used for the fit (e.g., False in long gaps); None: all samples
 that are not NaN</p></li>
-<li><p><strong>min_valid</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a>) – events whose share of the response on valid samples (see
-<a class="reference internal" href="pypillometry.signal.pupil_response_coverage.html#pypillometry.signal.pupil_response_coverage" title="pypillometry.signal.pupil_response_coverage"><code class="xref py py-func docutils literal notranslate"><span class="pre">pupil_response_coverage()</span></code></a>) is below this are left out
-of the fit (their amplitude cannot be estimated reliably); default 0
-(all events are used)</p></li>
+<li><p><strong>min_valid</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a>) – events whose share of the whole response on valid samples (see
+<a class="reference internal" href="pypillometry.signal.pupil_response_coverage.html#pypillometry.signal.pupil_response_coverage" title="pypillometry.signal.pupil_response_coverage"><code class="xref py py-func docutils literal notranslate"><span class="pre">pupil_response_coverage()</span></code></a>; the part after the end of the
+data is not valid) is below this are left out of the fit (their
+amplitude cannot be estimated reliably); default 0 (all events are
+used)</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>

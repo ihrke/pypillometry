@@ -863,7 +863,7 @@ binocular model</p>
 <td><p>Standardised one-step prediction errors of the model (standard normal and uncorrelated if the model is right).</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.TimescaleModel.interpolate" title="pypillometry.TimescaleModel.interpolate"><code class="xref py py-obj docutils literal notranslate"><span class="pre">interpolate</span></code></a></p></td>
-<td><p>Replace the unusable samples of the whole recording (blinks, artifacts, signal losses of any length) by the expected signal under the model.</p></td>
+<td><p>Replace the unusable samples of the whole recording (blinks, artifacts, signal losses of any length) by the signal predicted by the model.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.TimescaleModel.predict" title="pypillometry.TimescaleModel.predict"><code class="xref py py-obj docutils literal notranslate"><span class="pre">predict</span></code></a></p></td>
 <td><p>Parts of the signal at the original samples.</p></td>
@@ -1047,11 +1047,12 @@ is NaN too)</p>
 <dt class="sig sig-object py" id="pypillometry.TimescaleModel.interpolate">
 <span class="sig-name descname"><span class="pre">interpolate</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eyes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">[]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">store_as</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sd</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">inplace</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/timescale/model.html#TimescaleModel.interpolate"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.TimescaleModel.interpolate" title="Link to this definition">#</a></dt>
 <dd><p>Replace the unusable samples of the whole recording (blinks,
-artifacts, signal losses of any length) by the expected signal
-under the model.</p>
+artifacts, signal losses of any length) by the signal predicted by
+the model.</p>
 <p>The samples that are unusable under the mask policy of the model
 are replaced by <code class="docutils literal notranslate"><span class="pre">predict(&quot;signal&quot;)</span></code>: the
-expected pupil size given all usable data of the segment. Other
+posterior median of the pupil size given all usable data of the
+segment. Other
 than the interpolation of single blinks
 (<a class="reference internal" href="pypillometry.eyedata.pupil.PupilNamespace.html#pypillometry.eyedata.pupil.PupilNamespace.blinks_interpolate" title="pypillometry.eyedata.pupil.PupilNamespace.blinks_interpolate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">d.pupil.blinks_interpolate()</span></code></a>),
 this uses one model for the whole recording, which also bridges
@@ -1114,7 +1115,9 @@ a model of a single eye, <code class="docutils literal notranslate"><span class=
 <li><p><strong>cutoff</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference internal" href="pypillometry.Quantity.html#pypillometry.Quantity" title="pypillometry.Quantity"><em>Quantity</em></a>) – time scale from which on the atoms count as slow (plain numbers
 are ms; default 10 s)</p></li>
 <li><p><strong>scale</strong> (<em>{&quot;original&quot;</em><em>, </em><em>&quot;log%&quot;}</em>) – <code class="docutils literal notranslate"><span class="pre">&quot;original&quot;</span></code> (default): in the units of the data. Parts with
-the mean (signal, slow) are <code class="docutils literal notranslate"><span class="pre">median</span> <span class="pre">*</span> <span class="pre">exp(part</span> <span class="pre">/</span> <span class="pre">100)</span></code>;
+the mean (signal, slow) are <code class="docutils literal notranslate"><span class="pre">median</span> <span class="pre">*</span> <span class="pre">exp(part</span> <span class="pre">/</span> <span class="pre">100)</span></code> (with
+the posterior mean of the part: the posterior median on the
+original scale, not its mean);
 parts without it are the difference between the signal and
 the signal without the part, so that slow + detrended =
 signal.
@@ -1231,8 +1234,8 @@ within the segments; see <a class="reference internal" href="pypillometry.signal
 <dd><p>Store a part of the signal as a variable of the data (in the units
 of the data, one value per sample; see <a class="reference internal" href="#pypillometry.TimescaleModel.predict" title="pypillometry.TimescaleModel.predict"><code class="xref py py-meth docutils literal notranslate"><span class="pre">predict()</span></code></a>).</p>
 <p><code class="docutils literal notranslate"><span class="pre">store(&quot;signal&quot;)</span></code> low-pass filters and interpolates in one step:
-it is the expected pupil size without the noise, also where the
-data are missing. Where the model had no data (samples unusable
+it is the posterior median of the pupil size without the noise,
+also where the data are missing. Where the model had no data (samples unusable
 under its mask policy), the stored values get the
 <code class="docutils literal notranslate"><span class="pre">&quot;interpolated&quot;</span></code> layer, as with <a class="reference internal" href="#pypillometry.TimescaleModel.interpolate" title="pypillometry.TimescaleModel.interpolate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">interpolate()</span></code></a>.</p>
 <p>With <cite>interval</cite>, the limits of the pointwise posterior interval are

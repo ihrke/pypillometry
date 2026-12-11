@@ -1712,21 +1712,36 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        if True (default), compress the file with zstd (HDF5: larger arrays</span>
 <span class="sd">        with gzip); if False, write an uncompressed file</span>
 
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    The object is written to ``fname + ".part"`` first and then renamed to</span>
+<span class="sd">    `fname`, so that an error while writing does not damage an existing</span>
+<span class="sd">    file.</span>
+
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>
 <span class="sd">    TypeError</span>
 <span class="sd">        if `fname` is an HDF5 file and `obj` is not an eyedata or segmented</span>
 <span class="sd">        object</span>
 <span class="sd">    """</span>
-    <span class="k">if</span> <span class="n">_is_hdf5_name</span><span class="p">(</span><span class="n">fname</span><span class="p">):</span>
-        <span class="n">hdf5</span><span class="o">.</span><span class="n">write_state</span><span class="p">(</span><span class="n">state</span><span class="o">.</span><span class="n">to_state</span><span class="p">(</span><span class="n">obj</span><span class="p">),</span> <span class="n">fname</span><span class="p">,</span> <span class="n">compress</span><span class="o">=</span><span class="n">compress</span><span class="p">)</span>
-        <span class="k">return</span>
-    <span class="k">if</span> <span class="n">compress</span><span class="p">:</span>
-        <span class="n">f</span> <span class="o">=</span> <span class="n">zstd</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">fname</span><span class="p">,</span> <span class="s2">"wb"</span><span class="p">,</span> <span class="n">level</span><span class="o">=</span><span class="n">ZSTD_LEVEL</span><span class="p">)</span>
-    <span class="k">else</span><span class="p">:</span>
-        <span class="n">f</span> <span class="o">=</span> <span class="nb">open</span><span class="p">(</span><span class="n">fname</span><span class="p">,</span> <span class="s2">"wb"</span><span class="p">)</span>
-    <span class="k">with</span> <span class="n">f</span><span class="p">:</span>
-        <span class="n">pickle</span><span class="o">.</span><span class="n">dump</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="n">f</span><span class="p">,</span> <span class="n">protocol</span><span class="o">=</span><span class="n">pickle</span><span class="o">.</span><span class="n">HIGHEST_PROTOCOL</span><span class="p">)</span></div>
+    <span class="c1"># write to a temporary file first: an error (e.g., an object that cannot</span>
+    <span class="c1"># be stored) leaves an existing file untouched</span>
+    <span class="n">tmp</span> <span class="o">=</span> <span class="n">fname</span> <span class="o">+</span> <span class="s2">".part"</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">_is_hdf5_name</span><span class="p">(</span><span class="n">fname</span><span class="p">):</span>
+            <span class="n">hdf5</span><span class="o">.</span><span class="n">write_state</span><span class="p">(</span><span class="n">state</span><span class="o">.</span><span class="n">to_state</span><span class="p">(</span><span class="n">obj</span><span class="p">),</span> <span class="n">tmp</span><span class="p">,</span> <span class="n">compress</span><span class="o">=</span><span class="n">compress</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">compress</span><span class="p">:</span>
+                <span class="n">f</span> <span class="o">=</span> <span class="n">zstd</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">tmp</span><span class="p">,</span> <span class="s2">"wb"</span><span class="p">,</span> <span class="n">level</span><span class="o">=</span><span class="n">ZSTD_LEVEL</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">f</span> <span class="o">=</span> <span class="nb">open</span><span class="p">(</span><span class="n">tmp</span><span class="p">,</span> <span class="s2">"wb"</span><span class="p">)</span>
+            <span class="k">with</span> <span class="n">f</span><span class="p">:</span>
+                <span class="n">pickle</span><span class="o">.</span><span class="n">dump</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="n">f</span><span class="p">,</span> <span class="n">protocol</span><span class="o">=</span><span class="n">pickle</span><span class="o">.</span><span class="n">HIGHEST_PROTOCOL</span><span class="p">)</span>
+        <span class="n">os</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">tmp</span><span class="p">,</span> <span class="n">fname</span><span class="p">)</span>
+    <span class="k">except</span> <span class="ne">BaseException</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">tmp</span><span class="p">):</span>
+            <span class="n">os</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span><span class="n">tmp</span><span class="p">)</span>
+        <span class="k">raise</span></div>
 
 
 

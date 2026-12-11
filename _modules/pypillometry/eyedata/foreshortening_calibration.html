@@ -1245,6 +1245,10 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        Fit quality metrics; :meth:`~pypillometry.eyedata.pupil.PupilNamespace.fit_foreshortening`</span>
 <span class="sd">        stores 'r2', 'rmse', 'n_samples', 'loss', 'n_iterations' and</span>
 <span class="sd">        'converged'. Default is an empty dict.</span>
+<span class="sd">    r, d : float, optional</span>
+<span class="sd">        Eye-to-camera and eye-to-screen distance (mm) used in the fit</span>
+<span class="sd">        (:meth:`~pypillometry.eyedata.pupil.PupilNamespace.fit_foreshortening`</span>
+<span class="sd">        stores them); if None, those of `experimental_setup` are used</span>
 <span class="sd">    </span>
 <span class="sd">    Attributes</span>
 <span class="sd">    ----------</span>
@@ -1266,6 +1270,9 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        Intervals used for fitting, if any</span>
 <span class="sd">    fit_metrics : dict</span>
 <span class="sd">        Fit quality metrics (R², RMSE, etc.)</span>
+<span class="sd">    r, d : float or None</span>
+<span class="sd">        Eye-to-camera and eye-to-screen distance (mm) of the fit (None:</span>
+<span class="sd">        those of `experimental_setup`)</span>
 <span class="sd">    </span>
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>
@@ -1314,6 +1321,8 @@ window.runMermaid = runMermaid;</script>
         <span class="n">spline_degree</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">3</span><span class="p">,</span>
         <span class="n">fit_intervals</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Intervals</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">fit_metrics</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Dict</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">r</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">d</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Initialize ForeshorteningCalibration.</span>
@@ -1338,6 +1347,9 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">            Intervals used for fitting</span>
 <span class="sd">        fit_metrics : dict or None</span>
 <span class="sd">            Fit quality metrics</span>
+<span class="sd">        r, d : float or None</span>
+<span class="sd">            Eye-to-camera and eye-to-screen distance (mm) of the fit; if</span>
+<span class="sd">            None, those of `experimental_setup`</span>
 <span class="sd">        """</span>
         <span class="kn">from</span><span class="w"> </span><span class="nn">scipy.interpolate</span><span class="w"> </span><span class="kn">import</span> <span class="n">BSpline</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">eye</span> <span class="o">=</span> <span class="n">eye</span>
@@ -1349,6 +1361,8 @@ window.runMermaid = runMermaid;</script>
         <span class="bp">self</span><span class="o">.</span><span class="n">spline_degree</span> <span class="o">=</span> <span class="n">spline_degree</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">fit_intervals</span> <span class="o">=</span> <span class="n">fit_intervals</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">fit_metrics</span> <span class="o">=</span> <span class="n">fit_metrics</span> <span class="k">if</span> <span class="n">fit_metrics</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">{}</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">r</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">r</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">float</span><span class="p">(</span><span class="n">r</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">d</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">d</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">float</span><span class="p">(</span><span class="n">d</span><span class="p">)</span>
         
         <span class="c1"># Create BSpline object for efficient evaluation</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_spline</span> <span class="o">=</span> <span class="n">BSpline</span><span class="p">(</span>
@@ -1429,8 +1443,8 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        ------</span>
 <span class="sd">        ValueError</span>
 <span class="sd">            If `from_pixels` is True and the setup has no screen info, or if</span>
-<span class="sd">            the setup has no camera position or eye-to-screen distance</span>
-<span class="sd">            (r and d are taken from `experimental_setup`).</span>
+<span class="sd">            the distances `r` and `d` of the calibration are not set and the</span>
+<span class="sd">            setup has no camera position or eye-to-screen distance.</span>
 <span class="sd">        </span>
 <span class="sd">        Notes</span>
 <span class="sd">        -----</span>
@@ -1470,8 +1484,11 @@ window.runMermaid = runMermaid;</script>
         
         <span class="c1"># Compute cos(alpha)</span>
         <span class="n">eye_offset</span> <span class="o">=</span> <span class="mf">0.0</span>  <span class="c1"># Monocular for now</span>
+        <span class="c1"># the distances of the fit (older calibrations have none)</span>
+        <span class="n">r</span> <span class="o">=</span> <span class="n">setup</span><span class="o">.</span><span class="n">r</span> <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"r"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">r</span>
+        <span class="n">d</span> <span class="o">=</span> <span class="n">setup</span><span class="o">.</span><span class="n">d</span> <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"d"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">d</span>
         <span class="n">cos_alpha</span> <span class="o">=</span> <span class="n">_compute_cos_alpha_vectorized</span><span class="p">(</span>
-            <span class="n">x_mm</span><span class="p">,</span> <span class="n">y_mm</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">theta</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">phi</span><span class="p">,</span> <span class="n">setup</span><span class="o">.</span><span class="n">r</span><span class="p">,</span> <span class="n">setup</span><span class="o">.</span><span class="n">d</span><span class="p">,</span> <span class="n">eye_offset</span>
+            <span class="n">x_mm</span><span class="p">,</span> <span class="n">y_mm</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">theta</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">phi</span><span class="p">,</span> <span class="n">r</span><span class="p">,</span> <span class="n">d</span><span class="p">,</span> <span class="n">eye_offset</span>
         <span class="p">)</span>
         
         <span class="c1"># Compute correction factor</span>

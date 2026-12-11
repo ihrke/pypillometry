@@ -800,9 +800,8 @@ are treated as before.</p>
 <li><p><strong>data</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span>) – channel name (<code class="docutils literal notranslate"><span class="pre">&quot;&lt;eye&gt;_&lt;variable&gt;&quot;</span></code>, e.g., <code class="docutils literal notranslate"><span class="pre">&quot;left_pupil&quot;</span></code>) -&gt;
 array of shape (time points, segments); arrays that are not masked
 arrays are masked where they are NaN</p></li>
-<li><p><strong>epochs</strong> (<a class="reference internal" href="pypillometry.Epochs.html#pypillometry.Epochs" title="pypillometry.Epochs"><em>Epochs</em></a><em>, </em><em>optional</em>) – the epochs the segments were cut from (one per segment); segments
-from old files made from intervals that were not event-locked keep
-these Intervals</p></li>
+<li><p><strong>epochs</strong> (<a class="reference internal" href="pypillometry.Epochs.html#pypillometry.Epochs" title="pypillometry.Epochs"><em>Epochs</em></a><em>, </em><em>optional</em>) – the epochs the segments were cut from (one per segment); if None,
+Epochs without a time (NaN onsets) and without metadata</p></li>
 <li><p><strong>sampling_rate</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – sampling rate in Hz</p></li>
 <li><p><strong>valid_share</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – channel name -&gt; share (0 to 1) of the trials of each value that are
 usable, an array of the shape of the channel (for averages; created
@@ -876,16 +875,19 @@ negative, or <cite>layers</cite> are given without <cite>policy</cite></p>
 <tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.SegmentedEyeData.select_channels" title="pypillometry.SegmentedEyeData.select_channels"><code class="xref py py-obj docutils literal notranslate"><span class="pre">select_channels</span></code></a></p></td>
 <td><p>New segments with some of the channels.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.SegmentedEyeData.set_se" title="pypillometry.SegmentedEyeData.set_se"><code class="xref py py-obj docutils literal notranslate"><span class="pre">set_se</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.SegmentedEyeData.set_meta" title="pypillometry.SegmentedEyeData.set_meta"><code class="xref py py-obj docutils literal notranslate"><span class="pre">set_meta</span></code></a></p></td>
+<td><p>New segments with a metadata column set (in the metadata of their <code class="xref py py-attr docutils literal notranslate"><span class="pre">epochs</span></code>, see <a class="reference internal" href="pypillometry.Events.html#pypillometry.Events.set_meta" title="pypillometry.Events.set_meta"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Events.set_meta</span></code></a>).</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.SegmentedEyeData.set_se" title="pypillometry.SegmentedEyeData.set_se"><code class="xref py py-obj docutils literal notranslate"><span class="pre">set_se</span></code></a></p></td>
 <td><p>Set the standard error of each value of <cite>channel</cite> (see <cite>se</cite>; None removes it).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.SegmentedEyeData.summary" title="pypillometry.SegmentedEyeData.summary"><code class="xref py py-obj docutils literal notranslate"><span class="pre">summary</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.SegmentedEyeData.summary" title="pypillometry.SegmentedEyeData.summary"><code class="xref py py-obj docutils literal notranslate"><span class="pre">summary</span></code></a></p></td>
 <td><p>Return a summary of the segments.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.SegmentedEyeData.with_policy" title="pypillometry.SegmentedEyeData.with_policy"><code class="xref py py-obj docutils literal notranslate"><span class="pre">with_policy</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.SegmentedEyeData.with_policy" title="pypillometry.SegmentedEyeData.with_policy"><code class="xref py py-obj docutils literal notranslate"><span class="pre">with_policy</span></code></a></p></td>
 <td><p>New segments masked under another mask policy.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.SegmentedEyeData.write_file" title="pypillometry.SegmentedEyeData.write_file"><code class="xref py py-obj docutils literal notranslate"><span class="pre">write_file</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.SegmentedEyeData.write_file" title="pypillometry.SegmentedEyeData.write_file"><code class="xref py py-obj docutils literal notranslate"><span class="pre">write_file</span></code></a></p></td>
 <td><p>Save to file (see <a class="reference internal" href="pypillometry.write_file.html#pypillometry.write_file" title="pypillometry.write_file"><code class="xref py py-func docutils literal notranslate"><span class="pre">write_file()</span></code></a>).</p></td>
 </tr>
 </tbody>
@@ -996,7 +998,8 @@ uncertain values, it is the standard error of the mean (SEM). An
 average of averages (e.g., of participants) uses their <cite>se</cite> in the
 same way; as the spread of the averages already contains their
 uncertainty, its standard error is then the SEM of the averages
-(or more, if they vary less than their <cite>se</cite>).</p>
+(or more, if they vary less than their <cite>se</cite>). Where a group has
+only one usable value, the average keeps its <cite>se</cite>.</p>
 <p>With <code class="docutils literal notranslate"><span class="pre">weighting=&quot;precision&quot;</span></code>, the values are weighted by <code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">/</span>
 <span class="pre">(tau²</span> <span class="pre">+</span> <span class="pre">se²)</span></code> instead, so that uncertain values count less (but
 not much less than the spread of the trials), and the standard
@@ -1017,9 +1020,10 @@ values (e.g., np.mean or np.ma.median, but not np.median; a
 warning is logged otherwise)</p></li>
 <li><p><strong>name</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – name of the result (default: the name of the segments)</p></li>
 <li><p><strong>weighting</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – for channels with <cite>se</cite>: <code class="docutils literal notranslate"><span class="pre">&quot;equal&quot;</span></code> (default; the mean, as
-before) or <code class="docutils literal notranslate"><span class="pre">&quot;precision&quot;</span></code> (see above). Precision weights need
-the mean: with another <cite>meanfct</cite>, these channels are averaged
-with <cite>meanfct</cite> (with a warning).</p></li>
+before) or <code class="docutils literal notranslate"><span class="pre">&quot;precision&quot;</span></code> (see above). The standard errors are
+those of the mean: with another <cite>meanfct</cite>, these channels are
+averaged with <cite>meanfct</cite> and the average has no <cite>se</cite> (with a
+warning).</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
@@ -1137,9 +1141,6 @@ a boolean array or metadata. All channels keep the same trials.</p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>new object with the selected segments (and their epochs)</p>
-</dd>
-<dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – if the segments have no Epochs (e.g., from old files)</p>
 </dd>
 </dl>
 <p class="rubric">Examples</p>
@@ -1416,6 +1417,45 @@ otherwise</p></li>
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="pypillometry.SegmentedEyeData.set_meta">
+<span class="sig-name descname"><span class="pre">set_meta</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">values</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">select</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">exact</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/segmented.html#SegmentedEyeData.set_meta"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.SegmentedEyeData.set_meta" title="Link to this definition">#</a></dt>
+<dd><p>New segments with a metadata column set (in the metadata of their
+<code class="xref py py-attr docutils literal notranslate"><span class="pre">epochs</span></code>, see <a class="reference internal" href="pypillometry.Events.html#pypillometry.Events.set_meta" title="pypillometry.Events.set_meta"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Events.set_meta</span></code></a>).</p>
+<p>The column can be used like the other metadata, e.g., to select
+segments (<a class="reference internal" href="#pypillometry.SegmentedEyeData.filter" title="pypillometry.SegmentedEyeData.filter"><code class="xref py py-meth docutils literal notranslate"><span class="pre">filter()</span></code></a>) or to average them (<a class="reference internal" href="#pypillometry.SegmentedEyeData.average" title="pypillometry.SegmentedEyeData.average"><code class="xref py py-meth docutils literal notranslate"><span class="pre">average()</span></code></a>).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>name</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – name of the column (a new or an existing one)</p></li>
+<li><p><strong>values</strong> (<em>scalar</em><em> or </em><em>array-like</em>) – one value for all (selected) segments, or one value per segment
+(or per selected segment, if <cite>select</cite> is given); None or NaN for
+missing values</p></li>
+<li><p><strong>select</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>callable</em><em>, </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><em>tuple</em></a><em> or </em><em>boolean array</em><em>, </em><em>optional</em>) – only set the values of these segments (selected by their epochs as
+with <a class="reference internal" href="#pypillometry.SegmentedEyeData.filter" title="pypillometry.SegmentedEyeData.filter"><code class="xref py py-meth docutils literal notranslate"><span class="pre">filter()</span></code></a>); the others keep their value (or get a
+missing value, for a new column)</p></li>
+<li><p><strong>exact</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – if True, a string <cite>select</cite> matches only labels equal to it</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#pypillometry.SegmentedEyeData" title="pypillometry.segmented.SegmentedEyeData"><code class="xref py py-class docutils literal notranslate"><span class="pre">SegmentedEyeData</span></code></a></span></p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>new object with the column set</p>
+</dd>
+</dl>
+<p class="rubric">Examples</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">pypillometry</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pp</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">pypillometry</span><span class="w"> </span><span class="kn">import</span> <span class="n">u</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">d</span> <span class="o">=</span> <span class="n">pp</span><span class="o">.</span><span class="n">get_example_data</span><span class="p">(</span><span class="s2">"rlmw_002_short"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">seg</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">get_segments</span><span class="p">(</span><span class="n">d</span><span class="o">.</span><span class="n">get_epochs</span><span class="p">(</span><span class="s2">"S_"</span><span class="p">,</span> <span class="p">(</span><span class="o">-</span><span class="mi">500</span><span class="p">,</span> <span class="mi">2500</span><span class="p">)</span> <span class="o">*</span> <span class="n">u</span><span class="o">.</span><span class="n">ms</span><span class="p">))</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">seg</span> <span class="o">=</span> <span class="n">seg</span><span class="o">.</span><span class="n">set_meta</span><span class="p">(</span><span class="s2">"block"</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">seg</span><span class="o">.</span><span class="n">n_segments</span><span class="p">)</span> <span class="o">//</span> <span class="mi">5</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">seg</span><span class="o">.</span><span class="n">average</span><span class="p">(</span><span class="n">by</span><span class="o">=</span><span class="s2">"block"</span><span class="p">)</span><span class="o">.</span><span class="n">meta</span><span class="p">[</span><span class="s2">"n_trials"</span><span class="p">]</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span>
+<span class="go">[5, 5]</span>
+</pre></div>
+</div>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="pypillometry.SegmentedEyeData.set_se">
 <span class="sig-name descname"><span class="pre">set_se</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">channel</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">se</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/segmented.html#SegmentedEyeData.set_se"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.SegmentedEyeData.set_se" title="Link to this definition">#</a></dt>
 <dd><p>Set the standard error of each value of <cite>channel</cite> (see <cite>se</cite>; None
@@ -1524,6 +1564,13 @@ with a warning.</p>
 </dd></dl>
 
 <dl class="py property">
+<dt class="sig sig-object py" id="pypillometry.SegmentedEyeData.meta">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">meta</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping" title="(in Python v3.15)"><span class="pre">Mapping</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><span class="pre">ndarray</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#pypillometry.SegmentedEyeData.meta" title="Link to this definition">#</a></dt>
+<dd><p>Metadata of the segments (the metadata of their <code class="xref py py-attr docutils literal notranslate"><span class="pre">epochs</span></code>,
+column name -&gt; array with one value per segment; read-only).</p>
+</dd></dl>
+
+<dl class="py property">
 <dt class="sig sig-object py" id="pypillometry.SegmentedEyeData.n_segments">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">n_segments</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><a class="headerlink" href="#pypillometry.SegmentedEyeData.n_segments" title="Link to this definition">#</a></dt>
 <dd><p>Number of segments.</p>
@@ -1612,12 +1659,14 @@ with a warning.</p>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.SegmentedEyeData.plot"><code class="docutils literal notranslate"><span class="pre">plot()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.SegmentedEyeData.plot_carpet"><code class="docutils literal notranslate"><span class="pre">plot_carpet()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.SegmentedEyeData.select_channels"><code class="docutils literal notranslate"><span class="pre">select_channels()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.SegmentedEyeData.set_meta"><code class="docutils literal notranslate"><span class="pre">set_meta()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.SegmentedEyeData.set_se"><code class="docutils literal notranslate"><span class="pre">set_se()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.SegmentedEyeData.summary"><code class="docutils literal notranslate"><span class="pre">summary()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.SegmentedEyeData.with_policy"><code class="docutils literal notranslate"><span class="pre">with_policy()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.SegmentedEyeData.write_file"><code class="docutils literal notranslate"><span class="pre">write_file()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.SegmentedEyeData.channels"><code class="docutils literal notranslate"><span class="pre">channels</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.SegmentedEyeData.eyes"><code class="docutils literal notranslate"><span class="pre">eyes</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.SegmentedEyeData.meta"><code class="docutils literal notranslate"><span class="pre">meta</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.SegmentedEyeData.n_segments"><code class="docutils literal notranslate"><span class="pre">n_segments</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.SegmentedEyeData.n_timepoints"><code class="docutils literal notranslate"><span class="pre">n_timepoints</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.SegmentedEyeData.variables"><code class="docutils literal notranslate"><span class="pre">variables</span></code></a></li>

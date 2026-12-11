@@ -901,7 +901,9 @@ window.runMermaid = runMermaid;</script>
                               <span class="p">[</span><span class="n">knots</span><span class="p">[</span><span class="n">num_knots</span><span class="o">-</span><span class="mi">1</span><span class="p">]]</span><span class="o">*</span><span class="n">spline_degree</span><span class="p">)</span> <span class="p">)</span>
     <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">num_basis</span><span class="p">):</span>
         <span class="n">B</span><span class="p">[</span><span class="n">i</span><span class="p">,:]</span> <span class="o">=</span> <span class="n">build_b_spline</span><span class="p">(</span><span class="n">txd</span><span class="p">,</span> <span class="n">ext_knots</span><span class="p">,</span> <span class="n">i</span><span class="p">,</span> <span class="n">spline_degree</span><span class="o">+</span><span class="mi">1</span><span class="p">)</span>
-    <span class="n">B</span><span class="p">[</span><span class="n">num_basis</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span><span class="n">n</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">=</span><span class="mi">1</span>
+    <span class="c1"># the intervals are half-open: the last basis function is 1 at the</span>
+    <span class="c1"># upper boundary knot</span>
+    <span class="n">B</span><span class="p">[</span><span class="n">num_basis</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">txd</span> <span class="o">==</span> <span class="n">knots</span><span class="p">[</span><span class="n">num_knots</span><span class="o">-</span><span class="mi">1</span><span class="p">]]</span> <span class="o">=</span> <span class="mi">1</span>
     <span class="k">return</span> <span class="n">B</span><span class="o">.</span><span class="n">T</span></div>
 
 
@@ -1029,7 +1031,9 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    fs : float</span>
 <span class="sd">        sampling rate in Hz</span>
 <span class="sd">    fsd : float</span>
-<span class="sd">        downsampled sampling rate in Hz (if too slow, decrease)</span>
+<span class="sd">        downsampled sampling rate in Hz (if too slow, decrease); the signal</span>
+<span class="sd">        is downsampled by the factor ``int(fs/fsd)``, so the rate is</span>
+<span class="sd">        ``fs/int(fs/fsd)`` (`fsd` only if `fs` is a multiple of it)</span>
 <span class="sd">    lp : float</span>
 <span class="sd">        lowpass-filter cutoff in Hz (applied before downsampling)</span>
 <span class="sd">    lam_sig : float</span>
@@ -1054,6 +1058,12 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        final baseline estimate (after the second round), sampled at `txd`</span>
 <span class="sd">    base1 : np.ndarray</span>
 <span class="sd">        baseline estimate after the first round, sampled at `txd`</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        if the downsampled signal has no troughs (e.g., it is flat or</span>
+<span class="sd">        monotonic)</span>
 
 <span class="sd">    References</span>
 <span class="sd">    ----------</span>
@@ -1086,8 +1096,14 @@ window.runMermaid = runMermaid;</script>
 
     <span class="c1"># convert</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">prominence_to_lambda</span><span class="p">(</span><span class="n">w</span><span class="p">,</span> <span class="n">lam_min</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">lam_max</span><span class="o">=</span><span class="mi">100</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-        <span class="n">w2</span><span class="o">=</span><span class="n">lam_min</span><span class="o">+</span><span class="p">((</span><span class="n">w</span><span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">w</span><span class="p">))</span><span class="o">/</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">w</span><span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">w</span><span class="p">))))</span><span class="o">*</span><span class="p">(</span><span class="n">lam_max</span><span class="o">-</span><span class="n">lam_min</span><span class="p">)</span>
-        <span class="k">return</span> <span class="n">w2</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">w</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"no troughs found in the (lowpass-filtered, downsampled) "</span>
+                             <span class="s2">"signal (e.g., it is flat or monotonic); the baseline "</span>
+                             <span class="s2">"is fitted through troughs"</span><span class="p">)</span>
+        <span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">w</span><span class="p">)</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">w</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">rng</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>   <span class="c1"># one trough or equal prominences: all are the most prominent</span>
+            <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">w</span><span class="p">),</span> <span class="nb">float</span><span class="p">(</span><span class="n">lam_max</span><span class="p">))</span>
+        <span class="k">return</span> <span class="n">lam_min</span> <span class="o">+</span> <span class="p">(</span><span class="n">w</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">w</span><span class="p">))</span> <span class="o">/</span> <span class="n">rng</span> <span class="o">*</span> <span class="p">(</span><span class="n">lam_max</span> <span class="o">-</span> <span class="n">lam_min</span><span class="p">)</span>
     
     <span class="n">w</span><span class="o">=</span><span class="n">prominence_to_lambda</span><span class="p">(</span><span class="n">prominences</span><span class="p">,</span> <span class="n">lam_min</span><span class="o">=</span><span class="n">lam_min</span><span class="p">,</span> <span class="n">lam_max</span><span class="o">=</span><span class="n">lam_max</span><span class="p">)</span>
     
@@ -1119,7 +1135,8 @@ window.runMermaid = runMermaid;</script>
 
     <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"Estimating PRF model (NNLS)"</span><span class="p">)</span>    
     <span class="c1">#coef,pred,resid=pupilresponse_nnls(txd,syd2,event_onsets,fs=fsd)</span>
-    <span class="n">pred</span><span class="p">,</span> <span class="n">coef</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">_</span><span class="o">=</span><span class="n">pupil_response</span><span class="p">(</span><span class="n">txd</span><span class="p">,</span> <span class="n">syd2</span><span class="p">,</span> <span class="n">event_onsets</span><span class="p">,</span> <span class="n">fsd</span><span class="p">,</span> <span class="n">npar</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">tmax</span><span class="o">=</span><span class="mi">917</span><span class="p">)</span>
+    <span class="c1"># the rate of the downsampled signal (fsd only if fs is a multiple of it)</span>
+    <span class="n">pred</span><span class="p">,</span> <span class="n">coef</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">_</span><span class="o">=</span><span class="n">pupil_response</span><span class="p">(</span><span class="n">txd</span><span class="p">,</span> <span class="n">syd2</span><span class="p">,</span> <span class="n">event_onsets</span><span class="p">,</span> <span class="n">fs</span> <span class="o">/</span> <span class="n">dsfac</span><span class="p">,</span> <span class="n">npar</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">tmax</span><span class="o">=</span><span class="mi">917</span><span class="p">)</span>
     <span class="n">resid</span><span class="o">=</span><span class="n">syd</span><span class="o">-</span><span class="n">pred</span>
     
     <span class="c1">### 2nd iteration</span>

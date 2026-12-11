@@ -738,7 +738,9 @@ removed before the second round of peak detection.</p>
 <li><p><strong>sy</strong> (<em>np.ndarray</em>) – raw pupil signal (must not contain NaN)</p></li>
 <li><p><strong>event_onsets</strong> (<em>np.ndarray</em>) – onsets of events (stimuli/responses) in milliseconds</p></li>
 <li><p><strong>fs</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a>) – sampling rate in Hz</p></li>
-<li><p><strong>fsd</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a>) – downsampled sampling rate in Hz (if too slow, decrease)</p></li>
+<li><p><strong>fsd</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a>) – downsampled sampling rate in Hz (if too slow, decrease); the signal
+is downsampled by the factor <code class="docutils literal notranslate"><span class="pre">int(fs/fsd)</span></code>, so the rate is
+<code class="docutils literal notranslate"><span class="pre">fs/int(fs/fsd)</span></code> (<cite>fsd</cite> only if <cite>fs</cite> is a multiple of it)</p></li>
 <li><p><strong>lp</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a>) – lowpass-filter cutoff in Hz (applied before downsampling)</p></li>
 <li><p><strong>lam_sig</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a>) – parameter steering how much the baseline is shaped by the non-peaks of the signal</p></li>
 <li><p><strong>lam_min</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a>) – weight given to the lowest-prominence peaks; peak prominences are
@@ -759,6 +761,10 @@ mapped linearly to <cite>[lam_min, lam_max]</cite></p></li>
 <li><p><strong>base1</strong> (np.ndarray) – baseline estimate after the first round, sampled at <cite>txd</cite></p></li>
 </ul>
 </p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – if the downsampled signal has no troughs (e.g., it is flat or
+monotonic)</p>
 </dd>
 </dl>
 <p class="rubric">References</p>

@@ -733,7 +733,9 @@ means (by default, interpolated samples are used, see <a class="reference intern
 A layer is kept for a new sample if it covers more than half of its
 window. A new sample whose window has no usable sample holds the
 mean of the stored values (NaN only if they are NaN) and stays
-unusable.</p>
+unusable. The time of a new sample is the middle of its window (the
+last window may be shorter: the middle of a full window), so that
+the time axis stays regular.</p>
 <p>The new sampling rate is <code class="docutils literal notranslate"><span class="pre">fs/factor</span></code>, the rate of the decimated
 data. It differs from <cite>fsd</cite> if <cite>fs/fsd</cite> is not an integer
 (e.g., 1000 Hz with <code class="docutils literal notranslate"><span class="pre">fsd=300</span></code> gives factor 3 and 333.3 Hz).</p>

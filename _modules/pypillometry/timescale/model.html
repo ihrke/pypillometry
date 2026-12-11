@@ -1706,7 +1706,9 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">            are ms; default 10 s)</span>
 <span class="sd">        scale : {"original", "log%"}</span>
 <span class="sd">            ``"original"`` (default): in the units of the data. Parts with</span>
-<span class="sd">            the mean (signal, slow) are ``median * exp(part / 100)``;</span>
+<span class="sd">            the mean (signal, slow) are ``median * exp(part / 100)`` (with</span>
+<span class="sd">            the posterior mean of the part: the posterior median on the</span>
+<span class="sd">            original scale, not its mean);</span>
 <span class="sd">            parts without it are the difference between the signal and</span>
 <span class="sd">            the signal without the part, so that slow + detrended =</span>
 <span class="sd">            signal.</span>
@@ -1778,12 +1780,13 @@ window.runMermaid = runMermaid;</script>
                     <span class="n">inplace</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"EyeData"</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Replace the unusable samples of the whole recording (blinks,</span>
-<span class="sd">        artifacts, signal losses of any length) by the expected signal</span>
-<span class="sd">        under the model.</span>
+<span class="sd">        artifacts, signal losses of any length) by the signal predicted by</span>
+<span class="sd">        the model.</span>
 
 <span class="sd">        The samples that are unusable under the mask policy of the model</span>
 <span class="sd">        are replaced by ``predict("signal")``: the</span>
-<span class="sd">        expected pupil size given all usable data of the segment. Other</span>
+<span class="sd">        posterior median of the pupil size given all usable data of the</span>
+<span class="sd">        segment. Other</span>
 <span class="sd">        than the interpolation of single blinks</span>
 <span class="sd">        (:meth:`d.pupil.blinks_interpolate() &lt;pypillometry.eyedata.pupil.PupilNamespace.blinks_interpolate&gt;`),</span>
 <span class="sd">        this uses one model for the whole recording, which also bridges</span>
@@ -1853,8 +1856,8 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        of the data, one value per sample; see :meth:`predict`).</span>
 
 <span class="sd">        ``store("signal")`` low-pass filters and interpolates in one step:</span>
-<span class="sd">        it is the expected pupil size without the noise, also where the</span>
-<span class="sd">        data are missing. Where the model had no data (samples unusable</span>
+<span class="sd">        it is the posterior median of the pupil size without the noise,</span>
+<span class="sd">        also where the data are missing. Where the model had no data (samples unusable</span>
 <span class="sd">        under its mask policy), the stored values get the</span>
 <span class="sd">        ``"interpolated"`` layer, as with :meth:`interpolate`.</span>
 

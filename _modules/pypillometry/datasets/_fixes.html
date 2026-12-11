@@ -809,15 +809,14 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">pipeline for all recordings. A fix changes it for some subjects only: a</span>
 <span class="sd">method of the dataset class, marked with :func:`fix`, that changes the</span>
 <span class="sd">recording at a checkpoint of the preprocessing (``self.checkpoint(name,</span>
-<span class="sd">d)`` in ``preprocess()``; ``"start"`` and ``"end"`` are always there);</span>
+<span class="sd">d)`` in ``preprocess()``; ``"raw"`` and ``"end"`` are always there);</span>
 <span class="sd">after it, the preprocessing goes on as for all recordings.</span>
 
 <span class="sd">While a recording is preprocessed, a :class:`_Run` (in a context variable)</span>
 <span class="sd">knows the recording, applies the fixes, stores checkpoints (with a cache</span>
-<span class="sd">folder, see :meth:`~pypillometry.datasets.Dataset.preprocessed`) and can</span>
-<span class="sd">stop at a checkpoint to give the recording there</span>
-<span class="sd">(:meth:`PreprocessedDataset.load(checkpoint=...)</span>
-<span class="sd">&lt;pypillometry.datasets.PreprocessedDataset.load&gt;`).</span>
+<span class="sd">folder, see :meth:`~pypillometry.datasets.Dataset.preprocessed`), which</span>
+<span class="sd">:meth:`PreprocessedDataset.load(checkpoint=...)</span>
+<span class="sd">&lt;pypillometry.datasets.PreprocessedDataset.load&gt;` reads.</span>
 <span class="sd">"""</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">contextvars</span>
@@ -837,19 +836,22 @@ window.runMermaid = runMermaid;</script>
     <span class="kn">from</span><span class="w"> </span><span class="nn">..eyedata</span><span class="w"> </span><span class="kn">import</span> <span class="n">EyeData</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">._base</span><span class="w"> </span><span class="kn">import</span> <span class="n">Dataset</span>
 
-<span class="n">START</span><span class="p">,</span> <span class="n">END</span> <span class="o">=</span> <span class="s2">"start"</span><span class="p">,</span> <span class="s2">"end"</span>
+<span class="n">RAW</span><span class="p">,</span> <span class="n">END</span> <span class="o">=</span> <span class="s2">"raw"</span><span class="p">,</span> <span class="s2">"end"</span>
+<span class="n">ALIASES</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"start"</span><span class="p">:</span> <span class="n">RAW</span><span class="p">}</span>
 <span class="n">_NAME</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"^[A-Za-z0-9][A-Za-z0-9_.-]*$"</span><span class="p">)</span>
 <span class="n">FIX_ATTR</span> <span class="o">=</span> <span class="s2">"_pp_fixes"</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">check_name</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">builtin</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""`name` as a checkpoint name (a str usable as a folder name); `builtin`:</span>
-<span class="sd">    also ``"start"`` and ``"end"``."""</span>
+<span class="w">    </span><span class="sd">"""`name` as a checkpoint name (a str usable as a folder name; an alias</span>
+<span class="sd">    such as ``"start"`` as the name it stands for); `builtin`: also</span>
+<span class="sd">    ``"raw"`` and ``"end"``."""</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">_NAME</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">name</span><span class="p">):</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Checkpoint name </span><span class="si">{</span><span class="n">name</span><span class="si">!r}</span><span class="s2">: letters, digits, '_', '-' "</span>
                          <span class="s2">"and '.' only (not starting with '_', '-' or '.')"</span><span class="p">)</span>
-    <span class="k">if</span> <span class="ow">not</span> <span class="n">builtin</span> <span class="ow">and</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="n">END</span><span class="p">):</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"'</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">' is a built-in checkpoint (the recording "</span>
+    <span class="n">given</span><span class="p">,</span> <span class="n">name</span> <span class="o">=</span> <span class="n">name</span><span class="p">,</span> <span class="n">ALIASES</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">builtin</span> <span class="ow">and</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="n">RAW</span><span class="p">,</span> <span class="n">END</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"'</span><span class="si">{</span><span class="n">given</span><span class="si">}</span><span class="s2">' is a built-in checkpoint (the recording "</span>
                          <span class="s2">"before/after preprocess()); use another name"</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">name</span>
 
@@ -862,8 +864,9 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    A fix changes the preprocessing (:meth:`Dataset.preprocess`) of some</span>
 <span class="sd">    subjects only: at the checkpoint `at`, the recording is given to the</span>
 <span class="sd">    fix, and the preprocessing goes on with what it returns. Checkpoints</span>
-<span class="sd">    are set in ``preprocess()`` with :meth:`Dataset.checkpoint`; ``"start"``</span>
-<span class="sd">    (the raw recording, before ``preprocess()``) and ``"end"`` (its result)</span>
+<span class="sd">    are set in ``preprocess()`` with :meth:`Dataset.checkpoint`; ``"raw"``</span>
+<span class="sd">    (or ``"start"``: the raw recording, before ``preprocess()``) and</span>
+<span class="sd">    ``"end"`` (its result)</span>
 <span class="sd">    are always there. The fix is a method ``fix(self, d)`` that returns the</span>
 <span class="sd">    recording; it can exclude it with ``raise Exclude("reason")``.</span>
 
@@ -905,7 +908,7 @@ window.runMermaid = runMermaid;</script>
         <span class="n">subjects</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">subjects</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
     <span class="n">subjects</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">s</span><span class="p">)</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">subjects</span><span class="p">)</span>
     <span class="n">task</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">task</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">str</span><span class="p">(</span><span class="n">task</span><span class="p">)</span>
-    <span class="n">check_name</span><span class="p">(</span><span class="n">at</span><span class="p">)</span>
+    <span class="n">at</span> <span class="o">=</span> <span class="n">check_name</span><span class="p">(</span><span class="n">at</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">mark</span><span class="p">(</span><span class="n">func</span><span class="p">):</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="nb">callable</span><span class="p">(</span><span class="n">func</span><span class="p">):</span>
@@ -952,20 +955,16 @@ window.runMermaid = runMermaid;</script>
 <span class="nd">@dataclass</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">Options</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""How :class:`_Run` handles the checkpoints of one recording: where to</span>
-<span class="sd">    store them (folder; None: not stored), which (True: all) and where to</span>
-<span class="sd">    stop (`capture`)."""</span>
+<span class="sd">    store them (folder; None: not stored) and which (True: all set with</span>
+<span class="sd">    :meth:`Dataset.checkpoint`; ``"end"`` only if named)."""</span>
     <span class="n">folder</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="n">names</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span>
-    <span class="n">capture</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
 
-
-<span class="k">class</span><span class="w"> </span><span class="nc">Captured</span><span class="p">(</span><span class="ne">BaseException</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Raised at the checkpoint ``Options.capture``, with the recording there</span>
-<span class="sd">    (a BaseException: not caught by ``except Exception`` in ``preprocess()``)."""</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">d</span><span class="p">):</span>
-        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="s2">"captured"</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">d</span> <span class="o">=</span> <span class="n">d</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">stores</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""True if the recording at the checkpoint `name` is stored."""</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">folder</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">names</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">name</span> <span class="o">==</span> <span class="n">RAW</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">False</span>
+        <span class="k">return</span> <span class="n">name</span> <span class="o">!=</span> <span class="n">END</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">names</span> <span class="ow">is</span> <span class="kc">True</span> <span class="k">else</span> <span class="n">name</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">names</span>
 
 
 <span class="n">_OPTIONS</span><span class="p">:</span> <span class="n">contextvars</span><span class="o">.</span><span class="n">ContextVar</span><span class="p">[</span><span class="n">Optional</span><span class="p">[</span><span class="n">Options</span><span class="p">]]</span> <span class="o">=</span> \
@@ -1009,11 +1008,7 @@ window.runMermaid = runMermaid;</script>
                 <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Checkpoint '</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">' is reached twice while "</span>
                                  <span class="sa">f</span><span class="s2">"preprocessing </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">which</span><span class="si">}</span><span class="s2">: names must differ"</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">reached</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">capture</span> <span class="o">==</span> <span class="n">name</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">Captured</span><span class="p">(</span><span class="n">d</span> <span class="k">if</span> <span class="n">keep</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">_kept</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">keep</span><span class="p">))</span>
-        <span class="n">names</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">names</span>
-        <span class="k">if</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">folder</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="n">END</span><span class="p">)</span>
-                <span class="ow">and</span> <span class="n">names</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="p">(</span><span class="n">names</span> <span class="ow">is</span> <span class="kc">True</span> <span class="ow">or</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">names</span><span class="p">)):</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">stores</span><span class="p">(</span><span class="n">name</span><span class="p">):</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_store</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">d</span><span class="p">,</span> <span class="n">keep</span><span class="p">)</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">subject</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">d</span>
@@ -1070,7 +1065,7 @@ window.runMermaid = runMermaid;</script>
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">_WithFixes</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""The ``preprocess()`` of a dataset class with the fixes at ``"start"``</span>
+<span class="w">    </span><span class="sd">"""The ``preprocess()`` of a dataset class with the fixes at ``"raw"``</span>
 <span class="sd">    and ``"end"`` and the checkpoints of the recording (see :class:`_Run`).</span>
 <span class="sd">    A ``preprocess()`` called inside another (e.g., ``super().preprocess()``)</span>
 <span class="sd">    runs as it is. A class (not a closure), so that a dataset class defined in</span>
@@ -1091,7 +1086,7 @@ window.runMermaid = runMermaid;</script>
         <span class="n">run</span> <span class="o">=</span> <span class="n">_Run</span><span class="o">.</span><span class="n">of</span><span class="p">(</span><span class="n">ds</span><span class="p">,</span> <span class="n">d</span><span class="p">)</span>
         <span class="n">token</span> <span class="o">=</span> <span class="n">_RUN</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">run</span><span class="p">)</span>
         <span class="k">try</span><span class="p">:</span>
-            <span class="n">d</span> <span class="o">=</span> <span class="n">run</span><span class="o">.</span><span class="n">at</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="n">d</span><span class="p">)</span>
+            <span class="n">d</span> <span class="o">=</span> <span class="n">run</span><span class="o">.</span><span class="n">at</span><span class="p">(</span><span class="n">RAW</span><span class="p">,</span> <span class="n">d</span><span class="p">)</span>
             <span class="n">d</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">func</span><span class="p">(</span><span class="n">ds</span><span class="p">,</span> <span class="n">d</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
             <span class="n">d</span> <span class="o">=</span> <span class="n">run</span><span class="o">.</span><span class="n">at</span><span class="p">(</span><span class="n">END</span><span class="p">,</span> <span class="n">d</span><span class="p">)</span>
             <span class="n">run</span><span class="o">.</span><span class="n">check_reached</span><span class="p">()</span>

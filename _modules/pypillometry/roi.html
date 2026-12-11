@@ -936,11 +936,15 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        Name of the ROI</span>
 <span class="sd">    setup : ExperimentalSetup, optional</span>
 <span class="sd">        Experimental setup for coordinate conversions</span>
+<span class="sd">    aspect : float, optional</span>
+<span class="sd">        vertical radius / `radius` (in pixels; default 1): an ellipse in</span>
+<span class="sd">        pixels, e.g., for a circle on a screen whose pixels are not square</span>
+<span class="sd">        (see :meth:`from_mm`)</span>
 
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>
 <span class="sd">    ValueError</span>
-<span class="sd">        If radius is negative</span>
+<span class="sd">        If radius is negative or aspect is not positive</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>
@@ -958,13 +962,17 @@ window.runMermaid = runMermaid;</script>
         <span class="n">center</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">],</span> 
         <span class="n">radius</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> 
         <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-        <span class="n">setup</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="s2">"ExperimentalSetup"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="n">setup</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="s2">"ExperimentalSetup"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">aspect</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span>
     <span class="p">):</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">setup</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">center</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">center</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">radius</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Radius cannot be negative"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">aspect</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"aspect must be positive, got </span><span class="si">{</span><span class="n">aspect</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">radius</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">radius</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">aspect</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">aspect</span><span class="p">)</span>
     
 <div class="viewcode-block" id="CircularROI.from_mm">
 <a class="viewcode-back" href="../../api/generated/pypillometry.CircularROI.html#pypillometry.CircularROI.from_mm">[docs]</a>
@@ -1015,11 +1023,11 @@ window.runMermaid = runMermaid;</script>
         <span class="c1"># mm_to_pixels expects centered coordinates and returns pixel coordinates</span>
         <span class="n">cx_px</span><span class="p">,</span> <span class="n">cy_px</span> <span class="o">=</span> <span class="n">setup</span><span class="o">.</span><span class="n">mm_to_pixels</span><span class="p">(</span><span class="n">center_mm</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">center_mm</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">centered</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
         
-        <span class="c1"># Convert radius (use average of x/y scale factors for non-square pixels)</span>
-        <span class="n">avg_mm_per_pixel</span> <span class="o">=</span> <span class="p">(</span><span class="n">setup</span><span class="o">.</span><span class="n">mm_per_pixel_x</span> <span class="o">+</span> <span class="n">setup</span><span class="o">.</span><span class="n">mm_per_pixel_y</span><span class="p">)</span> <span class="o">/</span> <span class="mi">2</span>
-        <span class="n">radius_px</span> <span class="o">=</span> <span class="n">radius_mm</span> <span class="o">/</span> <span class="n">avg_mm_per_pixel</span>
-        
-        <span class="k">return</span> <span class="bp">cls</span><span class="p">((</span><span class="n">cx_px</span><span class="p">,</span> <span class="n">cy_px</span><span class="p">),</span> <span class="n">radius_px</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span> <span class="n">setup</span><span class="o">=</span><span class="n">setup</span><span class="p">)</span></div>
+        <span class="c1"># a circle in mm: an ellipse in pixels if the pixels are not square</span>
+        <span class="n">radius_px</span> <span class="o">=</span> <span class="n">radius_mm</span> <span class="o">/</span> <span class="n">setup</span><span class="o">.</span><span class="n">mm_per_pixel_x</span>
+        <span class="n">aspect</span> <span class="o">=</span> <span class="n">setup</span><span class="o">.</span><span class="n">mm_per_pixel_x</span> <span class="o">/</span> <span class="n">setup</span><span class="o">.</span><span class="n">mm_per_pixel_y</span>
+
+        <span class="k">return</span> <span class="bp">cls</span><span class="p">((</span><span class="n">cx_px</span><span class="p">,</span> <span class="n">cy_px</span><span class="p">),</span> <span class="n">radius_px</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span> <span class="n">setup</span><span class="o">=</span><span class="n">setup</span><span class="p">,</span> <span class="n">aspect</span><span class="o">=</span><span class="n">aspect</span><span class="p">)</span></div>
 
     
 <div class="viewcode-block" id="CircularROI.from_degrees">
@@ -1113,10 +1121,9 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">            a boolean array of length n</span>
 <span class="sd">        """</span>
         <span class="n">coords</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">coords</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">coords</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
-            <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">((</span><span class="n">coords</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">center</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span><span class="p">))</span> <span class="o">&lt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">radius</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">((</span><span class="n">coords</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">center</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">))</span> <span class="o">&lt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">radius</span></div>
+        <span class="c1"># the vertical distance in units of the horizontal radius</span>
+        <span class="n">scale</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">1.</span><span class="p">,</span> <span class="mf">1.</span> <span class="o">/</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"aspect"</span><span class="p">,</span> <span class="mf">1.</span><span class="p">)])</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(((</span><span class="n">coords</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">center</span><span class="p">)</span> <span class="o">*</span> <span class="n">scale</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span><span class="p">,</span> <span class="n">axis</span><span class="o">=-</span><span class="mi">1</span><span class="p">))</span> <span class="o">&lt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">radius</span></div>
 
     
 <div class="viewcode-block" id="CircularROI.plot">
@@ -1129,7 +1136,7 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        ax : matplotlib.axes.Axes, optional</span>
 <span class="sd">            The axes to plot on. If None, the current axes will be used.</span>
 <span class="sd">        **kwargs : dict</span>
-<span class="sd">            Additional keyword arguments passed to patches.Circle.</span>
+<span class="sd">            Additional keyword arguments passed to patches.Ellipse.</span>
 <span class="sd">            Common options include:</span>
 <span class="sd">            - facecolor: color of the circle fill</span>
 <span class="sd">            - edgecolor: color of the circle edge</span>
@@ -1177,14 +1184,18 @@ window.runMermaid = runMermaid;</script>
         <span class="k">if</span> <span class="s1">'label'</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">kwargs</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">:</span>
             <span class="n">kwargs</span><span class="p">[</span><span class="s1">'label'</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span>
             
-        <span class="n">circle</span> <span class="o">=</span> <span class="n">patches</span><span class="o">.</span><span class="n">Circle</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">center</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">radius</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+        <span class="n">aspect</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"aspect"</span><span class="p">,</span> <span class="mf">1.</span><span class="p">)</span>
+        <span class="n">circle</span> <span class="o">=</span> <span class="n">patches</span><span class="o">.</span><span class="n">Ellipse</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">center</span><span class="p">,</span> <span class="mi">2</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">radius</span><span class="p">,</span> <span class="mi">2</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">radius</span> <span class="o">*</span> <span class="n">aspect</span><span class="p">,</span>
+                                 <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
         <span class="n">ax</span><span class="o">.</span><span class="n">add_patch</span><span class="p">(</span><span class="n">circle</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">ax</span></div>
 
     
     <span class="k">def</span><span class="w"> </span><span class="fm">__str__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""String representation of the circular ROI."""</span>
-        <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__str__</span><span class="p">()</span><span class="si">}</span><span class="s2">(center=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">center</span><span class="si">}</span><span class="s2">, radius=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">radius</span><span class="si">}</span><span class="s2">)"</span></div>
+        <span class="n">aspect</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"aspect"</span><span class="p">,</span> <span class="mf">1.</span><span class="p">)</span>
+        <span class="n">extra</span> <span class="o">=</span> <span class="s2">""</span> <span class="k">if</span> <span class="n">aspect</span> <span class="o">==</span> <span class="mi">1</span> <span class="k">else</span> <span class="sa">f</span><span class="s2">", aspect=</span><span class="si">{</span><span class="n">aspect</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2">"</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__str__</span><span class="p">()</span><span class="si">}</span><span class="s2">(center=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">center</span><span class="si">}</span><span class="s2">, radius=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">radius</span><span class="si">}{</span><span class="n">extra</span><span class="si">}</span><span class="s2">)"</span></div>
 
 
 

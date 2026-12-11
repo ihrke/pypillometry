@@ -40,6 +40,8 @@
       ~Dataset.quality_report
       ~Dataset.read
       ~Dataset.read_recording
+      ~Dataset.read_table
+      ~Dataset.read_trials
       ~Dataset.recordings
       ~Dataset.refresh
       ~Dataset.remove_annotations

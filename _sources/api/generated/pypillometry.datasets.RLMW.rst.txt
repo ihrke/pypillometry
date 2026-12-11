@@ -40,6 +40,8 @@
       ~RLMW.quality_report
       ~RLMW.read
       ~RLMW.read_recording
+      ~RLMW.read_table
+      ~RLMW.read_trials
       ~RLMW.recordings
       ~RLMW.refresh
       ~RLMW.remove_annotations

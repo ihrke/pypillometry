@@ -723,7 +723,7 @@
 <h1>pupil_response_coverage<a class="headerlink" href="#pupil-response-coverage" title="Link to this heading">#</a></h1>
 <dl class="py function">
 <dt class="sig sig-object py" id="pypillometry.signal.pupil_response_coverage">
-<span class="sig-prename descclassname"><span class="pre">pypillometry.signal.</span></span><span class="sig-name descname"><span class="pre">pupil_response_coverage</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">x1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">valid</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/signal/pupil.html#pupil_response_coverage"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.signal.pupil_response_coverage" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">pypillometry.signal.</span></span><span class="sig-name descname"><span class="pre">pupil_response_coverage</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">x1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">valid</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">total</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/signal/pupil.html#pupil_response_coverage"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.signal.pupil_response_coverage" title="Link to this definition">#</a></dt>
 <dd><p>Share of each event’s response that falls on valid samples.</p>
 <p>The share is weighted by the response (the event’s row in the design
 matrix), so samples near the peak of the response count more than
@@ -734,6 +734,10 @@ even if most of its (long) tail is valid.</p>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>x1</strong> (<em>np.ndarray</em>) – design matrix (nevents x n), see <a class="reference internal" href="pypillometry.signal.pupil_build_design_matrix.html#pypillometry.signal.pupil_build_design_matrix" title="pypillometry.signal.pupil_build_design_matrix"><code class="xref py py-func docutils literal notranslate"><span class="pre">pupil_build_design_matrix()</span></code></a></p></li>
 <li><p><strong>valid</strong> (<em>np.ndarray</em>) – boolean array (length n), True for valid samples</p></li>
+<li><p><strong>total</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em> or </em><em>None</em>) – the sum of the whole response of an event (the kernel), so that
+the part of the response after the end of the data counts as not
+valid (an event at the very end gets a share near 0); None: the
+sum of each row of <cite>x1</cite> (the part of the response in the data)</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
@@ -741,7 +745,7 @@ even if most of its (long) tail is valid.</p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>share (0-1) for each event; NaN for events without response in
-the data (e.g., at the very end)</p>
+the data if <cite>total</cite> is None</p>
 </dd>
 </dl>
 </dd></dl>

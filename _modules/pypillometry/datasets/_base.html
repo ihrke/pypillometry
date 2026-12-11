@@ -944,9 +944,7 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    epochs have them with the same or missing values) and `people`</span>
 <span class="sd">    (participant columns, must be new) in front."""</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">..epochs</span><span class="w"> </span><span class="kn">import</span> <span class="n">Epochs</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">..segmented</span><span class="w"> </span><span class="kn">import</span> <span class="n">_untimed_epochs</span>
-    <span class="n">ep</span> <span class="o">=</span> <span class="n">seg</span><span class="o">.</span><span class="n">epochs</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">seg</span><span class="o">.</span><span class="n">epochs</span><span class="p">,</span> <span class="n">Epochs</span><span class="p">)</span> <span class="k">else</span> \
-        <span class="n">_untimed_epochs</span><span class="p">(</span><span class="n">seg</span><span class="o">.</span><span class="n">n_segments</span><span class="p">,</span> <span class="n">seg</span><span class="o">.</span><span class="n">tx</span><span class="p">,</span> <span class="n">seg</span><span class="o">.</span><span class="n">sampling_rate</span><span class="p">)</span>
+    <span class="n">ep</span> <span class="o">=</span> <span class="n">seg</span><span class="o">.</span><span class="n">epochs</span>
     <span class="n">meta</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">ep</span><span class="o">.</span><span class="n">meta</span><span class="p">)</span>
     <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">cols</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
         <span class="k">if</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">meta</span><span class="p">:</span>
@@ -1140,7 +1138,8 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        ``read`` (keyword arguments for :func:`pandas.read_csv`, or</span>
 <span class="sd">        :func:`pandas.read_excel` for ``.xlsx``), ``subject_column`` (if it</span>
 <span class="sd">        is not `subject_column`) and ``subject_digits`` (subject IDs are</span>
-<span class="sd">        zero-padded to this many digits, e.g., 1 -&gt; ``"001"``)</span>
+<span class="sd">        zero-padded to this many digits, e.g., 1 -&gt; ``"001"``); for more,</span>
+<span class="sd">        implement :meth:`read_table`</span>
 <span class="sd">    participants_table : str</span>
 <span class="sd">        the table with one row per participant (demographics)</span>
 <span class="sd">    subject_column : str</span>
@@ -1148,7 +1147,8 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    trials_tables : dict</span>
 <span class="sd">        task -&gt; the behaviour of each trial: the name of a table, or a dict</span>
 <span class="sd">        with ``pattern`` (one file per subject, with ``{subject}``; as in</span>
-<span class="sd">        `pattern`) and optionally ``read`` (as in `tables`)</span>
+<span class="sd">        `pattern`) and optionally ``read`` (as in `tables`; for more,</span>
+<span class="sd">        implement :meth:`read_trials`)</span>
 <span class="sd">    manifest_file : str</span>
 <span class="sd">        the manifest of a remote dataset; default</span>
 <span class="sd">        ``pypillometry/datasets/manifests/&lt;name&gt;.tsv`` if it exists, else</span>
@@ -1194,7 +1194,7 @@ window.runMermaid = runMermaid;</script>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">__init_subclass__</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">__init_subclass__</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-        <span class="c1"># the fixes at "start"/"end" and the checkpoints (see _fixes.py)</span>
+        <span class="c1"># the fixes at "raw"/"end" and the checkpoints (see _fixes.py)</span>
         <span class="k">if</span> <span class="s2">"preprocess"</span> <span class="ow">in</span> <span class="bp">cls</span><span class="o">.</span><span class="vm">__dict__</span><span class="p">:</span>
             <span class="nb">setattr</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="s2">"preprocess"</span><span class="p">,</span> <span class="n">_fixes</span><span class="o">.</span><span class="n">with_fixes</span><span class="p">(</span><span class="bp">cls</span><span class="o">.</span><span class="vm">__dict__</span><span class="p">[</span><span class="s2">"preprocess"</span><span class="p">]))</span>
 
@@ -1303,6 +1303,65 @@ window.runMermaid = runMermaid;</script>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="nb">next</span><span class="p">(</span><span class="nb">iter</span><span class="p">(</span><span class="n">files</span><span class="o">.</span><span class="n">values</span><span class="p">())))</span></div>
 
 
+<div class="viewcode-block" id="Dataset.read_table">
+<a class="viewcode-back" href="../../../api/generated/pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.read_table">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">read_table</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">fname</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"pd.DataFrame"</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Read a table of the study (see :attr:`tables`).</span>
+
+<span class="sd">        By default with :func:`pandas.read_csv` (or :func:`pandas.read_excel`</span>
+<span class="sd">        for ``.xlsx``) and the ``read`` arguments of the table; implemented</span>
+<span class="sd">        by datasets whose tables need more, e.g. subject IDs written</span>
+<span class="sd">        differently than in the file names of the recordings::</span>
+
+<span class="sd">            def read_table(self, name, fname):</span>
+<span class="sd">                df = super().read_table(name, fname)</span>
+<span class="sd">                if name == "sessions":     # "sub-001" -&gt; "001"</span>
+<span class="sd">                    df["subject"] = df["subject"].str.removeprefix("sub-")</span>
+<span class="sd">                return df</span>
+
+<span class="sd">        :meth:`table` then makes the subject IDs strings (zero-padded to</span>
+<span class="sd">        ``subject_digits``) and leaves out excluded subjects.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        name : str</span>
+<span class="sd">            the name of the table</span>
+<span class="sd">        fname : str</span>
+<span class="sd">            the local file (already downloaded)</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        pandas.DataFrame</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="n">_read_table</span><span class="p">(</span><span class="n">fname</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">tables</span><span class="p">[</span><span class="n">name</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"read"</span><span class="p">,</span> <span class="p">{}))</span></div>
+
+
+<div class="viewcode-block" id="Dataset.read_trials">
+<a class="viewcode-back" href="../../../api/generated/pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.read_trials">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">read_trials</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">task</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">subject</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">fname</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"pd.DataFrame"</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Read the trials of one subject (see :attr:`trials_tables`).</span>
+
+<span class="sd">        By default like :meth:`read_table`, with the ``read`` arguments of</span>
+<span class="sd">        the trials table of `task`; implemented by datasets whose trial</span>
+<span class="sd">        files need more. :meth:`trials` then adds the subject column. (Trials</span>
+<span class="sd">        in a table of the study are read with :meth:`read_table`.)</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        task : str</span>
+<span class="sd">            the task</span>
+<span class="sd">        subject : str</span>
+<span class="sd">            the subject ID</span>
+<span class="sd">        fname : str</span>
+<span class="sd">            the local file (already downloaded)</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        pandas.DataFrame</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="n">_read_table</span><span class="p">(</span><span class="n">fname</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">trials_tables</span><span class="p">[</span><span class="n">task</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"read"</span><span class="p">,</span> <span class="p">{}))</span></div>
+
+
 <div class="viewcode-block" id="Dataset.preprocess">
 <a class="viewcode-back" href="../../../api/generated/pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.preprocess">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">preprocess</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">d</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"EyeData"</span><span class="p">:</span>
@@ -1404,10 +1463,12 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">            read or preprocessed is excluded (reason ``"error: ..."``)</span>
 <span class="sd">        checkpoints : bool, str or list, optional</span>
 <span class="sd">            store the recordings at these checkpoints of the preprocessing</span>
-<span class="sd">            (see :meth:`checkpoint`; True: all) in</span>
+<span class="sd">            (see :meth:`checkpoint`; True: all; ``"end"``, the result of</span>
+<span class="sd">            ``preprocess()`` before the fix there, only if named) in</span>
 <span class="sd">            ``&lt;cache&gt;/checkpoints/&lt;name&gt;/``, for</span>
 <span class="sd">            :meth:`PreprocessedDataset.load(checkpoint=...)</span>
-<span class="sd">            &lt;PreprocessedDataset.load&gt;`; needs `cache`. Only recordings</span>
+<span class="sd">            &lt;PreprocessedDataset.load&gt;` (which reads them only from there);</span>
+<span class="sd">            needs `cache`. Only recordings</span>
 <span class="sd">            preprocessed now are stored. Default: none (those stored</span>
 <span class="sd">            earlier stay until :meth:`PreprocessedDataset.remove_checkpoints`)</span>
 <span class="sd">        **kwargs</span>
@@ -1444,8 +1505,8 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        interpolated), and a fix of the recording is applied (see</span>
 <span class="sd">        :func:`~pypillometry.datasets.fix`): the preprocessing goes on</span>
 <span class="sd">        with what the fix returns. Without a fix, `d` is returned as it is.</span>
-<span class="sd">        ``"start"`` (the raw recording) and ``"end"`` (the result of</span>
-<span class="sd">        ``preprocess()``) are checkpoints without calling this.</span>
+<span class="sd">        ``"raw"`` (or ``"start"``: the raw recording) and ``"end"`` (the</span>
+<span class="sd">        result of ``preprocess()``) are checkpoints without calling this.</span>
 
 <span class="sd">        Outside :meth:`preprocess` (e.g., when running its code step by</span>
 <span class="sd">        step in a notebook), the fix is applied too (``d.info`` gives the</span>
@@ -1455,7 +1516,7 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        ----------</span>
 <span class="sd">        name : str</span>
 <span class="sd">            name of the checkpoint (letters, digits, ``_``, ``-``, ``.``;</span>
-<span class="sd">            not ``"start"`` or ``"end"``); each name once in ``preprocess()``</span>
+<span class="sd">            not ``"raw"`` or ``"end"``); each name once in ``preprocess()``</span>
 <span class="sd">        d : EyeData</span>
 <span class="sd">            the recording at this point</span>
 <span class="sd">        keep : str or list, optional</span>
@@ -1590,7 +1651,7 @@ window.runMermaid = runMermaid;</script>
         <span class="k">if</span> <span class="n">task</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">task</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">tasks</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Unknown task '</span><span class="si">{</span><span class="n">task</span><span class="si">}</span><span class="s2">' in '</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">'; "</span>
                              <span class="sa">f</span><span class="s2">"available: </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">tasks</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-        <span class="n">_fixes</span><span class="o">.</span><span class="n">check_name</span><span class="p">(</span><span class="n">at</span><span class="p">)</span>
+        <span class="n">at</span> <span class="o">=</span> <span class="n">_fixes</span><span class="o">.</span><span class="n">check_name</span><span class="p">(</span><span class="n">at</span><span class="p">)</span>
         <span class="n">old</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_trial_fixes</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_trial_fixes</span> <span class="o">=</span> <span class="p">{</span><span class="o">**</span><span class="n">old</span><span class="p">,</span> <span class="p">(</span><span class="n">subject</span><span class="p">,</span> <span class="n">task</span><span class="p">,</span> <span class="n">at</span><span class="p">):</span> <span class="n">fn</span><span class="p">}</span>
         <span class="k">try</span><span class="p">:</span>
@@ -2751,9 +2812,16 @@ window.runMermaid = runMermaid;</script>
                              <span class="sa">f</span><span class="s2">"available: </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">tables</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
         <span class="n">spec</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">tables</span><span class="p">[</span><span class="n">name</span><span class="p">]</span>
         <span class="n">col</span> <span class="o">=</span> <span class="n">spec</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"subject_column"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">subject_column</span><span class="p">)</span>
-        <span class="n">df</span> <span class="o">=</span> <span class="n">_read_table</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">fetch</span><span class="p">(</span><span class="n">spec</span><span class="p">[</span><span class="s2">"path"</span><span class="p">]),</span> <span class="n">spec</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"read"</span><span class="p">,</span> <span class="p">{}))</span>
+        <span class="n">df</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">read_table</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">fetch</span><span class="p">(</span><span class="n">spec</span><span class="p">[</span><span class="s2">"path"</span><span class="p">]))</span>
         <span class="k">if</span> <span class="n">col</span> <span class="ow">in</span> <span class="n">df</span><span class="o">.</span><span class="n">columns</span><span class="p">:</span>
             <span class="n">df</span><span class="p">[</span><span class="n">col</span><span class="p">]</span> <span class="o">=</span> <span class="n">_subject_ids</span><span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="n">col</span><span class="p">],</span> <span class="n">spec</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"subject_digits"</span><span class="p">))</span>
+            <span class="n">recorded</span> <span class="o">=</span> <span class="p">{</span><span class="n">s</span> <span class="k">for</span> <span class="n">s</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_recording_index</span><span class="p">}</span>
+            <span class="k">if</span> <span class="n">recorded</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">df</span><span class="p">)</span> <span class="ow">and</span> <span class="n">recorded</span><span class="o">.</span><span class="n">isdisjoint</span><span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="n">col</span><span class="p">]):</span>
+                <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">"Table '</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">' of '</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">': no subject in column "</span>
+                    <span class="sa">f</span><span class="s2">"'</span><span class="si">{</span><span class="n">col</span><span class="si">}</span><span class="s2">' (e.g. '</span><span class="si">{</span><span class="n">df</span><span class="p">[</span><span class="n">col</span><span class="p">]</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2">') has recordings (e.g. "</span>
+                    <span class="sa">f</span><span class="s2">"'</span><span class="si">{</span><span class="nb">next</span><span class="p">(</span><span class="nb">iter</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">recorded</span><span class="p">)))</span><span class="si">}</span><span class="s2">'); adapt the IDs in "</span>
+                    <span class="s2">"read_table() or set subject_digits"</span><span class="p">)</span>
             <span class="n">keep</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="n">col</span><span class="p">]</span><span class="o">.</span><span class="n">map</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_keep_subject</span><span class="p">)</span>
             <span class="k">if</span> <span class="ow">not</span> <span class="n">keep</span><span class="o">.</span><span class="n">all</span><span class="p">():</span>
                 <span class="n">df</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="n">keep</span><span class="p">]</span><span class="o">.</span><span class="n">reset_index</span><span class="p">(</span><span class="n">drop</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
@@ -2825,7 +2893,7 @@ window.runMermaid = runMermaid;</script>
             <span class="k">return</span> <span class="n">df</span>
         <span class="n">parts</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="k">for</span> <span class="n">s</span><span class="p">,</span> <span class="n">path</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_trial_files</span><span class="p">(</span><span class="n">task</span><span class="p">,</span> <span class="n">subjects</span><span class="p">):</span>
-            <span class="n">df</span> <span class="o">=</span> <span class="n">_read_table</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">fetch</span><span class="p">(</span><span class="n">path</span><span class="p">),</span> <span class="n">spec</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"read"</span><span class="p">,</span> <span class="p">{}))</span>
+            <span class="n">df</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">read_trials</span><span class="p">(</span><span class="n">task</span><span class="p">,</span> <span class="n">s</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">fetch</span><span class="p">(</span><span class="n">path</span><span class="p">))</span>
             <span class="n">df</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">subject_column</span><span class="p">,</span> <span class="n">s</span><span class="p">)</span>
             <span class="n">parts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">df</span><span class="p">)</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">parts</span><span class="p">:</span>

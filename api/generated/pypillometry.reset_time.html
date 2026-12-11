@@ -726,7 +726,9 @@
 <span class="sig-prename descclassname"><span class="pre">pypillometry.</span></span><span class="sig-name descname"><span class="pre">reset_time</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">t0</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pypillometry.reset_time" title="Link to this definition">#</a></dt>
 <dd><p>Pipeline step for <a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData.reset_time" title="pypillometry.EyeData.reset_time"><code class="xref py py-meth docutils literal notranslate"><span class="pre">reset_time()</span></code></a> (<code class="docutils literal notranslate"><span class="pre">d</span> <span class="pre">|</span> <span class="pre">pp.reset_time(...)</span></code>).</p>
 <p>Resets time so that time <cite>t0</cite> becomes time zero.</p>
-<p><cite>t0</cite> is subtracted from the time-vector, the event onsets and the
+<p><cite>t0</cite> is subtracted from the time-vector, the event onsets, other
+times on the clock of the data (e.g., the start of the scene video
+of <a class="reference internal" href="pypillometry.HeadMountedEyeData.html#pypillometry.HeadMountedEyeData" title="pypillometry.HeadMountedEyeData"><code class="xref py py-class docutils literal notranslate"><span class="pre">HeadMountedEyeData</span></code></a>) and the
 periods in <code class="docutils literal notranslate"><span class="pre">params[&quot;removed_intervals&quot;]</span></code> (see
 <a class="reference internal" href="pypillometry.remove_intervals.html#pypillometry.remove_intervals" title="pypillometry.remove_intervals"><code class="xref py py-meth docutils literal notranslate"><span class="pre">remove_intervals()</span></code></a>). <code class="docutils literal notranslate"><span class="pre">params[&quot;time_zero&quot;]</span></code> holds the time
 of the recording (before all resets) that is now time zero.</p>

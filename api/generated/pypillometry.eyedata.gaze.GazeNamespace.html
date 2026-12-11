@@ -797,7 +797,9 @@ depending on <cite>inplace</cite>)</p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If both left and right eye data are not available.
-If thr_type is not “percentile” or “pixel”.</p>
+If thr_type is not “percentile” or “pixel”.
+If thr_type is “pixel” and the gaze is not in pixels
+(<code class="docutils literal notranslate"><span class="pre">info[&quot;gaze_units&quot;]</span></code>).</p>
 </dd>
 </dl>
 <p class="rubric">Examples</p>

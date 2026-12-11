@@ -896,6 +896,8 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        ValueError</span>
 <span class="sd">            If both left and right eye data are not available.</span>
 <span class="sd">            If thr_type is not "percentile" or "pixel".</span>
+<span class="sd">            If thr_type is "pixel" and the gaze is not in pixels</span>
+<span class="sd">            (``info["gaze_units"]``).</span>
 <span class="sd">        </span>
 <span class="sd">        Examples</span>
 <span class="sd">        --------</span>
@@ -935,6 +937,8 @@ window.runMermaid = runMermaid;</script>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
                 <span class="sa">f</span><span class="s2">"thr_type must be 'percentile' or 'pixel', got '</span><span class="si">{</span><span class="n">thr_type</span><span class="si">}</span><span class="s2">'"</span>
             <span class="p">)</span>
+        <span class="k">if</span> <span class="n">thr_type</span> <span class="o">==</span> <span class="s2">"pixel"</span><span class="p">:</span>
+            <span class="n">obj</span><span class="o">.</span><span class="n">_require_gaze_pixels</span><span class="p">(</span><span class="s2">"thr_type='pixel'"</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">thr_type</span> <span class="o">==</span> <span class="s2">"percentile"</span> <span class="ow">and</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">threshold</span> <span class="o">&lt;=</span> <span class="mi">1</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
                 <span class="sa">f</span><span class="s2">"For thr_type='percentile', threshold must be between 0 and 1, got </span><span class="si">{</span><span class="n">threshold</span><span class="si">}</span><span class="s2">"</span>
@@ -1036,6 +1040,7 @@ window.runMermaid = runMermaid;</script>
                 <span class="s2">"Cannot mask offscreen coords: experimental_setup not set. "</span>
                 <span class="s2">"Use set_experimental_setup() to configure it."</span>
             <span class="p">)</span>
+        <span class="n">obj</span><span class="o">.</span><span class="n">_require_gaze_pixels</span><span class="p">(</span><span class="s2">"mask_offscreen() (screen limits in pixels)"</span><span class="p">)</span>
         
         <span class="c1"># Get eyes to check, and the variables to mask</span>
         <span class="n">eyes_list</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">_eyes_with</span><span class="p">(</span><span class="n">eyes</span><span class="p">,</span> <span class="p">[</span><span class="s2">"x"</span><span class="p">,</span> <span class="s2">"y"</span><span class="p">])</span>

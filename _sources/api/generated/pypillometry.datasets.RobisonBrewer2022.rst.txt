@@ -40,6 +40,8 @@
       ~RobisonBrewer2022.quality_report
       ~RobisonBrewer2022.read
       ~RobisonBrewer2022.read_recording
+      ~RobisonBrewer2022.read_table
+      ~RobisonBrewer2022.read_trials
       ~RobisonBrewer2022.recordings
       ~RobisonBrewer2022.refresh
       ~RobisonBrewer2022.remove_annotations

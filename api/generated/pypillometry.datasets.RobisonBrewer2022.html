@@ -840,6 +840,12 @@ Learning, Memory, and Cognition</em>, 48(9), 1296-1310.
 <tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.datasets.RobisonBrewer2022.read_recording" title="pypillometry.datasets.RobisonBrewer2022.read_recording"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_recording</span></code></a></p></td>
 <td><p>Read one recording into an EyeData object.</p></td>
 </tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.datasets.RobisonBrewer2022.read_table" title="pypillometry.datasets.RobisonBrewer2022.read_table"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_table</span></code></a></p></td>
+<td><p>Read a table of the study (see <code class="xref py py-attr docutils literal notranslate"><span class="pre">tables</span></code>).</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#pypillometry.datasets.RobisonBrewer2022.read_trials" title="pypillometry.datasets.RobisonBrewer2022.read_trials"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_trials</span></code></a></p></td>
+<td><p>Read the trials of one subject (see <code class="xref py py-attr docutils literal notranslate"><span class="pre">trials_tables</span></code>).</p></td>
+</tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#pypillometry.datasets.RobisonBrewer2022.recordings" title="pypillometry.datasets.RobisonBrewer2022.recordings"><code class="xref py py-obj docutils literal notranslate"><span class="pre">recordings</span></code></a></p></td>
 <td><p>The recordings: one per subject (and task).</p></td>
 </tr>
@@ -975,8 +981,8 @@ separate rows until <a class="reference internal" href="#pypillometry.datasets.R
 interpolated), and a fix of the recording is applied (see
 <a class="reference internal" href="pypillometry.datasets.fix.html#pypillometry.datasets.fix" title="pypillometry.datasets.fix"><code class="xref py py-func docutils literal notranslate"><span class="pre">fix()</span></code></a>): the preprocessing goes on
 with what the fix returns. Without a fix, <cite>d</cite> is returned as it is.
-<code class="docutils literal notranslate"><span class="pre">&quot;start&quot;</span></code> (the raw recording) and <code class="docutils literal notranslate"><span class="pre">&quot;end&quot;</span></code> (the result of
-<code class="docutils literal notranslate"><span class="pre">preprocess()</span></code>) are checkpoints without calling this.</p>
+<code class="docutils literal notranslate"><span class="pre">&quot;raw&quot;</span></code> (or <code class="docutils literal notranslate"><span class="pre">&quot;start&quot;</span></code>: the raw recording) and <code class="docutils literal notranslate"><span class="pre">&quot;end&quot;</span></code> (the
+result of <code class="docutils literal notranslate"><span class="pre">preprocess()</span></code>) are checkpoints without calling this.</p>
 <p>Outside <a class="reference internal" href="#pypillometry.datasets.RobisonBrewer2022.preprocess" title="pypillometry.datasets.RobisonBrewer2022.preprocess"><code class="xref py py-meth docutils literal notranslate"><span class="pre">preprocess()</span></code></a> (e.g., when running its code step by
 step in a notebook), the fix is applied too (<code class="docutils literal notranslate"><span class="pre">d.info</span></code> gives the
 subject and task), but nothing is stored.</p>
@@ -984,7 +990,7 @@ subject and task), but nothing is stored.</p>
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>name</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – name of the checkpoint (letters, digits, <code class="docutils literal notranslate"><span class="pre">_</span></code>, <code class="docutils literal notranslate"><span class="pre">-</span></code>, <code class="docutils literal notranslate"><span class="pre">.</span></code>;
-not <code class="docutils literal notranslate"><span class="pre">&quot;start&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;end&quot;</span></code>); each name once in <code class="docutils literal notranslate"><span class="pre">preprocess()</span></code></p></li>
+not <code class="docutils literal notranslate"><span class="pre">&quot;raw&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;end&quot;</span></code>); each name once in <code class="docutils literal notranslate"><span class="pre">preprocess()</span></code></p></li>
 <li><p><strong>d</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData" title="pypillometry.eyedata.eyedata.EyeData"><code class="xref py py-class docutils literal notranslate"><span class="pre">EyeData</span></code></a></span>) – the recording at this point</p></li>
 <li><p><strong>keep</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em>, </em><em>optional</em>) – store only these variables (e.g. <code class="docutils literal notranslate"><span class="pre">&quot;pupil&quot;</span></code>, to keep the
 files small); the fix gets all of them</p></li>
@@ -1421,9 +1427,11 @@ threads) uses that share.</p></li>
 <li><p><strong>on_error</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – <code class="docutils literal notranslate"><span class="pre">&quot;raise&quot;</span></code> (default) or <code class="docutils literal notranslate"><span class="pre">&quot;skip&quot;</span></code>: a recording that cannot be
 read or preprocessed is excluded (reason <code class="docutils literal notranslate"><span class="pre">&quot;error:</span> <span class="pre">...&quot;</span></code>)</p></li>
 <li><p><strong>checkpoints</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em>, </em><em>optional</em>) – store the recordings at these checkpoints of the preprocessing
-(see <a class="reference internal" href="#pypillometry.datasets.RobisonBrewer2022.checkpoint" title="pypillometry.datasets.RobisonBrewer2022.checkpoint"><code class="xref py py-meth docutils literal notranslate"><span class="pre">checkpoint()</span></code></a>; True: all) in
+(see <a class="reference internal" href="#pypillometry.datasets.RobisonBrewer2022.checkpoint" title="pypillometry.datasets.RobisonBrewer2022.checkpoint"><code class="xref py py-meth docutils literal notranslate"><span class="pre">checkpoint()</span></code></a>; True: all; <code class="docutils literal notranslate"><span class="pre">&quot;end&quot;</span></code>, the result of
+<code class="docutils literal notranslate"><span class="pre">preprocess()</span></code> before the fix there, only if named) in
 <code class="docutils literal notranslate"><span class="pre">&lt;cache&gt;/checkpoints/&lt;name&gt;/</span></code>, for
-<a class="reference internal" href="pypillometry.datasets.PreprocessedDataset.html#pypillometry.datasets.PreprocessedDataset.load" title="pypillometry.datasets.PreprocessedDataset.load"><code class="xref py py-meth docutils literal notranslate"><span class="pre">PreprocessedDataset.load(checkpoint=...)</span></code></a>; needs <cite>cache</cite>. Only recordings
+<a class="reference internal" href="pypillometry.datasets.PreprocessedDataset.html#pypillometry.datasets.PreprocessedDataset.load" title="pypillometry.datasets.PreprocessedDataset.load"><code class="xref py py-meth docutils literal notranslate"><span class="pre">PreprocessedDataset.load(checkpoint=...)</span></code></a> (which reads them only from there);
+needs <cite>cache</cite>. Only recordings
 preprocessed now are stored. Default: none (those stored
 earlier stay until <a class="reference internal" href="pypillometry.datasets.PreprocessedDataset.html#pypillometry.datasets.PreprocessedDataset.remove_checkpoints" title="pypillometry.datasets.PreprocessedDataset.remove_checkpoints"><code class="xref py py-meth docutils literal notranslate"><span class="pre">PreprocessedDataset.remove_checkpoints()</span></code></a>)</p></li>
 <li><p><strong>**kwargs</strong> – passed on to <a class="reference internal" href="#pypillometry.datasets.RobisonBrewer2022.preprocess" title="pypillometry.datasets.RobisonBrewer2022.preprocess"><code class="xref py py-meth docutils literal notranslate"><span class="pre">preprocess()</span></code></a> (e.g., exclusion thresholds)</p></li>
@@ -1511,6 +1519,58 @@ pattern</p></li>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
 <dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData" title="pypillometry.eyedata.eyedata.EyeData"><code class="xref py py-class docutils literal notranslate"><span class="pre">EyeData</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pypillometry.datasets.RobisonBrewer2022.read_table">
+<span class="sig-name descname"><span class="pre">read_table</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fname</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pypillometry.datasets.RobisonBrewer2022.read_table" title="Link to this definition">#</a></dt>
+<dd><p>Read a table of the study (see <code class="xref py py-attr docutils literal notranslate"><span class="pre">tables</span></code>).</p>
+<p>By default with <a class="reference external" href="https://pandas.pydata.org/docs/reference/api/pandas.read_csv.html#pandas.read_csv" title="(in pandas v3.1)"><code class="xref py py-func docutils literal notranslate"><span class="pre">pandas.read_csv()</span></code></a> (or <a class="reference external" href="https://pandas.pydata.org/docs/reference/api/pandas.read_excel.html#pandas.read_excel" title="(in pandas v3.1)"><code class="xref py py-func docutils literal notranslate"><span class="pre">pandas.read_excel()</span></code></a>
+for <code class="docutils literal notranslate"><span class="pre">.xlsx</span></code>) and the <code class="docutils literal notranslate"><span class="pre">read</span></code> arguments of the table; implemented
+by datasets whose tables need more, e.g. subject IDs written
+differently than in the file names of the recordings:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">read_table</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">fname</span><span class="p">):</span>
+    <span class="n">df</span> <span class="o">=</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">read_table</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">fname</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">name</span> <span class="o">==</span> <span class="s2">"sessions"</span><span class="p">:</span>     <span class="c1"># "sub-001" -&gt; "001"</span>
+        <span class="n">df</span><span class="p">[</span><span class="s2">"subject"</span><span class="p">]</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="s2">"subject"</span><span class="p">]</span><span class="o">.</span><span class="n">str</span><span class="o">.</span><span class="n">removeprefix</span><span class="p">(</span><span class="s2">"sub-"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">df</span>
+</pre></div>
+</div>
+<p><a class="reference internal" href="#pypillometry.datasets.RobisonBrewer2022.table" title="pypillometry.datasets.RobisonBrewer2022.table"><code class="xref py py-meth docutils literal notranslate"><span class="pre">table()</span></code></a> then makes the subject IDs strings (zero-padded to
+<code class="docutils literal notranslate"><span class="pre">subject_digits</span></code>) and leaves out excluded subjects.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>name</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – the name of the table</p></li>
+<li><p><strong>fname</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – the local file (already downloaded)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame" title="(in pandas v3.1)"><code class="xref py py-class docutils literal notranslate"><span class="pre">DataFrame</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pypillometry.datasets.RobisonBrewer2022.read_trials">
+<span class="sig-name descname"><span class="pre">read_trials</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">task</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">subject</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fname</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pypillometry.datasets.RobisonBrewer2022.read_trials" title="Link to this definition">#</a></dt>
+<dd><p>Read the trials of one subject (see <code class="xref py py-attr docutils literal notranslate"><span class="pre">trials_tables</span></code>).</p>
+<p>By default like <a class="reference internal" href="#pypillometry.datasets.RobisonBrewer2022.read_table" title="pypillometry.datasets.RobisonBrewer2022.read_table"><code class="xref py py-meth docutils literal notranslate"><span class="pre">read_table()</span></code></a>, with the <code class="docutils literal notranslate"><span class="pre">read</span></code> arguments of
+the trials table of <cite>task</cite>; implemented by datasets whose trial
+files need more. <a class="reference internal" href="#pypillometry.datasets.RobisonBrewer2022.trials" title="pypillometry.datasets.RobisonBrewer2022.trials"><code class="xref py py-meth docutils literal notranslate"><span class="pre">trials()</span></code></a> then adds the subject column. (Trials
+in a table of the study are read with <a class="reference internal" href="#pypillometry.datasets.RobisonBrewer2022.read_table" title="pypillometry.datasets.RobisonBrewer2022.read_table"><code class="xref py py-meth docutils literal notranslate"><span class="pre">read_table()</span></code></a>.)</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>task</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – the task</p></li>
+<li><p><strong>subject</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – the subject ID</p></li>
+<li><p><strong>fname</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – the local file (already downloaded)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame" title="(in pandas v3.1)"><code class="xref py py-class docutils literal notranslate"><span class="pre">DataFrame</span></code></a></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -1890,6 +1950,8 @@ none, or the labels</p></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.datasets.RobisonBrewer2022.quality_report"><code class="docutils literal notranslate"><span class="pre">quality_report()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.datasets.RobisonBrewer2022.read"><code class="docutils literal notranslate"><span class="pre">read()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.datasets.RobisonBrewer2022.read_recording"><code class="docutils literal notranslate"><span class="pre">read_recording()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.datasets.RobisonBrewer2022.read_table"><code class="docutils literal notranslate"><span class="pre">read_table()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.datasets.RobisonBrewer2022.read_trials"><code class="docutils literal notranslate"><span class="pre">read_trials()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.datasets.RobisonBrewer2022.recordings"><code class="docutils literal notranslate"><span class="pre">recordings()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.datasets.RobisonBrewer2022.refresh"><code class="docutils literal notranslate"><span class="pre">refresh()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pypillometry.datasets.RobisonBrewer2022.remove_annotations"><code class="docutils literal notranslate"><span class="pre">remove_annotations()</span></code></a></li>

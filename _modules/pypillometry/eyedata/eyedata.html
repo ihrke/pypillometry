@@ -907,7 +907,7 @@ window.runMermaid = runMermaid;</script>
 <span class="k">def</span><span class="w"> </span><span class="nf">_check_timebase</span><span class="p">(</span><span class="n">tx</span><span class="p">,</span> <span class="n">fs</span><span class="p">,</span> <span class="n">rtol</span><span class="o">=</span><span class="mf">0.05</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Raise a ValueError if the sampling rate `fs` (Hz) does not fit the time</span>
-<span class="sd">    vector `tx` (ms).</span>
+<span class="sd">    vector `tx` (ms), or `tx` is not finite and strictly increasing.</span>
 
 <span class="sd">    `fs` fits if ``1000/fs`` agrees (within `rtol`) with the median or the</span>
 <span class="sd">    mean step of `tx`. The median is robust to gaps, the mean to time</span>
@@ -915,14 +915,36 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    """</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">fs</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">fs</span><span class="p">,</span> <span class="n">numbers</span><span class="o">.</span><span class="n">Real</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="p">(</span><span class="mi">0</span> <span class="o">&lt;</span> <span class="n">fs</span> <span class="o">&lt;</span> <span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">):</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"the sampling rate must be a positive number (Hz), got </span><span class="si">{</span><span class="n">fs</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="n">bad</span> <span class="o">=</span> <span class="o">~</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">tx</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">bad</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"the time vector must be finite; </span><span class="si">{</span><span class="n">bad</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="si">}</span><span class="s2"> time points are "</span>
+                         <span class="sa">f</span><span class="s2">"NaN or infinite, e.g. at index </span><span class="si">{</span><span class="n">_some</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">bad</span><span class="p">),</span><span class="w"> </span><span class="mi">3</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
     <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">tx</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">:</span>
         <span class="k">return</span>
-    <span class="n">median</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">diff</span><span class="p">(</span><span class="n">tx</span><span class="p">))</span>
+    <span class="n">steps</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">diff</span><span class="p">(</span><span class="n">tx</span><span class="p">)</span>
+    <span class="k">if</span> <span class="p">(</span><span class="n">steps</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
+        <span class="n">bad</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">steps</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"the time vector must be strictly increasing; </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">bad</span><span class="p">)</span><span class="si">}</span><span class="s2"> time "</span>
+                         <span class="sa">f</span><span class="s2">"points are not after the one before them (duplicate or "</span>
+                         <span class="sa">f</span><span class="s2">"backward time stamps), e.g. at index </span><span class="si">{</span><span class="n">_some</span><span class="p">(</span><span class="n">bad</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="n">median</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">steps</span><span class="p">)</span>
     <span class="n">mean</span> <span class="o">=</span> <span class="p">(</span><span class="n">tx</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">tx</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span> <span class="o">/</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">tx</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isclose</span><span class="p">(</span><span class="n">step</span><span class="p">,</span> <span class="mf">1000.</span> <span class="o">/</span> <span class="n">fs</span><span class="p">,</span> <span class="n">rtol</span><span class="o">=</span><span class="n">rtol</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span> <span class="k">for</span> <span class="n">step</span> <span class="ow">in</span> <span class="p">(</span><span class="n">median</span><span class="p">,</span> <span class="n">mean</span><span class="p">)):</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"the sampling rate (</span><span class="si">{</span><span class="n">fs</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2"> Hz) does not match the time vector "</span>
                          <span class="sa">f</span><span class="s2">"(median step </span><span class="si">{</span><span class="n">median</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2"> ms, i.e. </span><span class="si">{</span><span class="mf">1000.</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">median</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2"> Hz)"</span><span class="p">)</span>
 
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_estimate_rate</span><span class="p">(</span><span class="n">tx</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Sampling rate (Hz) of the time vector `tx` (ms): from the mean of the</span>
+<span class="sd">    regular steps (shorter than 1.5 times the median step; gaps are left</span>
+<span class="sd">    out). The mean, not the median, so that time stamps rounded to whole ms</span>
+<span class="sd">    give the right rate (e.g., 300 Hz with steps of 3 and 4 ms).</span>
+<span class="sd">    """</span>
+    <span class="n">steps</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">diff</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">tx</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">))</span>
+    <span class="n">regular</span> <span class="o">=</span> <span class="n">steps</span><span class="p">[</span><span class="n">steps</span> <span class="o">&lt;</span> <span class="mf">1.5</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">steps</span><span class="p">)]</span>
+    <span class="k">return</span> <span class="mf">1000.</span> <span class="o">/</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">regular</span><span class="p">))</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_dilate_mask</span><span class="p">(</span><span class="n">mask</span><span class="p">,</span> <span class="n">before</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">after</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
@@ -981,8 +1003,9 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        metadata); instead of `event_onsets` and `event_labels`</span>
 <span class="sd">    sampling_rate : float or None</span>
 <span class="sd">        sampling-rate of the signal in Hz; if `None`, it is estimated from</span>
-<span class="sd">        the median difference in `time` (either `time` or `sampling_rate`</span>
-<span class="sd">        must be provided)</span>
+<span class="sd">        `time` (the mean of the regular time differences, without gaps;</span>
+<span class="sd">        rounded to whole Hz; either `time` or `sampling_rate` must be</span>
+<span class="sd">        provided)</span>
 <span class="sd">    experimental_setup : ExperimentalSetup, optional</span>
 <span class="sd">        Geometric model of the experimental setup including screen geometry,</span>
 <span class="sd">        eye position, camera position, and screen orientation.</span>
@@ -1051,6 +1074,9 @@ window.runMermaid = runMermaid;</script>
     <span class="c1"># further Events (besides the events of the data) that follow the clock</span>
     <span class="c1"># of the data: they are shifted by reset_time() and cut like the samples</span>
     <span class="n">_TIME_ALIGNED</span> <span class="o">=</span> <span class="p">()</span>
+    <span class="c1"># further times (float attributes, in ms on the clock of the data, e.g.</span>
+    <span class="c1"># the start of a scene video): they are shifted by reset_time()</span>
+    <span class="n">_TIME_ATTRIBUTES</span> <span class="o">=</span> <span class="p">()</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> 
                     <span class="n">time</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -1098,7 +1124,7 @@ window.runMermaid = runMermaid;</script>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">tx</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">time</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">sampling_rate</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="n">sampling_rate</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mf">1000.</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">diff</span><span class="p">(</span><span class="n">tx</span><span class="p">)))</span>
+            <span class="n">sampling_rate</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">_estimate_rate</span><span class="p">(</span><span class="n">tx</span><span class="p">))</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_set_timebase</span><span class="p">(</span><span class="n">tx</span><span class="p">,</span> <span class="n">sampling_rate</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">values</span> <span class="ow">in</span> <span class="p">(</span><span class="n">aux</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_set_aux</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">values</span><span class="p">)</span>
@@ -1220,12 +1246,18 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        Raises</span>
 <span class="sd">        ------</span>
 <span class="sd">        ValueError</span>
-<span class="sd">            if `fs` does not match the time vector</span>
+<span class="sd">            if `fs` does not match the time vector, the time vector is not</span>
+<span class="sd">            finite and strictly increasing or does not have one time point</span>
+<span class="sd">            per sample</span>
 <span class="sd">        """</span>
         <span class="n">tx</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">tx</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">fs</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">fs</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">fs</span>
         <span class="n">_check_timebase</span><span class="p">(</span><span class="n">tx</span><span class="p">,</span> <span class="n">fs</span><span class="p">)</span>
+        <span class="n">n</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="p">)</span> <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"data"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="mi">0</span>
+        <span class="k">if</span> <span class="n">n</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">tx</span><span class="p">)</span> <span class="o">!=</span> <span class="n">n</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"the time vector has </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">tx</span><span class="p">)</span><span class="si">}</span><span class="s2"> time points, the data "</span>
+                             <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2"> samples"</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">tx</span> <span class="o">=</span> <span class="n">tx</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">fs</span> <span class="o">=</span> <span class="n">fs</span>
 
@@ -2270,7 +2302,9 @@ window.runMermaid = runMermaid;</script>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Resets time so that time `t0` becomes time zero.</span>
 
-<span class="sd">        `t0` is subtracted from the time-vector, the event onsets and the</span>
+<span class="sd">        `t0` is subtracted from the time-vector, the event onsets, other</span>
+<span class="sd">        times on the clock of the data (e.g., the start of the scene video</span>
+<span class="sd">        of :class:`~pypillometry.HeadMountedEyeData`) and the</span>
 <span class="sd">        periods in ``params["removed_intervals"]`` (see</span>
 <span class="sd">        :meth:`remove_intervals`). ``params["time_zero"]`` holds the time</span>
 <span class="sd">        of the recording (before all resets) that is now time zero.</span>
@@ -2299,6 +2333,8 @@ window.runMermaid = runMermaid;</script>
             <span class="n">ev</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">ev</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="nb">setattr</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">ev</span><span class="o">.</span><span class="n">shift</span><span class="p">(</span><span class="o">-</span><span class="n">t0</span><span class="p">))</span>
+        <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">obj</span><span class="o">.</span><span class="n">_TIME_ATTRIBUTES</span><span class="p">:</span>
+            <span class="nb">setattr</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span> <span class="o">-</span> <span class="n">t0</span><span class="p">)</span>
         <span class="c1"># the original time of remove_intervals moves with the clock</span>
         <span class="k">if</span> <span class="s2">"removed_intervals"</span> <span class="ow">in</span> <span class="n">obj</span><span class="o">.</span><span class="n">params</span><span class="p">:</span>
             <span class="n">obj</span><span class="o">.</span><span class="n">params</span><span class="p">[</span><span class="s2">"removed_intervals"</span><span class="p">]</span> <span class="o">=</span> <span class="p">[(</span><span class="n">a</span> <span class="o">-</span> <span class="n">t0</span><span class="p">,</span> <span class="n">b</span> <span class="o">-</span> <span class="n">t0</span><span class="p">)</span>
@@ -2444,7 +2480,9 @@ window.runMermaid = runMermaid;</script>
         <span class="k">if</span> <span class="n">time_map</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_set_removed_shifts</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_original_time</span><span class="p">(</span><span class="n">old_tx</span><span class="p">)[</span><span class="n">keep</span><span class="p">])</span>
         <span class="k">if</span> <span class="n">keep_events</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">old</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_events</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_events</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_events</span><span class="o">.</span><span class="n">keep</span><span class="p">(</span><span class="n">keep_events</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_events_replaced</span><span class="p">(</span><span class="n">old</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">time_map</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_events</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_events</span><span class="o">.</span><span class="n">shift</span><span class="p">(</span><span class="n">time_map</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">ev</span> <span class="ow">in</span> <span class="n">aligned</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
@@ -2897,7 +2935,7 @@ window.runMermaid = runMermaid;</script>
         <span class="k">if</span> <span class="n">screen_resolution</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">setup</span> <span class="o">=</span> <span class="n">ExperimentalSetup</span><span class="p">(</span><span class="n">screen_resolution</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="n">screen_resolution</span><span class="p">))</span>
         <span class="n">kwargs</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"name"</span><span class="p">,</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">splitext</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">fname</span><span class="p">)))[</span><span class="mi">0</span><span class="p">])</span>
-        <span class="n">kwargs</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"sampling_rate"</span><span class="p">,</span> <span class="mf">1000.</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">diff</span><span class="p">(</span><span class="n">tx</span><span class="p">)))</span>
+        <span class="n">kwargs</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"sampling_rate"</span><span class="p">,</span> <span class="n">_estimate_rate</span><span class="p">(</span><span class="n">tx</span><span class="p">))</span>
         <span class="k">return</span> <span class="bp">cls</span><span class="p">(</span><span class="n">time</span><span class="o">=</span><span class="n">tx</span><span class="p">,</span> <span class="o">**</span><span class="n">d</span><span class="p">,</span> <span class="n">events</span><span class="o">=</span><span class="n">Events</span><span class="p">(</span><span class="n">events</span><span class="p">[</span><span class="s2">"time"</span><span class="p">]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">),</span> <span class="n">labels</span><span class="p">,</span>
                                                <span class="n">units</span><span class="o">=</span><span class="s2">"ms"</span><span class="p">),</span>
                    <span class="n">experimental_setup</span><span class="o">=</span><span class="n">setup</span><span class="p">,</span> <span class="n">info</span><span class="o">=</span><span class="n">info</span><span class="p">,</span> <span class="n">aux</span><span class="o">=</span><span class="n">aux</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span></div>
@@ -3199,12 +3237,27 @@ window.runMermaid = runMermaid;</script>
         <span class="k">return</span> <span class="n">result</span></div>
 
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">_events_replaced</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">old</span><span class="p">:</span> <span class="n">Events</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Drop the results that are stored per event (the coefficients of</span>
+<span class="sd">        :meth:`~pypillometry.eyedata.pupil.PupilNamespace.estimate_response`)</span>
+<span class="sd">        if the events are no longer those of `old` (onsets and labels; new</span>
+<span class="sd">        metadata keep them)."""</span>
+        <span class="n">new</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_events</span>
+        <span class="n">same</span> <span class="o">=</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">new</span><span class="p">)</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="n">old</span><span class="p">)</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">array_equal</span><span class="p">(</span><span class="n">new</span><span class="o">.</span><span class="n">labels</span><span class="p">,</span> <span class="n">old</span><span class="o">.</span><span class="n">labels</span><span class="p">)</span>
+                <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">new</span><span class="o">.</span><span class="n">onsets</span><span class="p">,</span> <span class="n">old</span><span class="o">.</span><span class="n">onsets</span><span class="p">))</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">same</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">params</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"response"</span><span class="p">):</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"the events changed: the response estimates (params['response']) "</span>
+                        <span class="s2">"are dropped (estimate them again with estimate_response())"</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">params</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"response"</span><span class="p">)</span>
+
     <span class="k">def</span><span class="w"> </span><span class="nf">_check_events</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">events</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Events</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        `events` in ms, checked against the data.</span>
 
 <span class="sd">        Raises a TypeError if `events` is not an Events object and a</span>
-<span class="sd">        ValueError if an onset is outside the time range of the data; warns</span>
+<span class="sd">        ValueError if an onset is not finite or outside the time range of</span>
+<span class="sd">        the data (from half a sampling interval before the first to half</span>
+<span class="sd">        one after the last sample); warns</span>
 <span class="sd">        if the events are on another clock (`needs_sync`).</span>
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">events</span><span class="p">,</span> <span class="n">Events</span><span class="p">):</span>
@@ -3212,7 +3265,13 @@ window.runMermaid = runMermaid;</script>
         <span class="n">_warn_if_needs_sync</span><span class="p">(</span><span class="n">events</span><span class="p">)</span>
         <span class="n">events</span> <span class="o">=</span> <span class="n">events</span><span class="o">.</span><span class="n">to_units</span><span class="p">(</span><span class="s2">"ms"</span><span class="p">)</span>
         <span class="n">on</span> <span class="o">=</span> <span class="n">events</span><span class="o">.</span><span class="n">onsets</span>
-        <span class="n">t0</span><span class="p">,</span> <span class="n">t1</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">tx</span><span class="o">.</span><span class="n">min</span><span class="p">()),</span> <span class="nb">float</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">tx</span><span class="o">.</span><span class="n">max</span><span class="p">())</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">on</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">():</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"event onsets must be finite; </span><span class="si">{</span><span class="p">(</span><span class="o">~</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">on</span><span class="p">))</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="si">}</span><span class="s2"> of "</span>
+                             <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">on</span><span class="p">)</span><span class="si">}</span><span class="s2"> are NaN or infinite"</span><span class="p">)</span>
+        <span class="c1"># each sample stands for half a step around it (e.g., after</span>
+        <span class="c1"># downsample(), the events of the original samples at the ends)</span>
+        <span class="n">half</span> <span class="o">=</span> <span class="mf">500.</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">fs</span>
+        <span class="n">t0</span><span class="p">,</span> <span class="n">t1</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">tx</span><span class="o">.</span><span class="n">min</span><span class="p">())</span> <span class="o">-</span> <span class="n">half</span><span class="p">,</span> <span class="nb">float</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">tx</span><span class="o">.</span><span class="n">max</span><span class="p">())</span> <span class="o">+</span> <span class="n">half</span>
         <span class="n">outside</span> <span class="o">=</span> <span class="p">(</span><span class="n">on</span> <span class="o">&lt;</span> <span class="n">t0</span><span class="p">)</span> <span class="o">|</span> <span class="p">(</span><span class="n">on</span> <span class="o">&gt;</span> <span class="n">t1</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">outside</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
             <span class="n">hint</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"they are on another clock (e.g., from Events.from_table()): map them "</span>
@@ -3276,6 +3335,27 @@ window.runMermaid = runMermaid;</script>
                     <span class="n">pairs</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">k</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">new</span><span class="si">}{</span><span class="n">k</span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="n">old</span><span class="p">):]</span><span class="si">}</span><span class="s2">"</span><span class="p">))</span>
         <span class="k">return</span> <span class="n">pairs</span>
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">_require_gaze_pixels</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">what</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Raise a ValueError if the gaze is not in pixels (``info["gaze_units"]``,</span>
+<span class="sd">        e.g., GazePoint data read without a screen resolution): `what`</span>
+<span class="sd">        needs pixels."""</span>
+        <span class="n">units</span> <span class="o">=</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">info</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"gaze_units"</span><span class="p">,</span> <span class="s2">"px"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">units</span> <span class="o">!=</span> <span class="s2">"px"</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">what</span><span class="si">}</span><span class="s2"> needs the gaze position in pixels; the gaze of these "</span>
+                             <span class="sa">f</span><span class="s2">"data is in </span><span class="si">{</span><span class="n">units</span><span class="si">}</span><span class="s2"> (e.g., read GazePoint files with "</span>
+                             <span class="sa">f</span><span class="s2">"screen_resolution=...)"</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_warn_sd_left</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">keys</span><span class="p">,</span> <span class="n">what</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Warn about the standard deviations (``&lt;key&gt;_sd``) of `keys` that</span>
+<span class="sd">        are not among `keys` themselves: `what` (e.g., "scaled") does not</span>
+<span class="sd">        apply to them."""</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">..segmented</span><span class="w"> </span><span class="kn">import</span> <span class="n">SD_SUFFIX</span>
+        <span class="n">left</span> <span class="o">=</span> <span class="p">[</span><span class="n">k</span> <span class="o">+</span> <span class="n">SD_SUFFIX</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">keys</span>
+                <span class="k">if</span> <span class="n">k</span> <span class="o">+</span> <span class="n">SD_SUFFIX</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">data</span> <span class="ow">and</span> <span class="n">k</span> <span class="o">+</span> <span class="n">SD_SUFFIX</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">keys</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">left</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="sa">f</span><span class="s2">"the standard deviations </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">left</span><span class="p">)</span><span class="si">}</span><span class="s2"> are not </span><span class="si">{</span><span class="n">what</span><span class="si">}</span><span class="s2"> "</span>
+                           <span class="s2">"with their channels; change them as well if needed"</span><span class="p">)</span>
+
     <span class="k">def</span><span class="w"> </span><span class="nf">_move_keys</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">pairs</span><span class="p">,</span> <span class="n">overwrite</span><span class="p">,</span> <span class="n">copy</span><span class="p">,</span> <span class="n">inplace</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Self</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""copy (`copy`) or rename the keys (old, new) in `pairs`, with the</span>
 <span class="sd">        parameters of :meth:`scale`; all are checked first. With</span>
@@ -3285,6 +3365,7 @@ window.runMermaid = runMermaid;</script>
         <span class="n">obj</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_inplace</span><span class="p">(</span><span class="n">inplace</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">pairs</span><span class="p">:</span>
             <span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">_new_key</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">overwrite</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_warn_sd_left</span><span class="p">([</span><span class="n">a</span> <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">pairs</span><span class="p">],</span> <span class="s2">"copied"</span> <span class="k">if</span> <span class="n">copy</span> <span class="k">else</span> <span class="s2">"renamed"</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">overwrite</span><span class="p">:</span>
             <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">pairs</span><span class="p">:</span>
                 <span class="n">stale</span> <span class="o">=</span> <span class="n">band_keys</span><span class="p">(</span><span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="n">b</span><span class="p">)</span>
@@ -3625,7 +3706,9 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        The onsets are converted to ms (the internal storage format) if</span>
 <span class="sd">        needed. The time range of the data is not stored with the events.</span>
 <span class="sd">        A warning is given for events that are marked as being on another</span>
-<span class="sd">        clock (`needs_sync`, see :func:`~pypillometry.sync_clocks`).</span>
+<span class="sd">        clock (`needs_sync`, see :func:`~pypillometry.sync_clocks`). If the</span>
+<span class="sd">        onsets or labels change, the stored response estimates</span>
+<span class="sd">        (``params["response"]``, one per event) are dropped.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
@@ -3655,7 +3738,9 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        events : the events of the dataset</span>
 <span class="sd">        add_events : add events to the existing ones</span>
 <span class="sd">        """</span>
+        <span class="n">old</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_events</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_events</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_check_events</span><span class="p">(</span><span class="n">events</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_events_replaced</span><span class="p">(</span><span class="n">old</span><span class="p">)</span>
         <span class="k">return</span> <span class="bp">self</span></div>
 
 
@@ -3715,7 +3800,9 @@ window.runMermaid = runMermaid;</script>
         <span class="n">obj</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_inplace</span><span class="p">(</span><span class="n">inplace</span><span class="p">)</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">events</span><span class="p">,</span> <span class="n">Events</span><span class="p">):</span>
             <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"events must be an Events object, got </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">events</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="n">old</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">_events</span>
         <span class="n">obj</span><span class="o">.</span><span class="n">_events</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">_check_events</span><span class="p">(</span><span class="n">obj</span><span class="o">.</span><span class="n">_events</span> <span class="o">+</span> <span class="n">events</span><span class="p">)</span>
+        <span class="n">obj</span><span class="o">.</span><span class="n">_events_replaced</span><span class="p">(</span><span class="n">old</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">obj</span></div>
 
 
@@ -4269,6 +4356,7 @@ window.runMermaid = runMermaid;</script>
             <span class="n">key</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">eye</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">var</span><span class="si">}</span><span class="s2">"</span>
             <span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">set_with_mask</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="p">(</span><span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">-</span> <span class="n">center</span><span class="p">[</span><span class="n">key</span><span class="p">])</span> <span class="o">/</span> <span class="n">scale</span><span class="p">[</span><span class="n">key</span><span class="p">],</span>
                                    <span class="n">preserve_mask</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">obj</span><span class="o">.</span><span class="n">_warn_sd_left</span><span class="p">([</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">eye</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">var</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">eye</span><span class="p">,</span> <span class="n">var</span> <span class="ow">in</span> <span class="n">pairs</span><span class="p">],</span> <span class="s2">"scaled"</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">obj</span></div>
 
 
@@ -4324,6 +4412,7 @@ window.runMermaid = runMermaid;</script>
             <span class="n">key</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">eye</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">var</span><span class="si">}</span><span class="s2">"</span>
             <span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">set_with_mask</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">*</span> <span class="n">scale</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">+</span> <span class="n">center</span><span class="p">[</span><span class="n">key</span><span class="p">],</span>
                                    <span class="n">preserve_mask</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">obj</span><span class="o">.</span><span class="n">_warn_sd_left</span><span class="p">([</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">eye</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">var</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">eye</span><span class="p">,</span> <span class="n">var</span> <span class="ow">in</span> <span class="n">pairs</span><span class="p">],</span> <span class="s2">"unscaled"</span><span class="p">)</span>
         <span class="c1"># the unscaled channels have no scaling parameters any more</span>
         <span class="k">if</span> <span class="n">stored</span><span class="p">:</span>
             <span class="n">keys</span> <span class="o">=</span> <span class="p">{</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">eye</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">var</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">eye</span><span class="p">,</span> <span class="n">var</span> <span class="ow">in</span> <span class="n">pairs</span><span class="p">}</span>
@@ -4348,7 +4437,9 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        A layer is kept for a new sample if it covers more than half of its</span>
 <span class="sd">        window. A new sample whose window has no usable sample holds the</span>
 <span class="sd">        mean of the stored values (NaN only if they are NaN) and stays</span>
-<span class="sd">        unusable.</span>
+<span class="sd">        unusable. The time of a new sample is the middle of its window (the</span>
+<span class="sd">        last window may be shorter: the middle of a full window), so that</span>
+<span class="sd">        the time axis stays regular.</span>
 
 <span class="sd">        The new sampling rate is ``fs/factor``, the rate of the decimated</span>
 <span class="sd">        data. It differs from `fsd` if `fs/fsd` is not an integer</span>
@@ -4403,10 +4494,15 @@ window.runMermaid = runMermaid;</script>
                 <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">fs</span><span class="si">}</span><span class="s2"> Hz is not a multiple of </span><span class="si">{</span><span class="n">fsd</span><span class="si">}</span><span class="s2"> Hz: decimating by "</span>
                                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">factor</span><span class="si">}</span><span class="s2">, the new sampling rate is </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">fs</span><span class="o">/</span><span class="n">factor</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2"> Hz"</span><span class="p">)</span>
 
+        <span class="c1"># the time of a new sample is the middle of its window (the last</span>
+        <span class="c1"># window may be shorter: the middle of a full one); the new time</span>
+        <span class="c1"># axis is checked before anything is changed</span>
+        <span class="n">tx</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">tx</span><span class="p">[::</span><span class="n">factor</span><span class="p">]</span> <span class="o">+</span> <span class="p">(</span><span class="n">factor</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">/</span> <span class="mi">2</span> <span class="o">*</span> <span class="mf">1000.</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">fs</span>
+        <span class="n">_check_timebase</span><span class="p">(</span><span class="n">tx</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">fs</span> <span class="o">/</span> <span class="n">factor</span><span class="p">)</span>
         <span class="n">obj</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_inplace</span><span class="p">(</span><span class="n">inplace</span><span class="p">)</span>
         <span class="c1"># all channels (values and layers), then the time axis</span>
         <span class="n">obj</span><span class="o">.</span><span class="n">_map_sample_aligned</span><span class="p">(</span><span class="k">lambda</span> <span class="n">d</span><span class="p">:</span> <span class="n">d</span><span class="o">.</span><span class="n">_decimate</span><span class="p">(</span><span class="n">factor</span><span class="p">,</span> <span class="n">policy</span><span class="p">))</span>
-        <span class="n">obj</span><span class="o">.</span><span class="n">_set_timebase</span><span class="p">(</span><span class="n">baseline</span><span class="o">.</span><span class="n">downsample</span><span class="p">(</span><span class="n">obj</span><span class="o">.</span><span class="n">tx</span><span class="p">,</span> <span class="n">factor</span><span class="p">),</span> <span class="n">obj</span><span class="o">.</span><span class="n">fs</span> <span class="o">/</span> <span class="n">factor</span><span class="p">)</span>
+        <span class="n">obj</span><span class="o">.</span><span class="n">_set_timebase</span><span class="p">(</span><span class="n">tx</span><span class="p">,</span> <span class="n">obj</span><span class="o">.</span><span class="n">fs</span> <span class="o">/</span> <span class="n">factor</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">obj</span></div>
 
 
@@ -4448,7 +4544,9 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">            :meth:`mask`); default ``"default"``</span>
 <span class="sd">        name : str, optional</span>
 <span class="sd">            name of the new eye; default ``"mean"`` (as in</span>
-<span class="sd">            :meth:`d.pupil.merge_eyes() &lt;pypillometry.eyedata.pupil.PupilNamespace.merge_eyes&gt;`)</span>
+<span class="sd">            :meth:`d.pupil.merge_eyes() &lt;pypillometry.eyedata.pupil.PupilNamespace.merge_eyes&gt;`);</span>
+<span class="sd">            if it is one of the merged eyes, its data are replaced by the</span>
+<span class="sd">            merged data</span>
 <span class="sd">        inplace : bool or None, optional</span>
 <span class="sd">            if `True`, make change in-place and return the object;</span>
 <span class="sd">            if `False`, make and return copy before making changes;</span>
@@ -4482,6 +4580,8 @@ window.runMermaid = runMermaid;</script>
                 
                 <span class="k">if</span> <span class="ow">not</span> <span class="n">keep_eyes</span><span class="p">:</span>
                     <span class="k">for</span> <span class="n">eye</span> <span class="ow">in</span> <span class="n">eyes</span><span class="p">:</span>
+                        <span class="k">if</span> <span class="n">eye</span> <span class="o">==</span> <span class="n">name</span><span class="p">:</span>   <span class="c1"># replaced by the merged data</span>
+                            <span class="k">continue</span>
                         <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"Dropping eye </span><span class="si">%s</span><span class="s2"> for variable </span><span class="si">%s</span><span class="s2">"</span> <span class="o">%</span> <span class="p">(</span><span class="n">eye</span><span class="p">,</span> <span class="n">var</span><span class="p">))</span>
                         <span class="k">del</span> <span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="n">eye</span><span class="o">+</span><span class="s2">"_"</span><span class="o">+</span><span class="n">var</span><span class="p">]</span>
         <span class="k">else</span><span class="p">:</span>
@@ -4525,7 +4625,9 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">            function mapping a masked array to a single number; it must</span>
 <span class="sd">            ignore masked samples (e.g., `np.mean` (default) or</span>
 <span class="sd">            `np.ma.median`, but not `np.median`; a warning is logged</span>
-<span class="sd">            otherwise). Intervals where all samples are masked give NaN.</span>
+<span class="sd">            otherwise). The samples of an interval are those of</span>
+<span class="sd">            :meth:`Intervals.to_mask() &lt;pypillometry.Intervals.to_mask&gt;`;</span>
+<span class="sd">            intervals without usable samples give NaN.</span>
 <span class="sd">        units : str, optional</span>
 <span class="sd">            units for plain numbers in `window` (if used); default "ms"</span>
 <span class="sd">        policy : str, MaskPolicy or list of str</span>
@@ -4541,8 +4643,6 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">            one array per eye/variable (keys like "left_pupil"), with one</span>
 <span class="sd">            value per interval/event</span>
 <span class="sd">        """</span>
-        <span class="kn">from</span><span class="w"> </span><span class="nn">..intervals</span><span class="w"> </span><span class="kn">import</span> <span class="n">stat_event_interval</span>
-        
         <span class="n">pairs</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="n">eyes</span><span class="p">,</span> <span class="n">variables</span><span class="p">)</span>
         
         <span class="c1"># Accept either Intervals object or old-style parameters</span>
@@ -4562,9 +4662,8 @@ window.runMermaid = runMermaid;</script>
             <span class="n">intervs</span> <span class="o">=</span> <span class="n">_as_intervals</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">get_epochs</span><span class="p">(</span><span class="n">event_select</span><span class="p">,</span> <span class="n">window</span><span class="p">,</span> <span class="n">units</span><span class="o">=</span><span class="n">units</span><span class="p">,</span>
                                                     <span class="o">**</span><span class="n">kwargs</span><span class="p">))</span>
 
-        <span class="c1"># bounds in sample indices, matched against the sample numbers</span>
-        <span class="n">tx</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">tx</span><span class="p">))</span>
-        <span class="n">intervals_list</span> <span class="o">=</span> <span class="n">intervs</span><span class="o">.</span><span class="n">to_units</span><span class="p">(</span><span class="s2">"samples"</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="n">intervals</span>
+        <span class="c1"># the samples of each interval, as in Intervals.to_mask()</span>
+        <span class="n">slices</span> <span class="o">=</span> <span class="n">intervs</span><span class="o">.</span><span class="n">_sample_slices</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
 
         <span class="n">_warn_if_ignores_mask</span><span class="p">(</span><span class="n">statfct</span><span class="p">,</span> <span class="s2">"statfct"</span><span class="p">)</span>
         <span class="n">stat</span><span class="o">=</span><span class="p">{}</span>
@@ -4572,7 +4671,13 @@ window.runMermaid = runMermaid;</script>
             <span class="c1"># masked array, so that the unusable samples are ignored</span>
             <span class="n">key</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">eye</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">var</span><span class="si">}</span><span class="s2">"</span>
             <span class="n">x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ma</span><span class="o">.</span><span class="n">masked_array</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="n">key</span><span class="p">],</span> <span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get_policy_mask</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">policy</span><span class="p">))</span>
-            <span class="n">stat</span><span class="p">[</span><span class="n">key</span><span class="p">]</span><span class="o">=</span><span class="n">stat_event_interval</span><span class="p">(</span><span class="n">tx</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">intervals_list</span><span class="p">,</span> <span class="n">statfct</span><span class="p">)</span>
+            <span class="n">res</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">slices</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>  <span class="c1"># NaN: no usable sample</span>
+            <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">sl</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">slices</span><span class="p">):</span>
+                <span class="n">seg</span> <span class="o">=</span> <span class="n">x</span><span class="p">[</span><span class="n">sl</span><span class="p">]</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">ma</span><span class="o">.</span><span class="n">getmaskarray</span><span class="p">(</span><span class="n">seg</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">():</span>
+                    <span class="n">r</span> <span class="o">=</span> <span class="n">statfct</span><span class="p">(</span><span class="n">seg</span><span class="p">)</span>
+                    <span class="n">res</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span> <span class="k">if</span> <span class="n">r</span> <span class="ow">is</span> <span class="n">np</span><span class="o">.</span><span class="n">ma</span><span class="o">.</span><span class="n">masked</span> <span class="k">else</span> <span class="n">r</span>
+            <span class="n">stat</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">res</span>
 
         <span class="k">return</span> <span class="n">stat</span></div>
 

@@ -729,7 +729,9 @@
 <p>The onsets are converted to ms (the internal storage format) if
 needed. The time range of the data is not stored with the events.
 A warning is given for events that are marked as being on another
-clock (<cite>needs_sync</cite>, see <a class="reference internal" href="pypillometry.sync_clocks.html#pypillometry.sync_clocks" title="pypillometry.sync_clocks"><code class="xref py py-func docutils literal notranslate"><span class="pre">sync_clocks()</span></code></a>).</p>
+clock (<cite>needs_sync</cite>, see <a class="reference internal" href="pypillometry.sync_clocks.html#pypillometry.sync_clocks" title="pypillometry.sync_clocks"><code class="xref py py-func docutils literal notranslate"><span class="pre">sync_clocks()</span></code></a>). If the
+onsets or labels change, the stored response estimates
+(<code class="docutils literal notranslate"><span class="pre">params[&quot;response&quot;]</span></code>, one per event) are dropped.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>events</strong> (<a class="reference internal" href="pypillometry.Events.html#pypillometry.Events" title="pypillometry.Events"><em>Events</em></a>) – the new events (onsets, labels and metadata)</p>

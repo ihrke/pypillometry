@@ -824,8 +824,9 @@ window.runMermaid = runMermaid;</script>
 <span class="p">]</span>
 
 
-<span class="c1"># names that cannot be used for metadata columns</span>
-<span class="n">_RESERVED</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"onset"</span><span class="p">,</span> <span class="s2">"label"</span><span class="p">)</span>
+<span class="c1"># names that cannot be used for metadata columns (the columns of the</span>
+<span class="c1"># tables of Events, Epochs and Intervals)</span>
+<span class="n">_RESERVED</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"onset"</span><span class="p">,</span> <span class="s2">"label"</span><span class="p">,</span> <span class="s2">"start"</span><span class="p">,</span> <span class="s2">"end"</span><span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_is_missing</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
@@ -835,13 +836,15 @@ window.runMermaid = runMermaid;</script>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_match_key</span><span class="p">(</span><span class="n">v</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Value of `v` for matching rows (numbers as float, so 1 matches</span>
-<span class="sd">    1.0); None for missing values."""</span>
+<span class="w">    </span><span class="sd">"""Value of `v` for matching rows (Python numbers, so 1 matches 1.0</span>
+<span class="sd">    but large integers keep their identity); None for missing values."""</span>
     <span class="k">if</span> <span class="n">_is_missing</span><span class="p">(</span><span class="n">v</span><span class="p">):</span>
         <span class="k">return</span> <span class="kc">None</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="p">(</span><span class="nb">bool</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">bool_</span><span class="p">)):</span>
         <span class="k">return</span> <span class="nb">bool</span><span class="p">(</span><span class="n">v</span><span class="p">)</span>
-    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">integer</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">floating</span><span class="p">)):</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">integer</span><span class="p">)):</span>
+        <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="n">v</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="p">(</span><span class="nb">float</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">floating</span><span class="p">)):</span>
         <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">v</span><span class="p">)</span>
     <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="n">v</span><span class="p">)</span>
 
@@ -1020,8 +1023,8 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    data_time_range : tuple or None, optional</span>
 <span class="sd">        Time range (min, max) of the original dataset (in same units as onsets)</span>
 <span class="sd">    meta : dict or None, optional</span>
-<span class="sd">        metadata: column name -&gt; values (one per event); "onset" and</span>
-<span class="sd">        "label" cannot be used as names</span>
+<span class="sd">        metadata: column name -&gt; values (one per event); "onset",</span>
+<span class="sd">        "label", "start" and "end" cannot be used as names</span>
 <span class="sd">    needs_sync : bool, optional</span>
 <span class="sd">        True if the onsets are on another clock than the eye tracker (e.g.,</span>
 <span class="sd">        from a behaviour log) and still have to be mapped with</span>

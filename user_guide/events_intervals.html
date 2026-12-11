@@ -1250,7 +1250,9 @@ mean over the trials is the ERPD (bottom, with the standard error):</p>
 </figure>
 <p>All channels share the epochs, so trials are selected once for all of
 them: <a class="reference internal" href="../api/generated/pypillometry.SegmentedEyeData.html#pypillometry.SegmentedEyeData.filter" title="pypillometry.SegmentedEyeData.filter"><code class="xref py py-meth docutils literal notranslate"><span class="pre">filter()</span></code></a> selects by label or metadata of
-the epochs, <a class="reference internal" href="../api/generated/pypillometry.SegmentedEyeData.html#pypillometry.SegmentedEyeData.keep" title="pypillometry.SegmentedEyeData.keep"><code class="xref py py-meth docutils literal notranslate"><span class="pre">keep()</span></code></a> with a boolean array.
+the epochs, <a class="reference internal" href="../api/generated/pypillometry.SegmentedEyeData.html#pypillometry.SegmentedEyeData.keep" title="pypillometry.SegmentedEyeData.keep"><code class="xref py py-meth docutils literal notranslate"><span class="pre">keep()</span></code></a> with a boolean array
+(<a class="reference internal" href="../api/generated/pypillometry.SegmentedEyeData.html#pypillometry.SegmentedEyeData.set_meta" title="pypillometry.SegmentedEyeData.set_meta"><code class="xref py py-meth docutils literal notranslate"><span class="pre">set_meta()</span></code></a> adds metadata columns to select or
+average by).
 <a class="reference internal" href="../api/generated/pypillometry.SegmentedEyeData.html#pypillometry.SegmentedEyeData.drop_missing" title="pypillometry.SegmentedEyeData.drop_missing"><code class="xref py py-meth docutils literal notranslate"><span class="pre">drop_missing()</span></code></a> rejects trials with too much
 missing data (with <code class="docutils literal notranslate"><span class="pre">policy=&quot;strict&quot;</span></code>, interpolated samples count as
 missing):</p>

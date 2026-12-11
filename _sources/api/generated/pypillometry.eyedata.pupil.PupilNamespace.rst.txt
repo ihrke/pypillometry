@@ -16,6 +16,7 @@
    .. autosummary::
       :nosignatures:
    
+      ~PupilNamespace.blinks_couple_eyes
       ~PupilNamespace.blinks_detect
       ~PupilNamespace.blinks_detect_partial
       ~PupilNamespace.blinks_extend_adaptive

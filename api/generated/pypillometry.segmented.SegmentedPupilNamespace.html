@@ -763,7 +763,9 @@ channels (e.g., gaze) are not changed.</p>
 units (e.g., <code class="docutils literal notranslate"><span class="pre">(-200,</span> <span class="pre">0)</span> <span class="pre">*</span> <span class="pre">u.ms</span></code>):</p>
 <ul>
 <li><p>If None, no baseline correction is applied</p></li>
-<li><p>If tuple (start, end), the mean value in this time window is subtracted</p></li>
+<li><p>If tuple (start, end), the mean value in this time window is
+subtracted (the time points from start, inclusive, to end,
+exclusive)</p></li>
 <li><p>If float, the value at the time point closest to this value is used</p></li>
 </ul>
 <p>Default is 0 (baseline at event onset).</p>
@@ -776,7 +778,9 @@ segments whose baseline is masked (or 0, for <code class="docutils literal notra
 baseline: for a window, the mean <cite>se</cite> of its samples (an upper
 bound, as the errors of neighbouring reconstructed samples are
 correlated), taken as independent of the error of each value;
-for <code class="docutils literal notranslate"><span class="pre">&quot;divide&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">&quot;percent&quot;</span></code>, to first order</p></li>
+for <code class="docutils literal notranslate"><span class="pre">&quot;divide&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">&quot;percent&quot;</span></code>, to first order. For a
+single time point, the <cite>se</cite> at that time point is 0 (the value
+is its own baseline)</p></li>
 <li><p><strong>eyes</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em> of </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – eyes whose pupil channels are corrected (default: all)</p></li>
 <li><p><strong>inplace</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em> or </em><em>None</em><em>, </em><em>optional</em>) – if <cite>True</cite>, make change in-place and return the object;
 if <cite>False</cite>, return a new object with the corrected data;

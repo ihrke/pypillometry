@@ -27,6 +27,7 @@
       ~SegmentedEyeData.plot
       ~SegmentedEyeData.plot_carpet
       ~SegmentedEyeData.select_channels
+      ~SegmentedEyeData.set_meta
       ~SegmentedEyeData.set_se
       ~SegmentedEyeData.summary
       ~SegmentedEyeData.with_policy

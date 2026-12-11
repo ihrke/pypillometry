@@ -526,19 +526,22 @@ distorted as the eyelid covers the pupil.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="../api/generated/pypillometry.eyedata.pupil.PupilNamespace.html#pypillometry.eyedata.pupil.PupilNamespace.blinks_extend_adaptive" title="pypillometry.eyedata.pupil.PupilNamespace.blinks_extend_adaptive"><code class="xref py py-obj docutils literal notranslate"><span class="pre">EyeData.pupil.blinks_extend_adaptive</span></code></a></p></td>
 <td><p>Extend the blinks to cover slow openings of the lid, with a margin tuned for each part of the recording.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="../api/generated/pypillometry.EyeData.html#pypillometry.EyeData.get_blinks" title="pypillometry.EyeData.get_blinks"><code class="xref py py-obj docutils literal notranslate"><span class="pre">EyeData.get_blinks</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="../api/generated/pypillometry.eyedata.pupil.PupilNamespace.html#pypillometry.eyedata.pupil.PupilNamespace.blinks_couple_eyes" title="pypillometry.eyedata.pupil.PupilNamespace.blinks_couple_eyes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">EyeData.pupil.blinks_couple_eyes</span></code></a></p></td>
+<td><p>Mask each blink in both eyes.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="../api/generated/pypillometry.EyeData.html#pypillometry.EyeData.get_blinks" title="pypillometry.EyeData.get_blinks"><code class="xref py py-obj docutils literal notranslate"><span class="pre">EyeData.get_blinks</span></code></a></p></td>
 <td><p>Get blinks as a dict of Intervals (one per eye/variable).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../api/generated/pypillometry.EyeData.html#pypillometry.EyeData.get_interpolated" title="pypillometry.EyeData.get_interpolated"><code class="xref py py-obj docutils literal notranslate"><span class="pre">EyeData.get_interpolated</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="../api/generated/pypillometry.EyeData.html#pypillometry.EyeData.get_interpolated" title="pypillometry.EyeData.get_interpolated"><code class="xref py py-obj docutils literal notranslate"><span class="pre">EyeData.get_interpolated</span></code></a></p></td>
 <td><p>Get the interpolated stretches as a dict of Intervals (one per eye/variable).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="../api/generated/pypillometry.EyeData.html#pypillometry.EyeData.blink_stats" title="pypillometry.EyeData.blink_stats"><code class="xref py py-obj docutils literal notranslate"><span class="pre">EyeData.blink_stats</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="../api/generated/pypillometry.EyeData.html#pypillometry.EyeData.blink_stats" title="pypillometry.EyeData.blink_stats"><code class="xref py py-obj docutils literal notranslate"><span class="pre">EyeData.blink_stats</span></code></a></p></td>
 <td><p>Return statistics on blink durations.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../api/plotting.html#pypillometry.plot.PlotNamespace.plot_blinks" title="pypillometry.plot.PlotNamespace.plot_blinks"><code class="xref py py-obj docutils literal notranslate"><span class="pre">EyeData.plot.plot_blinks</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="../api/plotting.html#pypillometry.plot.PlotNamespace.plot_blinks" title="pypillometry.plot.PlotNamespace.plot_blinks"><code class="xref py py-obj docutils literal notranslate"><span class="pre">EyeData.plot.plot_blinks</span></code></a></p></td>
 <td><p>Plot the detected blinks, one panel per blink (shaded), with the data before and after.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="../api/plotting.html#pypillometry.plot.PlotNamespace.plot_blink_clusters" title="pypillometry.plot.PlotNamespace.plot_blink_clusters"><code class="xref py py-obj docutils literal notranslate"><span class="pre">EyeData.plot.plot_blink_clusters</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="../api/plotting.html#pypillometry.plot.PlotNamespace.plot_blink_clusters" title="pypillometry.plot.PlotNamespace.plot_blink_clusters"><code class="xref py py-obj docutils literal notranslate"><span class="pre">EyeData.plot.plot_blink_clusters</span></code></a></p></td>
 <td><p>Plot the detected blinks in groups of similar shape.</p></td>
 </tr>
 </tbody>
@@ -587,6 +590,9 @@ method:</p>
 hundred ms after the dropout),
 <a class="reference internal" href="../api/generated/pypillometry.eyedata.pupil.PupilNamespace.html#pypillometry.eyedata.pupil.PupilNamespace.blinks_extend_adaptive" title="pypillometry.eyedata.pupil.PupilNamespace.blinks_extend_adaptive"><code class="xref py py-meth docutils literal notranslate"><span class="pre">blinks_extend_adaptive()</span></code></a> extends the blinks by a margin
 that is tuned on transplanted blinks and can change over the recording.</p>
+<p>In binocular data, <a class="reference internal" href="../api/generated/pypillometry.eyedata.pupil.PupilNamespace.html#pypillometry.eyedata.pupil.PupilNamespace.blinks_couple_eyes" title="pypillometry.eyedata.pupil.PupilNamespace.blinks_couple_eyes"><code class="xref py py-meth docutils literal notranslate"><span class="pre">blinks_couple_eyes()</span></code></a> masks each
+blink in both eyes, so that no artifact stays in the eye whose blink was
+found shorter or not at all.</p>
 <p>Blinks differ a lot between participants, and checking the result for
 each participant is worth the effort. The tutorial <a class="reference internal" href="../notebooks/blinks.html"><span class="doc">Blink preprocessing</span></a>
 shows how.</p>
