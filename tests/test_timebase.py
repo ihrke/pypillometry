@@ -315,3 +315,12 @@ def test_time_vector_must_be_finite():
 def test_time_vector_must_increase(t):
     with pytest.raises(ValueError, match="strictly increasing"):
         pp.EyeData(time=np.array(t), left_pupil=np.ones(4), sampling_rate=100)
+
+
+def test_rate_from_time_stamps_in_whole_ms():
+    t = np.round(np.arange(100) * 1000 / 300)
+    assert pp.EyeData(time=t, left_pupil=np.ones(100)).fs == 300
+    t = np.arange(100) * 3.
+    assert pp.EyeData(time=t, left_pupil=np.ones(100)).fs == 333
+    t = np.r_[np.arange(50) * 2., 5000 + np.arange(50) * 2.]   # a gap
+    assert pp.EyeData(time=t, left_pupil=np.ones(100)).fs == 500

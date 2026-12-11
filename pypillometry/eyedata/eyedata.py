@@ -134,6 +134,18 @@ def _check_timebase(tx, fs, rtol=0.05) -> None:
 
 
 
+def _estimate_rate(tx) -> float:
+    """
+    Sampling rate (Hz) of the time vector `tx` (ms): from the mean of the
+    regular steps (shorter than 1.5 times the median step; gaps are left
+    out). The mean, not the median, so that time stamps rounded to whole ms
+    give the right rate (e.g., 300 Hz with steps of 3 and 4 ms).
+    """
+    steps = np.diff(np.asarray(tx, dtype=float))
+    regular = steps[steps < 1.5 * np.median(steps)]
+    return 1000. / float(np.mean(regular))
+
+
 def _dilate_mask(mask, before: int, after: int) -> np.ndarray:
     """`mask` with `before` samples added before and `after` samples added
     after each stretch of True values (clipped to the data)."""
@@ -188,8 +200,9 @@ class EyeData(state.VersionedState):
         metadata); instead of `event_onsets` and `event_labels`
     sampling_rate : float or None
         sampling-rate of the signal in Hz; if `None`, it is estimated from
-        the median difference in `time` (either `time` or `sampling_rate`
-        must be provided)
+        `time` (the mean of the regular time differences, without gaps;
+        rounded to whole Hz; either `time` or `sampling_rate` must be
+        provided)
     experimental_setup : ExperimentalSetup, optional
         Geometric model of the experimental setup including screen geometry,
         eye position, camera position, and screen orientation.
@@ -308,7 +321,7 @@ class EyeData(state.VersionedState):
         else:
             tx = np.array(time, dtype=float)
         if sampling_rate is None:
-            sampling_rate = np.round(1000. / np.median(np.diff(tx)))
+            sampling_rate = np.round(_estimate_rate(tx))
         self._set_timebase(tx, sampling_rate)
         for key, values in (aux or {}).items():
             self._set_aux(key, values)
@@ -2052,7 +2065,7 @@ class EyeData(state.VersionedState):
         if screen_resolution is not None:
             setup = ExperimentalSetup(screen_resolution=tuple(screen_resolution))
         kwargs.setdefault("name", os.path.splitext(os.path.basename(str(fname)))[0])
-        kwargs.setdefault("sampling_rate", 1000. / np.median(np.diff(tx)))
+        kwargs.setdefault("sampling_rate", _estimate_rate(tx))
         return cls(time=tx, **d, events=Events(events["time"].to_numpy(dtype=float), labels,
                                                units="ms"),
                    experimental_setup=setup, info=info, aux=aux, **kwargs)
