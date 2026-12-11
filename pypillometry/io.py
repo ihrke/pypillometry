@@ -885,21 +885,36 @@ def write_file(obj, fname, compress: bool = True) -> None:
         if True (default), compress the file with zstd (HDF5: larger arrays
         with gzip); if False, write an uncompressed file
 
+    Notes
+    -----
+    The object is written to ``fname + ".part"`` first and then renamed to
+    `fname`, so that an error while writing does not damage an existing
+    file.
+
     Raises
     ------
     TypeError
         if `fname` is an HDF5 file and `obj` is not an eyedata or segmented
         object
     """
-    if _is_hdf5_name(fname):
-        hdf5.write_state(state.to_state(obj), fname, compress=compress)
-        return
-    if compress:
-        f = zstd.open(fname, "wb", level=ZSTD_LEVEL)
-    else:
-        f = open(fname, "wb")
-    with f:
-        pickle.dump(obj, f, protocol=pickle.HIGHEST_PROTOCOL)
+    # write to a temporary file first: an error (e.g., an object that cannot
+    # be stored) leaves an existing file untouched
+    tmp = fname + ".part"
+    try:
+        if _is_hdf5_name(fname):
+            hdf5.write_state(state.to_state(obj), tmp, compress=compress)
+        else:
+            if compress:
+                f = zstd.open(tmp, "wb", level=ZSTD_LEVEL)
+            else:
+                f = open(tmp, "wb")
+            with f:
+                pickle.dump(obj, f, protocol=pickle.HIGHEST_PROTOCOL)
+        os.replace(tmp, fname)
+    except BaseException:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        raise
 
 
 def _open_maybe_compressed(fname):

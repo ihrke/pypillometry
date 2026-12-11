@@ -470,3 +470,21 @@ class TestOSFProjectFiles(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+def test_failed_write_keeps_existing_file(tmp_path):
+    import pypillometry as pp
+    d = pp.EyeData(left_pupil=np.arange(10.), sampling_rate=100)
+    for name in ("d.pypil", "d.h5"):
+        fname = str(tmp_path / name)
+        d.write_file(fname)
+        bad = d.copy()
+        bad.info["bad"] = (lambda x: x) if name.endswith("pypil") else "a\x00b"
+        try:
+            bad.write_file(fname)
+        except Exception:
+            pass
+        else:
+            raise AssertionError("writing should fail")
+        np.testing.assert_array_equal(pp.read_file(fname)["left_pupil"], d["left_pupil"])
+        assert not os.path.exists(fname + ".part")
