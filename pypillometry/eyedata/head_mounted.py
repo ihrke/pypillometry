@@ -539,6 +539,8 @@ class HeadMountedEyeData(EyeData):
 
     # state (see pypillometry.state): adds to that of EyeData
     _STATE_FIELDS = ("scene_video", "scene_video_offset", "scene_size")
+    # the start of the video follows the clock of the data (reset_time())
+    _TIME_ATTRIBUTES = ("scene_video_offset",)
 
     def __init__(self, time=None,
                  left_x=None, left_y=None, left_pupil=None,

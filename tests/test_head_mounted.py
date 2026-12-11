@@ -75,6 +75,13 @@ class TestFromTobii:
         with_sync = pp.HeadMountedEyeData.from_tobii_prolab(FNAME, remove_sync_events=False)
         assert "SyncPortOutHigh" in with_sync.events.labels
 
+    def test_reset_time_shifts_the_scene_video(self, data):
+        offset = data.scene_video_offset
+        t0 = data.tx[0]
+        d = data.reset_time(inplace=False)
+        assert d.scene_video_offset == pytest.approx(offset - t0)
+        assert data.scene_video_offset == offset
+
     def test_aux_follows_the_samples(self, data):
         assert len(data.crop(1100, 1300, inplace=False).aux["gyro_x"]) == 20
         assert len(data.downsample(50, inplace=False).aux["gyro_x"]) == 25

@@ -248,6 +248,9 @@ class EyeData(state.VersionedState):
     # further Events (besides the events of the data) that follow the clock
     # of the data: they are shifted by reset_time() and cut like the samples
     _TIME_ALIGNED = ()
+    # further times (float attributes, in ms on the clock of the data, e.g.
+    # the start of a scene video): they are shifted by reset_time()
+    _TIME_ATTRIBUTES = ()
 
     def __init__(self, 
                     time: np.ndarray = None,
@@ -1417,7 +1420,9 @@ class EyeData(state.VersionedState):
         """
         Resets time so that time `t0` becomes time zero.
 
-        `t0` is subtracted from the time-vector, the event onsets and the
+        `t0` is subtracted from the time-vector, the event onsets, other
+        times on the clock of the data (e.g., the start of the scene video
+        of :class:`~pypillometry.HeadMountedEyeData`) and the
         periods in ``params["removed_intervals"]`` (see
         :meth:`remove_intervals`). ``params["time_zero"]`` holds the time
         of the recording (before all resets) that is now time zero.
@@ -1446,6 +1451,8 @@ class EyeData(state.VersionedState):
             ev = getattr(obj, name, None)
             if ev is not None:
                 setattr(obj, name, ev.shift(-t0))
+        for name in obj._TIME_ATTRIBUTES:
+            setattr(obj, name, getattr(obj, name) - t0)
         # the original time of remove_intervals moves with the clock
         if "removed_intervals" in obj.params:
             obj.params["removed_intervals"] = [(a - t0, b - t0)
