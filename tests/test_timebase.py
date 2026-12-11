@@ -303,3 +303,9 @@ def test_time_vector_needs_one_time_point_per_sample():
     d = pp.EyeData(left_pupil=np.ones(3), sampling_rate=100)
     with pytest.raises(ValueError, match="time points"):
         d["time"] = np.array([0, 10.])
+
+
+def test_time_vector_must_be_finite():
+    with pytest.raises(ValueError, match="finite"):
+        pp.EyeData(time=np.array([0, 10, np.nan, 30.]), left_pupil=np.ones(4),
+                   sampling_rate=100)

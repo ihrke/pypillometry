@@ -106,7 +106,7 @@ def _per_channel_values(pairs, value, name, default) -> dict[str, Any]:
 def _check_timebase(tx, fs, rtol=0.05) -> None:
     """
     Raise a ValueError if the sampling rate `fs` (Hz) does not fit the time
-    vector `tx` (ms).
+    vector `tx` (ms), or `tx` is not finite.
 
     `fs` fits if ``1000/fs`` agrees (within `rtol`) with the median or the
     mean step of `tx`. The median is robust to gaps, the mean to time
@@ -114,6 +114,10 @@ def _check_timebase(tx, fs, rtol=0.05) -> None:
     """
     if isinstance(fs, bool) or not isinstance(fs, numbers.Real) or not (0 < fs < np.inf):
         raise ValueError(f"the sampling rate must be a positive number (Hz), got {fs!r}")
+    bad = ~np.isfinite(tx)
+    if bad.any():
+        raise ValueError(f"the time vector must be finite; {bad.sum()} time points are "
+                         f"NaN or infinite, e.g. at index {_some(np.flatnonzero(bad), 3)}")
     if len(tx) < 2:
         return
     median = np.median(np.diff(tx))
@@ -420,8 +424,8 @@ class EyeData(state.VersionedState):
         Raises
         ------
         ValueError
-            if `fs` does not match the time vector or the time vector does
-            not have one time point per sample
+            if `fs` does not match the time vector, the time vector is not
+            finite or does not have one time point per sample
         """
         tx = np.asarray(tx, dtype=float)
         if fs is None:
