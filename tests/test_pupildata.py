@@ -440,3 +440,30 @@ def test_kalman_skipped_summary():
     assert len(msgs) == 2
     assert "Skipping blinks in samples 50-170" in msgs[0]
     assert "Skipped 3 of 3 blinks (3 windows)" in msgs[1]
+
+
+def test_iter_bspline_flat_signal_raises():
+    from pypillometry.signal.baseline import baseline_envelope_iter_bspline
+    tx = np.arange(2000) * 10.
+    with pytest.raises(ValueError, match="no troughs"):
+        baseline_envelope_iter_bspline(tx, np.linspace(0, 1, 2000), [1000.], 100)
+
+
+def test_iter_bspline_response_at_the_downsampled_rate(monkeypatch):
+    """At 75 Hz with fsd=10, the signal is downsampled by 7 (10.71 Hz)."""
+    from pypillometry.signal import baseline
+
+    class Stop(Exception):
+        pass
+
+    def fake_response(tx, sy, onsets, fs, **kw):
+        assert fs == pytest.approx(75 / 7)
+        assert np.median(np.diff(tx)) == pytest.approx(1000 / fs)
+        raise Stop
+
+    monkeypatch.setattr(baseline, "pupil_response", fake_response)
+    rng = np.random.default_rng(0)
+    tx = np.arange(75 * 30) * 1000 / 75
+    sy = np.cumsum(rng.normal(size=len(tx)))
+    with pytest.raises(Stop):
+        baseline.baseline_envelope_iter_bspline(tx, sy, [1000.], 75, fsd=10, seed=1)

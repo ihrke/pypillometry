@@ -214,7 +214,9 @@ def baseline_envelope_iter_bspline(tx,sy,event_onsets,fs, fsd=10, lp=2,
     fs : float
         sampling rate in Hz
     fsd : float
-        downsampled sampling rate in Hz (if too slow, decrease)
+        downsampled sampling rate in Hz (if too slow, decrease); the signal
+        is downsampled by the factor ``int(fs/fsd)``, so the rate is
+        ``fs/int(fs/fsd)`` (`fsd` only if `fs` is a multiple of it)
     lp : float
         lowpass-filter cutoff in Hz (applied before downsampling)
     lam_sig : float
@@ -316,7 +318,8 @@ def baseline_envelope_iter_bspline(tx,sy,event_onsets,fs, fsd=10, lp=2,
 
     logger.debug("Estimating PRF model (NNLS)")    
     #coef,pred,resid=pupilresponse_nnls(txd,syd2,event_onsets,fs=fsd)
-    pred, coef, _, _, _=pupil_response(txd, syd2, event_onsets, fsd, npar=10, tmax=917)
+    # the rate of the downsampled signal (fsd only if fs is a multiple of it)
+    pred, coef, _, _, _=pupil_response(txd, syd2, event_onsets, fs / dsfac, npar=10, tmax=917)
     resid=syd-pred
     
     ### 2nd iteration
