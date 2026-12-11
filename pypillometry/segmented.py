@@ -2416,9 +2416,21 @@ class SegmentedEyeData(state.VersionedState):
 def _named_segments(segments) -> tuple[list[str], list["SegmentedEyeData"]]:
     """(names, list of segments) of a list or dict of SegmentedEyeData: the
     dict keys, otherwise the names of the segments, or numbers if these are
-    not unique."""
+    not unique.
+
+    Raises
+    ------
+    ValueError
+        if dict keys are the same as strings (e.g., ``1`` and ``"1"``)
+    """
     if isinstance(segments, Mapping):
-        return [str(k) for k in segments], list(segments.values())
+        names = [str(k) for k in segments]
+        if len(set(names)) != len(names):
+            same = sorted({n for n in names if names.count(n) > 1})
+            raise ValueError(f"the keys of the segments must be distinct as strings "
+                             f"(they name the participants); {', '.join(same)} "
+                             f"appear more than once (e.g., 1 and '1')")
+        return names, list(segments.values())
     segments = list(segments)
     names = [str(s.name) for s in segments]
     if len(set(names)) != len(names):

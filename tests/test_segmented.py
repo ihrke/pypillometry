@@ -994,3 +994,13 @@ def test_baseline_window_up_to_the_end_of_the_segments():
     np.testing.assert_allclose(last, [-8, -7, 0])
     with pytest.raises(ValueError, match="no time point"):
         s.pupil.baseline_correct((11, 12), inplace=False)
+
+
+def test_participant_keys_must_be_distinct_as_strings():
+    def participant(name, value):
+        return pp.SegmentedEyeData(name, [0, 1], {"left_pupil": [[value], [value]]},
+                                   sampling_rate=1000)
+    segs = {1: participant("A", 1), "1": participant("B", 10)}
+    for fct in (pp.group_segments, pp.concat_segments):
+        with pytest.raises(ValueError, match="distinct as strings"):
+            fct(segs)
