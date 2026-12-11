@@ -75,6 +75,15 @@ class TestFromTobii:
         with_sync = pp.HeadMountedEyeData.from_tobii_prolab(FNAME, remove_sync_events=False)
         assert "SyncPortOutHigh" in with_sync.events.labels
 
+    def test_moved_events_are_logged(self):
+        msgs = []
+        sink = pp.logger.add(lambda m: msgs.append(str(m)), level="INFO")
+        try:
+            pp.HeadMountedEyeData.from_tobii_prolab(FNAME)
+        finally:
+            pp.logger.remove(sink)
+        assert any("Start (1000 -> 1005 ms)" in m for m in msgs)
+
     def test_reset_time_shifts_the_scene_video(self, data):
         offset = data.scene_video_offset
         t0 = data.tx[0]

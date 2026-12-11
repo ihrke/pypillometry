@@ -695,7 +695,15 @@ class HeadMountedEyeData(EyeData):
             events = events[~events["label"].astype(str).str.startswith("SyncPort")]
         # events before the first or after the last sample (e.g., the start
         # of the recording) are moved to that sample
-        onsets = np.clip(events["time"].to_numpy(dtype=float), tx[0], tx[-1])
+        raw = events["time"].to_numpy(dtype=float)
+        onsets = np.clip(raw, tx[0], tx[-1])
+        moved = onsets != raw
+        if moved.any():
+            labels = events["label"].astype(str).to_numpy()[moved]
+            logger.info(f"{moved.sum()} events outside the samples are moved to the first "
+                        f"or last sample: " + ", ".join(
+                            f"{lab} ({a:g} -> {b:g} ms)"
+                            for lab, a, b in zip(labels, raw[moved], onsets[moved])))
 
         aux = {f"gaze3d_{ax}": col(f"Gaze point 3D {ax.upper()}") for ax in "xyz"}
         kwargs.setdefault("name", info.get("recording"))
