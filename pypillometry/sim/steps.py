@@ -618,6 +618,8 @@ class Blinks(SimStep):
                     gap=float((gk > self.visibility).sum() * dt)))
         for e in eyes:
             run.pupil[e] = run.pupil[e] * (1 - g[e])
+            if f"{e}_occlusion" in run.truth:    # an earlier Blinks step
+                g[e] = 1 - (1 - np.asarray(run.truth[e, "occlusion"])) * (1 - g[e])
             run.truth[e, "occlusion"] = g[e]
             run.lost(e, g[e] > self.visibility)
 

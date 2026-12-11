@@ -387,6 +387,17 @@ def test_blinks():
     assert 150 < np.median(gap[a == 1]) < 350
 
 
+def test_two_blink_steps():
+    """the occlusion of both steps is in the truth (e.g., fast and slow blinks)"""
+    d = Simulation("3 min", fs=250, seed=4).pupil().units(800) \
+        .blinks(rate="10/min", w=0.0).blinks(rate="10/min", w=0.4, tau_s="300 ms").run()
+    g = d.truth["left", "occlusion"]
+    miss = np.isnan(d.data["left_pupil"])
+    np.testing.assert_array_equal(miss, g > 0.5)
+    np.testing.assert_allclose(d.data["left_pupil"][~miss],
+                               (d.truth["left", "pupil"] * (1 - g))[~miss])
+
+
 def test_blink_tail():
     """tau_s: time constant of the slow tail of the reopening (at least tau_o)"""
     sim = Simulation("3 min", fs=250, seed=2).pupil().units(800)
