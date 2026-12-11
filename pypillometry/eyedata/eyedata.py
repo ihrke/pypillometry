@@ -1626,7 +1626,9 @@ class EyeData(state.VersionedState):
         if time_map is not None:
             self._set_removed_shifts(self._original_time(old_tx)[keep])
         if keep_events is not None:
+            old = self._events
             self._events = self._events.keep(keep_events)
+            self._events_replaced(old)
         if time_map is not None:
             self._events = self._events.shift(time_map)
         for name, ev in aligned.items():
@@ -2357,6 +2359,19 @@ class EyeData(state.VersionedState):
             del result.data[key]
         return result
 
+    def _events_replaced(self, old: Events) -> None:
+        """Drop the results that are stored per event (the coefficients of
+        :meth:`~pypillometry.eyedata.pupil.PupilNamespace.estimate_response`)
+        if the events are no longer those of `old` (onsets and labels; new
+        metadata keep them)."""
+        new = self._events
+        same = (len(new) == len(old) and np.array_equal(new.labels, old.labels)
+                and np.allclose(new.onsets, old.onsets))
+        if not same and self.params.get("response"):
+            logger.info("the events changed: the response estimates (params['response']) "
+                        "are dropped (estimate them again with estimate_response())")
+            self.params.pop("response")
+
     def _check_events(self, events) -> Events:
         """
         `events` in ms, checked against the data.
@@ -2774,7 +2789,9 @@ class EyeData(state.VersionedState):
         The onsets are converted to ms (the internal storage format) if
         needed. The time range of the data is not stored with the events.
         A warning is given for events that are marked as being on another
-        clock (`needs_sync`, see :func:`~pypillometry.sync_clocks`).
+        clock (`needs_sync`, see :func:`~pypillometry.sync_clocks`). If the
+        onsets or labels change, the stored response estimates
+        (``params["response"]``, one per event) are dropped.
 
         Parameters
         ----------
@@ -2804,7 +2821,9 @@ class EyeData(state.VersionedState):
         events : the events of the dataset
         add_events : add events to the existing ones
         """
+        old = self._events
         self._events = self._check_events(events)
+        self._events_replaced(old)
         return self
 
     @step
@@ -2861,7 +2880,9 @@ class EyeData(state.VersionedState):
         obj = self._get_inplace(inplace)
         if not isinstance(events, Events):
             raise TypeError(f"events must be an Events object, got {type(events)}")
+        old = obj._events
         obj._events = obj._check_events(obj._events + events)
+        obj._events_replaced(old)
         return obj
 
     @step

@@ -200,3 +200,15 @@ def test_masked_baseline_is_not_used():
     assert np.isnan(par["coef"][early]).all()
     assert (par["valid"][early] < 0.5).all() and (par["observed"][early] < 0.5).all()
     assert np.isfinite(par["coef"][~early]).all()
+
+
+def test_response_estimates_dropped_when_the_events_change():
+    d = fake_pupil(duration=30, shift=0.)
+    d.pupil.estimate_response(npar=10, tmax=900, inplace=True)
+    d.set_events(d.events)                      # the same events: kept
+    d.reset_time(inplace=True)                  # shifted clock: kept
+    assert "left_pupil" in d.params["response"]
+    c = d.crop(0, 10000, units="ms", inplace=False)
+    assert "response" not in c.params
+    d.set_events(pp.Events(d.events.onsets[:2], d.events.labels[:2]))
+    assert "response" not in d.params

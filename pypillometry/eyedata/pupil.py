@@ -2608,7 +2608,10 @@ class PupilNamespace(Namespace["EyeData"]):
         `bounds`) are stored in ``params["response"]["<eye>_pupil"]`` (e.g.,
         ``params["response"]["left_pupil"]``), together with
         the shares `valid` and `observed` (0-1, one per event; NaN for
-        events without response in the data, e.g., at the very end).
+        events without response in the data, e.g., at the very end). They
+        are dropped when the events change (e.g., by
+        :meth:`~pypillometry.EyeData.set_events` or
+        :meth:`~pypillometry.EyeData.crop`).
 
         References
         ----------
