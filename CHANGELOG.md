@@ -22,6 +22,20 @@
 - `pp.concat_segments()`, `pp.group_segments()`: an error for dict keys that are the same as strings (e.g., `1` and `"1"`)
 - `d.quality_report()`: blinks are counted in the included time only
 - `pp.CircularROI.from_mm()`: an ellipse in pixels for non-square pixels (new parameter `aspect`)
+- `pp.EyeData`: the time vector must be strictly increasing
+- `pp.EyeData`: the sampling rate is estimated from the mean of the regular time steps (e.g., 300 Hz with time stamps in whole ms)
+- `d.get_segments()`: the time points follow the time stamps; a missing time stamp is masked
+- `d.downsample()`: the time of the last, shorter window is that of a full window; events are valid up to half a sampling interval beyond the data
+- `params["response"]` is dropped when the events change
+- `seg.average()`: a group with one usable value keeps its se; with another `meanfct` than the mean, no se
+- `d.scale()`, `d.unscale()`, renaming/copying variables and eyes: a warning if `<channel>_sd` is not changed with its channel
+- `seg.gaze.dwell_time()` of averages: the mean dwell time of the trials
+- metadata of events: `"start"` and `"end"` are reserved names
+- `d.pupil.estimate_response()`: `valid`, `observed` and `min_valid` refer to the whole response (an event at the very end gets a NaN coefficient)
+- `HeadMountedEyeData.from_tobii_prolab()`: events moved to the first or last sample are logged
+- gaze metrics in pixels (quality report, `mask_divergences(thr_type="pixel")`, `mask_offscreen()`): an error if the gaze is not in pixels
+- `pp.sim` fixations: the drawn durations, the last one cut at the end
+- `d.pupil.correct_foreshortening()`: interpolated samples without usable gaze are not changed
 
 ### Fixed
 
