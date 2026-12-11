@@ -1241,6 +1241,10 @@ class SegmentedEyeData(state.VersionedState):
         if others and values.shape[1] != self.data[others[0]].shape[1]:
             raise ValueError(f"channel {channel!r} has {values.shape[1]} segments, "
                              f"the others {self.data[others[0]].shape[1]}")
+        epochs = getattr(self, "epochs", None)   # none yet in the constructor
+        if epochs is not None and values.shape[1] != len(epochs):
+            raise ValueError(f"channel {channel!r} has {values.shape[1]} segments, "
+                             f"but there are {len(epochs)} epochs")
         self.data[channel] = values
         # a channel that is replaced keeps its share of usable trials (none
         # where it is masked now)

@@ -1004,3 +1004,10 @@ def test_participant_keys_must_be_distinct_as_strings():
     for fct in (pp.group_segments, pp.concat_segments):
         with pytest.raises(ValueError, match="distinct as strings"):
             fct(segs)
+
+
+def test_setting_a_channel_checks_the_number_of_epochs():
+    s = pp.SegmentedEyeData("x", [0, 10], {"left_pupil": [[1.], [2.]]}, sampling_rate=100)
+    with pytest.raises(ValueError, match="1 epochs"):
+        s["left_pupil"] = np.ones((2, 2))
+    s["left_pupil"] = np.ones((2, 1))
