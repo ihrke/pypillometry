@@ -718,6 +718,12 @@ class EyeDataDict(MutableMapping, Stateful):
         (``"*"`` resolved to the registered layers, without `exclude`)."""
         return _masking_bits(self.layer_names, policy)
 
+    def _missing_bits(self, policy="default") -> LAYER_DTYPE:
+        """Bit mask of the layers that make a sample unusable under `policy`,
+        without those of `unless` (which make samples usable)."""
+        policy = _as_policy(policy)
+        return LAYER_DTYPE(self._masking_bits(policy) & ~self.layer_bits(policy.unless))
+
     def get_layer(self, key: str, name: str) -> NDArray:
         """Boolean array that is True where layer `name` is set for `key`."""
         return (self.layers[key] & self.layer_bits(name)) != 0
@@ -865,7 +871,7 @@ class EyeDataDict(MutableMapping, Stateful):
         mask = mask.astype(bool)
         default = POLICIES["default"]
         # the layers of missing data (not those that make samples usable)
-        bits = LAYER_DTYPE(self._masking_bits(default) & ~self.layer_bits(default.unless))
+        bits = self._missing_bits(default)
         self.layers[key][~mask] &= ~bits
         new = mask & ~self.get_policy_mask(key)
         if new.any():
@@ -1030,7 +1036,7 @@ class EyeDataDict(MutableMapping, Stateful):
         nd.layer_names = list(self.layer_names)
         pol = _as_policy(policy)
         # layers that make a sample unusable under the policy
-        masking = LAYER_DTYPE(self._masking_bits(pol) & ~self.layer_bits(pol.unless))
+        masking = self._missing_bits(pol)
         if self.rec_layers is not None:
             nd.rec_layers = _decimate_layers(self.rec_layers, factor)
         for k, v in self.items():
