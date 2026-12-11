@@ -2342,7 +2342,8 @@ class EyeData(state.VersionedState):
         `events` in ms, checked against the data.
 
         Raises a TypeError if `events` is not an Events object and a
-        ValueError if an onset is outside the time range of the data; warns
+        ValueError if an onset is not finite or outside the time range of
+        the data; warns
         if the events are on another clock (`needs_sync`).
         """
         if not isinstance(events, Events):
@@ -2350,6 +2351,9 @@ class EyeData(state.VersionedState):
         _warn_if_needs_sync(events)
         events = events.to_units("ms")
         on = events.onsets
+        if not np.isfinite(on).all():
+            raise ValueError(f"event onsets must be finite; {(~np.isfinite(on)).sum()} of "
+                             f"{len(on)} are NaN or infinite")
         t0, t1 = float(self.tx.min()), float(self.tx.max())
         outside = (on < t0) | (on > t1)
         if outside.any():

@@ -6,6 +6,7 @@ import tempfile
 import unittest
 
 import numpy as np
+import pytest
 
 import pypillometry as pp
 from pypillometry import state
@@ -168,3 +169,9 @@ class TestEventsSaved(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_event_onsets_must_be_finite():
+    d = pp.EyeData(left_pupil=np.ones(10), sampling_rate=100)
+    with pytest.raises(ValueError, match="finite"):
+        d.set_events(pp.Events([np.nan, 10.], ["a", "b"]))
