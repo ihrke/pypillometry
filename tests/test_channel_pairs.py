@@ -313,3 +313,15 @@ def test_variable_lookup_uses_first_underscore():
     assert d.get_available_eyes("x") == ["right"]
     assert list(d.get_variable("x").data) == ["right_x"]
     assert d.get_available_eyes("pupil_x") == ["left"]
+
+
+@pytest.mark.parametrize("merge", ["generic", "pupil"])
+def test_merge_eyes_into_an_input_eye(merge):
+    import pypillometry as pp
+    d = pp.EyeData(left_pupil=np.ones(10), right_pupil=np.full(10, 3.), sampling_rate=100)
+    if merge == "generic":
+        r = d.merge_eyes(name="left", keep_eyes=False, inplace=False)
+    else:
+        r = d.pupil.merge_eyes(name="left", keep_eyes=False, inplace=False)
+    assert list(r.data.keys()) == ["left_pupil"]
+    np.testing.assert_allclose(r["left_pupil"], 2.)

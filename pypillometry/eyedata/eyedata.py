@@ -3533,7 +3533,9 @@ class EyeData(state.VersionedState):
             :meth:`mask`); default ``"default"``
         name : str, optional
             name of the new eye; default ``"mean"`` (as in
-            :meth:`d.pupil.merge_eyes() <pypillometry.eyedata.pupil.PupilNamespace.merge_eyes>`)
+            :meth:`d.pupil.merge_eyes() <pypillometry.eyedata.pupil.PupilNamespace.merge_eyes>`);
+            if it is one of the merged eyes, its data are replaced by the
+            merged data
         inplace : bool or None, optional
             if `True`, make change in-place and return the object;
             if `False`, make and return copy before making changes;
@@ -3567,6 +3569,8 @@ class EyeData(state.VersionedState):
                 
                 if not keep_eyes:
                     for eye in eyes:
+                        if eye == name:   # replaced by the merged data
+                            continue
                         logger.debug("Dropping eye %s for variable %s" % (eye, var))
                         del obj.data[eye+"_"+var]
         else:

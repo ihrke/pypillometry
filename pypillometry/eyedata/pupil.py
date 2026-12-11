@@ -466,8 +466,9 @@ class PupilNamespace(Namespace["EyeData"]):
         
         # Optionally remove original eye data
         if not keep_eyes:
-            del obj.data["left_pupil"]
-            del obj.data["right_pupil"]
+            for key in keys:
+                if key != f"{name}_pupil":   # not replaced by the merged data
+                    del obj.data[key]
             logger.debug("Removed original left/right pupil data")
         
         return obj
