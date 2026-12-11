@@ -3491,10 +3491,13 @@ class EyeData(state.VersionedState):
                 logger.warning(f"{self.fs} Hz is not a multiple of {fsd} Hz: decimating by "
                                f"{factor}, the new sampling rate is {self.fs/factor:g} Hz")
 
+        # the new time axis is checked before anything is changed
+        tx = baseline.downsample(self.tx, factor)
+        _check_timebase(tx, self.fs / factor)
         obj = self._get_inplace(inplace)
         # all channels (values and layers), then the time axis
         obj._map_sample_aligned(lambda d: d._decimate(factor, policy))
-        obj._set_timebase(baseline.downsample(obj.tx, factor), obj.fs / factor)
+        obj._set_timebase(tx, obj.fs / factor)
         return obj
 
     @step

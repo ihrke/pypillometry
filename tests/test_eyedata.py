@@ -2763,3 +2763,12 @@ class TestRenameCopyEye:
         # overwrite: the band of the replaced variable goes, if the new one has none
         d = self.make().copy_eye("left", "mean").rename_eye("right", "mean", overwrite=True)
         assert "mean_pupil_lower" not in d.data and "mean_x" in d.data
+
+
+def test_failed_downsample_leaves_the_data_unchanged():
+    d = pp.EyeData(left_pupil=np.ones(5), sampling_rate=1000)
+    try:
+        d.downsample(4, dsfac=True, inplace=True)
+    except ValueError:
+        pass
+    assert len(d.tx) == len(d["left_pupil"]) == 5 and d.fs == 1000
