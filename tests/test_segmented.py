@@ -11,6 +11,7 @@ matplotlib.use('Agg')  # Use non-interactive backend for testing
 import matplotlib.pyplot as plt
 import numpy as np
 import numpy.ma as ma
+import pytest
 
 import pypillometry as pp
 from pypillometry import state
@@ -981,3 +982,15 @@ class TestConcatAndGroup(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+def test_baseline_window_up_to_the_end_of_the_segments():
+    """A baseline window that ends after the last time point includes it."""
+    s = pp.SegmentedEyeData("x", [0, 10, 20], {"left_pupil": [[1.], [2.], [9.]]},
+                            sampling_rate=100)
+    full = s.pupil.baseline_correct((0, 30), inplace=False)["left_pupil"][:, 0]
+    np.testing.assert_allclose(full, [-3, -2, 5])
+    last = s.pupil.baseline_correct((20, 30), inplace=False)["left_pupil"][:, 0]
+    np.testing.assert_allclose(last, [-8, -7, 0])
+    with pytest.raises(ValueError, match="no time point"):
+        s.pupil.baseline_correct((11, 12), inplace=False)

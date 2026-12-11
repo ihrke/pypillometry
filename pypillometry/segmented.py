@@ -253,6 +253,10 @@ def _check_baseline_window(tx, sampling_rate, window) -> None:
     if window[0] < lo or window[1] > hi + step / 2:
         raise ValueError(f"baseline window ({window[0]:g}, {window[1]:g}) ms is not "
                          f"within the segments; {seg}")
+    if not _window_mask(tx, window).any():
+        raise ValueError(f"baseline window ({window[0]:g}, {window[1]:g}) ms contains "
+                         f"no time point of the segments (start inclusive, end "
+                         f"exclusive); {seg}")
 
 
 def _window_mask(tx, window) -> np.ndarray:
@@ -452,7 +456,9 @@ class SegmentedPupilNamespace(Namespace["SegmentedEyeData"]):
             units (e.g., ``(-200, 0) * u.ms``):
 
             - If None, no baseline correction is applied
-            - If tuple (start, end), the mean value in this time window is subtracted
+            - If tuple (start, end), the mean value in this time window is
+              subtracted (the time points from start, inclusive, to end,
+              exclusive)
             - If float, the value at the time point closest to this value is used
 
             Default is 0 (baseline at event onset).
@@ -527,13 +533,13 @@ class SegmentedPupilNamespace(Namespace["SegmentedEyeData"]):
                 base = arr[i].copy()
                 base_err = None if err is None else err[i]
             else:
-                # time window
-                i0, i1 = (np.argmin(np.abs(bw - seg.tx)) for bw in window)
-                base = arr[i0:i1].mean(axis=0)
+                # time window (start inclusive, end exclusive)
+                sel = _window_mask(seg.tx, window)
+                base = arr[sel].mean(axis=0)
                 # the errors of reconstructed samples are correlated: the
                 # mean of their se is an upper bound of the se of the mean
                 base_err = None if err is None else ma.filled(ma.masked_array(
-                    err[i0:i1], mask=ma.getmaskarray(arr[i0:i1])).mean(axis=0), 0.)
+                    err[sel], mask=ma.getmaskarray(arr[sel])).mean(axis=0), 0.)
             if method == "subtract":
                 new = arr - base
             elif method == "divide":
