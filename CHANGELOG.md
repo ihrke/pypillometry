@@ -15,6 +15,36 @@
 - `dsp.view()`, `dsp.plot()` with `checkpoint=`: only the recording at the checkpoint
 - built-in checkpoint `"start"` is now called `"raw"` (`"start"` still works)
 - segments always have `Epochs`: without a time if made without epochs, starting at the intervals for `Intervals` of old files
+- `seg.pupil.baseline_correct()`: the baseline window is selected by time (start inclusive, end exclusive)
+- `d.pupil.correct_foreshortening()`: samples with unusable gaze are masked
+- `d.stat_per_event()`: uses the samples of `Intervals.to_mask()`
+- `pp.EyeData`: the time vector must be finite and have one time point per sample, event onsets must be finite
+- `pp.concat_segments()`, `pp.group_segments()`: an error for dict keys that are the same as strings (e.g., `1` and `"1"`)
+- `d.quality_report()`: blinks are counted in the included time only
+- `pp.CircularROI.from_mm()`: an ellipse in pixels for non-square pixels (new parameter `aspect`)
+
+### Fixed
+
+- `pp.EyeData`, `EyeDataDict`: the mask of masked arrays is kept
+- `d.downsample()`: a window without usable samples stays masked (half excluded, half NaN)
+- `d.downsample()`: an error leaves the object unchanged
+- `seg.with_policy()`: excluded periods stay masked (as when cutting the segments)
+- `d.pupil.estimate_response()`: samples with a masked baseline are not used
+- `d.stat_per_event()`: NaN for intervals without samples, an empty result for no intervals
+- `seg.pupil.baseline_correct()`: a window up to the end of the segments includes the last time point
+- `seg.pupil.baseline_correct()` at a time point: its se is 0 there
+- `ev.merge_table()`: large integer keys (> 2**53) are not matched to their neighbours
+- `pp.signal.baseline_envelope_iter_bspline()`: responses at the rate of the downsampled signal; clear error without troughs, no division by zero for one trough
+- `pp.signal.pupil_signal_quality()`: noise power next to gaps; integer arrays
+- `pp.signal.spectrum()`: a window with exactly `max_missing` is used
+- `pp.signal.bspline()`: the basis at the last time point if it is not the last knot
+- `pp.write_file()`, `d.write_file()`: a failed write keeps an existing file
+- `d.reset_time()`: the scene video of head-mounted data stays aligned
+- `d.pupil.fit_foreshortening(r=..., d=...)`: the calibration keeps the distances
+- `d.pupil.fit_foreshortening()`: separate intervals are filtered and downsampled on their own
+- `d.merge_eyes()`, `d.pupil.merge_eyes()`: `name=` of a merged eye with `keep_eyes=False`
+- `seg[channel] = ...`: the number of segments must match the epochs
+- `d.pupil.blinks_detect()`: the stored blinks are kept if the detection fails
 
 ## 2.4.1 (2026-12-09)
 
