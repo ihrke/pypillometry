@@ -460,3 +460,9 @@ class TestIntervalsMeta(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_merge_table_keeps_large_integer_keys_apart():
+    ev = pp.Events([0, 100], ["a", "b"], meta={"id": np.array([2**53 + 1, 5])})
+    ev = ev.merge_table({"id": [2**53, 5.0], "cond": ["wrong", "five"]}, on="id")
+    assert ev.meta["cond"].tolist() == ["", "five"]

@@ -34,13 +34,15 @@ def _is_missing(v) -> bool:
 
 
 def _match_key(v):
-    """Value of `v` for matching rows (numbers as float, so 1 matches
-    1.0); None for missing values."""
+    """Value of `v` for matching rows (Python numbers, so 1 matches 1.0
+    but large integers keep their identity); None for missing values."""
     if _is_missing(v):
         return None
     if isinstance(v, (bool, np.bool_)):
         return bool(v)
-    if isinstance(v, (int, float, np.integer, np.floating)):
+    if isinstance(v, (int, np.integer)):
+        return int(v)
+    if isinstance(v, (float, np.floating)):
         return float(v)
     return str(v)
 
