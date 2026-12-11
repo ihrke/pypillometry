@@ -833,42 +833,48 @@ class PupilNamespace(Namespace["EyeData"]):
 
         # pass 1: each eye on its own data
         found = {}
-        for eye in eyes:
-            if obj.data.get_layer(f"{eye}_pupil", "interpolated").any():
-                logger.warning(f"{eye}_pupil has interpolated samples; blink detection "
-                               "skipped (detect blinks before interpolating them)")
-                continue
-            logger.debug(f"Detecting blinks for eye {eye}")
+        # the new blinks replace the old ones, which must not mask the data;
+        # they are restored if an error occurs (e.g., an invalid flank_rate)
+        old = obj.get_blinks(eyes, "pupil")
+        try:
+            for eye in eyes:
+                if obj.data.get_layer(f"{eye}_pupil", "interpolated").any():
+                    logger.warning(f"{eye}_pupil has interpolated samples; blink detection "
+                                   "skipped (detect blinks before interpolating them)")
+                    continue
+                logger.debug(f"Detecting blinks for eye {eye}")
             
-            # the new blinks replace the old ones, which must not mask the data
-            obj.set_blinks(None, eyes=[eye], variables=["pupil"])
+                obj.set_blinks(None, eyes=[eye], variables=["pupil"])
 
-            # pupil data: samples masked under `policy` are NaN (for the
-            # thresholds relative to the velocity)
-            pupil_data = obj.get_values(eye, "pupil", policy)
-            flank_low, flank_high = (abs(v) for v in self._convert_velocity_thresholds(
-                pupil_data, winsize_ix, flank_rate_min, flank_rate,
-                names=("flank_rate_min", "flank_rate"), key=f"{eye}_pupil", level=level))
+                # pupil data: samples masked under `policy` are NaN (for the
+                # thresholds relative to the velocity)
+                pupil_data = obj.get_values(eye, "pupil", policy)
+                flank_low, flank_high = (abs(v) for v in self._convert_velocity_thresholds(
+                    pupil_data, winsize_ix, flank_rate_min, flank_rate,
+                    names=("flank_rate_min", "flank_rate"), key=f"{eye}_pupil", level=level))
 
-            # dropouts in the raw data (NaN or 0, a pupil cannot be 0):
-            # other masks (e.g., offscreen gaze) must not be turned into
-            # blinks, but no flanks are found in them
-            raw = np.asarray(obj.data[eye, "pupil"], dtype=float)
-            raw = np.where(raw == 0, np.nan, raw)
-            unusable = np.isnan(pupil_data)
-            ratio = (self._size_ratio(f"{eye}_pupil", raw, pupil_data, level)
-                     if max_fragment_ix > 0 else None)
-            blinks, other, cands = preproc.detect_blinks(
-                raw, winsize_ix, flank_low, flank_high, min_duration_ix, max_duration_ix,
-                flank_min_samples, require=require,
-                tolerance=tolerance_ix, unusable=unusable, max_gap=max_gap_ix,
-                method=method, noise=_sample_noise(raw), smooth=smooth_ix,
-                min_scale=min_scale_ix, max_scale=max_scale_ix, z=z,
-                ratio=ratio, max_fragment=max_fragment_ix,
-                max_fragment_dev=max_fragment_dev, candidates=True)
-            logger.debug(f"{eye}_pupil: {len(blinks)} blinks, {len(other)} dropouts "
-                         "that are not blinks")
-            found[eye] = (blinks, other, cands)
+                # dropouts in the raw data (NaN or 0, a pupil cannot be 0):
+                # other masks (e.g., offscreen gaze) must not be turned into
+                # blinks, but no flanks are found in them
+                raw = np.asarray(obj.data[eye, "pupil"], dtype=float)
+                raw = np.where(raw == 0, np.nan, raw)
+                unusable = np.isnan(pupil_data)
+                ratio = (self._size_ratio(f"{eye}_pupil", raw, pupil_data, level)
+                         if max_fragment_ix > 0 else None)
+                blinks, other, cands = preproc.detect_blinks(
+                    raw, winsize_ix, flank_low, flank_high, min_duration_ix, max_duration_ix,
+                    flank_min_samples, require=require,
+                    tolerance=tolerance_ix, unusable=unusable, max_gap=max_gap_ix,
+                    method=method, noise=_sample_noise(raw), smooth=smooth_ix,
+                    min_scale=min_scale_ix, max_scale=max_scale_ix, z=z,
+                    ratio=ratio, max_fragment=max_fragment_ix,
+                    max_fragment_dev=max_fragment_dev, candidates=True)
+                logger.debug(f"{eye}_pupil: {len(blinks)} blinks, {len(other)} dropouts "
+                             "that are not blinks")
+                found[eye] = (blinks, other, cands)
+        except BaseException:
+            obj.set_blinks(old)
+            raise
 
         # pass 2: the blinks of each eye (pass 1) are a sign for the
         # dropouts of the other; both directions from pass 1, then applied

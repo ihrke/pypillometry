@@ -313,3 +313,12 @@ def test_signal_quality_integer_input():
     x = np.tile([100, 102], 500)
     q = pupil_signal_quality(x, fs=100, mask=np.zeros(1000, bool), metric="noise_power")
     assert np.isfinite(q).all()
+
+
+def test_blinks_detect_error_keeps_the_old_blinks():
+    d = pp.EyeData(left_pupil=np.full(1000, 3.), sampling_rate=1000)
+    d.set_blinks(pp.Intervals([(100, 150)], units="ms"), eyes="left", variables="pupil")
+    with pytest.raises(ValueError, match="flank_rate"):
+        d.pupil.blinks_detect(flank_rate="garbage", inplace=True)
+    assert len(d.get_blinks("left", "pupil")["left_pupil"]) == 1
+    assert d.data.mask["left_pupil"][100:150].all()
