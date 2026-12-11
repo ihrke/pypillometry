@@ -309,3 +309,9 @@ def test_time_vector_must_be_finite():
     with pytest.raises(ValueError, match="finite"):
         pp.EyeData(time=np.array([0, 10, np.nan, 30.]), left_pupil=np.ones(4),
                    sampling_rate=100)
+
+
+@pytest.mark.parametrize("t", [[0, 10, 10, 20.], [0, 10, 5, 20.]])
+def test_time_vector_must_increase(t):
+    with pytest.raises(ValueError, match="strictly increasing"):
+        pp.EyeData(time=np.array(t), left_pupil=np.ones(4), sampling_rate=100)
