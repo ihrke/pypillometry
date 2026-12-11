@@ -420,12 +420,17 @@ class EyeData(state.VersionedState):
         Raises
         ------
         ValueError
-            if `fs` does not match the time vector
+            if `fs` does not match the time vector or the time vector does
+            not have one time point per sample
         """
         tx = np.asarray(tx, dtype=float)
         if fs is None:
             fs = self.fs
         _check_timebase(tx, fs)
+        n = len(self.data) if getattr(self, "data", None) is not None else 0
+        if n and len(tx) != n:
+            raise ValueError(f"the time vector has {len(tx)} time points, the data "
+                             f"{n} samples")
         self.tx = tx
         self.fs = fs
 

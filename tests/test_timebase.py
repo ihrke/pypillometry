@@ -2,6 +2,7 @@
 import unittest
 
 import numpy as np
+import pytest
 
 import pypillometry as pp
 
@@ -294,3 +295,11 @@ class TestChains(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_time_vector_needs_one_time_point_per_sample():
+    with pytest.raises(ValueError, match="4 time points"):
+        pp.EyeData(time=np.array([0, 10, 20, 30.]), left_pupil=np.ones(2), sampling_rate=100)
+    d = pp.EyeData(left_pupil=np.ones(3), sampling_rate=100)
+    with pytest.raises(ValueError, match="time points"):
+        d["time"] = np.array([0, 10.])
