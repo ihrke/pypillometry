@@ -472,7 +472,9 @@ class SegmentedPupilNamespace(Namespace["SegmentedEyeData"]):
             baseline: for a window, the mean `se` of its samples (an upper
             bound, as the errors of neighbouring reconstructed samples are
             correlated), taken as independent of the error of each value;
-            for ``"divide"`` and ``"percent"``, to first order
+            for ``"divide"`` and ``"percent"``, to first order. For a
+            single time point, the `se` at that time point is 0 (the value
+            is its own baseline)
         eyes : str or list of str, optional
             eyes whose pupil channels are corrected (default: all)
         inplace : bool or None, optional
@@ -558,6 +560,9 @@ class SegmentedPupilNamespace(Namespace["SegmentedEyeData"]):
                             np.abs(ma.getdata(base))
                     errors[ch] = np.where(ma.getmaskarray(new), 0., e) * \
                         (100. if method == "percent" else 1.)
+                if np.ndim(window) == 0:
+                    # the baseline itself: x - x (or x / x) has no error
+                    errors[ch][i] = 0.
         logger.info(f"Baseline correction ({method}) applied using window {window}")
 
         if inplace is None:

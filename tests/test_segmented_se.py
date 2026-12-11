@@ -310,7 +310,10 @@ class TestBaselineCorrection:
 
     def test_single_point_and_without_se(self):
         seg = self.data().pupil.baseline_correct(1, inplace=False)
-        np.testing.assert_allclose(seg.se["left_pupil"][:, 1], np.sqrt(
-            self.data().se["left_pupil"][:, 1] ** 2 + 4))
+        expected = np.sqrt(self.data().se["left_pupil"][:, 1] ** 2 + 4)
+        expected[1] = 0.   # the baseline itself: x - x is exact
+        np.testing.assert_allclose(seg.se["left_pupil"][:, 1], expected)
+        div = self.data().pupil.baseline_correct(1, method="divide", inplace=False)
+        assert div.se["left_pupil"][1, 1] == 0 and div["left_pupil"][1, 1] == 1
         plain = segments(eyedata(sd=False)).pupil.baseline_correct((-100, 0), inplace=False)
         assert plain.se == {}
