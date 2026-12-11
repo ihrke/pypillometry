@@ -826,8 +826,10 @@ class SegmentedGazeNamespace(Namespace["SegmentedEyeData"]):
         The dwell time is the number of usable samples in the ROI times the
         sampling interval; masked samples are not counted. Trials without
         usable samples in the window get NaN. For averaged segments, whose
-        ROI channels are shares of trials, it is the mean dwell time of the
-        trials of each average.
+        ROI channels are shares of the usable trials, it is the mean dwell
+        time of the trials of each average (each time point weighted by
+        its share of usable trials; trials without any usable sample count
+        as 0 here).
 
         Parameters
         ----------
@@ -866,8 +868,13 @@ class SegmentedGazeNamespace(Namespace["SegmentedEyeData"]):
         values = {}
         for eye in self._roi_eyes(roi, eyes):
             hits = self._roi_data(roi, eye)[sel]
-            n_in = ma.filled(ma.sum(hits, axis=0).astype(float), np.nan)
-            values[f"{eye}_{name}"] = np.asarray(n_in, dtype=float) * step
+            ch = f"{eye}_{name}"
+            # share of the usable trials at each time point (averages)
+            share = (seg._valid_share(ch)[sel] if isinstance(roi, str)
+                     else 1. - ma.getmaskarray(hits))
+            n_in = (ma.filled(hits, 0.) * share).sum(axis=0)
+            n_in = np.where(ma.getmaskarray(hits).all(axis=0), np.nan, n_in)
+            values[ch] = np.asarray(n_in, dtype=float) * step
         return self._table(values)
 
     def first_entry(self, roi, eyes=[], window=(0, None)) -> Table:

@@ -1028,3 +1028,12 @@ def test_epochs_follow_the_time_stamps():
     d = pp.EyeData(time=t, left_pupil=t, sampling_rate=300)
     seg = d.get_segments(pp.Epochs([500], (0, 100)))
     assert not seg["left_pupil"].mask.any()
+
+
+def test_dwell_time_of_averages_is_the_mean_of_the_trials():
+    hits = ma.masked_array([[1., 0.], [1., 0.]], mask=[[0, 0], [0, 1]])
+    seg = pp.SegmentedEyeData("x", [0, 10], {"left_c": hits}, sampling_rate=100)
+    trials = seg.gaze.dwell_time("c")["left_c"]
+    np.testing.assert_allclose(trials, [20, 0])
+    avg = seg.average()
+    np.testing.assert_allclose(avg.gaze.dwell_time("c")["left_c"], [10])
