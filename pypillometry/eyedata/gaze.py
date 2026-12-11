@@ -91,6 +91,8 @@ class GazeNamespace(Namespace["EyeData"]):
         ValueError
             If both left and right eye data are not available.
             If thr_type is not "percentile" or "pixel".
+            If thr_type is "pixel" and the gaze is not in pixels
+            (``info["gaze_units"]``).
         
         Examples
         --------
@@ -130,6 +132,8 @@ class GazeNamespace(Namespace["EyeData"]):
             raise ValueError(
                 f"thr_type must be 'percentile' or 'pixel', got '{thr_type}'"
             )
+        if thr_type == "pixel":
+            obj._require_gaze_pixels("thr_type='pixel'")
         if thr_type == "percentile" and not 0 <= threshold <= 1:
             raise ValueError(
                 f"For thr_type='percentile', threshold must be between 0 and 1, got {threshold}"
@@ -228,6 +232,7 @@ class GazeNamespace(Namespace["EyeData"]):
                 "Cannot mask offscreen coords: experimental_setup not set. "
                 "Use set_experimental_setup() to configure it."
             )
+        obj._require_gaze_pixels("mask_offscreen() (screen limits in pixels)")
         
         # Get eyes to check, and the variables to mask
         eyes_list = obj._eyes_with(eyes, ["x", "y"])

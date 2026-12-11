@@ -156,6 +156,15 @@ class TestFromGazepoint:
         d = pp.EyeData.from_gazepoint(fname, gaze=False)
         assert sorted(d.data) == ["left_pupil", "right_pupil"]
 
+    def test_pixel_metrics_need_pixels(self, fname):
+        d = pp.EyeData.from_gazepoint(fname)       # gaze in fractions of the screen
+        with pytest.raises(ValueError, match="pixels"):
+            d.quality_report()
+        with pytest.raises(ValueError, match="pixels"):
+            d.gaze.mask_divergences(threshold=10, thr_type="pixel", inplace=False)
+        d = pp.EyeData.from_gazepoint(fname, screen_resolution=(1920, 1080))
+        assert "precision_px" in d.quality_report()["gaze"]["left"]
+
     def test_events(self, fname):
         d = pp.EyeData.from_gazepoint(fname, label_prefix="VAR ")
         assert list(d.events.labels) == ["TRIAL 1", "TRIAL 2"]

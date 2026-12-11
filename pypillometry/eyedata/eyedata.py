@@ -2457,6 +2457,16 @@ class EyeData(state.VersionedState):
                     pairs.append((k, f"{new}{k[len(old):]}"))
         return pairs
 
+    def _require_gaze_pixels(self, what: str) -> None:
+        """Raise a ValueError if the gaze is not in pixels (``info["gaze_units"]``,
+        e.g., GazePoint data read without a screen resolution): `what`
+        needs pixels."""
+        units = (self.info or {}).get("gaze_units", "px")
+        if units != "px":
+            raise ValueError(f"{what} needs the gaze position in pixels; the gaze of these "
+                             f"data is in {units} (e.g., read GazePoint files with "
+                             f"screen_resolution=...)")
+
     def _warn_sd_left(self, keys, what: str) -> None:
         """Warn about the standard deviations (``<key>_sd``) of `keys` that
         are not among `keys` themselves: `what` (e.g., "scaled") does not

@@ -907,6 +907,7 @@ def _compute_quality_report(obj, thresholds: Optional[dict] = None, eyes=[],
                   "precision of the gaze: median distance between consecutive "
                   "samples in degrees of visual angle (lower is better)")
         else:
+            obj._require_gaze_pixels("the precision of the gaze in pixels")
             s2s = np.hypot(np.diff(x), np.diff(y))
             s2s = s2s[np.isfinite(s2s)]
             b.add("gaze", eye, "precision_px", "precision",
@@ -932,6 +933,7 @@ def _compute_quality_report(obj, thresholds: Optional[dict] = None, eyes=[],
             dist = np.hypot(ldeg[0] - rdeg[0], ldeg[1] - rdeg[1])
             name, unit = "gaze_disparity_deg", "deg"
         else:
+            obj._require_gaze_pixels("the gaze disparity in pixels")
             dist = np.hypot(lx - rx, ly - ry)
             name, unit = "gaze_disparity_px", "px"
         dist = dist[np.isfinite(dist)]
