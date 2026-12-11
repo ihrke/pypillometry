@@ -511,6 +511,8 @@
 <section id="fixed">
 <h3>Fixed<a class="headerlink" href="#fixed" title="Link to this heading">#</a></h3>
 <ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">pp.sim</span></code> with several <code class="docutils literal notranslate"><span class="pre">Blinks</span></code> steps: the true occlusion has the blinks of all of them (was: only the last)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">dsp.annotation_intervals()</span></code>, <code class="docutils literal notranslate"><span class="pre">dsp.annotate()</span></code>, <code class="docutils literal notranslate"><span class="pre">dsp.remove_annotations(within=...)</span></code>: the raw recording is not read again (only for excluded recordings)</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">pp.EyeData</span></code>, <code class="docutils literal notranslate"><span class="pre">EyeDataDict</span></code>: the mask of masked arrays is kept</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">d.downsample()</span></code>: a window without usable samples stays masked (half excluded, half NaN)</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">d.downsample()</span></code>: an error leaves the object unchanged</p></li>
