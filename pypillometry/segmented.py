@@ -406,8 +406,9 @@ def _mean_se(values, se, weighting="equal") -> tuple[ma.MaskedArray, np.ndarray]
 
     Without errors (`se` 0), both are the mean and the standard error of
     the mean (SEM). Masked values are left out; with no value, the mean is
-    masked; with one, the mean is the value and its standard error NaN (as
-    the SEM).
+    masked; with one, the mean is the value and its standard error the
+    error of the value (the spread of the quantities is unknown), or NaN
+    (as the SEM) if the value has no error.
     """
     if weighting not in ("precision", "equal"):
         raise ValueError(f"unknown weighting {weighting!r}; use 'precision' or 'equal'")
@@ -435,7 +436,9 @@ def _mean_se(values, se, weighting="equal") -> tuple[ma.MaskedArray, np.ndarray]
             err = np.sqrt(np.where(valid, denom, 0.).sum(axis=1)) / n
     one = n == 1
     mean = np.where(one, np.nansum(xv, axis=1), mean)
-    err = np.where(n < 2, np.nan, err)
+    # one value: its own error if it has one (s2 is 0 for the others)
+    single = np.sqrt(s2.sum(axis=1))
+    err = np.where(n < 2, np.where(one & (single > 0), single, np.nan), err)
     return ma.masked_array(mean, mask=n == 0), err
 
 
@@ -1773,7 +1776,8 @@ class SegmentedEyeData(state.VersionedState):
         average of averages (e.g., of participants) uses their `se` in the
         same way; as the spread of the averages already contains their
         uncertainty, its standard error is then the SEM of the averages
-        (or more, if they vary less than their `se`).
+        (or more, if they vary less than their `se`). Where a group has
+        only one usable value, the average keeps its `se`.
 
         With ``weighting="precision"``, the values are weighted by ``1 /
         (tau² + se²)`` instead, so that uncertain values count less (but

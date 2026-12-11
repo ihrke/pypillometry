@@ -155,7 +155,8 @@ class TestMeanSE:
         se = np.array([[0., 1.], [2., 0.], [0., 0.], [0., 0.]])
         for weighting in ("equal", "precision"):
             m, e = _mean_se(x, se, weighting)
-            assert m[1] == 5 and np.isnan(e[1])     # one value: as the SEM
+            assert m[1] == 5 and e[1] == 2          # one value: its own error
+            assert np.isnan(_mean_se(x[:1, :1], np.zeros((1, 1)), weighting)[1][0])
             assert m[2] == 3 and e[2] == 0          # no spread, no error
             assert m.mask[3] and not m.mask[:3].any()   # no value: masked
         with pytest.raises(ValueError, match="weighting"):
@@ -317,3 +318,10 @@ class TestBaselineCorrection:
         assert div.se["left_pupil"][1, 1] == 0 and div["left_pupil"][1, 1] == 1
         plain = segments(eyedata(sd=False)).pupil.baseline_correct((-100, 0), inplace=False)
         assert plain.se == {}
+
+
+def test_average_of_one_trial_keeps_its_se():
+    seg = SegmentedEyeData("s", np.arange(3.), {"left_pupil": np.zeros((3, 1))},
+                           sampling_rate=1000., se={"left_pupil": np.full((3, 1), 2.)})
+    np.testing.assert_allclose(seg.average().se["left_pupil"], 2.)
+
