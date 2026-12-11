@@ -941,6 +941,7 @@ def _compute_quality_report(obj, thresholds: Optional[dict] = None, eyes=[],
               "eye; large values indicate calibration problems for one eye")
 
     # --- blinks (only if blink detection was run) ------------------------
+    from .intervals import Intervals
     blinks_mask = {}
     for eye in list(dict.fromkeys(pupil_eyes + gaze_eyes)):
         var = "pupil" if eye in pupil_eyes else "x"
@@ -949,6 +950,8 @@ def _compute_quality_report(obj, thresholds: Optional[dict] = None, eyes=[],
             continue
         bl = obj.get_blinks(eye, var, units="samples")[f"{eye}_{var}"]
         blinks_mask[eye] = bl.to_mask(obj).astype(bool) & inc
+        # the blinks in the included time (as the rate and time share)
+        bl = Intervals.from_mask(blinks_mask[eye])
         dur_ms = np.array([(e - s) for s, e in bl.intervals], dtype=float) / fs * 1000
         b.add("blinks", eye, "n", "number", int(len(bl)), "", "number of detected blinks")
         b.add("blinks", eye, "rate", "blink rate",
@@ -967,7 +970,6 @@ def _compute_quality_report(obj, thresholds: Optional[dict] = None, eyes=[],
               "closures or tracking losses rather than blinks)")
         if partial:
             pmask = obj.data.get_layer(f"{eye}_pupil", "partial_blink") & inc
-            from .intervals import Intervals
             n_partial = len(Intervals.from_mask(pmask))
             b.add("blinks", eye, "n_partial", "partial blinks", n_partial, "",
                   "number of partial blinks (a fast fall and rise of the pupil without "

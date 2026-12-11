@@ -331,3 +331,13 @@ class TestExcludedPeriods(unittest.TestCase):
                                len(e.get_blinks("left", "pupil")["left_pupil"]) / (16 / 60))
         self.assertLess(r["artifacts"]["right"]["pupil_masked_pct"].value, 1)
         self.assertLess(r["artifacts"]["right"]["other_pct"].value, 1)
+
+
+def test_blinks_in_excluded_time_are_not_counted():
+    """A blink entirely inside an excluded period: as in blink_stats()."""
+    d = pp.EyeData(left_pupil=np.full(1000, 3.), sampling_rate=1000)
+    d.set_blinks(pp.Intervals([(400, 430)], units="ms"), eyes="left", variables="pupil")
+    d.exclude_intervals(pp.Intervals([(300, 500)], units="ms"), inplace=True)
+    bl = d.quality_report()["blinks"]["left"]
+    assert bl["n"].value == 0 and bl["rate"].value == 0
+    assert d.blink_stats()["left_pupil"]["n"] == 0
