@@ -168,7 +168,8 @@ def pupil_signal_quality(signal, fs, mask=None, lowpass_cutoff=4.0,
     The "signal" estimate is the lowpass-filtered version, and "noise" is the
     high-frequency residual (original - lowpass).
     
-    Local power is computed as the mean of squared values in a sliding window.
+    Local power is computed as the mean of squared values in a sliding window
+    (for the noise, of the valid samples in the window).
     SNR = signal_power / noise_power indicates how much true signal there is
     relative to measurement noise.
     
@@ -234,7 +235,11 @@ def pupil_signal_quality(signal, fs, mask=None, lowpass_cutoff=4.0,
     # Compute local power using sliding window
     # uniform_filter1d computes local mean, so we apply it to squared values
     signal_power = uniform_filter1d(signal_smooth**2, window_samples, mode='nearest')
-    noise_power = uniform_filter1d(noise**2, window_samples, mode='nearest')
+    # the noise power is the mean over the valid samples in the window only
+    noise_sum = uniform_filter1d(noise**2, window_samples, mode='nearest')
+    n_valid = uniform_filter1d((~invalid_mask).astype(float), window_samples, mode='nearest')
+    with np.errstate(invalid="ignore", divide="ignore"):
+        noise_power = np.where(n_valid > 0, noise_sum / n_valid, 0.)
     
     # Small epsilon to avoid division by zero
     eps = 1e-10

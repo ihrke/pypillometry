@@ -292,3 +292,18 @@ def test_lowpass_cutoff_outside_range_raises(cutoff):
     d = pp.EyeData(left_pupil=np.random.default_rng(1).normal(size=500), sampling_rate=100)
     with pytest.raises(ValueError, match="fs/2 = 50 Hz"):
         d.pupil.lowpass_filter(cutoff)
+
+
+def test_signal_quality_noise_power_next_to_gaps():
+    """Next to a gap, the noise power is the mean over the valid samples."""
+    rng = np.random.default_rng(0)
+    x = 1000 + rng.normal(0, 1, 2000)
+    gap = np.zeros(2000, dtype=bool)
+    gap[1000:1100] = True
+    nogap = pupil_signal_quality(x, fs=100, mask=np.zeros(2000, bool), metric="noise_power",
+                                 window_size_ms=1000)
+    withgap = pupil_signal_quality(x, fs=100, mask=gap, metric="noise_power",
+                                   window_size_ms=1000)
+    # the sample next to the gap: half of its window is in the gap
+    assert withgap[999] == pytest.approx(np.mean(nogap[900:1000]), rel=0.5)
+    assert withgap[999] > 0.6 * nogap[500]
