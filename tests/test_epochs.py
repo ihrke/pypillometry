@@ -439,3 +439,15 @@ class TestStatPerEventOutside:
         st = d.stat_per_event(pp.Epochs([20000., -5000., 5000.], (0, 100)), eyes="left",
                               variables="pupil")["left_pupil"]
         assert np.isnan(st[0]) and np.isnan(st[1]) and st[2] == 504.5
+
+
+def test_stat_per_event_uses_the_samples_of_to_mask():
+    d = pp.EyeData(time=np.array([0, 10, 20, 30.]), left_pupil=np.array([0, 10, 20, 30.]),
+                   sampling_rate=100)
+    empty = pp.Intervals([(11, 12)], units="ms")
+    assert not empty.to_mask(d).any()
+    assert np.isnan(d.stat_per_event(empty)["left_pupil"]).all()
+    iv = pp.Intervals([(0, 20), (10, 40)], units="ms")
+    np.testing.assert_allclose(d.stat_per_event(iv)["left_pupil"], [5, 20])
+    none = pp.Intervals([], units="ms")
+    assert d.stat_per_event(none)["left_pupil"].shape == (0,)

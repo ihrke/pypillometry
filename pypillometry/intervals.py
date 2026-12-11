@@ -344,11 +344,17 @@ class Intervals(Stateful):
         >>> len(mask) == len(d)
         True
         """
-        n = len(data.tx)
-        mask = np.zeros(n, dtype=np.int8)
-        for start, end in self.to_units("samples", data).intervals:
-            mask[min(max(int(start), 0), n):min(max(int(end), 0), n)] = 1
+        mask = np.zeros(len(data.tx), dtype=np.int8)
+        for sl in self._sample_slices(data):
+            mask[sl] = 1
         return mask
+
+    def _sample_slices(self, data) -> list[slice]:
+        """One slice per interval: its samples in `data` (half-open sample
+        bounds, clipped to the data; empty if it holds no sample)."""
+        n = len(data.tx)
+        return [slice(min(max(int(start), 0), n), min(max(int(end), 0), n))
+                for start, end in self.to_units("samples", data).intervals]
     
     @classmethod
     def from_mask(cls, mask: np.ndarray, data=None, units="samples",

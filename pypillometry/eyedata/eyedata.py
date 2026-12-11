@@ -3600,7 +3600,9 @@ class EyeData(state.VersionedState):
             function mapping a masked array to a single number; it must
             ignore masked samples (e.g., `np.mean` (default) or
             `np.ma.median`, but not `np.median`; a warning is logged
-            otherwise). Intervals where all samples are masked give NaN.
+            otherwise). The samples of an interval are those of
+            :meth:`Intervals.to_mask() <pypillometry.Intervals.to_mask>`;
+            intervals without usable samples give NaN.
         units : str, optional
             units for plain numbers in `window` (if used); default "ms"
         policy : str, MaskPolicy or list of str
@@ -3616,8 +3618,6 @@ class EyeData(state.VersionedState):
             one array per eye/variable (keys like "left_pupil"), with one
             value per interval/event
         """
-        from ..intervals import stat_event_interval
-        
         pairs = self.data.select(eyes, variables)
         
         # Accept either Intervals object or old-style parameters
@@ -3637,9 +3637,8 @@ class EyeData(state.VersionedState):
             intervs = _as_intervals(self.get_epochs(event_select, window, units=units,
                                                     **kwargs))
 
-        # bounds in sample indices, matched against the sample numbers
-        tx = np.arange(len(self.tx))
-        intervals_list = intervs.to_units("samples", self).intervals
+        # the samples of each interval, as in Intervals.to_mask()
+        slices = intervs._sample_slices(self)
 
         _warn_if_ignores_mask(statfct, "statfct")
         stat={}
@@ -3647,7 +3646,13 @@ class EyeData(state.VersionedState):
             # masked array, so that the unusable samples are ignored
             key = f"{eye}_{var}"
             x = np.ma.masked_array(self.data[key], self.data.get_policy_mask(key, policy))
-            stat[key]=stat_event_interval(tx, x, intervals_list, statfct)
+            res = np.full(len(slices), np.nan)  # NaN: no usable sample
+            for i, sl in enumerate(slices):
+                seg = x[sl]
+                if not np.ma.getmaskarray(seg).all():
+                    r = statfct(seg)
+                    res[i] = np.nan if r is np.ma.masked else r
+            stat[key] = res
 
         return stat
 
