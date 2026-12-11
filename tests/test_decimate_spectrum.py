@@ -138,3 +138,10 @@ def test_eyedata_spectrum_and_plot():
     assert d.plot.plot_pupil_spectrum(ax=ax, window="20 s", title="T") is ax
     assert len(ax.lines) == 2 and ax.get_title() == "T" and "log-%" in ax.get_ylabel()
     plt.close(fig)
+
+
+def test_spectrum_window_with_exactly_max_missing():
+    y = np.random.default_rng(0).normal(size=10)
+    y[:3] = np.nan
+    sp = spectrum(y, 1.0, window="10 s", max_missing=0.3)
+    assert np.isfinite(sp.power).all()

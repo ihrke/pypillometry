@@ -159,10 +159,12 @@ def spectrum(signal, fs, mask=None, window="200 s", overlap=0.5, max_missing=0.3
 
     freqs = np.fft.rfftfreq(nwin, 1.0 / fs)[1:]
     acc, count = np.zeros(len(freqs)), 0
+    # the number of missing samples allowed (tolerance: e.g., 0.3 * 10 is 3)
+    allowed = max_missing * nwin * (1 + 1e-9)
     for a, b in segments:
         for start in range(a, b - nwin + 1, step):
             vs = v[start:start + nwin]
-            if 1 - vs.mean() > max_missing or vs.sum() < 2:
+            if nwin - vs.sum() > allowed or vs.sum() < 2:
                 continue
             xs = _bridge(x[start:start + nwin], vs)
             if detrend:
