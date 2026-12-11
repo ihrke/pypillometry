@@ -880,7 +880,9 @@ class TimescaleModel:
             are ms; default 10 s)
         scale : {"original", "log%"}
             ``"original"`` (default): in the units of the data. Parts with
-            the mean (signal, slow) are ``median * exp(part / 100)``;
+            the mean (signal, slow) are ``median * exp(part / 100)`` (with
+            the posterior mean of the part: the posterior median on the
+            original scale, not its mean);
             parts without it are the difference between the signal and
             the signal without the part, so that slow + detrended =
             signal.
@@ -949,12 +951,13 @@ class TimescaleModel:
                     inplace=None) -> "EyeData":
         """
         Replace the unusable samples of the whole recording (blinks,
-        artifacts, signal losses of any length) by the expected signal
-        under the model.
+        artifacts, signal losses of any length) by the signal predicted by
+        the model.
 
         The samples that are unusable under the mask policy of the model
         are replaced by ``predict("signal")``: the
-        expected pupil size given all usable data of the segment. Other
+        posterior median of the pupil size given all usable data of the
+        segment. Other
         than the interpolation of single blinks
         (:meth:`d.pupil.blinks_interpolate() <pypillometry.eyedata.pupil.PupilNamespace.blinks_interpolate>`),
         this uses one model for the whole recording, which also bridges
@@ -1021,8 +1024,8 @@ class TimescaleModel:
         of the data, one value per sample; see :meth:`predict`).
 
         ``store("signal")`` low-pass filters and interpolates in one step:
-        it is the expected pupil size without the noise, also where the
-        data are missing. Where the model had no data (samples unusable
+        it is the posterior median of the pupil size without the noise,
+        also where the data are missing. Where the model had no data (samples unusable
         under its mask policy), the stored values get the
         ``"interpolated"`` layer, as with :meth:`interpolate`.
 
