@@ -2791,7 +2791,8 @@ class PupilNamespace(Namespace["EyeData"]):
         This method implements Stage 1 of the foreshortening correction algorithm,
         which jointly estimates the camera position (theta, phi) and the temporal
         dynamics of true pupil size A0(t) using B-splines. The data is automatically
-        preprocessed (filtered and downsampled) before fitting.
+        preprocessed (filtered and downsampled) before fitting, each stretch
+        of consecutive usable samples (e.g., in `intervals`) on its own.
         
         Parameters
         ----------
@@ -2991,6 +2992,7 @@ class PupilNamespace(Namespace["EyeData"]):
         x_gaze = self._d[eye, 'x'].copy()
         y_gaze = self._d[eye, 'y'].copy()
         pupil = self._d[eye, 'pupil'].copy()
+        index = np.arange(len(time))   # sample numbers (for the stretches)
         
         # Apply interval mask if provided
         if intervals is not None:
@@ -2999,6 +3001,7 @@ class PupilNamespace(Namespace["EyeData"]):
             mask = intervals.to_mask(self._d).astype(bool)
             
             time = time[mask]
+            index = index[mask]
             x_gaze = x_gaze[mask]
             y_gaze = y_gaze[mask]
             pupil = pupil[mask]
@@ -3020,6 +3023,7 @@ class PupilNamespace(Namespace["EyeData"]):
                  & np.isfinite(pupil) & (pupil > 0))
 
         time = time[valid]
+        index = index[valid]
         x_gaze_mm = x_gaze_mm[valid]
         y_gaze_mm = y_gaze_mm[valid]
         pupil = pupil[valid]
@@ -3039,20 +3043,30 @@ class PupilNamespace(Namespace["EyeData"]):
         if lowpass_freq >= nyquist:
             raise ValueError(f"Lowpass frequency ({lowpass_freq} Hz) must be < Nyquist ({nyquist} Hz)")
         
-        # Apply Butterworth lowpass filter (order 3)
-        pupil_filt = butter_lowpass_filter(pupil, cutoff=lowpass_freq, fs=self._d.fs, order=3)
-        
-        # Downsample
-        if self._d.fs > target_fs:
-            downsample_factor = int(np.round(self._d.fs / target_fs))
-            
-            if verbose:
-                logger.info(f"Downsampling by factor {downsample_factor}: {self._d.fs} Hz → {self._d.fs/downsample_factor:.1f} Hz")
-            
-            time = downsample(time, downsample_factor)
-            x_gaze_mm = downsample(x_gaze_mm, downsample_factor)
-            y_gaze_mm = downsample(y_gaze_mm, downsample_factor)
-            pupil_filt = downsample(pupil_filt, downsample_factor)
+        downsample_factor = (int(np.round(self._d.fs / target_fs))
+                             if self._d.fs > target_fs else 1)
+        if verbose and downsample_factor > 1:
+            logger.info(f"Downsampling by factor {downsample_factor}: {self._d.fs} Hz → {self._d.fs/downsample_factor:.1f} Hz")
+
+        # Butterworth lowpass filter (order 3) and downsampling, for each
+        # stretch of consecutive samples on its own (no filter or average
+        # across the samples left out); stretches too short for the filter
+        # are not used
+        starts = np.flatnonzero(np.r_[True, np.diff(index) != 1])
+        stretches = np.split(np.arange(len(index)), starts[1:])
+        min_len = 13   # the padding of filtfilt for order 3
+        parts = []
+        for st in stretches:
+            if len(st) < min_len:
+                continue
+            filt = butter_lowpass_filter(pupil[st], cutoff=lowpass_freq, fs=self._d.fs,
+                                         order=3)
+            parts.append([downsample(v, downsample_factor)
+                          for v in (time[st], x_gaze_mm[st], y_gaze_mm[st], filt)])
+        if not parts:
+            raise ValueError(f"no stretch of at least {min_len} consecutive valid samples "
+                             "for fitting")
+        time, x_gaze_mm, y_gaze_mm, pupil_filt = (np.concatenate(v) for v in zip(*parts))
         
         n_samples = len(time)
         

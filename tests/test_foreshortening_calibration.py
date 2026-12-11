@@ -4,6 +4,7 @@ Tests for foreshortening correction functionality.
 
 import numpy as np
 import pytest
+import pypillometry as pp
 from pypillometry.eyedata.foreshortening_calibration import (
     ForeshorteningCalibration,
     _compute_cos_alpha_vectorized,
@@ -387,6 +388,15 @@ class TestFitForeshorteningMethod:
                                               verbose=False)
         assert (calib.r, calib.d) == (600.0, 700.0)
         assert np.isfinite(calib.get_correction_factor(960, 540))
+
+    def test_fit_stretches_are_preprocessed_separately(self):
+        """Two separate intervals of 101 samples each, downsampled by 2:
+        51 samples each (not 101 blocks of the joined samples)."""
+        data, *_ = self.create_synthetic_data(n_samples=500, fs=100.0)
+        calib = data.pupil.fit_foreshortening(
+            eye="left", intervals=pp.Intervals([(0, 1010), (3000, 4010)], units="ms"),
+            target_fs=50.0, lowpass_freq=3.0, verbose=False)
+        assert calib.fit_metrics["n_samples"] == 102
 
     def test_fit_no_optimize_warning(self):
         """the optimizer is called without unknown options (bug 1.5)"""
