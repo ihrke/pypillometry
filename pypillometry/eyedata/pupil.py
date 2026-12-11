@@ -2691,16 +2691,14 @@ class PupilNamespace(Namespace["EyeData"]):
         eye-to-screen distance from the experimental setup.
         Where the gaze is unusable (e.g., masked by
         :meth:`~pypillometry.EyeData.gaze.mask_offscreen`), the corrected
-        pupil gets the layers that mask the gaze; where it is NaN, the
-        corrected pupil is NaN.
+        pupil gets the layers that mask the gaze (where it is NaN, the
+        corrected pupil is NaN); interpolated pupil samples (e.g., blinks)
+        without usable gaze are not changed.
         For a more complete model that also estimates the camera position,
         see :meth:`fit_foreshortening`.
 
         Relevant publication (not the description of the algorithm used here):    
         https://link.springer.com/article/10.3758/s13428-015-0588-x
-
-        - [ ] TODO: when using interpolated pupil data, x/y data may still be missing. Make sure that the 
-          pupil data is not touched where x/y is missing
 
         Parameters 
         ----------
@@ -2761,19 +2759,24 @@ class PupilNamespace(Namespace["EyeData"]):
             ydist = np.abs(self._d.data[vy] - midpoint[1]) * scaling_factor_y
             dist = np.sqrt(xdist**2 + ydist**2)
             corr = np.sqrt((dist**2) / (setup.d**2) + 1)  # correction factor
+            key, target = f"{eye}_pupil", f"{eye}_{store_as}"
+            # the correction needs usable gaze; interpolated pupil samples
+            # without it (e.g., blinks) are kept as they are
+            gaze = obj.data.get_policy_mask(vx) | obj.data.get_policy_mask(vy)
+            interp = obj.data.get_layer(key, "interpolated")
+            corr = np.where(gaze & interp, 1., corr)
             # correct the masked samples too and keep the layers of the
             # pupil (NaN gaze gives NaN)
             corrected = self._d.data[eye, "pupil"] * corr
-            key, target = f"{eye}_pupil", f"{eye}_{store_as}"
             if target == key:
                 obj.data.set_with_mask(key, corrected, preserve_mask=True)
             else:
                 obj.data._set_channel(target, corrected, obj.data.layers[key])
-            # the correction needs usable gaze: where the gaze is unusable
-            # (e.g., offscreen), the pupil gets the layers that mask it
-            gaze = obj.data.get_policy_mask(vx) | obj.data.get_policy_mask(vy)
+            # other samples with unusable gaze (e.g., offscreen) get the
+            # layers that mask it
             bits = (obj.data.layers[vx] | obj.data.layers[vy]) & obj.data._missing_bits()
-            obj.data.layers[target][gaze] |= bits[gaze]
+            other = gaze & ~interp
+            obj.data.layers[target][other] |= bits[other]
 
         return obj
 

@@ -264,6 +264,16 @@ class TestIncompleteGazeMethods:
         assert mask[50:60].all()
         assert not (mask & ~d.data.mask["left_pupil"])[np.r_[0:50, 60:len(mask)]].any()
 
+    def test_correct_foreshortening_keeps_interpolated_without_gaze(self, incomplete_eyedata):
+        d = incomplete_eyedata
+        d.data["left_x"][50:60] = np.nan
+        d.data.set_layer("left_pupil", "interpolated", np.arange(len(d)) < 60)
+        before = d.data["left_pupil"].copy()
+        layers = d.data.layers["left_pupil"].copy()
+        d.pupil.correct_foreshortening(eyes="left")
+        np.testing.assert_array_equal(d.data["left_pupil"][50:60], before[50:60])
+        np.testing.assert_array_equal(d.data.layers["left_pupil"][50:60], layers[50:60])
+
     def test_mask_offscreen_coords(self, incomplete_eyedata):
         d = incomplete_eyedata
         d.data["left_x"][50:60] = 5000
