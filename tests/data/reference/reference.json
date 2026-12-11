@@ -820,7 +820,7 @@
     "nansum.right_x": 7113795.1,
     "nansum.right_y": 5347307.65,
     "tx_first": 1.0,
-    "tx_last": 40928.0
+    "tx_last": 40929.0
    }
   },
   "g.exclude_intervals.rlmw": {
@@ -1043,11 +1043,11 @@
    }
   }
  },
- "date": "2026-12-03",
+ "date": "2026-12-11",
  "description": "reference outputs of pypillometry (see tests/test_reference_outputs.py)",
  "numpy_version": "2.5.4",
  "package_modified": true,
- "pypillometry_commit": "999b4781942138c0c445c5600c7311bdeccad6a4",
+ "pypillometry_commit": "a68ddcf5ff7cbadae85c76ea445fe98a34b2575e",
  "pypillometry_version": "2.3.0",
  "python_version": "3.15.1",
  "scipy_version": "1.18.1"

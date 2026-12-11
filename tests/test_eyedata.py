@@ -2767,8 +2767,18 @@ class TestRenameCopyEye:
 
 def test_failed_downsample_leaves_the_data_unchanged():
     d = pp.EyeData(left_pupil=np.ones(5), sampling_rate=1000)
-    try:
-        d.downsample(4, dsfac=True, inplace=True)
-    except ValueError:
-        pass
+    with pytest.raises(ValueError):
+        d.downsample(2, dsfac=True, policy=["nonexistent"], inplace=True)
     assert len(d.tx) == len(d["left_pupil"]) == 5 and d.fs == 1000
+
+
+@pytest.mark.parametrize("n", [5, 11, 20])
+def test_downsample_partial_last_window(n):
+    """The last (shorter) window: the time of a full window; the events of
+    the original samples stay within the data."""
+    d = pp.EyeData(left_pupil=np.arange(n, dtype=float), sampling_rate=1000,
+                   event_onsets=[0, n - 1], event_labels=["a", "b"])
+    r = d.downsample(4, dsfac=True, inplace=False)
+    np.testing.assert_allclose(r.tx, np.arange(0, n, 4) + 1.5)
+    assert r.fs == 250
+    r.set_events(r.events)

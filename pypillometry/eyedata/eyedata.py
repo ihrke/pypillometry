@@ -2363,7 +2363,8 @@ class EyeData(state.VersionedState):
 
         Raises a TypeError if `events` is not an Events object and a
         ValueError if an onset is not finite or outside the time range of
-        the data; warns
+        the data (from half a sampling interval before the first to half
+        one after the last sample); warns
         if the events are on another clock (`needs_sync`).
         """
         if not isinstance(events, Events):
@@ -2374,7 +2375,10 @@ class EyeData(state.VersionedState):
         if not np.isfinite(on).all():
             raise ValueError(f"event onsets must be finite; {(~np.isfinite(on)).sum()} of "
                              f"{len(on)} are NaN or infinite")
-        t0, t1 = float(self.tx.min()), float(self.tx.max())
+        # each sample stands for half a step around it (e.g., after
+        # downsample(), the events of the original samples at the ends)
+        half = 500. / self.fs
+        t0, t1 = float(self.tx.min()) - half, float(self.tx.max()) + half
         outside = (on < t0) | (on > t1)
         if outside.any():
             hint = ("they are on another clock (e.g., from Events.from_table()): map them "
@@ -3469,7 +3473,9 @@ class EyeData(state.VersionedState):
         A layer is kept for a new sample if it covers more than half of its
         window. A new sample whose window has no usable sample holds the
         mean of the stored values (NaN only if they are NaN) and stays
-        unusable.
+        unusable. The time of a new sample is the middle of its window (the
+        last window may be shorter: the middle of a full window), so that
+        the time axis stays regular.
 
         The new sampling rate is ``fs/factor``, the rate of the decimated
         data. It differs from `fsd` if `fs/fsd` is not an integer
@@ -3524,8 +3530,10 @@ class EyeData(state.VersionedState):
                 logger.warning(f"{self.fs} Hz is not a multiple of {fsd} Hz: decimating by "
                                f"{factor}, the new sampling rate is {self.fs/factor:g} Hz")
 
-        # the new time axis is checked before anything is changed
-        tx = baseline.downsample(self.tx, factor)
+        # the time of a new sample is the middle of its window (the last
+        # window may be shorter: the middle of a full one); the new time
+        # axis is checked before anything is changed
+        tx = self.tx[::factor] + (factor - 1) / 2 * 1000. / self.fs
         _check_timebase(tx, self.fs / factor)
         obj = self._get_inplace(inplace)
         # all channels (values and layers), then the time axis
