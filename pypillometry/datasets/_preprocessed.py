@@ -634,7 +634,10 @@ class PreprocessedDataset(AnnotationsMixin):
 
     def _annotation_clock(self, subject: str, task: Optional[str]) -> "EyeData":
         """The preprocessed recording (also an excluded one; only the raw
-        one if the preprocessing excludes it or fails)."""
+        one if the preprocessing excludes it or fails). The raw recording is
+        loaded only for an excluded recording."""
+        if self.raw._exclusion(subject, task) is None:
+            return self._load_prep(subject, task)
         d, prep, _ = self._raw_and_preprocessed(subject, task, excluded=True)
         return d if prep is None else prep
 

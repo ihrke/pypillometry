@@ -815,6 +815,17 @@ class TestAnnotations:
         dsp = ds.preprocessed(cache=str(ds.path) + "/prep", overwrite=True)
         assert len(dsp.annotations()) == 3
 
+    def test_preprocessed_no_raw_load(self, remote):
+        ds = remote[0]()
+        ds.__class__ = Shifted
+        dsp = ds.preprocessed(cache=str(ds.path) + "/prep")
+        ds.annotate(2, [(400, 500)], "a")
+        # the clock is that of the preprocessed recording: the raw one is not read
+        with mock.patch.object(type(ds), "_load", side_effect=AssertionError):
+            assert dsp.annotation_intervals(2, "a").intervals == [(-100, 0)]
+            dsp.annotate(2, [(0, 100)], "a")
+        assert self.spans(ds.annotations()) == [(400, 500), (700, 800)]
+
     def test_view(self, remote):
         ds = remote[0]()
         ds.__class__ = Shifted

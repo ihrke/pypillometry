@@ -41,6 +41,7 @@
 ### Fixed
 
 - `pp.sim` with several `Blinks` steps: the true occlusion has the blinks of all of them (was: only the last)
+- `dsp.annotation_intervals()`, `dsp.annotate()`, `dsp.remove_annotations(within=...)`: the raw recording is not read again (only for excluded recordings)
 - `pp.EyeData`, `EyeDataDict`: the mask of masked arrays is kept
 - `d.downsample()`: a window without usable samples stays masked (half excluded, half NaN)
 - `d.downsample()`: an error leaves the object unchanged
