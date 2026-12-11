@@ -240,6 +240,12 @@ def baseline_envelope_iter_bspline(tx,sy,event_onsets,fs, fsd=10, lp=2,
     base1 : np.ndarray
         baseline estimate after the first round, sampled at `txd`
 
+    Raises
+    ------
+    ValueError
+        if the downsampled signal has no troughs (e.g., it is flat or
+        monotonic)
+
     References
     ----------
     Mittner, M., & Groot, J. M. (2025). A novel method for modeling tonic and
@@ -271,8 +277,14 @@ def baseline_envelope_iter_bspline(tx,sy,event_onsets,fs, fsd=10, lp=2,
 
     # convert
     def prominence_to_lambda(w, lam_min=1, lam_max=100) -> np.ndarray:
-        w2=lam_min+((w-np.min(w))/(np.max(w-np.min(w))))*(lam_max-lam_min)
-        return w2
+        if len(w) == 0:
+            raise ValueError("no troughs found in the (lowpass-filtered, downsampled) "
+                             "signal (e.g., it is flat or monotonic); the baseline "
+                             "is fitted through troughs")
+        rng = np.max(w) - np.min(w)
+        if rng == 0:   # one trough or equal prominences: all are the most prominent
+            return np.full(len(w), float(lam_max))
+        return lam_min + (w - np.min(w)) / rng * (lam_max - lam_min)
     
     w=prominence_to_lambda(prominences, lam_min=lam_min, lam_max=lam_max)
     
