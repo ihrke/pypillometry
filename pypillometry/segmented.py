@@ -29,8 +29,8 @@ from . import config, state
 from .units import parse_time, _ms_to_samples
 from .convenience import _warn_if_ignores_mask, _check_accepts_axis, _plain_values
 from .eyedata.namespace import Namespace, accessor
-from .eyedata.eyedatadict import (LAYER_DTYPE, MAX_LAYERS, STANDARD_LAYERS, _as_policy,
-                                  _policy_mask)
+from .eyedata.eyedatadict import (LAYER_DTYPE, MAX_LAYERS, REC_LAYERS, STANDARD_LAYERS,
+                                  _as_policy, _layer_bits, _policy_mask)
 from .templates import render, sparkline
 from .table import Table
 
@@ -95,6 +95,16 @@ def _extract_epochs(eyedata, epochs, variable,
     layers = np.zeros(ix.shape, dtype=LAYER_DTYPE)
     layers[inside] = bits[ix[inside]]
     return tx, ma.masked_array(values, mask=mask), layers
+
+
+def _segment_policy_mask(bits, layer_names, policy, values=None) -> np.ndarray:
+    """Mask (True: unusable) of segment layers `bits` under `policy`; the
+    bits of the recording-wide layers (e.g., excluded periods), which the
+    segments store with the layers of the channel, mask regardless of
+    `unless` (as in the data they were cut from)."""
+    rec = LAYER_DTYPE(_layer_bits(layer_names, REC_LAYERS))
+    bits = np.asarray(bits, dtype=LAYER_DTYPE)
+    return _policy_mask(bits & ~rec, layer_names, policy, values, rec_layers=bits & rec)
 
 
 #: internal layer of segments: samples masked by a later step (e.g., a
@@ -1474,10 +1484,10 @@ class SegmentedEyeData(state.VersionedState):
                              f"by hand and segments from older files have none), so no "
                              f"other mask policy can be applied; policy=None uses its mask")
         values = ma.getdata(arr)
-        mask = _policy_mask(bits, self.layer_names, policy, values)
+        mask = _segment_policy_mask(bits, self.layer_names, policy, values)
         # masked beyond the policy of the segments (e.g., a missing baseline):
         # now, or before the policy was changed (layer _MASKED_LAYER)
-        own = _policy_mask(bits, self.layer_names, self.policy, values)
+        own = _segment_policy_mask(bits, self.layer_names, self.policy, values)
         mask |= ma.getmaskarray(arr) & ~own
         if _MASKED_LAYER in self.layer_names:
             mask |= (bits & (1 << self.layer_names.index(_MASKED_LAYER))) != 0
@@ -1652,7 +1662,7 @@ class SegmentedEyeData(state.VersionedState):
             values = ma.getdata(self[ch])
             # remember the samples masked beyond the policy of the segments
             later = ma.getmaskarray(self[ch]) & \
-                ~_policy_mask(bits, self.layer_names, self.policy, values)
+                ~_segment_policy_mask(bits, self.layer_names, self.policy, values)
             if later.any():
                 if _MASKED_LAYER not in new.layer_names:
                     if len(new.layer_names) >= MAX_LAYERS:

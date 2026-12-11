@@ -303,3 +303,15 @@ class TestConstructorAndFiles(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_with_policy_keeps_excluded_interpolated_samples_masked():
+    """Excluded periods mask regardless of `unless`, also after with_policy."""
+    d = pp.EyeData(left_pupil=np.arange(20, dtype=float), sampling_rate=100)
+    d.data.set_layer("left_pupil", "interpolated", np.arange(20) == 5)
+    d = d.exclude_intervals(pp.Intervals([(40, 60)], units="ms"), inplace=False)
+    ep = pp.Epochs([0], (0, 100))
+    direct = d.get_segments(ep)
+    converted = d.get_segments(ep, policy="strict").with_policy("default")
+    assert direct["left_pupil"].mask[5, 0]
+    np.testing.assert_array_equal(converted["left_pupil"].mask, direct["left_pupil"].mask)
