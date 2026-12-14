@@ -28,3 +28,16 @@ def test_share_of_cpus_in_workers(monkeypatch):
     assert out == [(i, 2, 1, 2) for i in range(4)]
     serial = list(process_map(_cpus_in_worker, None, [0, 1], n_jobs=1))
     assert serial == [(0, 8, 7, 8), (1, 8, 7, 8)]
+
+
+def _blas_threads(shared, job):
+    from threadpoolctl import threadpool_info
+    return max((p["num_threads"] for p in threadpool_info()), default=1)
+
+
+def test_blas_threads_in_workers(monkeypatch):
+    # the thread pools of numpy/scipy in a worker are limited to its share
+    import numpy  # noqa: F401  (loads BLAS)
+    monkeypatch.setattr(_parallel, "_CPUS", 8)
+    out = list(process_map(_blas_threads, None, [0, 1, 2, 3], n_jobs=4))
+    assert out == [2, 2, 2, 2]

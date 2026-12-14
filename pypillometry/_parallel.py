@@ -16,7 +16,11 @@ The number of workers or threads (`n_jobs`) is resolved by :func:`n_workers`
 everywhere. Each worker process gets a share of the CPUs; `n_jobs` inside
 it (e.g. a fit with threads in a preprocessing that runs in parallel) is
 resolved against that share, so that nested parallel jobs do not start
-more threads than there are CPUs.
+more threads than there are CPUs. The thread pools of numpy and scipy (BLAS,
+OpenMP) in a worker are limited to its share as well (with
+:mod:`threadpoolctl`): without that, each worker starts as many BLAS threads
+as there are CPUs, and small linear algebra (e.g. many Cholesky
+decompositions) gets many times slower than in one process.
 """
 
 import io
@@ -27,6 +31,7 @@ from typing import Any, Callable, Iterator
 
 _SHARED: Any = None     # in a worker: (fct, shared) or the error of unpickling
 _CPUS: int | None = None   # in a worker: its share of the CPUs
+_LIMITS: Any = None        # in a worker: the limits of its thread pools
 
 
 def available_cpus() -> int:
@@ -79,8 +84,10 @@ class WorkerTraceback(Exception):
 
 
 def _init(blob: bytes, cpus: int) -> None:
-    global _SHARED, _CPUS
+    global _SHARED, _CPUS, _LIMITS
     _CPUS = cpus
+    from threadpoolctl import threadpool_limits
+    _LIMITS = threadpool_limits(limits=cpus)     # kept: the limit holds while it lives
     try:
         import cloudpickle
         _SHARED = cloudpickle.loads(blob)

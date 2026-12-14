@@ -31,6 +31,7 @@ dependencies = [
     "requests",
     "pooch",
     "cloudpickle",    # parallel jobs with code from a notebook
+    "threadpoolctl",  # BLAS threads of the worker processes
     "loguru",
     "tqdm",
     "numba",

@@ -40,6 +40,7 @@
 
 ### Fixed
 
+- parallel jobs (`n_jobs`): the BLAS threads of numpy/scipy in each worker process are limited to its share of the CPUs (was: all CPUs in every worker, which made small linear algebra many times slower); new dependency `threadpoolctl`
 - `pp.sim` with several `Blinks` steps: the true occlusion has the blinks of all of them (was: only the last)
 - `dsp.annotation_intervals()`, `dsp.annotate()`, `dsp.remove_annotations(within=...)`: the raw recording is not read again (only for excluded recordings)
 - `pp.EyeData`, `EyeDataDict`: the mask of masked arrays is kept
