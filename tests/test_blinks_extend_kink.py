@@ -58,11 +58,14 @@ class TestRule:
                            [1, 1, 1, 1, 1, 1],          # none above
                            [9, 9, 9, 9, 9, 9],          # all above: capped
                            [9, np.nan, 5, np.nan, np.nan, np.nan],  # NaN does not count
-                           [np.nan, 9, np.nan, 1, 9, 9],   # NaN does not interrupt
+                           [np.nan, 9, np.nan, 1, 9, 9],   # leading NaN
                            [np.nan] * 6], dtype=float)  # no data
-        assert bk.kink_margins(curves, thr).tolist() == [2, 0, 5, 3, 2, -1]
-        # short dips below are ignored; data ending: after the last above
+        assert bk.kink_margins(curves, thr).tolist() == [2, 0, 5, 1, 2, -1]
+        # short dips below and short gaps are ignored, long gaps end it
         assert bk.kink_margins(curves, thr, min_below=2).tolist() == [4, 0, 5, 3, 5, -1]
+        gap = np.array([[9, 9, np.nan, np.nan, np.nan, 9]])
+        assert bk.kink_margins(gap, thr, min_below=2).tolist() == [2]
+        assert bk.kink_margins(gap, thr, min_below=4).tolist() == [5]
 
     def test_thresholds(self):
         rng = np.random.default_rng(0)

@@ -2316,9 +2316,11 @@ class PupilNamespace(Namespace["EyeData"]):
         margin of a blink is the end of its reopening: where its kinks
         first stay below this threshold for at least twice `slope_window`
         (shorter dips below it are noise). Anything later, e.g. another
-        dip of the signal, does not extend the blink. Where the data after
-        a margin are missing (e.g., the next blink), that margin does not
-        count. Blinks without signal just before them are not extended.
+        dip of the signal, does not extend the blink. The reopening also
+        ends where the data after the margins are missing or masked for as
+        long (e.g., the next blink, a partial blink or another mask);
+        shorter gaps are bridged. Blinks without signal just before them
+        are not extended.
 
         The extended blinks replace the ``"blink"`` layer of the pupil (or
         go into `layer`, see below); blinks that overlap after extending

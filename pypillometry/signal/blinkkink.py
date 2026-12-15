@@ -317,13 +317,14 @@ def kink_thresholds(clean, k=3.0, smooth=1) -> np.ndarray:
 
 def kink_margins(curves, thresholds, min_below=1) -> np.ndarray:
     """
-    Margin of each blink: the end of the reopening, where the kinks first
-    stay at or below the threshold for at least `min_below` margins (with
-    data), i.e. the sample after the last kink above the threshold before
-    that; 0 if the kinks start below it. Margins without data (NaN) do not
-    count and do not interrupt a stretch; if the data end before the kinks
-    stay below the threshold long enough, the margin ends after the last
-    kink above it.
+    Margin of each blink: the end of the reopening, i.e. the sample after
+    the last kink above the threshold before the kinks first stay at or
+    below it for at least `min_below` margins with data, or before a gap
+    of at least `min_below` margins without data (NaN; e.g. a partial
+    blink, another mask or the next blink); 0 if the kinks start below it.
+    Shorter dips below the threshold and shorter gaps are ignored; if the
+    data end before either, the margin ends after the last kink above the
+    threshold.
 
     Parameters
     ----------
@@ -332,9 +333,8 @@ def kink_margins(curves, thresholds, min_below=1) -> np.ndarray:
     thresholds : np.ndarray
         thresholds (n_margins,), see :func:`kink_thresholds`
     min_below : int
-        shortest stretch at or below the threshold that ends the
-        reopening; shorter dips below it are ignored (default 1: the first
-        kink below the threshold ends it)
+        shortest stretch at or below the threshold, and shortest gap
+        without data, that ends the reopening (default 1)
 
     Returns
     -------
@@ -348,23 +348,34 @@ def kink_margins(curves, thresholds, min_below=1) -> np.ndarray:
     array([2])
     >>> kink_margins(np.array([[9., 5., 1., 4., 4., 1., 1.]]), np.full(7, 3.), min_below=2)
     array([5])
+    >>> kink_margins(np.array([[9., 5., np.nan, np.nan, 4., 1., 1.]]), np.full(7, 3.),
+    ...              min_below=2)
+    array([2])
     """
     curves = np.atleast_2d(np.asarray(curves, dtype=float))
     thresholds = np.broadcast_to(np.asarray(thresholds, dtype=float), curves.shape[1:])
     n_m = curves.shape[1]
     margins = np.full(len(curves), -1)
+
+    def long_runs(x) -> np.ndarray:
+        """starts of the runs of True in `x` at least `min_below` long"""
+        edges = np.diff(np.r_[0, x.astype(int), 0])
+        starts, ends = np.flatnonzero(edges == 1), np.flatnonzero(edges == -1)
+        return starts[ends - starts >= min_below]
+
     for r, row in enumerate(curves):
-        ix = np.flatnonzero(np.isfinite(row))
+        finite = np.isfinite(row)
+        ix = np.flatnonzero(finite)
         if not ix.size:
             continue
         above = row[ix] > thresholds[ix]
-        # stretches of the margins with data at or below the threshold
-        edges = np.diff(np.r_[0, (~above).astype(int), 0])
-        starts, ends = np.flatnonzero(edges == 1), np.flatnonzero(edges == -1)
-        long = starts[ends - starts >= min_below]
-        stop = long[0] if long.size else len(above)
-        before = np.flatnonzero(above[:stop])
-        margins[r] = min(ix[before[-1]] + 1, n_m - 1) if before.size else 0
+        # stretches at or below the threshold (over the margins with data)
+        below = ix[long_runs(~above)]
+        # gaps without data after the first kink
+        gaps = ix[0] + long_runs(~finite[ix[0]:])
+        stop = min(np.r_[below[:1], gaps[:1], n_m])
+        last = ix[above & (ix < stop)]
+        margins[r] = min(last[-1] + 1, n_m - 1) if last.size else 0
     return margins
 
 
