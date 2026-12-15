@@ -366,16 +366,18 @@ class KinkEye:
         the detected blinks (ms), with the metadata ``extension_ms`` (how
         far :meth:`~pypillometry.eyedata.pupil.PupilNamespace.blinks_extend_kink`
         extends them beyond their end; NaN for blinks without signal
-        before them) and ``margin_ms`` (the margin after the end of the
-        core)
+        before them), ``core_ms`` (from the start of the blink to the end
+        of its core, the last missing sample) and ``margin_ms`` (the margin
+        after the end of the core)
     clean_extension_ms : np.ndarray
         the same extensions for the gaps in clean stretches (chance), with
         the end of the blink whose gap was used
     margins_ms : np.ndarray
         the margins after the cores at which the kinks are computed
-    mean_kink : np.ndarray
-        mean kink of the blinks at each margin (per 100 ms; % of the level
-        in multiplicative mode)
+    curves : np.ndarray
+        kink of each blink at each margin (n_blinks x n_margins; per 100
+        ms, % of the level in multiplicative mode; NaN where the data after
+        the margin are missing)
     clean_median : np.ndarray
         median kink in the clean stretches at each margin
     threshold : np.ndarray
@@ -387,10 +389,18 @@ class KinkEye:
     blinks: "Intervals"
     clean_extension_ms: np.ndarray
     margins_ms: np.ndarray
-    mean_kink: np.ndarray
+    curves: np.ndarray
     clean_median: np.ndarray
     threshold: np.ndarray
     threshold_from: str
+
+    @property
+    def mean_kink(self) -> np.ndarray:
+        """mean kink of the blinks at each margin"""
+        import warnings
+        with warnings.catch_warnings():     # margins without any kink
+            warnings.simplefilter("ignore", RuntimeWarning)
+            return np.nanmean(self.curves, axis=0)
 
     @property
     def extension_ms(self) -> np.ndarray:
@@ -503,11 +513,15 @@ class KinkCheck:
         fig.tight_layout()
         return fig
 
-    def plot_blinks(self, d, eye=None, n=12, which="extended", seed=None, **kwargs):
+    def plot_blinks(self, d, eye=None, n=12, which="extended", kinks=False, seed=None,
+                    **kwargs):
         """
         Plot blinks with their extension: the detected blink shaded (light
-        blue), the extension beyond it in orange (built on
-        :meth:`~pypillometry.plot.PlotNamespace.plot_intervals`).
+        blue), the extension beyond it in orange and the end of the margin
+        from the kinks (dashed; also when it lies within the detected
+        blink). The panels are labelled with the index of the blink in
+        ``check[eye].blinks``. Built on
+        :meth:`~pypillometry.plot.PlotNamespace.plot_intervals`.
 
         Parameters
         ----------
@@ -521,17 +535,24 @@ class KinkCheck:
             ``"extended"`` (default): the most extended blinks;
             ``"random"``: randomly chosen blinks (e.g., to check those that
             are not extended)
+        kinks : bool
+            under each blink, its kink against the time of the join (end
+            of the core + margin), with the threshold and the median of the
+            clean kinks: the margin ends after the last kink above the
+            threshold (default False)
         seed : int, optional
             seed for ``which="random"``
         **kwargs
             passed to :meth:`~pypillometry.plot.PlotNamespace.plot_intervals`
-            (e.g., `ncols`, `pdf_file`); `pad` defaults to 200 ms before
-            and the longest margin after the blinks
+            (e.g., `ncols`, `pdf_file`; not `pdf_file` with `kinks`); `pad`
+            defaults to 200 ms before and the longest margin after the
+            blinks
 
         Returns
         -------
         matplotlib.figure.Figure or list of Figure
         """
+        import matplotlib.pyplot as plt
         from ..intervals import Intervals
         eye = next(iter(self.eyes)) if eye is None else eye
         res = self.eyes[eye]
@@ -541,17 +562,59 @@ class KinkCheck:
             order = order[ext[order] > 0][:n]
         elif which == "random":
             rng = np.random.default_rng(seed)
-            order = np.sort(rng.choice(len(ext), min(n, len(ext)), replace=False))
+            order = rng.choice(len(ext), min(n, len(ext)), replace=False)
         else:
             raise ValueError(f"which must be 'extended' or 'random', got {which!r}")
         if len(order) == 0:
             raise ValueError(f"no blinks of {eye} to plot (none is extended)")
+        if kinks and kwargs.get("pdf_file") is not None:
+            raise ValueError("kinks=True cannot be written to a pdf_file")
         order = np.sort(order)
         sel = res.blinks.filter(np.isin(np.arange(len(ext)), order))
+        starts = np.array([a for a, _ in sel.intervals], dtype=float)
         ends = np.array([b for _, b in sel.intervals], dtype=float)
         extension = Intervals(np.c_[ends, ends + np.maximum(ext[order], 0)].tolist(), "ms")
+        meta = res.blinks.event_meta
+        core = np.asarray(meta["core_ms"], dtype=float)[order]
+        join_end = core + np.asarray(meta["margin_ms"], dtype=float)[order]
         kwargs.setdefault("pad", (200, float(res.margins_ms[-1])))
-        kwargs.setdefault("show_index", True)
-        return d.plot.plot_intervals(sel, eyes=eye, variables="pupil",
-                                     highlight=[sel, extension],
-                                     highlight_color=["lightblue", "orange"], **kwargs)
+        kwargs["show_index"] = False
+        kink_axes = []
+        if kinks:
+            m = len(order)
+            nc = max(1, min(kwargs.pop("ncols", None) or 4, m))
+            nr = int(np.ceil(m / nc))
+            fig = plt.figure(figsize=kwargs.pop("figsize", None) or (3.2 * nc, 3.8 * nr + 0.4),
+                             layout="constrained")
+            gs = fig.add_gridspec(2 * nr, nc, height_ratios=[2, 1] * nr)
+            top = [fig.add_subplot(gs[2 * (j // nc), j % nc]) for j in range(m)]
+            kink_axes = [fig.add_subplot(gs[2 * (j // nc) + 1, j % nc], sharex=top[j])
+                         for j in range(m)]
+            kwargs["axes"] = top
+        out = d.plot.plot_intervals(sel, eyes=eye, variables="pupil",
+                                    highlight=[sel, extension],
+                                    highlight_color=["lightblue", "orange"], **kwargs)
+        figs = out if isinstance(out, list) else [out]
+        axs = [ax for f in figs for ax in f.axes if ax not in kink_axes]
+        for ax, i, x in zip(axs, order, join_end):
+            ax.text(0.02, 0.97, f"#{i}", transform=ax.transAxes, fontsize=8, va="top",
+                    ha="left", color="0.4")
+            if np.isfinite(x):
+                ax.axvline(x, color="k", ls="--", lw=0.8)
+        hi = float(np.nanmax(res.threshold))
+        for j, (ax, i) in enumerate(zip(kink_axes, order)):
+            t = core[j] + res.margins_ms
+            ax.plot(t, res.curves[i], color="C3", lw=1)
+            ax.plot(t, res.threshold, color="k", ls="--", lw=0.8)
+            ax.plot(t, res.clean_median, color="0.5", lw=0.8)
+            ax.axhline(0, color="k", lw=0.4)
+            if np.isfinite(join_end[j]):
+                ax.axvline(join_end[j], color="k", ls="--", lw=0.8)
+            ax.set_ylim(-2 * hi, 5 * hi)
+            if j % nc == 0:
+                ax.set_ylabel("kink")
+        if kink_axes:
+            for ax in axs:
+                ax.set_xlabel("")
+            kink_axes[-1].figure.supxlabel("time (ms)", fontsize="medium")
+        return out

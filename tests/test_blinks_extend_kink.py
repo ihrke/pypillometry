@@ -242,6 +242,8 @@ class TestBlinksCheckKink:
         n_ext = int(np.sum(res.extension_ms > 0))
         assert len(res.blinks.filter(extension_ms=lambda x: x > 0)) == n_ext
         assert len(res.margins_ms) == len(res.threshold) == len(res.mean_kink)
+        assert res.curves.shape == (len(res.blinks), len(res.margins_ms))
+        assert (res.blinks.event_meta["core_ms"] > 0).all()
         assert res.blinks.units == "ms"
 
     def test_plots(self):
@@ -253,6 +255,11 @@ class TestBlinksCheckKink:
         assert len(chk.plot().axes) == 2
         chk.plot_blinks(d, n=4)
         chk.plot_blinks(d, n=4, which="random", seed=0)
+        fig = chk.plot_blinks(d, n=3, kinks=True)
+        assert len(fig.axes) == 6
+        assert fig.axes[0].texts[0].get_text().startswith("#")
+        with pytest.raises(ValueError, match="pdf_file"):
+            chk.plot_blinks(d, kinks=True, pdf_file="x.pdf")
         with pytest.raises(ValueError, match="which"):
             chk.plot_blinks(d, which="longest")
         plt.close("all")

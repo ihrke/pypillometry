@@ -2558,13 +2558,14 @@ class PupilNamespace(Namespace["EyeData"]):
             clean_ext = np.maximum(cm - offset, 0)[cm >= 0] * ms
             ivs = obj.get_blinks(eye, "pupil", units="ms")[f"{eye}_pupil"]
             ivs = ivs._copy_with(event_meta=dict(
-                extension_ms=ext, margin_ms=np.where(margins >= 0, margins * ms, np.nan)))
+                extension_ms=ext, core_ms=(core_ends - blinks[:, 0]) * ms,
+                margin_ms=np.where(margins >= 0, margins * ms, np.nan)))
             with warnings.catch_warnings():     # margins without any kink
                 warnings.simplefilter("ignore", RuntimeWarning)
-                mean_kink, clean_median = np.nanmean(curves, axis=0), np.nanmedian(cc, axis=0)
+                clean_median = np.nanmedian(cc, axis=0)
             check = blinkkink.KinkEye(
                 blinks=ivs, clean_extension_ms=clean_ext,
-                margins_ms=np.arange(curves.shape[1]) * ms, mean_kink=mean_kink,
+                margins_ms=np.arange(curves.shape[1]) * ms, curves=curves,
                 clean_median=clean_median, threshold=thr, threshold_from=src)
             out[eye] = dict(blinks=blinks, core_ends=core_ends, margins=margins, check=check)
         return out
