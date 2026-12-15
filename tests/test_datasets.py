@@ -1822,27 +1822,15 @@ class TestFixes:
         cache = str(tmp_path / "prep")
         checked().preprocessed(cache=cache, checkpoints=True)
         assert len(Checked.calls) == 4
-        # same fixes: nothing preprocessed again
-        Checked.calls.clear()
-        checked().preprocessed(cache=cache)
-        assert Checked.calls == []
-        # a changed fix: the recordings of that subject again
+        assert "fixes.json" not in os.listdir(cache)
+        # a changed fix: the cache is used as it is
         dsp = checked(CheckedChanged).preprocessed(cache=cache)
-        assert sorted(Checked.calls) == [("2", "a"), ("2", "b")]
+        assert Checked.calls == []
+        assert _value(dsp.load(2, "a")) == 206
+        # until overwrite=True
+        dsp = checked(CheckedChanged).preprocessed(cache=cache, overwrite=True)
+        assert len(Checked.calls) == 4
         assert _value(dsp.load(2, "a")) == 208
-        # their checkpoints were deleted (not stored this time)
-        assert sorted(os.listdir(os.path.join(cache, "checkpoints", "added"))) == [
-            "sub-1_task-a.pypil", "sub-1_task-b.pypil"]
-        # a fix removed
-        dsp = checked(CheckedFewer).preprocessed(cache=cache)
-        assert sorted(Checked.calls) == [("1", "b"), ("2", "a"), ("2", "b")]
-        assert _value(dsp.load(1, "b")) == 202
-        # an excluded recording without its fix: no longer excluded
-        class NoExclusion(Checked):
-            bad_eye = None
-        dsp = checked(NoExclusion).preprocessed(cache=cache)
-        assert dsp.excluded().empty
-        assert "10" in dsp.subjects()
 
     def test_remove_checkpoints(self, checked, tmp_path):
         cache = tmp_path / "prep"

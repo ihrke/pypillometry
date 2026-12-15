@@ -604,12 +604,10 @@ class Dataset(AnnotationsMixin):
 
         The cache folder is used as it is: recordings that are already
         there (or were excluded before) are not preprocessed again, even if
-        the arguments or :meth:`preprocess` changed. A warning says so if
+        the arguments, :meth:`preprocess` or the fixes (see
+        :func:`~pypillometry.datasets.fix`) changed. A warning says so if
         the arguments differ from those the folder was made with. Use a new
-        folder or ``overwrite=True`` after changes. Only the fixes (see
-        :func:`~pypillometry.datasets.fix`) are checked: a recording whose
-        fixes were added, removed or changed (their source code; not that of
-        functions they call) is preprocessed again.
+        folder or ``overwrite=True`` after changes.
 
         Parameters
         ----------
@@ -742,17 +740,6 @@ class Dataset(AnnotationsMixin):
             hit = self._fix_for(subject, task, at)
             if hit is not None:
                 out[at] = hit
-        return out
-
-    def _fix_hashes(self, subject: str, task: Optional[str]) -> dict[str, str]:
-        """at -> "name:hash of the source" of the fixes of a recording
-        (as stored in the cache folder)."""
-        fixes = self._class_fixes()
-        out = {}
-        for at in self._fixes_of(subject, task):
-            hit = fixes.get((subject, task, at)) or fixes.get((subject, None, at))
-            if hit is not None:
-                out[at] = f"{hit[0]}:{_fixes.fix_hash(hit[1])}"
         return out
 
     def fixes(self) -> "pd.DataFrame":

@@ -17,12 +17,9 @@ folder, see :meth:`~pypillometry.datasets.Dataset.preprocessed`), which
 
 import contextvars
 import functools
-import hashlib
 import inspect
-import marshal
 import os
 import re
-import textwrap
 import types
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Callable, Optional
@@ -65,8 +62,9 @@ def fix(*subjects, task: Optional[str] = None, at: str = END) -> Callable:
     recording; it can exclude it with ``raise Exclude("reason")``.
 
     One fix per recording and checkpoint; a recording can have fixes at
-    several checkpoints. :meth:`Dataset.preprocessed` preprocesses a
-    recording again when its fixes change (see there).
+    several checkpoints. A cache folder of :meth:`Dataset.preprocessed` is
+    used as it is: after changing a fix, preprocess its recordings again
+    with ``overwrite=True`` (see there).
 
     Parameters
     ----------
@@ -133,16 +131,6 @@ def class_fixes(cls) -> dict[tuple[str, Optional[str], str], tuple[str, Callable
                         + f" at '{at}': one fix per recording and checkpoint")
                 out[key] = (name, obj)
     return out
-
-
-def fix_hash(func: Callable) -> str:
-    """A short hash of the source of `func` (of its code, if the source is
-    not available)."""
-    try:
-        data = textwrap.dedent(inspect.getsource(func)).encode()
-    except (OSError, TypeError):
-        data = marshal.dumps(getattr(func, "__code__"))
-    return hashlib.sha1(data).hexdigest()[:12]
 
 
 @dataclass

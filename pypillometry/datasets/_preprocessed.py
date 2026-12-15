@@ -33,7 +33,6 @@ if TYPE_CHECKING:
 SETTINGS_FILE = "settings.json"
 EXCLUSIONS_FILE = "exclusions.csv"
 INFO_FILE = "preprocess_info.json"
-FIXES_FILE = "fixes.json"
 CHECKPOINT_DIR = "checkpoints"
 
 #: color of the raw data in :meth:`PreprocessedDataset.view` (vispy, RGBA)
@@ -256,21 +255,6 @@ class PreprocessedDataset(AnnotationsMixin):
                         out.append(fname)
         return out
 
-    def _read_fixes(self) -> dict[tuple[str, str | None], dict[str, str]]:
-        fname = os.path.join(self._folder, FIXES_FILE)
-        if not os.path.exists(fname):
-            return {}
-        with open(fname) as f:
-            rows = json.load(f)
-        return {(r["subject"], r.get("task")): r["fixes"] for r in rows}
-
-    def _write_fixes(self, fixes: dict) -> None:
-        rows = [{"subject": s, "task": t, "fixes": f} for (s, t), f in fixes.items()]
-        fname = os.path.join(self._folder, FIXES_FILE)
-        with open(fname + ".part", "w") as f:
-            json.dump(rows, f, indent=1)
-        os.replace(fname + ".part", fname)
-
     def _trying(self, subject, task) -> bool:
         """True if a fix of the recording is tried (see :meth:`try_fix`)."""
         return any(s == subject and t in (task, None)
@@ -312,7 +296,7 @@ class PreprocessedDataset(AnnotationsMixin):
         names = [os.path.join(self._folder, dataset._recording_name(s, t) + ext)
                  for s, t, _ in dataset._recording_index for ext in (".pypil", ".pypil.part")]
         names += [os.path.join(self._folder, f)
-                  for f in (EXCLUSIONS_FILE, SETTINGS_FILE, INFO_FILE, FIXES_FILE)]
+                  for f in (EXCLUSIONS_FILE, SETTINGS_FILE, INFO_FILE)]
         n = 0
         for fname in names:
             if os.path.exists(fname):
@@ -350,19 +334,6 @@ class PreprocessedDataset(AnnotationsMixin):
                 settings = json.load(f)
         has_data = bool(cached_excl) or any(
             os.path.exists(self._cached_file(s, t)) for s, t, _ in dataset._recording_index)
-        # recordings whose fixes changed: preprocessed again
-        stored = self._read_fixes()
-        stale = [k for k in todo
-                 if (k in cached_excl or os.path.exists(self._cached_file(*k)))
-                 and stored.get(k, {}) != dataset._fix_hashes(*k)]
-        for k in stale:
-            if os.path.exists(self._cached_file(*k)):
-                os.remove(self._cached_file(*k))
-            cached_excl.pop(k, None)
-        if stale:
-            logger.info(f"The fixes of {len(stale)} recordings changed: preprocessed "
-                        f"again ({', '.join(dataset._recording_name(*k) for k in stale)})")
-        self._fixes_changed = bool(stale)
         n_files = sum(os.path.exists(self._cached_file(s, t)) for s, t in todo)
         n_excl = sum(k in cached_excl for k in todo)
         remaining = [k for k in todo
@@ -403,13 +374,13 @@ class PreprocessedDataset(AnnotationsMixin):
                            "exclusions) and again at each load(); give cache= "
                            "to keep them")
             cached_excl, remaining = {}, todo
-            info, fixes = {}, {}
+            info = {}
         else:
             cached_excl, remaining = self._check_cache(dataset, todo, overwrite)
-            info, fixes = self._read_info(), self._read_fixes()
+            info = self._read_info()
             # checkpoints of the recordings preprocessed now: not stale ones
             self._remove_files(self._checkpoint_files(dataset, remaining))
-        new, new_info, done = {}, {}, []
+        new, new_info = {}, {}
         try:
             shared = (dataset, self.kwargs, skip, self._options())
             jobs = [(s, t, self._file(s, t)) for s, t in remaining]
@@ -424,7 +395,6 @@ class PreprocessedDataset(AnnotationsMixin):
             with tqdm(total=len(jobs), desc=f"Preprocessing {dataset.name}",
                       unit="recording", disable=not _show_progress() or not jobs) as pbar:
                 for s, t, hit, rec_info in self._map(shared, jobs, n_jobs):
-                    done.append((s, t))
                     if rec_info is not None:
                         new_info[(s, t)] = rec_info
                     if hit is not None:
@@ -434,15 +404,9 @@ class PreprocessedDataset(AnnotationsMixin):
                             f"'{dataset.name}': {hit[0]}")
                     pbar.update(1)
         finally:
-            if self.cache is not None and (new or self._fixes_changed or not os.path.exists(
+            if self.cache is not None and (new or not os.path.exists(
                     os.path.join(self._folder, EXCLUSIONS_FILE))):
                 self._write_exclusions({**cached_excl, **new})
-            if self.cache is not None and done:
-                for k in done:
-                    fixes[k] = dataset._fix_hashes(*k)
-                fixes = {k: v for k, v in fixes.items() if v}
-                if fixes or os.path.exists(os.path.join(self._folder, FIXES_FILE)):
-                    self._write_fixes(fixes)
             if self.cache is not None and new_info:
                 self._write_info({**info, **new_info})
             self._info = {**info, **new_info}
@@ -451,8 +415,6 @@ class PreprocessedDataset(AnnotationsMixin):
         out = copy.copy(dataset)
         out._extra_exclusions = excluded
         return out
-
-    _fixes_changed = False
 
     def _map(self, shared, jobs, n_jobs
              ) -> Iterator[tuple[str, str | None, tuple[str, str] | None, dict | None]]:

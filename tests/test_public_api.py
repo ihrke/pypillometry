@@ -31,7 +31,7 @@ INTERNAL = {
     # base class of Dataset and PreprocessedDataset (annotations)
     "pypillometry.datasets._annotations": {"AnnotationsMixin"},
     # helpers of the fixes and checkpoints of pp.Dataset (pp.datasets.fix)
-    "pypillometry.datasets._fixes": {"check_name", "class_fixes", "fix_hash",
+    "pypillometry.datasets._fixes": {"check_name", "class_fixes",
                                      "Options", "with_options",
                                      "with_fixes", "checkpoint"},
     # helpers of the plotting functions

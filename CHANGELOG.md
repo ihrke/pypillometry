@@ -15,6 +15,7 @@
 
 ### Changed behaviour
 
+- `ds.preprocessed(cache=...)`: recordings whose fixes changed are no longer preprocessed again (the cache folder is used as it is; use `overwrite=True`)
 - `d.pupil.blinks_extend_adaptive()`: an error if there are no blinks (instead of a warning)
 - `dsp.load()`, `dsp.view()`, `dsp.plot()` with `checkpoint=`: read only from the cache folder, an error if not stored there (no preprocessing)
 - `dsp.view()`, `dsp.plot()` with `checkpoint=`: only the recording at the checkpoint
