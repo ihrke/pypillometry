@@ -43,6 +43,7 @@ distorted as the eyelid covers the pupil.
    EyeData.pupil.blinks_optimize_parameters
    EyeData.pupil.blinks_extend_adaptive
    EyeData.pupil.blinks_extend_kink
+   EyeData.pupil.blinks_check_kink
    EyeData.pupil.blinks_couple_eyes
    EyeData.get_blinks
    EyeData.get_interpolated
@@ -104,6 +105,8 @@ that is tuned on transplanted blinks and can change over the recording.
 :meth:`~EyeData.pupil.blinks_extend_kink` extends each blink on its own,
 until the data after it no longer rise faster than the pupil does in clean
 stretches of the recording.
+:meth:`~EyeData.pupil.blinks_check_kink` shows whether slow reopenings are
+a problem in a recording at all.
 
 In binocular data, :meth:`~EyeData.pupil.blinks_couple_eyes` masks each
 blink in both eyes, so that no artifact stays in the eye whose blink was

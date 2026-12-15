@@ -121,6 +121,14 @@ data, compared with the kinks in clean stretches.
    kink_thresholds
    kink_margins
 
+.. autosummary::
+   :toctree: generated
+   :template: class.rst
+   :nosignatures:
+
+   KinkCheck
+   KinkEye
+
 Pupil response
 --------------
 
