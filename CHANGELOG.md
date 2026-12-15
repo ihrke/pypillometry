@@ -4,64 +4,58 @@
 
 ### Added
 
-- `d.set_layer_intervals()`: replace a named mask layer with intervals, e.g. after padding the runs from `d.get_layer_intervals()`
+- `d.set_layer_intervals()`: replace a mask layer with intervals
 - `pp.Dataset`: `read_table()` and `read_trials()` can be overridden to read the tables of a study
 - `ds.table()`: warning if the subject IDs of a table match no recording
-- `ds.preprocessed(checkpoints=...)`: `"end"` is stored if named
-- `seg.set_meta()`, `seg.meta`: metadata of segments (e.g., for `filter()`, `average(by=...)`)
-- `d.pupil.blinks_couple_eyes()`: each blink is masked in both eyes (union of the blinks of a pair, copies of blinks found in one eye only)
-- `d.pupil.blinks_extend_kink()`: each blink is extended to the end of its reopening, from the kink of the interpolation where it meets the data (`k` sets how easily; `layer=` to keep the blinks)
-- `d.pupil.blinks_check_kink()`: whether slow reopenings are a problem: how many blinks `blinks_extend_kink()` extends beyond their detected end, against chance (`pp.signal.KinkCheck` with summary and plots)
-- `Intervals.filter()`: a boolean array and conditions on the metadata (as in `Events.filter()`)
+- `ds.preprocessed(checkpoints=...)`
+- `seg.set_meta()`, `seg.meta`: metadata of segments 
+- `d.pupil.blinks_couple_eyes()`: each blink is masked in both eyes
+- `d.pupil.blinks_extend_kink()`: each blink is extended to the end of its reopening
+- `d.pupil.blinks_check_kink()`: whether slow reopenings are a problem
+- `Intervals.filter()`: filter intervals
 
 ### Changed behaviour
 
-- `ds.preprocessed(cache=...)`: recordings whose fixes changed are no longer preprocessed again (the cache folder is used as it is; use `overwrite=True`)
-- `d.pupil.blinks_extend_adaptive()`: an error if there are no blinks (instead of a warning)
-- `dsp.load()`, `dsp.view()`, `dsp.plot()` with `checkpoint=`: read only from the cache folder, an error if not stored there (no preprocessing)
+- `d.pupil.blinks_extend_adaptive()`: an error if there are no blinks 
+- `dsp.load()`, `dsp.view()`, `dsp.plot()` with `checkpoint=`: read only from the cache folder
 - `dsp.view()`, `dsp.plot()` with `checkpoint=`: only the recording at the checkpoint
 - built-in checkpoint `"start"` is now called `"raw"` (`"start"` still works)
-- segments always have `Epochs`: without a time if made without epochs, starting at the intervals for `Intervals` of old files
-- `seg.pupil.baseline_correct()`: the baseline window is selected by time (start inclusive, end exclusive)
+- segments always have `Epochs`
+- `seg.pupil.baseline_correct()`: the baseline window is selected by time
 - `d.pupil.correct_foreshortening()`: samples with unusable gaze are masked
 - `d.stat_per_event()`: uses the samples of `Intervals.to_mask()`
-- `pp.EyeData`: the time vector must be finite and have one time point per sample, event onsets must be finite
-- `pp.concat_segments()`, `pp.group_segments()`: an error for dict keys that are the same as strings (e.g., `1` and `"1"`)
+- `pp.EyeData`: the time vector must be finite and have one time point per sample
 - `d.quality_report()`: blinks are counted in the included time only
 - `pp.CircularROI.from_mm()`: an ellipse in pixels for non-square pixels (new parameter `aspect`)
 - `pp.EyeData`: the time vector must be strictly increasing
-- `pp.EyeData`: the sampling rate is estimated from the mean of the regular time steps (e.g., 300 Hz with time stamps in whole ms)
-- `d.get_segments()`: the time points follow the time stamps; a missing time stamp is masked
-- `d.downsample()`: the time of the last, shorter window is that of a full window; events are valid up to half a sampling interval beyond the data
+- `pp.EyeData`: the sampling rate is estimated from the mean of the regular time steps
+- `d.get_segments()`: the time points follow the time stamps
 - `params["response"]` is dropped when the events change
-- `seg.average()`: a group with one usable value keeps its se; with another `meanfct` than the mean, no se
-- `d.scale()`, `d.unscale()`, renaming/copying variables and eyes: a warning if `<channel>_sd` is not changed with its channel
-- `seg.gaze.dwell_time()` of averages: the mean dwell time of the trials
+- `seg.average()`: a group with one usable value keeps it
+- `d.scale()`, `d.unscale()`, renaming/copying variables and eyes
+- `seg.gaze.dwell_time()` of averages
 - metadata of events: `"start"` and `"end"` are reserved names
-- `d.pupil.estimate_response()`: `valid`, `observed` and `min_valid` refer to the whole response (an event at the very end gets a NaN coefficient)
+- `d.pupil.estimate_response()`: `valid`, `observed` and `min_valid` refer to the whole response
 - `HeadMountedEyeData.from_tobii_prolab()`: events moved to the first or last sample are logged
-- gaze metrics in pixels (quality report, `mask_divergences(thr_type="pixel")`, `mask_offscreen()`): an error if the gaze is not in pixels
+- gaze metrics in pixels 
 - `pp.sim` fixations: the drawn durations, the last one cut at the end
-- `d.pupil.correct_foreshortening()`: interpolated samples without usable gaze are not changed
 
 ### Fixed
 
-- `ds.select(...).preprocessed(cache=..., overwrite=True)`: only the selected recordings are deleted and preprocessed again (the rest of the cache folder was deleted)
-- `TimescaleModel.fit()`, `fit_bank()`: no more broken fits of long, clean recordings (the optimiser could stop far from the optimum, e.g. with `diff_ell` at its lower bound, and still report success); binocular models start with the noise from the difference of the eyes; `pp.signal.gaussmarkov.fit()` also optimises per observation
-- parallel jobs (`n_jobs`): the BLAS threads of numpy/scipy in each worker process are limited to its share of the CPUs (was: all CPUs in every worker, which made small linear algebra many times slower); new dependency `threadpoolctl`
-- `pp.sim` with several `Blinks` steps: the true occlusion has the blinks of all of them (was: only the last)
-- `dsp.annotation_intervals()`, `dsp.annotate()`, `dsp.remove_annotations(within=...)`: the raw recording is not read again (only for excluded recordings)
+- `ds.select(...).preprocessed(cache=..., overwrite=True)`: only the selected recordings are deleted
+- `TimescaleModel.fit()`, `fit_bank()`: fixed optimization problem
+- parallel jobs (`n_jobs`): fixed issue blowing up the number of jobs
+- `pp.sim` with several `Blinks` steps
+- `dsp.annotation_intervals()`: the raw recording is not read again
 - `pp.EyeData`, `EyeDataDict`: the mask of masked arrays is kept
-- `d.downsample()`: a window without usable samples stays masked (half excluded, half NaN)
+- `d.downsample()`: a window without usable samples stays masked
 - `d.downsample()`: an error leaves the object unchanged
-- `seg.with_policy()`: excluded periods stay masked (as when cutting the segments)
+- `seg.with_policy()`: excluded periods stay masked
 - `d.pupil.estimate_response()`: samples with a masked baseline are not used
-- `d.stat_per_event()`: NaN for intervals without samples, an empty result for no intervals
+- `d.stat_per_event()`: NaN for intervals without samples
 - `seg.pupil.baseline_correct()`: a window up to the end of the segments includes the last time point
-- `seg.pupil.baseline_correct()` at a time point: its se is 0 there
-- `ev.merge_table()`: large integer keys (> 2**53) are not matched to their neighbours
-- `pp.signal.baseline_envelope_iter_bspline()`: responses at the rate of the downsampled signal; clear error without troughs, no division by zero for one trough
-- `pp.signal.pupil_signal_quality()`: noise power next to gaps; integer arrays
+- `pp.signal.baseline_envelope_iter_bspline()`: responses at the rate of the downsampled signal
+- `pp.signal.pupil_signal_quality()`: noise power next to gaps
 - `pp.signal.spectrum()`: a window with exactly `max_missing` is used
 - `pp.signal.bspline()`: the basis at the last time point if it is not the last knot
 - `pp.write_file()`, `d.write_file()`: a failed write keeps an existing file
