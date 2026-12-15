@@ -200,3 +200,59 @@ class TestBlinksExtendKink:
     def test_bad_mode(self):
         with pytest.raises(ValueError, match="mode"):
             simulated(w=0.0, minutes="1 min").pupil.blinks_extend_kink(mode="log")
+
+
+def no_blinks(minutes="1 min"):
+    return pp.sim.Simulation(minutes, fs=FS, seed=3).pupil().units(800).noise(0.1).run()
+
+
+@pytest.mark.parametrize("method", ["blinks_extend_kink", "blinks_extend_adaptive",
+                                    "blinks_check_kink"])
+def test_no_blinks_raises(method):
+    with pytest.raises(ValueError, match="blinks_detect"):
+        getattr(no_blinks().pupil, method)()
+
+
+class TestBlinksCheckKink:
+    def test_as_extend(self):
+        d = simulated(w=0.3)
+        before, n_hist = blinks_of(d), len(d.history)
+        chk = d.pupil.blinks_check_kink(seed=1)
+        assert blinks_of(d) == before and len(d.history) == n_hist
+        ext = np.nan_to_num(chk["left"].extension_ms)
+        assert len(ext) == len(before) and (ext >= 0).all() and (ext > 0).any()
+        b0 = np.array(before)
+        b1 = np.array(blinks_of(d.pupil.blinks_extend_kink(seed=1, inplace=False)))
+        assert len(b1) == len(b0)
+        np.testing.assert_allclose((b1[:, 1] - b0[:, 1]) * 1000 / FS, ext)
+
+    def test_slow_reopenings_above_chance(self):
+        s = {w: simulated(w=w).pupil.blinks_check_kink(seed=1).to_dict()["left"]
+             for w in (0.0, 0.3)}
+        assert s[0.3]["excess_pct"] > s[0.0]["excess_pct"]
+        assert s[0.3]["extended_pct"] > s[0.3]["expected_pct"]
+        assert set(s[0.0]) == {"n_blinks", "extended_pct", "expected_pct", "excess_pct",
+                               "median_extension_ms", "p90_extension_ms"}
+
+    def test_result(self):
+        d = simulated(w=0.3)
+        chk = d.pupil.blinks_check_kink(seed=1)
+        res = chk["left"]
+        assert "expected by chance" in repr(chk) and res.threshold_from == "left"
+        n_ext = int(np.sum(res.extension_ms > 0))
+        assert len(res.blinks.filter(extension_ms=lambda x: x > 0)) == n_ext
+        assert len(res.margins_ms) == len(res.threshold) == len(res.mean_kink)
+        assert res.blinks.units == "ms"
+
+    def test_plots(self):
+        import matplotlib
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+        d = simulated(w=0.3)
+        chk = d.pupil.blinks_check_kink(seed=1)
+        assert len(chk.plot().axes) == 2
+        chk.plot_blinks(d, n=4)
+        chk.plot_blinks(d, n=4, which="random", seed=0)
+        with pytest.raises(ValueError, match="which"):
+            chk.plot_blinks(d, which="longest")
+        plt.close("all")
