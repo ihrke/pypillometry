@@ -618,7 +618,8 @@ class Dataset(AnnotationsMixin):
             and ``settings.json`` (the arguments)
         overwrite : bool, optional
             delete the preprocessed recordings in `cache` and preprocess
-            all again
+            them again; with a selection (see :meth:`select`), only the
+            selected recordings (the rest of the folder is kept)
         n_jobs : int, optional
             number of recordings preprocessed at the same time (in separate
             processes; also with a dataset class defined in a notebook, but

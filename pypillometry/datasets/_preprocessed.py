@@ -291,22 +291,34 @@ class PreprocessedDataset(AnnotationsMixin):
             json.dump(rows, f, indent=1)
         os.replace(fname + ".part", fname)
 
-    def _clear(self, dataset: Dataset) -> None:
-        """Delete the files written by preprocessed() (not other files)."""
-        names = [os.path.join(self._folder, dataset._recording_name(s, t) + ext)
-                 for s, t, _ in dataset._recording_index for ext in (".pypil", ".pypil.part")]
-        names += [os.path.join(self._folder, f)
-                  for f in (EXCLUSIONS_FILE, SETTINGS_FILE, INFO_FILE)]
+    def _forget(self, dataset: Dataset, keys: list) -> None:
+        """Delete what the cache folder has of the recordings `keys` (for
+        ``overwrite=True``): their files and checkpoints, their rows in the
+        exclusions and the info; the rest of the folder is kept."""
         n = 0
-        for fname in names:
-            if os.path.exists(fname):
-                os.remove(fname)
-                n += fname.endswith(".pypil")
-        n_cp = self._remove_files(self._checkpoint_files(
-            dataset, [(s, t) for s, t, _ in dataset._recording_index]))
-        logger.info(f"Deleted {n} preprocessed recordings"
-                    + (f" and {n_cp} checkpoint files" if n_cp else "")
-                    + f" in {self.cache}")
+        for s, t in keys:
+            fname = self._cached_file(s, t)
+            for f in (fname, fname + ".part"):
+                if os.path.exists(f):
+                    os.remove(f)
+                    n += f == fname
+        n_cp = self._remove_files(self._checkpoint_files(dataset, keys))
+        keys = set(keys)
+        excl = self._read_exclusions()
+        if keys & set(excl):
+            self._write_exclusions({k: v for k, v in excl.items() if k not in keys})
+        info = self._read_info()
+        if keys & set(info):
+            self._write_info({k: v for k, v in info.items() if k not in keys})
+        if n or n_cp:
+            logger.info(f"Deleted {n} preprocessed recordings"
+                        + (f" and {n_cp} checkpoint files" if n_cp else "")
+                        + f" in {self.cache} (overwrite=True)")
+
+    def _write_settings(self, dataset: Dataset) -> None:
+        with open(os.path.join(self._folder, SETTINGS_FILE), "w") as f:
+            json.dump({"dataset": dataset.name, "kwargs": _settings(self.kwargs),
+                       "pypillometry": __version__}, f, indent=2)
 
     def _remove_files(self, fnames: list[str]) -> int:
         """Delete checkpoint files (and checkpoint folders left empty); the
@@ -325,7 +337,10 @@ class PreprocessedDataset(AnnotationsMixin):
         """Use the cache folder: (exclusions there (all), keys still to do)."""
         os.makedirs(self._folder, exist_ok=True)
         if overwrite:
-            self._clear(dataset)
+            self._forget(dataset, todo)
+            # all recordings selected: the folder is made with these arguments
+            if all(dataset._is_selected(s, t) for s, t, _ in dataset._recording_index):
+                self._write_settings(dataset)
         cached_excl = self._read_exclusions()
         settings_file = os.path.join(self._folder, SETTINGS_FILE)
         settings = None
@@ -343,11 +358,16 @@ class PreprocessedDataset(AnnotationsMixin):
             if settings is None or settings.get("kwargs") != now:
                 made = ("unknown arguments" if settings is None
                         else _describe(settings.get("kwargs", {})))
-                msg = (f"Using {n_files} preprocessed recordings and {n_excl} "
-                       f"exclusions in {self.cache}: they were made with {made}; "
-                       f"the arguments given now ({_describe(self.kwargs)}) do not "
-                       "apply to them. Use overwrite=True (or a new folder) to "
-                       "preprocess again.")
+                if n_files or n_excl:
+                    msg = (f"Using {n_files} preprocessed recordings and {n_excl} "
+                           f"exclusions in {self.cache}: they were made with {made}; "
+                           f"the arguments given now ({_describe(self.kwargs)}) do "
+                           "not apply to them. Use overwrite=True (or a new folder) "
+                           "to preprocess again.")
+                else:
+                    msg = (f"The other recordings in {self.cache} were made with "
+                           f"{made}, not with the arguments given now "
+                           f"({_describe(self.kwargs)}).")
                 if remaining:
                     msg += (f" {len(remaining)} recordings are preprocessed now with "
                             "the arguments given now, so the folder mixes settings.")
@@ -357,9 +377,7 @@ class PreprocessedDataset(AnnotationsMixin):
                             f"exclusions in {self.cache}; preprocessing "
                             f"{len(remaining)} recordings")
         if settings is None:
-            with open(settings_file, "w") as f:
-                json.dump({"dataset": dataset.name, "kwargs": _settings(self.kwargs),
-                           "pypillometry": __version__}, f, indent=2)
+            self._write_settings(dataset)
         return cached_excl, remaining
 
     def _run(self, dataset: Dataset, overwrite: bool, n_jobs: int, skip: bool) -> Dataset:
@@ -378,7 +396,8 @@ class PreprocessedDataset(AnnotationsMixin):
         else:
             cached_excl, remaining = self._check_cache(dataset, todo, overwrite)
             info = self._read_info()
-            # checkpoints of the recordings preprocessed now: not stale ones
+            # checkpoints of the recordings preprocessed now (e.g. of an
+            # interrupted run): not stale ones
             self._remove_files(self._checkpoint_files(dataset, remaining))
         new, new_info = {}, {}
         try:

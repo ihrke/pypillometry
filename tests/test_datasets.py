@@ -1,5 +1,6 @@
 """The datasets (pp.datasets): shared machinery and the datasets."""
 import hashlib
+import json
 import os
 import re
 import shutil
@@ -540,11 +541,38 @@ class TestPreprocessed:
             prep().preprocessed(cache=cache)
         assert not warn.called                        # same arguments
         assert Prep.calls == [("2", "a"), ("2", "b"), ("10", "a")]
-        Prep.calls.clear()
-        prep().select(subjects=1).preprocessed(cache=cache, overwrite=True)
         with mock.patch.object(pp.datasets._preprocessed.logger, "warning") as warn:
-            prep().preprocessed(cache=cache, add=1)
+            prep().select(subjects=1).preprocessed(cache=cache, overwrite=True, add=1)
         assert "mixes settings" in warn.call_args.args[0]
+
+    def test_overwrite_selected(self, prep, tmp_path):
+        cache = tmp_path / "prep"
+        prep().preprocessed(cache=str(cache))
+        mtime = os.path.getmtime(cache / "sub-2_task-a.pypil")
+        # only subject 1 again; the rest of the folder is kept
+        dsp = prep().select(subjects=1).preprocessed(cache=str(cache), overwrite=True,
+                                                     add=5)
+        assert Prep.calls == [("1", "a"), ("1", "b")]
+        assert np.all(dsp.load(1, "a").data["left_pupil"] == 6)
+        assert os.path.getmtime(cache / "sub-2_task-a.pypil") == mtime
+        with open(cache / "preprocess_info.json") as f:
+            info = {(r["subject"], r["task"]): r["info"]["add"] for r in json.load(f)}
+        assert info == {("1", "a"): 5, ("1", "b"): 5, ("2", "a"): 100, ("2", "b"): 100}
+        with open(cache / "settings.json") as f:
+            assert json.load(f)["kwargs"] == {}           # kept with a selection
+        dsp = prep().preprocessed(cache=str(cache), add=5)
+        assert Prep.calls == []
+        assert dsp.excluded().reason.tolist() == ["subject >= 10"]
+        # an exclusion of the selection is removed if it no longer applies
+        prep().select(subjects=10).preprocessed(cache=str(cache), overwrite=True,
+                                                limit=20)
+        assert Prep.calls == [("10", "a")]
+        dsp = prep().preprocessed(cache=str(cache))
+        assert Prep.calls == [] and dsp.excluded().empty
+        # all recordings: the settings are those given now
+        prep().preprocessed(cache=str(cache), overwrite=True, add=7)
+        with open(cache / "settings.json") as f:
+            assert json.load(f)["kwargs"] == {"add": 7}
 
     def test_errors(self, prep, tmp_path):
         with pytest.raises(RuntimeError, match="broken"):
@@ -1827,10 +1855,14 @@ class TestFixes:
         dsp = checked(CheckedChanged).preprocessed(cache=cache)
         assert Checked.calls == []
         assert _value(dsp.load(2, "a")) == 206
-        # until overwrite=True
-        dsp = checked(CheckedChanged).preprocessed(cache=cache, overwrite=True)
-        assert len(Checked.calls) == 4
+        # until overwrite=True, e.g. for the subject of the fix only
+        dsp = checked(CheckedChanged).select(subjects=2).preprocessed(
+            cache=cache, overwrite=True)
+        assert sorted(Checked.calls) == [("2", "a"), ("2", "b")]
         assert _value(dsp.load(2, "a")) == 208
+        # their checkpoints were deleted (not stored this time), the others kept
+        assert sorted(os.listdir(os.path.join(cache, "checkpoints", "added"))) == [
+            "sub-1_task-a.pypil", "sub-1_task-b.pypil"]
 
     def test_remove_checkpoints(self, checked, tmp_path):
         cache = tmp_path / "prep"
