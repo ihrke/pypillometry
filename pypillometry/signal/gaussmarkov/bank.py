@@ -1108,6 +1108,12 @@ def fit_bank(bank, y, fs, segments=None, prior="medium", theta0=None, hessian=Tr
             ll += prior.logpdf(theta)
         return -ll if np.isfinite(ll) else 1e300
 
+    def objective(theta) -> float:
+        # per observation: the gradient of the sum over 1e5 observations
+        # would make the first step of the optimiser (which knows no
+        # curvature yet) run into the bounds
+        return neg(theta) / n_obs
+
     lo, hi = np.array(bank.bounds()).T
     if theta0 is None:
         max_lag = max(b - a for a, b in segments) / 2.0 / fs * 1000.0
@@ -1133,9 +1139,9 @@ def fit_bank(bank, y, fs, segments=None, prior="medium", theta0=None, hessian=Tr
 
             def callback(intermediate_result) -> None:
                 bar.update()
-                bar.set_postfix_str(f"-logpost={intermediate_result.fun:.2f}",
+                bar.set_postfix_str(f"-logpost={intermediate_result.fun * n_obs:.2f}",
                                     refresh=False)
-        opt = minimize(neg, theta0, method="L-BFGS-B", bounds=list(zip(lo, hi)),
+        opt = minimize(objective, theta0, method="L-BFGS-B", bounds=list(zip(lo, hi)),
                        options=options, callback=callback)
         theta = np.clip(opt.x, lo, hi)
         H = None

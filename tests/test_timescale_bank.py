@@ -255,6 +255,24 @@ def test_start_noise_from_difference(clean_pair):
     assert 0.15 < bank.params(start)["noise_sd_left"] < 0.3
 
 
+def test_fit_first_steps_stay_inside_the_bounds(clean_pair, monkeypatch):
+    """from a poor start (noise much too small, a gradient of 1e5), the
+    optimiser does not jump into a corner of the bounds"""
+    bank, Y = clean_pair
+    seen, lgssm = [], bank.lgssm
+
+    def record(theta, fs):
+        seen.append(np.array(theta))
+        return lgssm(theta, fs)
+    monkeypatch.setattr(bank, "lgssm", record)
+    p = bank.params(bank.start(semivariogram(Y.mean(axis=1), FS, max_lag=150000)))
+    theta0 = bank.theta(**{**p, "noise_sd_left": 0.02, "noise_sd_right": 0.02})
+    gm.fit_bank(bank, Y, FS, theta0=theta0, hessian=False, n_jobs=1, maxiter=3)
+    lo, hi = np.array(bank.bounds()).T
+    at_bound = [int((np.isclose(t, lo) | np.isclose(t, hi)).sum()) for t in seen[:30]]
+    assert max(at_bound) <= 2
+
+
 def test_two_channels():
     bank = gm.TimescaleBank(timescales=(3000., 30000.), channels=("left", "right"))
     assert bank.names[2:7] == ["log_noise_sd_left", "log_noise_sd_right",

@@ -40,6 +40,7 @@
 
 ### Fixed
 
+- `TimescaleModel.fit()`, `fit_bank()`: no more broken fits of long, clean recordings (the optimiser could stop far from the optimum, e.g. with `diff_ell` at its lower bound, and still report success); binocular models start with the noise from the difference of the eyes
 - parallel jobs (`n_jobs`): the BLAS threads of numpy/scipy in each worker process are limited to its share of the CPUs (was: all CPUs in every worker, which made small linear algebra many times slower); new dependency `threadpoolctl`
 - `pp.sim` with several `Blinks` steps: the true occlusion has the blinks of all of them (was: only the last)
 - `dsp.annotation_intervals()`, `dsp.annotate()`, `dsp.remove_annotations(within=...)`: the raw recording is not read again (only for excluded recordings)
