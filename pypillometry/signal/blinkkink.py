@@ -16,7 +16,6 @@ All functions work on plain numpy arrays, in samples.
 """
 import numpy as np
 from loguru import logger
-from scipy.ndimage import median_filter, uniform_filter1d
 
 from .transplant import _missing, clean_stretches, place_blink_artifacts
 from .autotune import NoCleanSignal
@@ -96,6 +95,7 @@ def _kink_curve(sy, valid, start, core_end, n_margins, width, level_window, fs, 
 def _running_mean(x, width) -> np.ndarray:
     """Running mean of the finite values of `x` over `width` samples
     (centred); NaN stays NaN."""
+    from scipy.ndimage import uniform_filter1d
     ok = np.isfinite(x)
     if width <= 1 or not ok.any():
         return x
@@ -287,6 +287,7 @@ def kink_thresholds(clean, k=3.0, smooth=1) -> np.ndarray:
     np.ndarray
         thresholds (n_margins,)
     """
+    from scipy.ndimage import median_filter
     clean = np.asarray(clean, dtype=float)
     med = np.nanmedian(clean, axis=0)
     spread = _MAD_SD * np.nanmedian(np.abs(clean - med), axis=0)
