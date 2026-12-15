@@ -158,6 +158,8 @@ def test_fit_recovers_parameters():
     for k, v in true.params.items():
         assert res.model.params[k] == pytest.approx(v, rel=0.15), k
     assert res.n_obs == 19_500 and res.n_params == 3
+    # the optimiser works per observation; the result is the full log-likelihood
+    assert res.loglik == pytest.approx(gm.loglik_signal(res.model, y, FS))
     assert res.aic == pytest.approx(-2 * res.loglik + 6)
     assert res.bic == pytest.approx(-2 * res.loglik + 3 * np.log(19_500))
 

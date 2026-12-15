@@ -236,6 +236,43 @@ def test_upsample_with_atom_without_variance(bank, sim):
     assert np.isfinite(mean).all() and np.all(var >= 0)
 
 
+@pytest.fixture(scope="module")
+def clean_pair():
+    """two channels, 5 min at 20 Hz, with noise that is small against the
+    signal (as in block means of clean 1000 Hz data)"""
+    bank = gm.TimescaleBank(timescales=(3000., 30000.), channels=("left", "right"))
+    theta = bank.theta(fast_sd=8., fast_ell=700., noise_sd_left=0.2, noise_sd_right=0.25,
+                       diff_sd=2.5, diff_ell=600., gain=1., sd_3s=3., sd_30s=5.)
+    return bank, bank.simulate(theta, 6000, FS, rng=1)
+
+
+def test_start_noise_from_difference(clean_pair):
+    """the noise is hidden in the variogram of the mean, but not in that of
+    the difference"""
+    bank, Y = clean_pair
+    start = bank.start(semivariogram(Y.mean(axis=1), FS, max_lag=150000),
+                       semivariogram(Y[:, 0] - Y[:, 1], FS, max_lag=150000))
+    assert 0.15 < bank.params(start)["noise_sd_left"] < 0.3
+
+
+def test_fit_first_steps_stay_inside_the_bounds(clean_pair, monkeypatch):
+    """from a poor start (noise much too small, a gradient of 1e5), the
+    optimiser does not jump into a corner of the bounds"""
+    bank, Y = clean_pair
+    seen, lgssm = [], bank.lgssm
+
+    def record(theta, fs):
+        seen.append(np.array(theta))
+        return lgssm(theta, fs)
+    monkeypatch.setattr(bank, "lgssm", record)
+    p = bank.params(bank.start(semivariogram(Y.mean(axis=1), FS, max_lag=150000)))
+    theta0 = bank.theta(**{**p, "noise_sd_left": 0.02, "noise_sd_right": 0.02})
+    gm.fit_bank(bank, Y, FS, theta0=theta0, hessian=False, n_jobs=1, maxiter=3)
+    lo, hi = np.array(bank.bounds()).T
+    at_bound = [int((np.isclose(t, lo) | np.isclose(t, hi)).sum()) for t in seen[:30]]
+    assert max(at_bound) <= 2
+
+
 def test_two_channels():
     bank = gm.TimescaleBank(timescales=(3000., 30000.), channels=("left", "right"))
     assert bank.names[2:7] == ["log_noise_sd_left", "log_noise_sd_right",
