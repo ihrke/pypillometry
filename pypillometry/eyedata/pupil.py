@@ -2313,10 +2313,12 @@ class PupilNamespace(Namespace["EyeData"]):
         and bridged in the same way. A kink counts as reopening if it is
         larger than the median of the clean kinks plus `k` times their
         spread (1.4826 x median absolute deviation) at the same margin. The
-        margin of a blink is the last place where its kink is larger; where
-        the data after a margin are missing (e.g., the next blink), that
-        margin does not count. Blinks without signal just before them are
-        not extended.
+        margin of a blink is the end of its reopening: where its kinks
+        first stay below this threshold for at least twice `slope_window`
+        (shorter dips below it are noise). Anything later, e.g. another
+        dip of the signal, does not extend the blink. Where the data after
+        a margin are missing (e.g., the next blink), that margin does not
+        count. Blinks without signal just before them are not extended.
 
         The extended blinks replace the ``"blink"`` layer of the pupil (or
         go into `layer`, see below); blinks that overlap after extending
@@ -2343,7 +2345,8 @@ class PupilNamespace(Namespace["EyeData"]):
             length of the straight lines fitted to the data before the
             blink and after each margin (in ms, or with units); "auto":
             20 ms, at least 5 samples. The kinks are also averaged over this
-            many neighbouring margins.
+            many neighbouring margins, and the reopening ends only where
+            the kinks stay below the threshold for twice this.
         n_clean : int
             number of gaps put into clean stretches for the kinks of the
             pupil
@@ -2546,13 +2549,13 @@ class PupilNamespace(Namespace["EyeData"]):
             src = source[eye]
             thr = thresholds[src]
             core_ends = blinkkink._core_ends(obj.data[f"{eye}_pupil"], blinks)
-            margins = blinkkink.kink_margins(curves, thr)
+            margins = blinkkink.kink_margins(curves, thr, min_below=2 * width)
             ext = np.where(margins >= 0,
                            np.maximum(core_ends + margins - blinks[:, 1], 0) * ms, np.nan)
             # the clean gaps up to the detected end of the blink whose gap they are
             cc, donors = clean[src]
             src_blinks = done[src][0]
-            cm = blinkkink.kink_margins(cc, thr)
+            cm = blinkkink.kink_margins(cc, thr, min_below=2 * width)
             offset = src_blinks[donors, 1] - blinkkink._core_ends(
                 obj.data[f"{src}_pupil"], src_blinks)[donors]
             clean_ext = np.maximum(cm - offset, 0)[cm >= 0] * ms

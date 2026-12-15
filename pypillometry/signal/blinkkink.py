@@ -315,11 +315,15 @@ def kink_thresholds(clean, k=3.0, smooth=1) -> np.ndarray:
     return med + k * spread
 
 
-def kink_margins(curves, thresholds) -> np.ndarray:
+def kink_margins(curves, thresholds, min_below=1) -> np.ndarray:
     """
-    Margin of each blink: the sample after the last kink above the
-    threshold; margins without data (NaN) do not count; 0 if no kink is
-    above it.
+    Margin of each blink: the end of the reopening, where the kinks first
+    stay at or below the threshold for at least `min_below` margins (with
+    data), i.e. the sample after the last kink above the threshold before
+    that; 0 if the kinks start below it. Margins without data (NaN) do not
+    count and do not interrupt a stretch; if the data end before the kinks
+    stay below the threshold long enough, the margin ends after the last
+    kink above it.
 
     Parameters
     ----------
@@ -327,6 +331,10 @@ def kink_margins(curves, thresholds) -> np.ndarray:
         kinks (n_blinks x n_margins), see :func:`kink_curves`
     thresholds : np.ndarray
         thresholds (n_margins,), see :func:`kink_thresholds`
+    min_below : int
+        shortest stretch at or below the threshold that ends the
+        reopening; shorter dips below it are ignored (default 1: the first
+        kink below the threshold ends it)
 
     Returns
     -------
@@ -336,15 +344,27 @@ def kink_margins(curves, thresholds) -> np.ndarray:
 
     Examples
     --------
-    >>> kink_margins(np.array([[9., 5., 1., 4., np.nan]]), np.full(5, 3.))
-    array([4])
+    >>> kink_margins(np.array([[9., 5., 1., 4., 4., 1., 1.]]), np.full(7, 3.))
+    array([2])
+    >>> kink_margins(np.array([[9., 5., 1., 4., 4., 1., 1.]]), np.full(7, 3.), min_below=2)
+    array([5])
     """
     curves = np.atleast_2d(np.asarray(curves, dtype=float))
-    above = np.nan_to_num(curves, nan=-np.inf) > np.asarray(thresholds)
+    thresholds = np.broadcast_to(np.asarray(thresholds, dtype=float), curves.shape[1:])
     n_m = curves.shape[1]
-    last = n_m - 1 - np.argmax(above[:, ::-1], axis=1)
-    margins = np.where(above.any(axis=1), np.minimum(last + 1, n_m - 1), 0)
-    margins[np.isnan(curves).all(axis=1)] = -1
+    margins = np.full(len(curves), -1)
+    for r, row in enumerate(curves):
+        ix = np.flatnonzero(np.isfinite(row))
+        if not ix.size:
+            continue
+        above = row[ix] > thresholds[ix]
+        # stretches of the margins with data at or below the threshold
+        edges = np.diff(np.r_[0, (~above).astype(int), 0])
+        starts, ends = np.flatnonzero(edges == 1), np.flatnonzero(edges == -1)
+        long = starts[ends - starts >= min_below]
+        stop = long[0] if long.size else len(above)
+        before = np.flatnonzero(above[:stop])
+        margins[r] = min(ix[before[-1]] + 1, n_m - 1) if before.size else 0
     return margins
 
 
@@ -531,15 +551,17 @@ class KinkCheck:
             the eye; default the first one
         n : int
             number of blinks
-        which : str
+        which : str or list of int
             ``"extended"`` (default): the most extended blinks;
             ``"random"``: randomly chosen blinks (e.g., to check those that
-            are not extended)
+            are not extended); or the indices of the blinks (as labelled
+            in the plots)
         kinks : bool
             under each blink, its kink against the time of the join (end
             of the core + margin), with the threshold and the median of the
-            clean kinks: the margin ends after the last kink above the
-            threshold (default False)
+            clean kinks (kinks beyond the axis at its edge): the margin
+            ends where the kinks first stay below the threshold long enough
+            (default False)
         seed : int, optional
             seed for ``which="random"``
         **kwargs
@@ -563,8 +585,13 @@ class KinkCheck:
         elif which == "random":
             rng = np.random.default_rng(seed)
             order = rng.choice(len(ext), min(n, len(ext)), replace=False)
+        elif isinstance(which, str):
+            raise ValueError(f"which must be 'extended', 'random' or blink indices, "
+                             f"got {which!r}")
         else:
-            raise ValueError(f"which must be 'extended' or 'random', got {which!r}")
+            order = np.unique(np.asarray(which, dtype=int))
+            if order.size and (order.min() < 0 or order.max() >= len(ext)):
+                raise IndexError(f"blink indices must be 0 to {len(ext) - 1}")
         if len(order) == 0:
             raise ValueError(f"no blinks of {eye} to plot (none is extended)")
         if kinks and kwargs.get("pdf_file") is not None:
@@ -604,13 +631,14 @@ class KinkCheck:
         hi = float(np.nanmax(res.threshold))
         for j, (ax, i) in enumerate(zip(kink_axes, order)):
             t = core[j] + res.margins_ms
-            ax.plot(t, res.curves[i], color="C3", lw=1)
+            # kinks beyond the axis at its edge
+            ax.plot(t, np.clip(res.curves[i], -2 * hi, 5 * hi), color="C3", lw=1)
             ax.plot(t, res.threshold, color="k", ls="--", lw=0.8)
             ax.plot(t, res.clean_median, color="0.5", lw=0.8)
             ax.axhline(0, color="k", lw=0.4)
             if np.isfinite(join_end[j]):
                 ax.axvline(join_end[j], color="k", ls="--", lw=0.8)
-            ax.set_ylim(-2 * hi, 5 * hi)
+            ax.set_ylim(-2.2 * hi, 5.2 * hi)
             if j % nc == 0:
                 ax.set_ylabel("kink")
         if kink_axes:

@@ -47,18 +47,22 @@ def margins(y, bl, k=4, seed=0, **kw):
     curves = bk.kink_curves(y, bl, FS, **ARGS, **kw)
     clean = bk.clean_kink_curves(y, bl, FS, **ARGS, n_clean=100, clearance=ms(200),
                                  seed=seed, **kw)
-    return bk.kink_margins(curves, bk.kink_thresholds(clean, k, smooth=ms(20)))
+    return bk.kink_margins(curves, bk.kink_thresholds(clean, k, smooth=ms(20)),
+                           min_below=2 * ms(20))
 
 
 class TestRule:
-    def test_last_crossing(self):
+    def test_first_stretch_below(self):
         thr = np.full(6, 3.0)
-        curves = np.array([[9, 5, 1, 4, 1, 1],          # last above at 3
+        curves = np.array([[9, 5, 1, 4, 1, 1],          # first below at 2
                            [1, 1, 1, 1, 1, 1],          # none above
                            [9, 9, 9, 9, 9, 9],          # all above: capped
                            [9, np.nan, 5, np.nan, np.nan, np.nan],  # NaN does not count
+                           [np.nan, 9, np.nan, 1, 9, 9],   # NaN does not interrupt
                            [np.nan] * 6], dtype=float)  # no data
-        assert bk.kink_margins(curves, thr).tolist() == [4, 0, 5, 3, -1]
+        assert bk.kink_margins(curves, thr).tolist() == [2, 0, 5, 3, 2, -1]
+        # short dips below are ignored; data ending: after the last above
+        assert bk.kink_margins(curves, thr, min_below=2).tolist() == [4, 0, 5, 3, 5, -1]
 
     def test_thresholds(self):
         rng = np.random.default_rng(0)
@@ -97,6 +101,14 @@ class TestMargins:
         # the dropouts after the blinks are not blinks here (unusable data)
         m = margins(y, bl) * 1000 / FS
         assert np.median(m) <= 100 and np.mean(m >= 380) < 0.05
+
+    def test_later_dip_does_not_extend(self):
+        def dip(y, i, e):                                # a second dip 150 ms later
+            t = np.arange(ms(120)) / ms(120)
+            y[e + ms(150):e + ms(270)] *= 1 - 0.2 * np.sin(np.pi * t)
+        y, bl = recording(extra=dip)
+        m = margins(y, bl) * 1000 / FS
+        assert np.median(m) <= 100 and np.mean(m >= 150) < 0.05
 
     def test_short_dropout_after_blink(self):
         def dropout(y, i, e):
