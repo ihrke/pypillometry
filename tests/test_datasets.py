@@ -1677,6 +1677,22 @@ def _value(d):
 
 
 class TestFixes:
+    def test_pad_layer_at_checkpoint(self, checked):
+        class SlowReopening(Dummy):
+            def preprocess(self, d):
+                d.set_layer_intervals("partial_blink", pp.Intervals([(2, 4), (5, 7)], "samples"))
+                return self.checkpoint("artifacts", d)
+
+            @pp.datasets.fix("2", at="artifacts")
+            def extend(self, d):
+                runs = d.get_layer_intervals("partial_blink", variables="pupil")
+                return d.set_layer_intervals("partial_blink", {
+                    key: iv.pad(right=100) for key, iv in runs.items()})
+
+        ds = checked(SlowReopening)
+        fixed = ds.preprocess(ds.load(2, "a"))
+        assert fixed.get_layer_intervals("partial_blink")["left_pupil"].intervals == [(200, 800)]
+
     def test_fix_decorator(self):
         with pytest.raises(ValueError, match="needs the subjects"):
             pp.datasets.fix()

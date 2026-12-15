@@ -46,6 +46,7 @@ Each of these makes a step from the method of the same name
    remove_intervals
    merge_masks
    clear_layer
+   set_layer_intervals
    set_blinks
    set_events
    add_events

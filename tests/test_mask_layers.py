@@ -538,6 +538,59 @@ class TestBlinkLayer:
                                       np.isnan(e.data["left_pupil"]))
 
 
+class TestSetLayerIntervals:
+    def test_replace_selected_channels_and_clear(self):
+        import pypillometry as pp
+        data = pp.EyeData(left_pupil=np.ones(10), right_pupil=np.ones(10),
+                          left_x=np.ones(10), left_y=np.ones(10), sampling_rate=100, inplace=False)
+        original = pp.Intervals([(1, 4)], "samples")
+        data.set_blinks(original)
+        assert data.set_layer_intervals("outlier_islands", original, variables="pupil") is data
+        assert not data.data.get_layer("left_x", "outlier_islands").any()
+        data.set_layer_intervals("outlier_islands", {
+            "left_pupil": pp.Intervals([(50, 90), (80, 120)], "ms"),
+            "right_pupil": None,
+        })
+        runs = data.get_layer_intervals("outlier_islands", units="samples")
+        assert runs["left_pupil"].intervals == [(5, 10)]
+        assert not runs["right_pupil"]
+        assert data.get_blinks(units="samples")["left_pupil"].intervals == [(1, 4)]
+        assert not data.data.get_layer("left_pupil", "user").any()
+        data.set_layer_intervals("outlier_islands", None, eyes="left", variables="pupil")
+        assert not data.data.get_layer("left_pupil", "outlier_islands").any()
+
+    def test_pipeline_and_history(self):
+        import pypillometry as pp
+        data = pp.EyeData(left_pupil=np.ones(10), sampling_rate=100)
+        runs = pp.Intervals([(0, 2)], "samples")
+        result = data | pp.set_layer_intervals("blink", runs)
+        assert not data.get_blinks()["left_pupil"]
+        assert result.get_blinks()["left_pupil"].intervals == [(0, 20)]
+        result.set_blinks(None)
+        assert [entry["funcname"] for entry in result.history] == [
+            "set_layer_intervals", "set_blinks"]
+
+    def test_invalid_dict_is_atomic(self):
+        import pypillometry as pp
+        data = pp.EyeData(left_pupil=np.ones(10), right_pupil=np.ones(10), sampling_rate=100)
+        with pytest.raises(TypeError, match="Intervals"):
+            data.set_layer_intervals("partial_blink", {
+                "left_pupil": pp.Intervals([(1, 3)], "samples"), "right_pupil": "bad"})
+        assert not data.data.get_layer("left_pupil", "partial_blink").any()
+
+    def test_recording_wide_layer(self):
+        import pypillometry as pp
+        data = pp.EyeData(left_pupil=np.ones(10), right_pupil=np.ones(10), sampling_rate=100)
+        data.set_layer_intervals("excluded", pp.Intervals([(20, 50)], "ms"))
+        runs = data.get_layer_intervals("excluded")
+        data.set_layer_intervals("excluded", {key: iv.pad(left=30) for key, iv in runs.items()})
+        assert data.get_excluded(units="samples").intervals == [(0, 5)]
+        runs["left_pupil"] = None
+        with pytest.raises(ValueError, match="same for all channels"):
+            data.set_layer_intervals("excluded", runs)
+        assert data.get_excluded(units="samples").intervals == [(0, 5)]
+
+
 class TestUserLayer:
 
 
