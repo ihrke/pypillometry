@@ -806,6 +806,7 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">Methods of :class:`~pypillometry.EyeData` for pupil data.</span>
 <span class="sd">"""</span>
 
+<span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">Counter</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span><span class="p">,</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Tuple</span><span class="p">,</span> <span class="n">Union</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">replace</span>
@@ -3051,6 +3052,11 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        :class:`~pypillometry.EyeData`</span>
 <span class="sd">            the object with the extended blinks</span>
 
+<span class="sd">        Raises</span>
+<span class="sd">        ------</span>
+<span class="sd">        ValueError</span>
+<span class="sd">            if no eye has blinks (run :meth:`blinks_detect` first)</span>
+
 <span class="sd">        Examples</span>
 <span class="sd">        --------</span>
 <span class="sd">        &gt;&gt;&gt; d = d.pupil.blinks_detect().pupil.blinks_extend_adaptive()  # doctest: +SKIP</span>
@@ -3070,19 +3076,8 @@ window.runMermaid = runMermaid;</script>
         <span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="n">seed</span><span class="p">)</span>
         <span class="n">excl</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">_excluded_mask</span><span class="p">()</span>
         <span class="n">tuned</span><span class="p">,</span> <span class="n">failed</span> <span class="o">=</span> <span class="p">{},</span> <span class="p">[]</span>      <span class="c1"># eye -&gt; result; (eye, blinks, error)</span>
-        <span class="k">for</span> <span class="n">eye</span> <span class="ow">in</span> <span class="n">eyes</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">eye</span><span class="p">,</span> <span class="n">blinks</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_blinks_to_extend</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="n">eyes</span><span class="p">)</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
             <span class="n">key</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">eye</span><span class="si">}</span><span class="s2">_pupil"</span>
-            <span class="k">if</span> <span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get_layer</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="s2">"interpolated"</span><span class="p">)</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
-                <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2"> has interpolated samples; extending the blinks "</span>
-                               <span class="s2">"skipped (extend them before interpolating)"</span><span class="p">)</span>
-                <span class="k">continue</span>
-            <span class="n">blinks</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([(</span><span class="nb">int</span><span class="p">(</span><span class="n">a</span><span class="p">),</span> <span class="nb">int</span><span class="p">(</span><span class="n">b</span><span class="p">))</span> <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span>
-                               <span class="n">obj</span><span class="o">.</span><span class="n">get_blinks</span><span class="p">(</span><span class="n">eye</span><span class="p">,</span> <span class="s2">"pupil"</span><span class="p">,</span> <span class="n">units</span><span class="o">=</span><span class="s2">"samples"</span><span class="p">)[</span><span class="n">key</span><span class="p">]],</span>
-                              <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
-            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">blinks</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
-                <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">: no blinks to extend (detect them first)"</span><span class="p">)</span>
-                <span class="k">continue</span>
-            <span class="n">blinks</span> <span class="o">=</span> <span class="n">blinks</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="n">blinks</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">])]</span>
             <span class="k">try</span><span class="p">:</span>
                 <span class="n">res</span> <span class="o">=</span> <span class="n">autotune</span><span class="o">.</span><span class="n">tune_post_margins</span><span class="p">(</span>
                     <span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="n">key</span><span class="p">],</span> <span class="n">blinks</span><span class="p">,</span> <span class="n">obj</span><span class="o">.</span><span class="n">fs</span><span class="p">,</span> <span class="n">grid</span><span class="p">,</span> <span class="p">(</span><span class="n">pre</span><span class="p">,</span> <span class="n">post</span><span class="p">),</span> <span class="n">kernel</span><span class="o">=</span><span class="n">kernel_ix</span><span class="p">,</span>
@@ -3123,13 +3118,316 @@ window.runMermaid = runMermaid;</script>
         <span class="k">return</span> <span class="n">obj</span></div>
 
 
+<div class="viewcode-block" id="PupilNamespace.blinks_extend_kink">
+<a class="viewcode-back" href="../../../api/generated/pypillometry.eyedata.pupil.PupilNamespace.html#pypillometry.eyedata.pupil.PupilNamespace.blinks_extend_kink">[docs]</a>
+    <span class="nd">@step</span>
+    <span class="nd">@keephistory</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">blinks_extend_kink</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">eyes</span><span class="o">=</span><span class="p">[],</span> <span class="n">k</span><span class="p">:</span> <span class="nb">float</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">max_margin</span><span class="p">:</span> <span class="nb">float</span><span class="o">=</span><span class="mi">400</span><span class="p">,</span>
+                           <span class="n">slope_window</span><span class="o">=</span><span class="s2">"auto"</span><span class="p">,</span> <span class="n">n_clean</span><span class="p">:</span> <span class="nb">int</span><span class="o">=</span><span class="mi">150</span><span class="p">,</span> <span class="n">clearance</span><span class="p">:</span> <span class="nb">float</span><span class="o">=</span><span class="mi">200</span><span class="p">,</span>
+                           <span class="n">mode</span><span class="p">:</span> <span class="nb">str</span><span class="o">=</span><span class="s2">"multiplicative"</span><span class="p">,</span> <span class="n">layer</span><span class="p">:</span> <span class="nb">str</span><span class="o">=</span><span class="s2">"blink"</span><span class="p">,</span>
+                           <span class="n">fallback</span><span class="p">:</span> <span class="nb">bool</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">inplace</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"EyeData"</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Extend each blink to the end of its reopening, found from the kink</span>
+<span class="sd">        of the interpolation where it meets the data again.</span>
+
+<span class="sd">        After some blinks the lid opens slowly: the first valid samples</span>
+<span class="sd">        after the dropout are still too low and climb back to the pupil</span>
+<span class="sd">        over a few hundred ms. When a blink is interpolated only up to the</span>
+<span class="sd">        end of its dropout, the interpolation follows them. This method</span>
+<span class="sd">        extends each blink on its own until the data after it are no longer</span>
+<span class="sd">        part of the reopening.</span>
+
+<span class="sd">        For each blink and each margin after the end of its core (its last</span>
+<span class="sd">        missing sample), the blink is bridged by a straight line from the</span>
+<span class="sd">        signal just before it to the signal at the end of the margin, and</span>
+<span class="sd">        the slope of the data from there on is compared with the slope of</span>
+<span class="sd">        the line (both from straight lines fitted to `slope_window`). While</span>
+<span class="sd">        the lid is still opening, the data rise much more steeply than the</span>
+<span class="sd">        line: the interpolation has a kink where it meets the data. As the</span>
+<span class="sd">        margin moves past the reopening, the kink shrinks to the size of</span>
+<span class="sd">        the kinks the pupil makes by itself. These are measured in the same</span>
+<span class="sd">        recording: the gaps of the blinks are put into clean stretches</span>
+<span class="sd">        (`n_clean`, at least `clearance` away from blinks and missing data)</span>
+<span class="sd">        and bridged in the same way. A kink counts as reopening if it is</span>
+<span class="sd">        larger than the median of the clean kinks plus `k` times their</span>
+<span class="sd">        spread (1.4826 x median absolute deviation) at the same margin. The</span>
+<span class="sd">        margin of a blink is the end of its reopening: where its kinks</span>
+<span class="sd">        first stay below this threshold for at least twice `slope_window`</span>
+<span class="sd">        (shorter dips below it are noise). Anything later, e.g. another</span>
+<span class="sd">        dip of the signal, does not extend the blink. The reopening also</span>
+<span class="sd">        ends where the data after the margins are missing or masked for as</span>
+<span class="sd">        long (e.g., the next blink, a partial blink or another mask);</span>
+<span class="sd">        shorter gaps are bridged. Blinks without signal just before them</span>
+<span class="sd">        are not extended.</span>
+
+<span class="sd">        The extended blinks replace the ``"blink"`` layer of the pupil (or</span>
+<span class="sd">        go into `layer`, see below); blinks that overlap after extending</span>
+<span class="sd">        are merged. Run it right after :meth:`blinks_detect` (and</span>
+<span class="sd">        :meth:`blinks_merge_close`), before :meth:`blinks_interpolate`.</span>
+<span class="sd">        Running it again extends the blinks again from their new ends</span>
+<span class="sd">        (with a warning). Eyes whose pupil has interpolated samples are</span>
+<span class="sd">        skipped with a warning.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        eyes : str or list</span>
+<span class="sd">            eyes to process; if empty, all eyes with pupil data</span>
+<span class="sd">        k : float</span>
+<span class="sd">            how much larger than the kinks of the pupil a kink must be to</span>
+<span class="sd">            count as reopening (in multiples of their spread). Smaller</span>
+<span class="sd">            values extend more (also after some blinks without a slow</span>
+<span class="sd">            reopening), larger values extend less (only clear reopenings);</span>
+<span class="sd">            useful values are about 3 to 6.</span>
+<span class="sd">        max_margin : float, str or Quantity</span>
+<span class="sd">            longest margin after the end of the core of a blink (in ms, or</span>
+<span class="sd">            with units; default 400 ms)</span>
+<span class="sd">        slope_window : "auto", float, str or Quantity</span>
+<span class="sd">            length of the straight lines fitted to the data before the</span>
+<span class="sd">            blink and after each margin (in ms, or with units); "auto":</span>
+<span class="sd">            20 ms, at least 5 samples. The kinks are also averaged over this</span>
+<span class="sd">            many neighbouring margins, and the reopening ends only where</span>
+<span class="sd">            the kinks stay below the threshold for twice this.</span>
+<span class="sd">        n_clean : int</span>
+<span class="sd">            number of gaps put into clean stretches for the kinks of the</span>
+<span class="sd">            pupil</span>
+<span class="sd">        clearance : float, str or Quantity</span>
+<span class="sd">            minimum distance of these stretches from missing samples,</span>
+<span class="sd">            blinks and the longest margin after them (in ms, or with units)</span>
+<span class="sd">        mode : str</span>
+<span class="sd">            ``"multiplicative"`` (default): kinks relative to the signal</span>
+<span class="sd">            before the blink, for raw data (area or diameter);</span>
+<span class="sd">            ``"additive"``: in data units, e.g. for log-transformed data</span>
+<span class="sd">        layer : str</span>
+<span class="sd">            ``"blink"`` (default): the extended blinks replace the blinks;</span>
+<span class="sd">            another name: the extended blinks go into this layer (replacing</span>
+<span class="sd">            it) and the blinks stay as they are, e.g. to compare both in</span>
+<span class="sd">            :func:`~pypillometry.view`</span>
+<span class="sd">        fallback : bool</span>
+<span class="sd">            an eye whose data have too few clean stretches uses the</span>
+<span class="sd">            threshold of another eye (with a warning; default True); False:</span>
+<span class="sd">            its blinks are not extended</span>
+<span class="sd">        seed : int, optional</span>
+<span class="sd">            seed of the random numbers (places of the clean stretches)</span>
+<span class="sd">        inplace : bool or None</span>
+<span class="sd">            if `True`, make change in-place and return the object</span>
+<span class="sd">            if `False`, make and return copy before making changes</span>
+<span class="sd">            if `None`, use the object-level setting</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        :class:`~pypillometry.EyeData`</span>
+<span class="sd">            the object with the extended blinks</span>
+
+<span class="sd">        Raises</span>
+<span class="sd">        ------</span>
+<span class="sd">        ValueError</span>
+<span class="sd">            if no eye has blinks (run :meth:`blinks_detect` first)</span>
+
+<span class="sd">        See Also</span>
+<span class="sd">        --------</span>
+<span class="sd">        blinks_extend_adaptive : margins tuned on transplanted blinks, the</span>
+<span class="sd">            same for all blinks around a point in time</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; d = d.pupil.blinks_detect().pupil.blinks_extend_kink()  # doctest: +SKIP</span>
+<span class="sd">        &gt;&gt;&gt; d = d.pupil.blinks_interpolate(method="kalman")  # doctest: +SKIP</span>
+<span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_d</span><span class="o">.</span><span class="n">_require</span><span class="p">(</span><span class="s2">"pupil"</span><span class="p">)</span>
+        <span class="n">obj</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_d</span><span class="o">.</span><span class="n">_get_inplace</span><span class="p">(</span><span class="n">inplace</span><span class="p">)</span>
+        <span class="n">eyes</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_d</span><span class="o">.</span><span class="n">_eyes_with</span><span class="p">(</span><span class="n">eyes</span><span class="p">,</span> <span class="s2">"pupil"</span><span class="p">)</span>
+        <span class="c1"># earlier runs that extended the blinks (not only another layer)</span>
+        <span class="k">if</span> <span class="n">layer</span> <span class="o">==</span> <span class="s2">"blink"</span> <span class="ow">and</span> <span class="nb">any</span><span class="p">(</span>
+                <span class="n">ev</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"funcname"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"pupil.blinks_extend_kink"</span>
+                <span class="ow">and</span> <span class="p">(</span><span class="s2">"layer="</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">ev</span><span class="p">[</span><span class="s2">"funcstring"</span><span class="p">]</span> <span class="ow">or</span> <span class="s2">"layer='blink'"</span> <span class="ow">in</span> <span class="n">ev</span><span class="p">[</span><span class="s2">"funcstring"</span><span class="p">])</span>
+                <span class="k">for</span> <span class="n">ev</span> <span class="ow">in</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="s2">"history"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[]):</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"the blinks were extended with blinks_extend_kink() before; they "</span>
+                           <span class="s2">"are extended again from their new ends"</span><span class="p">)</span>
+        <span class="n">res</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_kink_margins</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="n">eyes</span><span class="p">,</span> <span class="n">k</span><span class="p">,</span> <span class="n">max_margin</span><span class="p">,</span> <span class="n">slope_window</span><span class="p">,</span> <span class="n">n_clean</span><span class="p">,</span> <span class="n">clearance</span><span class="p">,</span>
+                                 <span class="n">mode</span><span class="p">,</span> <span class="n">fallback</span><span class="p">,</span> <span class="n">seed</span><span class="p">)</span>
+        <span class="n">excl</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">_excluded_mask</span><span class="p">()</span>
+        <span class="n">notes</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">eye</span><span class="p">,</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">res</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">key</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">eye</span><span class="si">}</span><span class="s2">_pupil"</span>
+            <span class="n">blinks</span><span class="p">,</span> <span class="n">margins</span> <span class="o">=</span> <span class="n">r</span><span class="p">[</span><span class="s2">"blinks"</span><span class="p">],</span> <span class="n">r</span><span class="p">[</span><span class="s2">"margins"</span><span class="p">]</span>
+            <span class="n">new_ends</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">blinks</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">],</span> <span class="n">r</span><span class="p">[</span><span class="s2">"core_ends"</span><span class="p">]</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">margins</span><span class="p">,</span> <span class="mi">0</span><span class="p">))</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_extend_blinks</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="n">eye</span><span class="p">,</span> <span class="n">blinks</span><span class="p">,</span> <span class="n">new_ends</span> <span class="o">-</span> <span class="n">blinks</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">],</span> <span class="n">excl</span><span class="p">,</span> <span class="n">layer</span><span class="p">)</span>
+            <span class="n">s</span> <span class="o">=</span> <span class="n">r</span><span class="p">[</span><span class="s2">"check"</span><span class="p">]</span><span class="o">.</span><span class="n">summary</span><span class="p">()</span>
+            <span class="n">note</span> <span class="o">=</span> <span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">s</span><span class="p">[</span><span class="s1">'extended_pct'</span><span class="p">]</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2">% of the blinks extended beyond their "</span>
+                    <span class="sa">f</span><span class="s2">"detected end (median +</span><span class="si">{</span><span class="n">s</span><span class="p">[</span><span class="s1">'median_extension_ms'</span><span class="p">]</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> ms); "</span>
+                    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">s</span><span class="p">[</span><span class="s1">'expected_pct'</span><span class="p">]</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2">% expected by chance"</span><span class="p">)</span>
+            <span class="n">no_signal</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">margins</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">))</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="n">note</span> <span class="o">+</span> <span class="p">(</span><span class="sa">f</span><span class="s2">"; </span><span class="si">{</span><span class="n">no_signal</span><span class="si">}</span><span class="s2"> blinks without signal before them not "</span>
+                                <span class="s2">"extended"</span> <span class="k">if</span> <span class="n">no_signal</span> <span class="k">else</span> <span class="s2">""</span><span class="p">))</span>
+            <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">note</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">notes</span><span class="p">:</span>
+            <span class="n">obj</span><span class="o">.</span><span class="n">_history_note</span> <span class="o">=</span> <span class="s2">"; "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">notes</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">obj</span></div>
+
+
+<div class="viewcode-block" id="PupilNamespace.blinks_check_kink">
+<a class="viewcode-back" href="../../../api/generated/pypillometry.eyedata.pupil.PupilNamespace.html#pypillometry.eyedata.pupil.PupilNamespace.blinks_check_kink">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">blinks_check_kink</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">eyes</span><span class="o">=</span><span class="p">[],</span> <span class="n">k</span><span class="p">:</span> <span class="nb">float</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">max_margin</span><span class="p">:</span> <span class="nb">float</span><span class="o">=</span><span class="mi">400</span><span class="p">,</span>
+                          <span class="n">slope_window</span><span class="o">=</span><span class="s2">"auto"</span><span class="p">,</span> <span class="n">n_clean</span><span class="p">:</span> <span class="nb">int</span><span class="o">=</span><span class="mi">150</span><span class="p">,</span> <span class="n">clearance</span><span class="p">:</span> <span class="nb">float</span><span class="o">=</span><span class="mi">200</span><span class="p">,</span>
+                          <span class="n">mode</span><span class="p">:</span> <span class="nb">str</span><span class="o">=</span><span class="s2">"multiplicative"</span><span class="p">,</span> <span class="n">fallback</span><span class="p">:</span> <span class="nb">bool</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+                          <span class="n">seed</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"blinkkink.KinkCheck"</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Check whether slow reopenings after blinks are a problem in the</span>
+<span class="sd">        data: how many blinks :meth:`blinks_extend_kink` would extend</span>
+<span class="sd">        beyond their detected end, and by how much.</span>
+
+<span class="sd">        The blinks are extended as in :meth:`blinks_extend_kink` (same</span>
+<span class="sd">        parameters), without changing the data. The extension of a blink</span>
+<span class="sd">        is how far its new end lies beyond the end from</span>
+<span class="sd">        :meth:`blinks_detect` (0 if not extended). For comparison, the</span>
+<span class="sd">        gaps in clean stretches (which give the threshold) are extended in</span>
+<span class="sd">        the same way, each up to the detected end of the blink whose gap it</span>
+<span class="sd">        is: the share of extended clean gaps is the share expected by</span>
+<span class="sd">        chance. Many more extended blinks than that, or long extensions,</span>
+<span class="sd">        mean that the lid often opens slowly after the detected blinks.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        eyes, k, max_margin, slope_window, n_clean, clearance, mode, fallback, seed</span>
+<span class="sd">            as in :meth:`blinks_extend_kink`</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        :class:`~pypillometry.signal.blinkkink.KinkCheck`</span>
+<span class="sd">            the result per eye: the blinks with their extension (metadata</span>
+<span class="sd">            ``extension_ms``), the summary (``.to_dict()``) and plots</span>
+<span class="sd">            (``.plot()``, ``.plot_blinks(d)``)</span>
+
+<span class="sd">        Raises</span>
+<span class="sd">        ------</span>
+<span class="sd">        ValueError</span>
+<span class="sd">            if no eye has blinks (run :meth:`blinks_detect` first)</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; d = d.pupil.blinks_detect()  # doctest: +SKIP</span>
+<span class="sd">        &gt;&gt;&gt; check = d.pupil.blinks_check_kink()  # doctest: +SKIP</span>
+<span class="sd">        &gt;&gt;&gt; check.to_dict()["left"]["extended_pct"]  # doctest: +SKIP</span>
+<span class="sd">        &gt;&gt;&gt; check.plot_blinks(d, "left")  # doctest: +SKIP</span>
+<span class="sd">        """</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">..signal</span><span class="w"> </span><span class="kn">import</span> <span class="n">blinkkink</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_d</span><span class="o">.</span><span class="n">_require</span><span class="p">(</span><span class="s2">"pupil"</span><span class="p">)</span>
+        <span class="n">obj</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_d</span>
+        <span class="n">eyes</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_d</span><span class="o">.</span><span class="n">_eyes_with</span><span class="p">(</span><span class="n">eyes</span><span class="p">,</span> <span class="s2">"pupil"</span><span class="p">)</span>
+        <span class="n">res</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_kink_margins</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="n">eyes</span><span class="p">,</span> <span class="n">k</span><span class="p">,</span> <span class="n">max_margin</span><span class="p">,</span> <span class="n">slope_window</span><span class="p">,</span> <span class="n">n_clean</span><span class="p">,</span> <span class="n">clearance</span><span class="p">,</span>
+                                 <span class="n">mode</span><span class="p">,</span> <span class="n">fallback</span><span class="p">,</span> <span class="n">seed</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">blinkkink</span><span class="o">.</span><span class="n">KinkCheck</span><span class="p">({</span><span class="n">eye</span><span class="p">:</span> <span class="n">r</span><span class="p">[</span><span class="s2">"check"</span><span class="p">]</span> <span class="k">for</span> <span class="n">eye</span><span class="p">,</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">res</span><span class="o">.</span><span class="n">items</span><span class="p">()},</span> <span class="n">k</span><span class="p">)</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_blinks_to_extend</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">obj</span><span class="p">,</span> <span class="n">eyes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        The blinks (samples, sorted) of the pupil of each eye in `eyes`</span>
+<span class="sd">        that can be extended; eyes with interpolated samples or without</span>
+<span class="sd">        blinks are left out (with a warning). Raises a ValueError if no</span>
+<span class="sd">        eye has blinks.</span>
+<span class="sd">        """</span>
+        <span class="n">found</span> <span class="o">=</span> <span class="p">{</span><span class="n">eye</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([(</span><span class="nb">int</span><span class="p">(</span><span class="n">a</span><span class="p">),</span> <span class="nb">int</span><span class="p">(</span><span class="n">b</span><span class="p">))</span> <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span>
+                                <span class="n">obj</span><span class="o">.</span><span class="n">get_blinks</span><span class="p">(</span><span class="n">eye</span><span class="p">,</span> <span class="s2">"pupil"</span><span class="p">,</span> <span class="n">units</span><span class="o">=</span><span class="s2">"samples"</span><span class="p">)[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">eye</span><span class="si">}</span><span class="s2">_pupil"</span><span class="p">]],</span>
+                               <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span> <span class="k">for</span> <span class="n">eye</span> <span class="ow">in</span> <span class="n">eyes</span><span class="p">}</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">b</span><span class="p">)</span> <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">found</span><span class="o">.</span><span class="n">values</span><span class="p">()):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"no blinks in </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s1">_pupil'</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">e</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">eyes</span><span class="p">)</span><span class="si">}</span><span class="s2">; "</span>
+                             <span class="s2">"detect them first with d.pupil.blinks_detect()"</span><span class="p">)</span>
+        <span class="n">out</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="k">for</span> <span class="n">eye</span><span class="p">,</span> <span class="n">blinks</span> <span class="ow">in</span> <span class="n">found</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">key</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">eye</span><span class="si">}</span><span class="s2">_pupil"</span>
+            <span class="k">if</span> <span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get_layer</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="s2">"interpolated"</span><span class="p">)</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
+                <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2"> has interpolated samples; extending the blinks "</span>
+                               <span class="s2">"skipped (extend them before interpolating)"</span><span class="p">)</span>
+            <span class="k">elif</span> <span class="nb">len</span><span class="p">(</span><span class="n">blinks</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">: no blinks to extend"</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">out</span><span class="p">[</span><span class="n">eye</span><span class="p">]</span> <span class="o">=</span> <span class="n">blinks</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="n">blinks</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">])]</span>
+        <span class="k">return</span> <span class="n">out</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_kink_margins</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">obj</span><span class="p">,</span> <span class="n">eyes</span><span class="p">,</span> <span class="n">k</span><span class="p">,</span> <span class="n">max_margin</span><span class="p">,</span> <span class="n">slope_window</span><span class="p">,</span> <span class="n">n_clean</span><span class="p">,</span> <span class="n">clearance</span><span class="p">,</span>
+                      <span class="n">mode</span><span class="p">,</span> <span class="n">fallback</span><span class="p">,</span> <span class="n">seed</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        The margins of :meth:`blinks_extend_kink` for each eye: dict eye -&gt;</span>
+<span class="sd">        dict with ``blinks`` (samples), ``core_ends``, ``margins`` (samples</span>
+<span class="sd">        after the core ends, -1 without signal before the blink) and</span>
+<span class="sd">        ``check`` (:class:`~pypillometry.signal.blinkkink.KinkEye`).</span>
+<span class="sd">        """</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">..signal</span><span class="w"> </span><span class="kn">import</span> <span class="n">blinkkink</span>
+        <span class="k">if</span> <span class="n">mode</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"multiplicative"</span><span class="p">,</span> <span class="s2">"additive"</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"mode must be 'multiplicative' or 'additive', got </span><span class="si">{</span><span class="n">mode</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="n">max_ix</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">_samples</span><span class="p">(</span><span class="n">max_margin</span><span class="p">,</span> <span class="n">rounding</span><span class="o">=</span><span class="s2">"up"</span><span class="p">)</span>
+        <span class="n">width</span> <span class="o">=</span> <span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span> <span class="n">obj</span><span class="o">.</span><span class="n">_samples</span><span class="p">(</span><span class="mi">20</span><span class="p">,</span> <span class="n">rounding</span><span class="o">=</span><span class="s2">"nearest"</span><span class="p">))</span> <span class="k">if</span> <span class="n">slope_window</span> <span class="o">==</span> <span class="s2">"auto"</span>
+                 <span class="k">else</span> <span class="nb">max</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="n">obj</span><span class="o">.</span><span class="n">_samples</span><span class="p">(</span><span class="n">slope_window</span><span class="p">,</span> <span class="n">rounding</span><span class="o">=</span><span class="s2">"nearest"</span><span class="p">)))</span>
+        <span class="n">level_window</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">width</span><span class="p">,</span> <span class="n">obj</span><span class="o">.</span><span class="n">_samples</span><span class="p">(</span><span class="mi">100</span><span class="p">))</span>
+        <span class="n">clearance_ix</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">_samples</span><span class="p">(</span><span class="n">clearance</span><span class="p">,</span> <span class="n">rounding</span><span class="o">=</span><span class="s2">"up"</span><span class="p">)</span>
+        <span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="n">seed</span><span class="p">)</span>
+        <span class="n">common</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">level_window</span><span class="o">=</span><span class="n">level_window</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="n">mode</span><span class="p">)</span>
+        <span class="n">done</span><span class="p">,</span> <span class="n">clean</span><span class="p">,</span> <span class="n">failed</span> <span class="o">=</span> <span class="p">{},</span> <span class="p">{},</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">eye</span><span class="p">,</span> <span class="n">blinks</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_blinks_to_extend</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="n">eyes</span><span class="p">)</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">sy</span><span class="p">,</span> <span class="n">other</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">eye</span><span class="si">}</span><span class="s2">_pupil"</span><span class="p">],</span> <span class="bp">self</span><span class="o">.</span><span class="n">_other_unusable</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="n">eye</span><span class="p">)</span>
+            <span class="n">done</span><span class="p">[</span><span class="n">eye</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">blinks</span><span class="p">,</span> <span class="n">blinkkink</span><span class="o">.</span><span class="n">kink_curves</span><span class="p">(</span><span class="n">sy</span><span class="p">,</span> <span class="n">blinks</span><span class="p">,</span> <span class="n">obj</span><span class="o">.</span><span class="n">fs</span><span class="p">,</span> <span class="n">max_ix</span><span class="p">,</span> <span class="n">width</span><span class="p">,</span>
+                                                       <span class="n">unusable</span><span class="o">=</span><span class="n">other</span><span class="p">,</span> <span class="o">**</span><span class="n">common</span><span class="p">))</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="n">clean</span><span class="p">[</span><span class="n">eye</span><span class="p">]</span> <span class="o">=</span> <span class="n">blinkkink</span><span class="o">.</span><span class="n">clean_kink_curves</span><span class="p">(</span>
+                    <span class="n">sy</span><span class="p">,</span> <span class="n">blinks</span><span class="p">,</span> <span class="n">obj</span><span class="o">.</span><span class="n">fs</span><span class="p">,</span> <span class="n">max_ix</span><span class="p">,</span> <span class="n">width</span><span class="p">,</span> <span class="n">n_clean</span><span class="o">=</span><span class="n">n_clean</span><span class="p">,</span>
+                    <span class="n">clearance</span><span class="o">=</span><span class="n">clearance_ix</span><span class="p">,</span> <span class="n">unusable</span><span class="o">=</span><span class="n">other</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="n">rng</span><span class="p">,</span> <span class="n">return_donors</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+                    <span class="o">**</span><span class="n">common</span><span class="p">)</span>
+            <span class="k">except</span> <span class="n">autotune</span><span class="o">.</span><span class="n">NoCleanSignal</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+                <span class="n">failed</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">eye</span><span class="p">,</span> <span class="n">e</span><span class="p">))</span>
+        <span class="n">thresholds</span> <span class="o">=</span> <span class="p">{</span><span class="n">eye</span><span class="p">:</span> <span class="n">blinkkink</span><span class="o">.</span><span class="n">kink_thresholds</span><span class="p">(</span><span class="n">c</span><span class="p">,</span> <span class="n">k</span><span class="p">,</span> <span class="n">smooth</span><span class="o">=</span><span class="n">width</span><span class="p">)</span>
+                      <span class="k">for</span> <span class="n">eye</span><span class="p">,</span> <span class="p">(</span><span class="n">c</span><span class="p">,</span> <span class="n">_</span><span class="p">)</span> <span class="ow">in</span> <span class="n">clean</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
+        <span class="n">source</span> <span class="o">=</span> <span class="p">{</span><span class="n">eye</span><span class="p">:</span> <span class="n">eye</span> <span class="k">for</span> <span class="n">eye</span> <span class="ow">in</span> <span class="n">clean</span><span class="p">}</span>
+        <span class="k">for</span> <span class="n">eye</span><span class="p">,</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">failed</span><span class="p">:</span>
+            <span class="n">key</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">eye</span><span class="si">}</span><span class="s2">_pupil"</span>
+            <span class="k">if</span> <span class="n">fallback</span> <span class="ow">and</span> <span class="n">clean</span><span class="p">:</span>
+                <span class="n">src</span> <span class="o">=</span> <span class="n">source</span><span class="p">[</span><span class="n">eye</span><span class="p">]</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span><span class="nb">iter</span><span class="p">(</span><span class="n">clean</span><span class="p">))</span>
+                <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">; the threshold of </span><span class="si">{</span><span class="n">src</span><span class="si">}</span><span class="s2">_pupil is used"</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">del</span> <span class="n">done</span><span class="p">[</span><span class="n">eye</span><span class="p">]</span>
+                <span class="n">hint</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"; `fallback=True` uses the threshold of another eye"</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">fallback</span>
+                        <span class="k">else</span> <span class="s2">"; no other eye has enough clean signal either"</span><span class="p">)</span>
+                <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">: blinks not extended (</span><span class="si">{</span><span class="n">e</span><span class="si">}{</span><span class="n">hint</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
+        <span class="n">ms</span> <span class="o">=</span> <span class="mi">1000</span> <span class="o">/</span> <span class="n">obj</span><span class="o">.</span><span class="n">fs</span>
+        <span class="n">out</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="k">for</span> <span class="n">eye</span><span class="p">,</span> <span class="p">(</span><span class="n">blinks</span><span class="p">,</span> <span class="n">curves</span><span class="p">)</span> <span class="ow">in</span> <span class="n">done</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">src</span> <span class="o">=</span> <span class="n">source</span><span class="p">[</span><span class="n">eye</span><span class="p">]</span>
+            <span class="n">thr</span> <span class="o">=</span> <span class="n">thresholds</span><span class="p">[</span><span class="n">src</span><span class="p">]</span>
+            <span class="n">core_ends</span> <span class="o">=</span> <span class="n">blinkkink</span><span class="o">.</span><span class="n">_core_ends</span><span class="p">(</span><span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">eye</span><span class="si">}</span><span class="s2">_pupil"</span><span class="p">],</span> <span class="n">blinks</span><span class="p">)</span>
+            <span class="n">margins</span> <span class="o">=</span> <span class="n">blinkkink</span><span class="o">.</span><span class="n">kink_margins</span><span class="p">(</span><span class="n">curves</span><span class="p">,</span> <span class="n">thr</span><span class="p">,</span> <span class="n">min_below</span><span class="o">=</span><span class="mi">2</span> <span class="o">*</span> <span class="n">width</span><span class="p">)</span>
+            <span class="n">ext</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">margins</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">,</span>
+                           <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">core_ends</span> <span class="o">+</span> <span class="n">margins</span> <span class="o">-</span> <span class="n">blinks</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">],</span> <span class="mi">0</span><span class="p">)</span> <span class="o">*</span> <span class="n">ms</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
+            <span class="c1"># the clean gaps up to the detected end of the blink whose gap they are</span>
+            <span class="n">cc</span><span class="p">,</span> <span class="n">donors</span> <span class="o">=</span> <span class="n">clean</span><span class="p">[</span><span class="n">src</span><span class="p">]</span>
+            <span class="n">src_blinks</span> <span class="o">=</span> <span class="n">done</span><span class="p">[</span><span class="n">src</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
+            <span class="n">cm</span> <span class="o">=</span> <span class="n">blinkkink</span><span class="o">.</span><span class="n">kink_margins</span><span class="p">(</span><span class="n">cc</span><span class="p">,</span> <span class="n">thr</span><span class="p">,</span> <span class="n">min_below</span><span class="o">=</span><span class="mi">2</span> <span class="o">*</span> <span class="n">width</span><span class="p">)</span>
+            <span class="n">offset</span> <span class="o">=</span> <span class="n">src_blinks</span><span class="p">[</span><span class="n">donors</span><span class="p">,</span> <span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">blinkkink</span><span class="o">.</span><span class="n">_core_ends</span><span class="p">(</span>
+                <span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">src</span><span class="si">}</span><span class="s2">_pupil"</span><span class="p">],</span> <span class="n">src_blinks</span><span class="p">)[</span><span class="n">donors</span><span class="p">]</span>
+            <span class="n">clean_ext</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">cm</span> <span class="o">-</span> <span class="n">offset</span><span class="p">,</span> <span class="mi">0</span><span class="p">)[</span><span class="n">cm</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="n">ms</span>
+            <span class="n">ivs</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">get_blinks</span><span class="p">(</span><span class="n">eye</span><span class="p">,</span> <span class="s2">"pupil"</span><span class="p">,</span> <span class="n">units</span><span class="o">=</span><span class="s2">"ms"</span><span class="p">)[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">eye</span><span class="si">}</span><span class="s2">_pupil"</span><span class="p">]</span>
+            <span class="n">ivs</span> <span class="o">=</span> <span class="n">ivs</span><span class="o">.</span><span class="n">_copy_with</span><span class="p">(</span><span class="n">event_meta</span><span class="o">=</span><span class="nb">dict</span><span class="p">(</span>
+                <span class="n">extension_ms</span><span class="o">=</span><span class="n">ext</span><span class="p">,</span> <span class="n">core_ms</span><span class="o">=</span><span class="p">(</span><span class="n">core_ends</span> <span class="o">-</span> <span class="n">blinks</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">])</span> <span class="o">*</span> <span class="n">ms</span><span class="p">,</span>
+                <span class="n">margin_ms</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">margins</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">,</span> <span class="n">margins</span> <span class="o">*</span> <span class="n">ms</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)))</span>
+            <span class="k">with</span> <span class="n">warnings</span><span class="o">.</span><span class="n">catch_warnings</span><span class="p">():</span>     <span class="c1"># margins without any kink</span>
+                <span class="n">warnings</span><span class="o">.</span><span class="n">simplefilter</span><span class="p">(</span><span class="s2">"ignore"</span><span class="p">,</span> <span class="ne">RuntimeWarning</span><span class="p">)</span>
+                <span class="n">clean_median</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nanmedian</span><span class="p">(</span><span class="n">cc</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+            <span class="n">check</span> <span class="o">=</span> <span class="n">blinkkink</span><span class="o">.</span><span class="n">KinkEye</span><span class="p">(</span>
+                <span class="n">blinks</span><span class="o">=</span><span class="n">ivs</span><span class="p">,</span> <span class="n">clean_extension_ms</span><span class="o">=</span><span class="n">clean_ext</span><span class="p">,</span>
+                <span class="n">margins_ms</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">curves</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span> <span class="o">*</span> <span class="n">ms</span><span class="p">,</span> <span class="n">curves</span><span class="o">=</span><span class="n">curves</span><span class="p">,</span>
+                <span class="n">clean_median</span><span class="o">=</span><span class="n">clean_median</span><span class="p">,</span> <span class="n">threshold</span><span class="o">=</span><span class="n">thr</span><span class="p">,</span> <span class="n">threshold_from</span><span class="o">=</span><span class="n">src</span><span class="p">)</span>
+            <span class="n">out</span><span class="p">[</span><span class="n">eye</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">blinks</span><span class="o">=</span><span class="n">blinks</span><span class="p">,</span> <span class="n">core_ends</span><span class="o">=</span><span class="n">core_ends</span><span class="p">,</span> <span class="n">margins</span><span class="o">=</span><span class="n">margins</span><span class="p">,</span> <span class="n">check</span><span class="o">=</span><span class="n">check</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">out</span>
+
     <span class="nd">@staticmethod</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_extend_blinks</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="n">eye</span><span class="p">,</span> <span class="n">blinks</span><span class="p">,</span> <span class="n">margins</span><span class="p">,</span> <span class="n">excl</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_extend_blinks</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="n">eye</span><span class="p">,</span> <span class="n">blinks</span><span class="p">,</span> <span class="n">margins</span><span class="p">,</span> <span class="n">excl</span><span class="p">,</span> <span class="n">layer</span><span class="o">=</span><span class="s2">"blink"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Store the `blinks` (samples) of `eye` extended by `margins` after</span>
 <span class="sd">        them: through the mask, clipped to the data, without the excluded</span>
-<span class="sd">        periods `excl`, overlapping blinks merged."""</span>
+<span class="sd">        periods `excl`, overlapping blinks merged; as the blinks, or in</span>
+<span class="sd">        `layer` of the pupil (replacing it) if that is not "blink"."""</span>
         <span class="n">extended</span> <span class="o">=</span> <span class="n">Intervals</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">c_</span><span class="p">[</span><span class="n">blinks</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">],</span> <span class="n">blinks</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="n">margins</span><span class="p">]</span><span class="o">.</span><span class="n">tolist</span><span class="p">(),</span>
                              <span class="s2">"samples"</span><span class="p">)</span><span class="o">.</span><span class="n">to_mask</span><span class="p">(</span><span class="n">obj</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">bool</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">layer</span> <span class="o">!=</span> <span class="s2">"blink"</span><span class="p">:</span>
+            <span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">set_layer</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">eye</span><span class="si">}</span><span class="s2">_pupil"</span><span class="p">,</span> <span class="n">layer</span><span class="p">,</span> <span class="n">extended</span> <span class="o">&amp;</span> <span class="o">~</span><span class="n">excl</span><span class="p">,</span> <span class="n">replace</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+            <span class="k">return</span>
         <span class="n">obj</span><span class="o">.</span><span class="n">set_blinks</span><span class="p">(</span><span class="n">Intervals</span><span class="p">(</span><span class="n">Intervals</span><span class="o">.</span><span class="n">from_mask</span><span class="p">(</span><span class="n">extended</span> <span class="o">&amp;</span> <span class="o">~</span><span class="n">excl</span><span class="p">)</span><span class="o">.</span><span class="n">intervals</span><span class="p">,</span>
                                  <span class="s2">"samples"</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">eye</span><span class="si">}</span><span class="s2">_pupil_blinks"</span><span class="p">),</span>
                        <span class="n">eyes</span><span class="o">=</span><span class="p">[</span><span class="n">eye</span><span class="p">],</span> <span class="n">variables</span><span class="o">=</span><span class="p">[</span><span class="s2">"pupil"</span><span class="p">])</span>

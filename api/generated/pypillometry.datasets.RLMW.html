@@ -554,6 +554,12 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.tune_post_margins.html">tune_post_margins</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.BlinkTuneResult.html">BlinkTuneResult</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.PostMarginResult.html">PostMarginResult</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.kink_curves.html">kink_curves</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.clean_kink_curves.html">clean_kink_curves</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.kink_thresholds.html">kink_thresholds</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.kink_margins.html">kink_margins</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.KinkCheck.html">KinkCheck</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.KinkEye.html">KinkEye</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.pupil_kernel.html">pupil_kernel</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.pupil_kernel_t.html">pupil_kernel_t</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.pupil_get_max_duration.html">pupil_get_max_duration</a></li>
@@ -1397,12 +1403,10 @@ preprocessed recordings are written there and <a class="reference internal" href
 them; without, they are preprocessed again at each <a class="reference internal" href="#pypillometry.datasets.RLMW.load" title="pypillometry.datasets.RLMW.load"><code class="xref py py-meth docutils literal notranslate"><span class="pre">load()</span></code></a>.</p>
 <p>The cache folder is used as it is: recordings that are already
 there (or were excluded before) are not preprocessed again, even if
-the arguments or <a class="reference internal" href="#pypillometry.datasets.RLMW.preprocess" title="pypillometry.datasets.RLMW.preprocess"><code class="xref py py-meth docutils literal notranslate"><span class="pre">preprocess()</span></code></a> changed. A warning says so if
+the arguments, <a class="reference internal" href="#pypillometry.datasets.RLMW.preprocess" title="pypillometry.datasets.RLMW.preprocess"><code class="xref py py-meth docutils literal notranslate"><span class="pre">preprocess()</span></code></a> or the fixes (see
+<a class="reference internal" href="pypillometry.datasets.fix.html#pypillometry.datasets.fix" title="pypillometry.datasets.fix"><code class="xref py py-func docutils literal notranslate"><span class="pre">fix()</span></code></a>) changed. A warning says so if
 the arguments differ from those the folder was made with. Use a new
-folder or <code class="docutils literal notranslate"><span class="pre">overwrite=True</span></code> after changes. Only the fixes (see
-<a class="reference internal" href="pypillometry.datasets.fix.html#pypillometry.datasets.fix" title="pypillometry.datasets.fix"><code class="xref py py-func docutils literal notranslate"><span class="pre">fix()</span></code></a>) are checked: a recording whose
-fixes were added, removed or changed (their source code; not that of
-functions they call) is preprocessed again.</p>
+folder or <code class="docutils literal notranslate"><span class="pre">overwrite=True</span></code> after changes.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1411,7 +1415,8 @@ functions they call) is preprocessed again.</p>
 <code class="docutils literal notranslate"><span class="pre">exclusions.csv</span></code> (the recordings excluded while preprocessing)
 and <code class="docutils literal notranslate"><span class="pre">settings.json</span></code> (the arguments)</p></li>
 <li><p><strong>overwrite</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – delete the preprocessed recordings in <cite>cache</cite> and preprocess
-all again</p></li>
+them again; with a selection (see <a class="reference internal" href="#pypillometry.datasets.RLMW.select" title="pypillometry.datasets.RLMW.select"><code class="xref py py-meth docutils literal notranslate"><span class="pre">select()</span></code></a>), only the
+selected recordings (the rest of the folder is kept)</p></li>
 <li><p><strong>n_jobs</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – number of recordings preprocessed at the same time (in separate
 processes; also with a dataset class defined in a notebook, but
 the dataset must not hold objects that cannot be copied, such as

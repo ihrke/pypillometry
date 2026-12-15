@@ -16,10 +16,12 @@
    .. autosummary::
       :nosignatures:
    
+      ~PupilNamespace.blinks_check_kink
       ~PupilNamespace.blinks_couple_eyes
       ~PupilNamespace.blinks_detect
       ~PupilNamespace.blinks_detect_partial
       ~PupilNamespace.blinks_extend_adaptive
+      ~PupilNamespace.blinks_extend_kink
       ~PupilNamespace.blinks_interpolate
       ~PupilNamespace.blinks_merge_close
       ~PupilNamespace.blinks_optimize_parameters

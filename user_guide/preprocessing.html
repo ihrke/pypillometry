@@ -526,6 +526,12 @@ distorted as the eyelid covers the pupil.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="../api/generated/pypillometry.eyedata.pupil.PupilNamespace.html#pypillometry.eyedata.pupil.PupilNamespace.blinks_extend_adaptive" title="pypillometry.eyedata.pupil.PupilNamespace.blinks_extend_adaptive"><code class="xref py py-obj docutils literal notranslate"><span class="pre">EyeData.pupil.blinks_extend_adaptive</span></code></a></p></td>
 <td><p>Extend the blinks to cover slow openings of the lid, with a margin tuned for each part of the recording.</p></td>
 </tr>
+<tr class="row-even"><td><p><a class="reference internal" href="../api/generated/pypillometry.eyedata.pupil.PupilNamespace.html#pypillometry.eyedata.pupil.PupilNamespace.blinks_extend_kink" title="pypillometry.eyedata.pupil.PupilNamespace.blinks_extend_kink"><code class="xref py py-obj docutils literal notranslate"><span class="pre">EyeData.pupil.blinks_extend_kink</span></code></a></p></td>
+<td><p>Extend each blink to the end of its reopening, found from the kink of the interpolation where it meets the data again.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="../api/generated/pypillometry.eyedata.pupil.PupilNamespace.html#pypillometry.eyedata.pupil.PupilNamespace.blinks_check_kink" title="pypillometry.eyedata.pupil.PupilNamespace.blinks_check_kink"><code class="xref py py-obj docutils literal notranslate"><span class="pre">EyeData.pupil.blinks_check_kink</span></code></a></p></td>
+<td><p>Check whether slow reopenings after blinks are a problem in the data: how many blinks <code class="xref py py-meth docutils literal notranslate"><span class="pre">blinks_extend_kink()</span></code> would extend beyond their detected end, and by how much.</p></td>
+</tr>
 <tr class="row-even"><td><p><a class="reference internal" href="../api/generated/pypillometry.eyedata.pupil.PupilNamespace.html#pypillometry.eyedata.pupil.PupilNamespace.blinks_couple_eyes" title="pypillometry.eyedata.pupil.PupilNamespace.blinks_couple_eyes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">EyeData.pupil.blinks_couple_eyes</span></code></a></p></td>
 <td><p>Mask each blink in both eyes.</p></td>
 </tr>
@@ -589,7 +595,12 @@ method:</p>
 <p>When the lid opens slowly after blinks (the signal climbs back over a few
 hundred ms after the dropout),
 <a class="reference internal" href="../api/generated/pypillometry.eyedata.pupil.PupilNamespace.html#pypillometry.eyedata.pupil.PupilNamespace.blinks_extend_adaptive" title="pypillometry.eyedata.pupil.PupilNamespace.blinks_extend_adaptive"><code class="xref py py-meth docutils literal notranslate"><span class="pre">blinks_extend_adaptive()</span></code></a> extends the blinks by a margin
-that is tuned on transplanted blinks and can change over the recording.</p>
+that is tuned on transplanted blinks and can change over the recording.
+<a class="reference internal" href="../api/generated/pypillometry.eyedata.pupil.PupilNamespace.html#pypillometry.eyedata.pupil.PupilNamespace.blinks_extend_kink" title="pypillometry.eyedata.pupil.PupilNamespace.blinks_extend_kink"><code class="xref py py-meth docutils literal notranslate"><span class="pre">blinks_extend_kink()</span></code></a> extends each blink on its own,
+until the data after it no longer rise faster than the pupil does in clean
+stretches of the recording.
+<a class="reference internal" href="../api/generated/pypillometry.eyedata.pupil.PupilNamespace.html#pypillometry.eyedata.pupil.PupilNamespace.blinks_check_kink" title="pypillometry.eyedata.pupil.PupilNamespace.blinks_check_kink"><code class="xref py py-meth docutils literal notranslate"><span class="pre">blinks_check_kink()</span></code></a> shows whether slow reopenings are
+a problem in a recording at all.</p>
 <p>In binocular data, <a class="reference internal" href="../api/generated/pypillometry.eyedata.pupil.PupilNamespace.html#pypillometry.eyedata.pupil.PupilNamespace.blinks_couple_eyes" title="pypillometry.eyedata.pupil.PupilNamespace.blinks_couple_eyes"><code class="xref py py-meth docutils literal notranslate"><span class="pre">blinks_couple_eyes()</span></code></a> masks each
 blink in both eyes, so that no artifact stays in the eye whose blink was
 found shorter or not at all.</p>

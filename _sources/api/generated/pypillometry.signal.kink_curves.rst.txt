@@ -1,0 +1,6 @@
+﻿kink\_curves
+============
+
+.. currentmodule:: pypillometry.signal
+
+.. autofunction:: kink_curves

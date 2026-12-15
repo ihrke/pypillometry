@@ -1,0 +1,6 @@
+﻿kink\_thresholds
+================
+
+.. currentmodule:: pypillometry.signal
+
+.. autofunction:: kink_thresholds

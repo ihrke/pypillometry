@@ -1,0 +1,6 @@
+﻿kink\_margins
+=============
+
+.. currentmodule:: pypillometry.signal
+
+.. autofunction:: kink_margins

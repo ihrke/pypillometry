@@ -1,0 +1,24 @@
+﻿KinkEye
+=======
+
+.. currentmodule:: pypillometry.signal
+
+.. autoclass:: KinkEye
+   :members:
+   :inherited-members:
+   :show-inheritance:
+
+   
+   
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+      :nosignatures:
+   
+      ~KinkEye.summary
+   
+   
+
+
+   .. rubric:: Details

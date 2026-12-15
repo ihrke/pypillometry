@@ -963,6 +963,8 @@ window.runMermaid = runMermaid;</script>
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/generated/pypillometry.sim.Simulation.html#pypillometry.sim.Simulation.blinks">blinks() (pypillometry.sim.Simulation method)</a>
 </li>
+      <li><a href="api/generated/pypillometry.eyedata.pupil.PupilNamespace.html#pypillometry.eyedata.pupil.PupilNamespace.blinks_check_kink">blinks_check_kink() (pypillometry.eyedata.pupil.PupilNamespace method)</a>
+</li>
       <li><a href="api/generated/pypillometry.eyedata.pupil.PupilNamespace.html#pypillometry.eyedata.pupil.PupilNamespace.blinks_couple_eyes">blinks_couple_eyes() (pypillometry.eyedata.pupil.PupilNamespace method)</a>
 </li>
       <li><a href="api/generated/pypillometry.eyedata.pupil.PupilNamespace.html#pypillometry.eyedata.pupil.PupilNamespace.blinks_detect">blinks_detect() (pypillometry.eyedata.pupil.PupilNamespace method)</a>
@@ -970,6 +972,8 @@ window.runMermaid = runMermaid;</script>
       <li><a href="api/generated/pypillometry.eyedata.pupil.PupilNamespace.html#pypillometry.eyedata.pupil.PupilNamespace.blinks_detect_partial">blinks_detect_partial() (pypillometry.eyedata.pupil.PupilNamespace method)</a>
 </li>
       <li><a href="api/generated/pypillometry.eyedata.pupil.PupilNamespace.html#pypillometry.eyedata.pupil.PupilNamespace.blinks_extend_adaptive">blinks_extend_adaptive() (pypillometry.eyedata.pupil.PupilNamespace method)</a>
+</li>
+      <li><a href="api/generated/pypillometry.eyedata.pupil.PupilNamespace.html#pypillometry.eyedata.pupil.PupilNamespace.blinks_extend_kink">blinks_extend_kink() (pypillometry.eyedata.pupil.PupilNamespace method)</a>
 </li>
       <li><a href="api/generated/pypillometry.eyedata.pupil.PupilNamespace.html#pypillometry.eyedata.pupil.PupilNamespace.blinks_interpolate">blinks_interpolate() (pypillometry.eyedata.pupil.PupilNamespace method)</a>
 </li>
@@ -1023,6 +1027,8 @@ window.runMermaid = runMermaid;</script>
         <li><a href="api/generated/pypillometry.datasets.RobisonBrewer2022.html#pypillometry.datasets.RobisonBrewer2022.cite">(pypillometry.datasets.RobisonBrewer2022 method)</a>
 </li>
       </ul></li>
+      <li><a href="api/generated/pypillometry.signal.clean_kink_curves.html#pypillometry.signal.clean_kink_curves">clean_kink_curves() (in module pypillometry.signal)</a>
+</li>
       <li><a href="api/generated/pypillometry.signal.clean_stretches.html#pypillometry.signal.clean_stretches">clean_stretches() (in module pypillometry.signal)</a>
 </li>
       <li><a href="api/generated/pypillometry.EyeDataDict.html#pypillometry.EyeDataDict.clear">clear() (pypillometry.EyeDataDict method)</a>
@@ -1354,6 +1360,8 @@ window.runMermaid = runMermaid;</script>
 </li>
       </ul></li>
       <li><a href="api/generated/pypillometry.ExperimentalSetup.html#pypillometry.ExperimentalSetup">ExperimentalSetup (class in pypillometry)</a>
+</li>
+      <li><a href="api/generated/pypillometry.signal.KinkEye.html#pypillometry.signal.KinkEye.extension_ms">extension_ms (pypillometry.signal.KinkEye property)</a>
 </li>
       <li><a href="api/generated/pypillometry.signal.extract_blink_artifacts.html#pypillometry.signal.extract_blink_artifacts">extract_blink_artifacts() (in module pypillometry.signal)</a>
 </li>
@@ -1973,6 +1981,16 @@ window.runMermaid = runMermaid;</script>
         <li><a href="api/generated/pypillometry.Table.html#pypillometry.Table.keys">(pypillometry.Table method)</a>
 </li>
       </ul></li>
+      <li><a href="api/generated/pypillometry.signal.kink_curves.html#pypillometry.signal.kink_curves">kink_curves() (in module pypillometry.signal)</a>
+</li>
+      <li><a href="api/generated/pypillometry.signal.kink_margins.html#pypillometry.signal.kink_margins">kink_margins() (in module pypillometry.signal)</a>
+</li>
+      <li><a href="api/generated/pypillometry.signal.kink_thresholds.html#pypillometry.signal.kink_thresholds">kink_thresholds() (in module pypillometry.signal)</a>
+</li>
+      <li><a href="api/generated/pypillometry.signal.KinkCheck.html#pypillometry.signal.KinkCheck">KinkCheck (class in pypillometry.signal)</a>
+</li>
+      <li><a href="api/generated/pypillometry.signal.KinkEye.html#pypillometry.signal.KinkEye">KinkEye (class in pypillometry.signal)</a>
+</li>
   </ul></td>
 </tr></table>
 
@@ -2164,6 +2182,8 @@ window.runMermaid = runMermaid;</script>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/generated/pypillometry.signal.gaussmarkov.Matern.html#pypillometry.signal.gaussmarkov.Matern">Matern (class in pypillometry.signal.gaussmarkov)</a>
+</li>
+      <li><a href="api/generated/pypillometry.signal.KinkEye.html#pypillometry.signal.KinkEye.mean_kink">mean_kink (pypillometry.signal.KinkEye property)</a>
 </li>
       <li><a href="api/generated/pypillometry.Intervals.html#pypillometry.Intervals.merge">merge() (pypillometry.Intervals method)</a>
 </li>
@@ -2389,6 +2409,8 @@ window.runMermaid = runMermaid;</script>
 </li>
         <li><a href="api/generated/pypillometry.SegmentedEyeData.html#pypillometry.SegmentedEyeData.plot">(pypillometry.SegmentedEyeData method)</a>
 </li>
+        <li><a href="api/generated/pypillometry.signal.KinkCheck.html#pypillometry.signal.KinkCheck.plot">(pypillometry.signal.KinkCheck method)</a>
+</li>
         <li><a href="api/generated/pypillometry.sim.Task.html#pypillometry.sim.Task.plot">(pypillometry.sim.Task method)</a>
 </li>
         <li><a href="api/generated/pypillometry.SpatialCalibration.html#pypillometry.SpatialCalibration.plot">(pypillometry.SpatialCalibration method)</a>
@@ -2403,6 +2425,8 @@ window.runMermaid = runMermaid;</script>
       <li><a href="api/plotting.html#pypillometry.plot.PlotNamespace.plot_blinks">plot_blinks() (pypillometry.plot.PlotNamespace method)</a>
 
       <ul>
+        <li><a href="api/generated/pypillometry.signal.KinkCheck.html#pypillometry.signal.KinkCheck.plot_blinks">(pypillometry.signal.KinkCheck method)</a>
+</li>
         <li><a href="api/generated/pypillometry.sim.SimPlotNamespace.html#pypillometry.sim.SimPlotNamespace.plot_blinks">(pypillometry.sim.SimPlotNamespace method)</a>
 </li>
       </ul></li>
@@ -2941,10 +2965,10 @@ window.runMermaid = runMermaid;</script>
 </li>
       <li><a href="api/generated/pypillometry.SegmentedEyeData.html#pypillometry.SegmentedEyeData.set_se">set_se() (pypillometry.SegmentedEyeData method)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/generated/pypillometry.EyeDataDict.html#pypillometry.EyeDataDict.set_with_mask">set_with_mask() (pypillometry.EyeDataDict method)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/generated/pypillometry.EyeDataDict.html#pypillometry.EyeDataDict.setdefault">setdefault() (pypillometry.EyeDataDict method)</a>
 
       <ul>
@@ -3068,6 +3092,8 @@ window.runMermaid = runMermaid;</script>
 </li>
         <li><a href="api/generated/pypillometry.SegmentedEyeData.html#pypillometry.SegmentedEyeData.summary">(pypillometry.SegmentedEyeData method)</a>
 </li>
+        <li><a href="api/generated/pypillometry.signal.KinkEye.html#pypillometry.signal.KinkEye.summary">(pypillometry.signal.KinkEye method)</a>
+</li>
         <li><a href="api/generated/pypillometry.sim.SimEyeData.html#pypillometry.sim.SimEyeData.summary">(pypillometry.sim.SimEyeData method)</a>
 </li>
         <li><a href="api/generated/pypillometry.TimescaleGroup.html#pypillometry.TimescaleGroup.summary">(pypillometry.TimescaleGroup method)</a>
@@ -3145,6 +3171,8 @@ window.runMermaid = runMermaid;</script>
         <li><a href="api/generated/pypillometry.QualityMetric.html#pypillometry.QualityMetric.to_dict">(pypillometry.QualityMetric method)</a>
 </li>
         <li><a href="api/generated/pypillometry.QualityReport.html#pypillometry.QualityReport.to_dict">(pypillometry.QualityReport method)</a>
+</li>
+        <li><a href="api/generated/pypillometry.signal.KinkCheck.html#pypillometry.signal.KinkCheck.to_dict">(pypillometry.signal.KinkCheck method)</a>
 </li>
         <li><a href="api/generated/pypillometry.sim.Blinks.html#pypillometry.sim.Blinks.to_dict">(pypillometry.sim.Blinks method)</a>
 </li>

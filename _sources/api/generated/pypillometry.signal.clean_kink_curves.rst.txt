@@ -1,0 +1,6 @@
+﻿clean\_kink\_curves
+===================
+
+.. currentmodule:: pypillometry.signal
+
+.. autofunction:: clean_kink_curves

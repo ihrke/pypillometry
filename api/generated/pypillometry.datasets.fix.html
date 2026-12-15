@@ -554,6 +554,12 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.tune_post_margins.html">tune_post_margins</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.BlinkTuneResult.html">BlinkTuneResult</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.PostMarginResult.html">PostMarginResult</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.kink_curves.html">kink_curves</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.clean_kink_curves.html">clean_kink_curves</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.kink_thresholds.html">kink_thresholds</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.kink_margins.html">kink_margins</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.KinkCheck.html">KinkCheck</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.KinkEye.html">KinkEye</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.pupil_kernel.html">pupil_kernel</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.pupil_kernel_t.html">pupil_kernel_t</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.pupil_get_max_duration.html">pupil_get_max_duration</a></li>
@@ -734,8 +740,9 @@ are set in <code class="docutils literal notranslate"><span class="pre">preproce
 are always there. The fix is a method <code class="docutils literal notranslate"><span class="pre">fix(self,</span> <span class="pre">d)</span></code> that returns the
 recording; it can exclude it with <code class="docutils literal notranslate"><span class="pre">raise</span> <span class="pre">Exclude(&quot;reason&quot;)</span></code>.</p>
 <p>One fix per recording and checkpoint; a recording can have fixes at
-several checkpoints. <a class="reference internal" href="pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.preprocessed" title="pypillometry.datasets.Dataset.preprocessed"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Dataset.preprocessed()</span></code></a> preprocesses a
-recording again when its fixes change (see there).</p>
+several checkpoints. A cache folder of <a class="reference internal" href="pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.preprocessed" title="pypillometry.datasets.Dataset.preprocessed"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Dataset.preprocessed()</span></code></a> is
+used as it is: after changing a fix, preprocess its recordings again
+with <code class="docutils literal notranslate"><span class="pre">overwrite=True</span></code> (see there).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">

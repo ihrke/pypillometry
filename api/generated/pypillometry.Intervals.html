@@ -554,6 +554,12 @@
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.tune_post_margins.html">tune_post_margins</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.BlinkTuneResult.html">BlinkTuneResult</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.PostMarginResult.html">PostMarginResult</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.kink_curves.html">kink_curves</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.clean_kink_curves.html">clean_kink_curves</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.kink_thresholds.html">kink_thresholds</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.kink_margins.html">kink_margins</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.KinkCheck.html">KinkCheck</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.KinkEye.html">KinkEye</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.pupil_kernel.html">pupil_kernel</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.pupil_kernel_t.html">pupil_kernel_t</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pypillometry.signal.pupil_get_max_duration.html">pupil_get_max_duration</a></li>
@@ -903,24 +909,39 @@ end-exclusive)</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="pypillometry.Intervals.filter">
-<span class="sig-name descname"><span class="pre">filter</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">selector</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_duration</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_duration</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">time_range</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/intervals.html#Intervals.filter"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.Intervals.filter" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">filter</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">selector</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_duration</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_duration</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">time_range</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">conditions</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pypillometry/intervals.html#Intervals.filter"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pypillometry.Intervals.filter" title="Link to this definition">#</a></dt>
 <dd><p>Filter intervals and return a new Intervals object.</p>
-<p>This method supports multiple filtering criteria that can be combined:
-- Custom function: applied to each interval
-- Duration constraints: minimum and/or maximum duration
-- Time range: intervals must overlap with the specified range</p>
+<p>This method supports multiple filtering criteria that can be combined:</p>
+<ul class="simple">
+<li><p>Custom function: applied to each interval</p></li>
+<li><p>Boolean array: one value per interval</p></li>
+<li><p>Duration constraints: minimum and/or maximum duration</p></li>
+<li><p>Time range: intervals must overlap with the specified range</p></li>
+<li><p>Metadata: conditions on the columns of <cite>event_meta</cite></p></li>
+</ul>
 <p>All specified criteria are combined with AND logic.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>selector</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">callable</span></code></span>) – Function called as <code class="docutils literal notranslate"><span class="pre">selector(start,</span> <span class="pre">end)</span></code> for each interval that
-returns bool: True to keep the interval, False to discard it.</p></li>
+<li><p><strong>selector</strong> (<em>callable</em><em> or </em><em>boolean array</em><em>, </em><em>optional</em>) – Function called as <code class="docutils literal notranslate"><span class="pre">selector(start,</span> <span class="pre">end)</span></code> for each interval that
+returns bool: True to keep the interval, False to discard it; or
+a boolean array with one value per interval.</p></li>
 <li><p><strong>min_duration</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a></span>) – Minimum duration of intervals to keep (in current units, unless
 it carries units, e.g. <code class="docutils literal notranslate"><span class="pre">&quot;50</span> <span class="pre">ms&quot;</span></code>)</p></li>
 <li><p><strong>max_duration</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a></span>) – Maximum duration of intervals to keep (as <cite>min_duration</cite>)</p></li>
 <li><p><strong>time_range</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a></span>) – (start, end) time range (in current units, unless it carries
 units, e.g. <code class="docutils literal notranslate"><span class="pre">(1,</span> <span class="pre">2)</span> <span class="pre">*</span> <span class="pre">u.min</span></code>). Only keeps intervals that overlap with this range.
 An interval overlaps if its end &gt; range_start AND its start &lt; range_end.</p></li>
+<li><p><strong>**conditions</strong> – <p>criteria for the metadata columns (<cite>event_meta</cite>; column name =
+criterion), as in <a class="reference internal" href="pypillometry.Events.html#pypillometry.Events.filter" title="pypillometry.Events.filter"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Events.filter()</span></code></a>:</p>
+<ul>
+<li><p>a value: the column is equal to it, e.g. <code class="docutils literal notranslate"><span class="pre">cond=&quot;easy&quot;</span></code></p></li>
+<li><p>a list or set: the column is one of the values</p></li>
+<li><p>a callable: function that takes the whole column (numpy
+array) and returns a boolean array, e.g.
+<code class="docutils literal notranslate"><span class="pre">extension_ms=lambda</span> <span class="pre">x:</span> <span class="pre">x</span> <span class="pre">&gt;</span> <span class="pre">100</span></code></p></li>
+</ul>
+</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
@@ -954,6 +975,13 @@ An interval overlaps if its end &gt; range_start AND its start &lt; range_end.</
 <span class="gp">&gt;&gt;&gt; </span><span class="n">starts_at_multiple_of_100</span> <span class="o">=</span> <span class="n">intervals</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span>
 <span class="gp">... </span>    <span class="n">selector</span><span class="o">=</span><span class="k">lambda</span> <span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="p">:</span> <span class="n">start</span> <span class="o">%</span> <span class="mi">100</span> <span class="o">==</span> <span class="mi">0</span>
 <span class="gp">... </span><span class="p">)</span>
+</pre></div>
+</div>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="c1"># Filter by metadata</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">iv</span> <span class="o">=</span> <span class="n">Intervals</span><span class="p">([(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">100</span><span class="p">),</span> <span class="p">(</span><span class="mi">200</span><span class="p">,</span> <span class="mi">400</span><span class="p">)],</span> <span class="n">units</span><span class="o">=</span><span class="s2">"ms"</span><span class="p">,</span>
+<span class="gp">... </span>               <span class="n">event_meta</span><span class="o">=</span><span class="p">{</span><span class="s2">"extension_ms"</span><span class="p">:</span> <span class="p">[</span><span class="mf">20.0</span><span class="p">,</span> <span class="mf">150.0</span><span class="p">]})</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">iv</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">extension_ms</span><span class="o">=</span><span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="n">x</span> <span class="o">&gt;</span> <span class="mi">100</span><span class="p">)</span><span class="o">.</span><span class="n">intervals</span>
+<span class="go">[(200, 400)]</span>
 </pre></div>
 </div>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="c1"># Combine multiple criteria</span>

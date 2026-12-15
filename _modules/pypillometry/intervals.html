@@ -810,7 +810,7 @@ window.runMermaid = runMermaid;</script>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pypillometry.units</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">UNSET</span><span class="p">,</span> <span class="n">_has_units</span><span class="p">,</span> <span class="n">_time_values_and_units</span><span class="p">,</span> <span class="n">parse_time</span><span class="p">,</span>
                                 <span class="n">_ms_to_samples</span><span class="p">,</span> <span class="n">_samples_to_ms</span><span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pypillometry.state</span><span class="w"> </span><span class="kn">import</span> <span class="n">Stateful</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pypillometry.events</span><span class="w"> </span><span class="kn">import</span> <span class="n">_meta_dict</span><span class="p">,</span> <span class="n">_concat_meta</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pypillometry.events</span><span class="w"> </span><span class="kn">import</span> <span class="n">_meta_dict</span><span class="p">,</span> <span class="n">_concat_meta</span><span class="p">,</span> <span class="n">_meta_mask</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pypillometry.epochs</span><span class="w"> </span><span class="kn">import</span> <span class="n">Epochs</span>
 
 <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
@@ -1701,26 +1701,31 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="Intervals.filter">
 <a class="viewcode-back" href="../../api/generated/pypillometry.Intervals.html#pypillometry.Intervals.filter">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">filter</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> 
-               <span class="n">selector</span><span class="p">:</span> <span class="nb">callable</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">filter</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span>
+               <span class="n">selector</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
                <span class="n">min_duration</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                <span class="n">max_duration</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-               <span class="n">time_range</span><span class="p">:</span> <span class="nb">tuple</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Intervals'</span><span class="p">:</span>
+               <span class="n">time_range</span><span class="p">:</span> <span class="nb">tuple</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+               <span class="o">**</span><span class="n">conditions</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Intervals'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Filter intervals and return a new Intervals object.</span>
 <span class="sd">        </span>
 <span class="sd">        This method supports multiple filtering criteria that can be combined:</span>
+
 <span class="sd">        - Custom function: applied to each interval</span>
+<span class="sd">        - Boolean array: one value per interval</span>
 <span class="sd">        - Duration constraints: minimum and/or maximum duration</span>
 <span class="sd">        - Time range: intervals must overlap with the specified range</span>
+<span class="sd">        - Metadata: conditions on the columns of `event_meta`</span>
 <span class="sd">        </span>
 <span class="sd">        All specified criteria are combined with AND logic.</span>
 <span class="sd">        </span>
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
-<span class="sd">        selector : callable, optional</span>
+<span class="sd">        selector : callable or boolean array, optional</span>
 <span class="sd">            Function called as ``selector(start, end)`` for each interval that</span>
-<span class="sd">            returns bool: True to keep the interval, False to discard it.</span>
+<span class="sd">            returns bool: True to keep the interval, False to discard it; or</span>
+<span class="sd">            a boolean array with one value per interval.</span>
 <span class="sd">        min_duration : float, str or Quantity, optional</span>
 <span class="sd">            Minimum duration of intervals to keep (in current units, unless</span>
 <span class="sd">            it carries units, e.g. ``"50 ms"``)</span>
@@ -1730,6 +1735,15 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">            (start, end) time range (in current units, unless it carries</span>
 <span class="sd">            units, e.g. ``(1, 2) * u.min``). Only keeps intervals that overlap with this range.</span>
 <span class="sd">            An interval overlaps if its end &gt; range_start AND its start &lt; range_end.</span>
+<span class="sd">        **conditions</span>
+<span class="sd">            criteria for the metadata columns (`event_meta`; column name =</span>
+<span class="sd">            criterion), as in :meth:`Events.filter`:</span>
+
+<span class="sd">            - a value: the column is equal to it, e.g. ``cond="easy"``</span>
+<span class="sd">            - a list or set: the column is one of the values</span>
+<span class="sd">            - a callable: function that takes the whole column (numpy</span>
+<span class="sd">              array) and returns a boolean array, e.g.</span>
+<span class="sd">              ``extension_ms=lambda x: x &gt; 100``</span>
 <span class="sd">            </span>
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
@@ -1758,6 +1772,12 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        ...     selector=lambda start, end: start % 100 == 0</span>
 <span class="sd">        ... )</span>
 <span class="sd">        </span>
+<span class="sd">        &gt;&gt;&gt; # Filter by metadata</span>
+<span class="sd">        &gt;&gt;&gt; iv = Intervals([(0, 100), (200, 400)], units="ms",</span>
+<span class="sd">        ...                event_meta={"extension_ms": [20.0, 150.0]})</span>
+<span class="sd">        &gt;&gt;&gt; iv.filter(extension_ms=lambda x: x &gt; 100).intervals</span>
+<span class="sd">        [(200, 400)]</span>
+
 <span class="sd">        &gt;&gt;&gt; # Combine multiple criteria</span>
 <span class="sd">        &gt;&gt;&gt; filtered = intervals.filter(</span>
 <span class="sd">        ...     min_duration=50,</span>
@@ -1800,12 +1820,21 @@ window.runMermaid = runMermaid;</script>
                 <span class="n">overlaps</span> <span class="o">=</span> <span class="p">(</span><span class="n">end</span> <span class="o">&gt;</span> <span class="n">range_start</span><span class="p">)</span> <span class="ow">and</span> <span class="p">(</span><span class="n">start</span> <span class="o">&lt;</span> <span class="n">range_end</span><span class="p">)</span>
                 <span class="n">mask</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">&amp;=</span> <span class="n">overlaps</span>
         
-        <span class="c1"># Apply custom selector function</span>
+        <span class="c1"># Apply custom selector function or boolean array</span>
         <span class="k">if</span> <span class="n">selector</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="k">if</span> <span class="ow">not</span> <span class="nb">callable</span><span class="p">(</span><span class="n">selector</span><span class="p">):</span>
-                <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"selector must be callable, got </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">selector</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-            <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">intervals</span><span class="p">):</span>
-                <span class="n">mask</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">&amp;=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">selector</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="p">))</span>
+            <span class="k">if</span> <span class="nb">callable</span><span class="p">(</span><span class="n">selector</span><span class="p">):</span>
+                <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">intervals</span><span class="p">):</span>
+                    <span class="n">mask</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">&amp;=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">selector</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="p">))</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">sel</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">selector</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">sel</span><span class="o">.</span><span class="n">dtype</span> <span class="o">!=</span> <span class="nb">bool</span> <span class="ow">or</span> <span class="n">sel</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="n">mask</span><span class="o">.</span><span class="n">shape</span><span class="p">:</span>
+                    <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">"selector must be callable or a boolean array with one "</span>
+                                    <span class="sa">f</span><span class="s2">"value per interval (</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">mask</span><span class="p">)</span><span class="si">}</span><span class="s2">), got </span><span class="si">{</span><span class="n">selector</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+                <span class="n">mask</span> <span class="o">&amp;=</span> <span class="n">sel</span>
+
+        <span class="c1"># Apply the conditions on the metadata</span>
+        <span class="k">if</span> <span class="n">conditions</span><span class="p">:</span>
+            <span class="n">mask</span> <span class="o">&amp;=</span> <span class="n">_meta_mask</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">event_meta</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">mask</span><span class="p">),</span> <span class="n">conditions</span><span class="p">,</span> <span class="s2">"interval"</span><span class="p">)</span>
         
         <span class="c1"># Build filtered data using boolean mask</span>
         <span class="n">indices</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">mask</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>

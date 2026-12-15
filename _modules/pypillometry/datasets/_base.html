@@ -1433,12 +1433,10 @@ window.runMermaid = runMermaid;</script>
 
 <span class="sd">        The cache folder is used as it is: recordings that are already</span>
 <span class="sd">        there (or were excluded before) are not preprocessed again, even if</span>
-<span class="sd">        the arguments or :meth:`preprocess` changed. A warning says so if</span>
+<span class="sd">        the arguments, :meth:`preprocess` or the fixes (see</span>
+<span class="sd">        :func:`~pypillometry.datasets.fix`) changed. A warning says so if</span>
 <span class="sd">        the arguments differ from those the folder was made with. Use a new</span>
-<span class="sd">        folder or ``overwrite=True`` after changes. Only the fixes (see</span>
-<span class="sd">        :func:`~pypillometry.datasets.fix`) are checked: a recording whose</span>
-<span class="sd">        fixes were added, removed or changed (their source code; not that of</span>
-<span class="sd">        functions they call) is preprocessed again.</span>
+<span class="sd">        folder or ``overwrite=True`` after changes.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
@@ -1449,7 +1447,8 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">            and ``settings.json`` (the arguments)</span>
 <span class="sd">        overwrite : bool, optional</span>
 <span class="sd">            delete the preprocessed recordings in `cache` and preprocess</span>
-<span class="sd">            all again</span>
+<span class="sd">            them again; with a selection (see :meth:`select`), only the</span>
+<span class="sd">            selected recordings (the rest of the folder is kept)</span>
 <span class="sd">        n_jobs : int, optional</span>
 <span class="sd">            number of recordings preprocessed at the same time (in separate</span>
 <span class="sd">            processes; also with a dataset class defined in a notebook, but</span>
@@ -1575,17 +1574,6 @@ window.runMermaid = runMermaid;</script>
             <span class="n">hit</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_fix_for</span><span class="p">(</span><span class="n">subject</span><span class="p">,</span> <span class="n">task</span><span class="p">,</span> <span class="n">at</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">hit</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="n">out</span><span class="p">[</span><span class="n">at</span><span class="p">]</span> <span class="o">=</span> <span class="n">hit</span>
-        <span class="k">return</span> <span class="n">out</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">_fix_hashes</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">subject</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">task</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
-<span class="w">        </span><span class="sd">"""at -&gt; "name:hash of the source" of the fixes of a recording</span>
-<span class="sd">        (as stored in the cache folder)."""</span>
-        <span class="n">fixes</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_class_fixes</span><span class="p">()</span>
-        <span class="n">out</span> <span class="o">=</span> <span class="p">{}</span>
-        <span class="k">for</span> <span class="n">at</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_fixes_of</span><span class="p">(</span><span class="n">subject</span><span class="p">,</span> <span class="n">task</span><span class="p">):</span>
-            <span class="n">hit</span> <span class="o">=</span> <span class="n">fixes</span><span class="o">.</span><span class="n">get</span><span class="p">((</span><span class="n">subject</span><span class="p">,</span> <span class="n">task</span><span class="p">,</span> <span class="n">at</span><span class="p">))</span> <span class="ow">or</span> <span class="n">fixes</span><span class="o">.</span><span class="n">get</span><span class="p">((</span><span class="n">subject</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="n">at</span><span class="p">))</span>
-            <span class="k">if</span> <span class="n">hit</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-                <span class="n">out</span><span class="p">[</span><span class="n">at</span><span class="p">]</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">hit</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2">:</span><span class="si">{</span><span class="n">_fixes</span><span class="o">.</span><span class="n">fix_hash</span><span class="p">(</span><span class="n">hit</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span><span class="si">}</span><span class="s2">"</span>
         <span class="k">return</span> <span class="n">out</span>
 
 <div class="viewcode-block" id="Dataset.fixes">
