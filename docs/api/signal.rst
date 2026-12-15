@@ -106,6 +106,21 @@ transplanted blinks (see
    BlinkTuneResult
    PostMarginResult
 
+The margins after blinks of
+:meth:`d.pupil.blinks_extend_kink() <pypillometry.eyedata.pupil.PupilNamespace.blinks_extend_kink>`
+come from the kink of a straight line over each blink where it meets the
+data, compared with the kinks in clean stretches.
+
+.. autosummary::
+   :toctree: generated
+   :template: function.rst
+   :nosignatures:
+
+   kink_curves
+   clean_kink_curves
+   kink_thresholds
+   kink_margins
+
 Pupil response
 --------------
 
