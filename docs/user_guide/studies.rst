@@ -57,7 +57,9 @@ Options (all optional, as class attributes; see :class:`Dataset`):
       }
 
 - **tables**: ``tables = {"demographics": {"path": "demographics.csv"}}``
-  (options for reading them and for the subject IDs: see :class:`Dataset`);
+  (options for reading them and for the subject IDs: see :class:`Dataset`;
+  for files that need more, override :meth:`~Dataset.read_table` or
+  :meth:`~Dataset.read_trials`);
   ``participants_table`` names the one for :meth:`~Dataset.participants`
 - **trials**: ``trials_tables = {task: table name}``, or one file per
   subject: ``{task: {"pattern": "beh/{subject}.csv"}}``
