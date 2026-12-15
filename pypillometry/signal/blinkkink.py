@@ -553,5 +553,5 @@ class KinkCheck:
         kwargs.setdefault("pad", (200, float(res.margins_ms[-1])))
         kwargs.setdefault("show_index", True)
         return d.plot.plot_intervals(sel, eyes=eye, variables="pupil",
-                                     highlight=[True, extension],
+                                     highlight=[sel, extension],
                                      highlight_color=["lightblue", "orange"], **kwargs)
