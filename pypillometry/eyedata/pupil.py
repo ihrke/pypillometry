@@ -39,6 +39,7 @@ import numpy as np
 if TYPE_CHECKING:
     from .eyedata import EyeData
     from ..signal.spectral import Spectrum
+    from ..signal.blinkkink import KinkCheck
 
 
 #: parameters of the methods of ``blinks_interpolate()`` and their defaults
@@ -2429,7 +2430,7 @@ class PupilNamespace(Namespace["EyeData"]):
     def blinks_check_kink(self, eyes=[], k: float=4, max_margin: float=400,
                           slope_window="auto", n_clean: int=150, clearance: float=200,
                           mode: str="multiplicative", fallback: bool=True,
-                          seed=None) -> "blinkkink.KinkCheck":
+                          seed=None) -> "KinkCheck":
         """
         Check whether slow reopenings after blinks are a problem in the
         data: how many blinks :meth:`blinks_extend_kink` would extend
