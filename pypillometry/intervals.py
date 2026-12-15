@@ -9,7 +9,7 @@ from pypillometry.convenience import requires_package, normalize_unit
 from pypillometry.units import (UNSET, _has_units, _time_values_and_units, parse_time,
                                 _ms_to_samples, _samples_to_ms)
 from pypillometry.state import Stateful
-from pypillometry.events import _meta_dict, _concat_meta
+from pypillometry.events import _meta_dict, _concat_meta, _meta_mask
 from pypillometry.epochs import Epochs
 
 if TYPE_CHECKING:
@@ -872,26 +872,31 @@ class Intervals(Stateful):
             "units": self.units
         }
 
-    def filter(self, 
-               selector: callable = None,
+    def filter(self,
+               selector=None,
                min_duration: float = None,
                max_duration: float = None,
-               time_range: tuple = None) -> 'Intervals':
+               time_range: tuple = None,
+               **conditions) -> 'Intervals':
         """
         Filter intervals and return a new Intervals object.
         
         This method supports multiple filtering criteria that can be combined:
+
         - Custom function: applied to each interval
+        - Boolean array: one value per interval
         - Duration constraints: minimum and/or maximum duration
         - Time range: intervals must overlap with the specified range
+        - Metadata: conditions on the columns of `event_meta`
         
         All specified criteria are combined with AND logic.
         
         Parameters
         ----------
-        selector : callable, optional
+        selector : callable or boolean array, optional
             Function called as ``selector(start, end)`` for each interval that
-            returns bool: True to keep the interval, False to discard it.
+            returns bool: True to keep the interval, False to discard it; or
+            a boolean array with one value per interval.
         min_duration : float, str or Quantity, optional
             Minimum duration of intervals to keep (in current units, unless
             it carries units, e.g. ``"50 ms"``)
@@ -901,6 +906,15 @@ class Intervals(Stateful):
             (start, end) time range (in current units, unless it carries
             units, e.g. ``(1, 2) * u.min``). Only keeps intervals that overlap with this range.
             An interval overlaps if its end > range_start AND its start < range_end.
+        **conditions
+            criteria for the metadata columns (`event_meta`; column name =
+            criterion), as in :meth:`Events.filter`:
+
+            - a value: the column is equal to it, e.g. ``cond="easy"``
+            - a list or set: the column is one of the values
+            - a callable: function that takes the whole column (numpy
+              array) and returns a boolean array, e.g.
+              ``extension_ms=lambda x: x > 100``
             
         Returns
         -------
@@ -929,6 +943,12 @@ class Intervals(Stateful):
         ...     selector=lambda start, end: start % 100 == 0
         ... )
         
+        >>> # Filter by metadata
+        >>> iv = Intervals([(0, 100), (200, 400)], units="ms",
+        ...                event_meta={"extension_ms": [20.0, 150.0]})
+        >>> iv.filter(extension_ms=lambda x: x > 100).intervals
+        [(200, 400)]
+
         >>> # Combine multiple criteria
         >>> filtered = intervals.filter(
         ...     min_duration=50,
@@ -971,12 +991,21 @@ class Intervals(Stateful):
                 overlaps = (end > range_start) and (start < range_end)
                 mask[i] &= overlaps
         
-        # Apply custom selector function
+        # Apply custom selector function or boolean array
         if selector is not None:
-            if not callable(selector):
-                raise TypeError(f"selector must be callable, got {type(selector)}")
-            for i, (start, end) in enumerate(self.intervals):
-                mask[i] &= bool(selector(start, end))
+            if callable(selector):
+                for i, (start, end) in enumerate(self.intervals):
+                    mask[i] &= bool(selector(start, end))
+            else:
+                sel = np.asarray(selector)
+                if sel.dtype != bool or sel.shape != mask.shape:
+                    raise TypeError("selector must be callable or a boolean array with one "
+                                    f"value per interval ({len(mask)}), got {selector!r}")
+                mask &= sel
+
+        # Apply the conditions on the metadata
+        if conditions:
+            mask &= _meta_mask(self.event_meta, len(mask), conditions, "interval")
         
         # Build filtered data using boolean mask
         indices = np.where(mask)[0]
