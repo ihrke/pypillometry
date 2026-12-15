@@ -267,6 +267,10 @@ def fit(model, signal=None, fs=None, vg=None, which="signal", method="L-BFGS-B",
             raise ValueError("which='variogram' needs vg")
         if "vg_method" in kw:
             kw["method"] = kw.pop("vg_method")
-    opt = minimize(lambda th: neg_objective(th, model, which, signal, fs, vg, **kw),
+    # the signal objective per observation: summed over many observations,
+    # its gradient makes the first step of the optimiser far too long
+    scale = float(max(n_obs, 1)) if n_obs is not None else 1.0
+    opt = minimize(lambda th: neg_objective(th, model, which, signal, fs, vg, **kw) / scale,
                    model.theta, method=method, options=options)
+    opt.fun = opt.fun * scale
     return FitResult(model.from_theta(opt.x), float(-opt.fun), which, opt, n_obs)
