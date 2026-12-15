@@ -202,6 +202,7 @@ class TestNamespaceInplace:
                   "blinks_merge_close": {}, "blinks_couple_eyes": {},
                   "blinks_interpolate": {},
                   "blinks_extend_adaptive": dict(kernel=None, sites=3, clearance=0, seed=1),
+                  "blinks_extend_kink": dict(n_clean=20, clearance=0, seed=1),
                   "estimate_baseline": {}, "estimate_response": {},
                   "correct_foreshortening": {}},
         "gaze": {"mask_divergences": {}, "mask_offscreen": {}},
