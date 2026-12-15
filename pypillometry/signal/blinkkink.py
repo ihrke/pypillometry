@@ -14,13 +14,21 @@ longer larger than those in clean stretches of the same recording.
 
 All functions work on plain numpy arrays, in samples.
 """
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
 import numpy as np
 from loguru import logger
 
 from .transplant import _missing, clean_stretches, place_blink_artifacts
 from .autotune import NoCleanSignal
 
-__all__ = ["kink_curves", "clean_kink_curves", "kink_thresholds", "kink_margins"]
+if TYPE_CHECKING:
+    from matplotlib.figure import Figure
+    from ..intervals import Intervals
+
+__all__ = ["kink_curves", "clean_kink_curves", "kink_thresholds", "kink_margins",
+           "KinkCheck", "KinkEye"]
 
 # MAD -> SD for normal data
 _MAD_SD = 1.4826
@@ -198,7 +206,8 @@ def kink_curves(sy, blinks, fs, max_margin, width, unusable=None, level_window=N
 
 def clean_kink_curves(sy, blinks, fs, max_margin, width, n_clean=150, clearance=0,
                       unusable=None, level_window=None, mode="multiplicative",
-                      blink_val=0, min_clean=None, seed=None) -> np.ndarray:
+                      blink_val=0, min_clean=None, seed=None, return_donors=False
+                      ) -> np.ndarray | tuple[np.ndarray, np.ndarray]:
     """
     The kinks of :func:`kink_curves` where there is no blink: the gaps of
     randomly chosen `blinks` (from their start to the end of their core)
@@ -219,11 +228,16 @@ def clean_kink_curves(sy, blinks, fs, max_margin, width, n_clean=150, clearance=
         least 10)
     seed : int or np.random.Generator, optional
         seed of the random numbers
+    return_donors : bool
+        also return the index (in `blinks`) of the blink whose gap was
+        used for each row
 
     Returns
     -------
     np.ndarray
         kinks (n_gaps x (max_margin + 1)), per 100 ms
+    np.ndarray
+        with `return_donors`: the index of the blink of each row
 
     Raises
     ------
@@ -241,7 +255,8 @@ def clean_kink_curves(sy, blinks, fs, max_margin, width, n_clean=150, clearance=
         bad = bad | np.asarray(unusable, dtype=bool)
     ends = _core_ends(sy, blinks, blink_val)
     dirty = bad | (_occupied_counts(blinks, ends, n_m, n) > 0)
-    gaps = (ends - blinks[:, 0])[rng.permutation(len(blinks))[:n_clean]]
+    donors = rng.permutation(len(blinks))[:n_clean]
+    gaps = (ends - blinks[:, 0])[donors]
     pre = max(width, level_window)
     lengths = pre + gaps + n_m - 1 + width
     stretches = clean_stretches(dirty, int(clearance), int(lengths.min()) if len(lengths) else 1)
@@ -262,6 +277,8 @@ def clean_kink_curves(sy, blinks, fs, max_margin, width, n_clean=150, clearance=
         valid[p:p + lengths[g]] = ~dirty[p:p + lengths[g]]
         valid[a:c] = False
         out[r] = _kink_curve(sy, valid, a, c, n_m, width, level_window, fs, mode)
+    if return_donors:
+        return out, donors[places[:, 1]]
     return out
 
 
@@ -329,3 +346,212 @@ def kink_margins(curves, thresholds) -> np.ndarray:
     margins = np.where(above.any(axis=1), np.minimum(last + 1, n_m - 1), 0)
     margins[np.isnan(curves).all(axis=1)] = -1
     return margins
+
+
+def _pct(x) -> float:
+    """share of True in `x` (%), NaN if empty"""
+    x = np.asarray(x)
+    return float(100 * x.mean()) if x.size else float("nan")
+
+
+@dataclass(repr=False)
+class KinkEye:
+    """
+    Result of :meth:`~pypillometry.eyedata.pupil.PupilNamespace.blinks_check_kink`
+    for one eye.
+
+    Attributes
+    ----------
+    blinks : Intervals
+        the detected blinks (ms), with the metadata ``extension_ms`` (how
+        far :meth:`~pypillometry.eyedata.pupil.PupilNamespace.blinks_extend_kink`
+        extends them beyond their end; NaN for blinks without signal
+        before them) and ``margin_ms`` (the margin after the end of the
+        core)
+    clean_extension_ms : np.ndarray
+        the same extensions for the gaps in clean stretches (chance), with
+        the end of the blink whose gap was used
+    margins_ms : np.ndarray
+        the margins after the cores at which the kinks are computed
+    mean_kink : np.ndarray
+        mean kink of the blinks at each margin (per 100 ms; % of the level
+        in multiplicative mode)
+    clean_median : np.ndarray
+        median kink in the clean stretches at each margin
+    threshold : np.ndarray
+        threshold of the kink at each margin
+    threshold_from : str
+        the eye whose clean stretches gave the threshold (another eye with
+        the fallback)
+    """
+    blinks: "Intervals"
+    clean_extension_ms: np.ndarray
+    margins_ms: np.ndarray
+    mean_kink: np.ndarray
+    clean_median: np.ndarray
+    threshold: np.ndarray
+    threshold_from: str
+
+    @property
+    def extension_ms(self) -> np.ndarray:
+        """extension of each blink beyond its detected end (ms)"""
+        return np.asarray(self.blinks.event_meta["extension_ms"], dtype=float)
+
+    def summary(self) -> dict[str, float]:
+        """
+        The numbers of the check: ``n_blinks``, ``extended_pct`` (% of the
+        blinks with signal before them that are extended), ``expected_pct``
+        (% of the clean gaps extended: chance), ``excess_pct`` (their
+        difference), ``median_extension_ms`` and ``p90_extension_ms`` (of
+        the extended blinks).
+        """
+        ext = self.extension_ms
+        ext = ext[np.isfinite(ext)]
+        on = ext[ext > 0]
+        extended, expected = _pct(ext > 0), _pct(self.clean_extension_ms > 0)
+        return dict(n_blinks=len(self.blinks), extended_pct=extended,
+                    expected_pct=expected, excess_pct=extended - expected,
+                    median_extension_ms=float(np.median(on)) if on.size else 0.0,
+                    p90_extension_ms=float(np.percentile(on, 90)) if on.size else 0.0)
+
+
+@dataclass(repr=False)
+class KinkCheck:
+    """
+    Result of :meth:`~pypillometry.eyedata.pupil.PupilNamespace.blinks_check_kink`:
+    how many blinks :meth:`~pypillometry.eyedata.pupil.PupilNamespace.blinks_extend_kink`
+    would extend beyond their detected end, and by how much.
+
+    Attributes
+    ----------
+    eyes : dict
+        one :class:`KinkEye` per eye (e.g., ``"left"``)
+    k : float
+        the `k` of the check
+    """
+    eyes: dict
+    k: float
+
+    def __getitem__(self, eye) -> KinkEye:
+        return self.eyes[eye]
+
+    def to_dict(self) -> dict[str, dict[str, float]]:
+        """the summary of each eye (see :meth:`KinkEye.summary`), by eye"""
+        return {eye: res.summary() for eye, res in self.eyes.items()}
+
+    def __repr__(self) -> str:
+        lines = [f"KinkCheck (k={self.k:g})"]
+        for eye, s in self.to_dict().items():
+            lines.append(f"  {eye}: {s['extended_pct']:.0f}% of {s['n_blinks']} blinks "
+                         f"extended beyond their detected end (median "
+                         f"+{s['median_extension_ms']:.0f} ms, 90% +{s['p90_extension_ms']:.0f} "
+                         f"ms); {s['expected_pct']:.0f}% expected by chance")
+        return "\n".join(lines)
+
+    def plot(self, eyes=None, figsize=None) -> "Figure":
+        """
+        Overview, one row per eye: the extensions beyond the detected ends
+        of the blinks and of the clean gaps (chance), and the mean kink of
+        the blinks against the margin with the median of the clean kinks
+        and the threshold (a mean kink above the threshold far out: most
+        blinks reopen slowly; below it early while many blinks are
+        extended: some blinks do).
+
+        Parameters
+        ----------
+        eyes : str or list, optional
+            eyes to plot; default all
+        figsize : tuple, optional
+            size of the figure
+
+        Returns
+        -------
+        matplotlib.figure.Figure
+        """
+        import matplotlib.pyplot as plt
+        eyes = list(self.eyes) if eyes is None else [eyes] if isinstance(eyes, str) else list(eyes)
+        fig, axs = plt.subplots(len(eyes), 2, squeeze=False,
+                                figsize=figsize or (11, 3.6 * len(eyes)))
+        for row, eye in zip(axs, eyes):
+            res, s = self.eyes[eye], self.eyes[eye].summary()
+            ext = res.extension_ms
+            ext = ext[np.isfinite(ext)]
+            top = max(10.0, float(np.nanmax(np.r_[ext, res.clean_extension_ms, 0])))
+            bins = np.linspace(0, top, 25)
+            for x, col, lab in [(ext, "C3", "blinks"), (res.clean_extension_ms, "0.5", "clean gaps")]:
+                w = np.full(len(x), 100 / max(1, len(x)))
+                row[0].hist(x[x > 0], bins, weights=w[x > 0], histtype="step", lw=2,
+                            color=col, label=f"{lab}: {_pct(x > 0):.0f}% extended")
+            row[0].set_xlabel("extension beyond the detected end (ms)")
+            row[0].set_ylabel("% of the blinks / gaps")
+            row[0].set_title(f"{eye}: {s['excess_pct']:.0f}% more blinks extended than by chance",
+                             loc="left")
+            row[0].legend(fontsize=8)
+            row[1].plot(res.margins_ms, res.mean_kink, color="C3", label="blinks: mean")
+            row[1].plot(res.margins_ms, res.clean_median, color="0.5", label="clean: median")
+            row[1].plot(res.margins_ms, res.threshold, color="k", ls="--",
+                        label=f"threshold (k={self.k:g}"
+                        + (f", from {res.threshold_from}" if res.threshold_from != eye else "")
+                        + ")")
+            row[1].axhline(0, color="k", lw=0.5)
+            hi = np.nanmax(res.threshold)
+            row[1].set_ylim(min(-0.5 * hi, np.nanmin(res.clean_median)), 4 * hi)
+            row[1].set_xlabel("margin after the end of the core (ms)")
+            row[1].set_ylabel("kink (per 100 ms)")
+            row[1].set_title("mean kink against the margin", loc="left")
+            row[1].legend(fontsize=8)
+        fig.tight_layout()
+        return fig
+
+    def plot_blinks(self, d, eye=None, n=12, which="extended", seed=None, **kwargs):
+        """
+        Plot blinks with their extension: the detected blink shaded (light
+        blue), the extension beyond it in orange (built on
+        :meth:`~pypillometry.plot.PlotNamespace.plot_intervals`).
+
+        Parameters
+        ----------
+        d : EyeData
+            the data the check was made on
+        eye : str, optional
+            the eye; default the first one
+        n : int
+            number of blinks
+        which : str
+            ``"extended"`` (default): the most extended blinks;
+            ``"random"``: randomly chosen blinks (e.g., to check those that
+            are not extended)
+        seed : int, optional
+            seed for ``which="random"``
+        **kwargs
+            passed to :meth:`~pypillometry.plot.PlotNamespace.plot_intervals`
+            (e.g., `ncols`, `pdf_file`); `pad` defaults to 200 ms before
+            and the longest margin after the blinks
+
+        Returns
+        -------
+        matplotlib.figure.Figure or list of Figure
+        """
+        from ..intervals import Intervals
+        eye = next(iter(self.eyes)) if eye is None else eye
+        res = self.eyes[eye]
+        ext = np.nan_to_num(res.extension_ms, nan=-1.0)
+        if which == "extended":
+            order = np.argsort(-ext, kind="stable")
+            order = order[ext[order] > 0][:n]
+        elif which == "random":
+            rng = np.random.default_rng(seed)
+            order = np.sort(rng.choice(len(ext), min(n, len(ext)), replace=False))
+        else:
+            raise ValueError(f"which must be 'extended' or 'random', got {which!r}")
+        if len(order) == 0:
+            raise ValueError(f"no blinks of {eye} to plot (none is extended)")
+        order = np.sort(order)
+        sel = res.blinks.filter(np.isin(np.arange(len(ext)), order))
+        ends = np.array([b for _, b in sel.intervals], dtype=float)
+        extension = Intervals(np.c_[ends, ends + np.maximum(ext[order], 0)].tolist(), "ms")
+        kwargs.setdefault("pad", (200, float(res.margins_ms[-1])))
+        kwargs.setdefault("show_index", True)
+        return d.plot.plot_intervals(sel, eyes=eye, variables="pupil",
+                                     highlight=[True, extension],
+                                     highlight_color=["lightblue", "orange"], **kwargs)
