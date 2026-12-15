@@ -545,7 +545,7 @@ class KinkCheck:
         return fig
 
     def plot_blinks(self, d, eye=None, n=12, which="extended", kinks=False, seed=None,
-                    **kwargs):
+                    **kwargs) -> "Figure | list[Figure]":
         """
         Plot blinks with their extension: the detected blink shaded (light
         blue), the extension beyond it in orange and the end of the margin

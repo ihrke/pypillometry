@@ -917,7 +917,7 @@ class EyeData(state.VersionedState):
 
     @step
     @keephistory
-    def set_layer_intervals(self, name, intervals, eyes=None, variables=None):
+    def set_layer_intervals(self, name, intervals, eyes=None, variables=None) -> Self:
         """
         Replace the runs of a mask layer on the selected channels in place.
 
