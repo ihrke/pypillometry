@@ -26,7 +26,7 @@ __all__ = ["pupil", "gaze", "scene",
            "mask_intervals", "mask_signal", "mask_islands", "interpolate_intervals",
            "exclude_intervals",
            "keep_intervals", "remove_intervals", "merge_masks", "clear_layer",
-           "set_blinks", "set_events", "add_events", "set_experimental_setup",
+           "set_layer_intervals", "set_blinks", "set_events", "add_events", "set_experimental_setup",
            "drop_data", "drop_original", "fill_time_discontinuities",
            "rename_variable", "copy_variable", "rename_eye", "copy_eye"]
 
@@ -52,6 +52,7 @@ keep_intervals = generic_step(EyeData.keep_intervals)
 remove_intervals = generic_step(EyeData.remove_intervals)
 merge_masks = generic_step(EyeData.merge_masks)
 clear_layer = generic_step(EyeData.clear_layer)
+set_layer_intervals = generic_step(EyeData.set_layer_intervals)
 set_blinks = generic_step(EyeData.set_blinks)
 set_events = generic_step(EyeData.set_events)
 add_events = generic_step(EyeData.add_events)

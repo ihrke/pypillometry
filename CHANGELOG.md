@@ -4,6 +4,7 @@
 
 ### Added
 
+- `d.set_layer_intervals()`: replace a named mask layer with intervals, e.g. after padding the runs from `d.get_layer_intervals()`
 - `pp.Dataset`: `read_table()` and `read_trials()` can be overridden to read the tables of a study
 - `ds.table()`: warning if the subject IDs of a table match no recording
 - `ds.preprocessed(checkpoints=...)`: `"end"` is stored if named

@@ -34,7 +34,7 @@ from ..templates import render, sparkline
 from ..table import RecordDict
 from ..units import (UNSET, _has_units, _time_values_and_units, parse_time, _ms_to_samples,
                      _samples_to_ms, _ms_to, _to_ms)
-from .eyedatadict import EyeDataDict, REC_LAYERS, _join_key
+from .eyedatadict import ALL_LAYERS, EyeDataDict, REC_LAYERS, _join_key
 from .experimental_setup import ExperimentalSetup
 from .gaze import GazeNamespace
 from .history import _history_arg, keephistory
@@ -744,12 +744,6 @@ class EyeData(state.VersionedState):
         """
         return self.get_blinks()
 
-    def _set_blink_layer(self, key, intervals) -> None:
-        """Replace the blink layer of `key` by `intervals` (None: no blinks)."""
-        blink = (np.zeros(len(self.tx), dtype=bool) if intervals is None
-                 else intervals.to_mask(self).astype(bool))
-        self.data.set_layer(key, "blink", blink, replace=True)
-    
     @step
     @keephistory
     def set_blinks(self, intervals, eyes=[], variables=[]) -> Self:
@@ -784,24 +778,7 @@ class EyeData(state.VersionedState):
         :class:`~pypillometry.EyeData`
             the object itself (always modified in-place)
         """
-        # Check if intervals is a dict
-        if isinstance(intervals, dict):
-            for key, interval_obj in intervals.items():
-                if interval_obj is not None and not isinstance(interval_obj, Intervals):
-                    raise TypeError(f"Dict values must be Intervals objects or None, got {type(interval_obj)} for key '{key}'")
-            per_key = intervals
-        else:
-            # Single Intervals object - apply to specified eyes/variables
-            if intervals is not None and not isinstance(intervals, Intervals):
-                raise TypeError(f"intervals must be an Intervals object, dict, or None, got {type(intervals)}")
-            per_key = {f"{eye}_{var}": intervals for eye, var in self.data.select(eyes, variables)}
-
-        for key, interval_obj in per_key.items():
-            if key not in self.data:
-                logger.warning(f"Key '{key}' not found in data, skipping")
-                continue
-            self._set_blink_layer(key, interval_obj)
-        return self
+        return self.set_layer_intervals("blink", intervals, eyes, variables)
 
     def get_blinks(self, eyes: str|list = [], variables: str|list = [], 
                    units: str = "ms") -> dict[str, Intervals]:
@@ -931,8 +908,97 @@ class EyeData(state.VersionedState):
         --------
         >>> d = d.gaze.mask_offscreen()  # doctest: +SKIP
         >>> d.get_layer_intervals("offscreen", variables="x")  # doctest: +SKIP
+
+        See Also
+        --------
+        set_layer_intervals : Replace the runs of a mask layer.
         """
         return self._layer_intervals(name, eyes, variables, units, name)
+
+    @step
+    @keephistory
+    def set_layer_intervals(self, name, intervals, eyes=None, variables=None):
+        """
+        Replace the runs of a mask layer on the selected channels in place.
+
+        Intervals are clipped to the recording. Overlapping or touching
+        intervals form a single run. Only the named layer is replaced.
+
+        Parameters
+        ----------
+        name : str
+            Layer to set, e.g. ``"blink"``, ``"partial_blink"`` or a custom name.
+            The layer is registered on first use. Names starting with
+            ``"_"`` and the wildcard ``"*"`` are reserved.
+        intervals : Intervals, dict or None
+            A single :class:`~pypillometry.Intervals` for all selected channels,
+            or a dict keyed by channel as returned by :meth:`get_layer_intervals`.
+            A dict replaces only the listed channels. Unknown keys are
+            skipped with a warning. Use `None` to clear the layer on all
+            selected channels or as the value for an individual channel.
+            For the recording-wide layer ``"excluded"``, all entries in a
+            dict must cover the same samples.
+        eyes, variables : str or list of str, optional
+            Eyes and variables to select (default all). Ignored for a dict
+            or a recording-wide layer.
+
+        Returns
+        -------
+        :class:`~pypillometry.EyeData`
+            The object itself, modified in place.
+
+        Examples
+        --------
+        Extend each partial blink by 100 ms at the end:
+
+        >>> import pypillometry as pp
+        >>> d = pp.EyeData(left_pupil=np.ones(100), sampling_rate=100)
+        >>> d = d.set_layer_intervals("partial_blink", pp.Intervals([(200, 300)], "ms"))
+        >>> runs = d.get_layer_intervals("partial_blink", variables="pupil")
+        >>> d = d.set_layer_intervals("partial_blink",
+        ...                           {key: iv.pad(right=100) for key, iv in runs.items()})
+        >>> d.get_layer_intervals("partial_blink")["left_pupil"].intervals
+        [(200.0, 400.0)]
+        """
+        if (not isinstance(name, str) or not name.strip()
+                or name.startswith("_") or name == ALL_LAYERS):
+            raise ValueError(f"Invalid mask layer name {name!r}")
+
+        def as_mask(value, key=None):
+            if value is None:
+                return np.zeros(len(self.tx), dtype=bool)
+            if not isinstance(value, Intervals):
+                if key is not None:
+                    raise TypeError(f"Dict values must be Intervals objects or None, "
+                                    f"got {type(value)} for key '{key}'")
+                raise TypeError(f"intervals must be an Intervals object, dict, or None, "
+                                f"got {type(value)}")
+            return value.to_mask(self)
+
+        if isinstance(intervals, dict):
+            masks = {}
+            for key, value in intervals.items():
+                mask = as_mask(value, key)
+                if key not in self.data:
+                    logger.warning(f"Key '{key}' not found in data, skipping")
+                    continue
+                masks[key] = mask
+        else:
+            if name in REC_LAYERS:
+                keys = self.data.keys()
+            else:
+                keys = [f"{eye}_{var}" for eye, var in self.data.select(eyes, variables)]
+            masks = dict.fromkeys(keys, as_mask(intervals))
+
+        if name in REC_LAYERS and masks:
+            first = next(iter(masks.values()))
+            if any(not np.array_equal(first, mask) for mask in masks.values() if mask is not first):
+                raise ValueError(f"Recording-wide layer {name!r} must be the same for all channels")
+            self.data.set_rec_layer(name, first, replace=True)
+        else:
+            for key, mask in masks.items():
+                self.data.set_layer(key, name, mask, replace=True)
+        return self
 
     def _layer_runs(self, key, layer) -> Intervals:
         """Runs of `layer` of `key` (Intervals in samples)."""
