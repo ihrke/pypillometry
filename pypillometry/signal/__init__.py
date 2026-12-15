@@ -18,9 +18,11 @@ milliseconds; see the individual docstrings for units.
   clean data
 - :mod:`~pypillometry.signal.autotune`: tuning the interpolation of blinks
   on transplanted blinks
+- :mod:`~pypillometry.signal.blinkkink`: margins after blinks from the kink
+  at the end of the interpolated stretch
 """
 from . import (baseline, preproc, pupil, variogram, spectral, decimate,
-               gaussmarkov, transplant, autotune)
+               gaussmarkov, transplant, autotune, blinkkink)
 from .baseline import *
 from .preproc import *
 from .pupil import *

@@ -1,0 +1,330 @@
+"""
+blinkkink.py
+============
+
+Margins after blinks from the kink at the end of the interpolated stretch.
+
+After some blinks the lid opens slowly, and the first valid samples after
+the blink are still too low. If the interpolated stretch ends inside this
+reopening, a straight line over it arrives nearly flat while the data
+leave it rising steeply: the interpolation has a kink at its end. As the
+end moves past the reopening, the kink shrinks to the size of the kinks
+the pupil itself makes. The margin of a blink is where its kink is no
+longer larger than those in clean stretches of the same recording.
+
+All functions work on plain numpy arrays, in samples.
+"""
+import numpy as np
+from loguru import logger
+from scipy.ndimage import median_filter, uniform_filter1d
+
+from .transplant import _missing, clean_stretches, place_blink_artifacts
+from .autotune import NoCleanSignal
+
+__all__ = ["kink_curves", "clean_kink_curves", "kink_thresholds", "kink_margins"]
+
+# MAD -> SD for normal data
+_MAD_SD = 1.4826
+
+
+def _core_ends(sy, blinks, blink_val=0) -> np.ndarray:
+    """End of the core (last missing sample + 1) of each blink; the end of
+    the blink if it has no missing samples."""
+    missing = _missing(sy, blink_val)
+    ends = np.asarray(blinks, dtype=int)[:, 1].copy()
+    for i, (a, b) in enumerate(np.asarray(blinks, dtype=int)):
+        ix = np.flatnonzero(missing[a:b])
+        if ix.size:
+            ends[i] = a + ix[-1] + 1
+    return ends
+
+
+def _line_fits(t, y, valid, width) -> tuple[np.ndarray, np.ndarray]:
+    """Value at the start and slope of a straight line fitted to the valid
+    samples of each window ``[k, k + width)`` (NaN with fewer than half of
+    the window, at least 3 samples, valid)."""
+    v = valid.astype(float)
+    yv = np.where(valid, y, 0.0)
+
+    def wsum(x) -> np.ndarray:
+        cs = np.r_[0.0, np.cumsum(x)]
+        return cs[width:] - cs[:-width]
+    s0, s1, s2 = wsum(v), wsum(v * t), wsum(v * t * t)
+    sy, sty = wsum(yv), wsum(yv * t)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        den = s0 * s2 - s1 ** 2
+        slope = (s0 * sty - s1 * sy) / den
+        value = sy / s0 + slope * (t[:len(s0)] - s1 / s0)
+    bad = (s0 < max(3, width // 2)) | ~(den > 0)
+    slope[bad], value[bad] = np.nan, np.nan
+    return value, slope
+
+
+def _kink_curve(sy, valid, start, core_end, n_margins, width, level_window, fs, mode
+                ) -> np.ndarray:
+    """Kink for the margins ``0 .. n_margins - 1`` after `core_end` of one
+    blink starting at `start` (see :func:`kink_curves`)."""
+    n = len(sy)
+    out = np.full(n_margins, np.nan)
+    # level and value just before the blink
+    lo = max(0, start - max(width, level_window))
+    pre_t = np.arange(lo, start, dtype=float)
+    pre_ok = valid[lo:start]
+    if pre_ok[-width:].sum() < max(3, width // 2):
+        return out
+    lw = max(0, start - level_window)
+    level = np.median(sy[lw:start][valid[lw:start]]) if valid[lw:start].any() else np.nan
+    if mode == "multiplicative" and not level > 0:
+        return out
+    tw, yw, vw = pre_t[-width:], sy[lo:start][-width:], pre_ok[-width:]
+    coef = np.polyfit(tw[vw] - tw[-1], yw[vw], 1)
+    y0 = coef[1]                                   # at start - 1
+    # value and slope of the data from each candidate join on
+    hi = min(n, core_end + n_margins - 1 + width)
+    if hi - core_end < width:
+        return out
+    t = np.arange(hi - core_end, dtype=float)
+    value, slope = _line_fits(t, sy[core_end:hi], valid[core_end:hi], width)
+    k = min(n_margins, len(value))
+    line = (value[:k] - y0) / (core_end + np.arange(k) - (start - 1))
+    out[:k] = (slope[:k] - line) * fs / 10           # per 100 ms
+    if mode == "multiplicative":
+        out *= 100 / level                           # in % of the level
+    return _running_mean(out, width)
+
+
+def _running_mean(x, width) -> np.ndarray:
+    """Running mean of the finite values of `x` over `width` samples
+    (centred); NaN stays NaN."""
+    ok = np.isfinite(x)
+    if width <= 1 or not ok.any():
+        return x
+    num = uniform_filter1d(np.where(ok, x, 0.0), width, mode="nearest")
+    den = uniform_filter1d(ok.astype(float), width, mode="nearest")
+    with np.errstate(invalid="ignore", divide="ignore"):
+        out = num / den
+    out[~ok] = np.nan
+    return out
+
+
+def _occupied_counts(blinks, core_ends, n_margins, n) -> np.ndarray:
+    """How many blinks, each from its start to its core end + the longest
+    margin, cover each sample."""
+    d = np.zeros(n + 1, dtype=int)
+    for a, c in zip(np.asarray(blinks)[:, 0], core_ends):
+        d[max(0, a)] += 1
+        d[min(n, c + n_margins - 1)] -= 1
+    return np.cumsum(d)[:n]
+
+
+def kink_curves(sy, blinks, fs, max_margin, width, unusable=None, level_window=None,
+                mode="multiplicative", blink_val=0) -> np.ndarray:
+    """
+    Kink of the interpolation at its end, for each blink and each margin.
+
+    For a blink from `start` to `end` whose core (missing samples) ends at
+    `c`, and a margin `m`, the stretch from `start` to the join ``j = c + m``
+    is replaced by a straight line from the signal just before the blink
+    (a line fitted to the `width` samples before `start`) to the signal at
+    the join. The kink is the slope of the data after the join (a line
+    fitted to the `width` samples from `j` on) minus the slope of this
+    line, per 100 ms: positive where the data rise more steeply than the
+    line, e.g. while the lid is still opening. The kinks are averaged over
+    `width` neighbouring margins (running mean), which smooths out the
+    noise of the slopes.
+
+    Only valid samples count: not missing, not `unusable`, and not in other
+    blinks; after the blink, not within `max_margin` after the core of
+    another blink either. Margins where the data after the join are missing
+    are NaN, and so are all margins of a blink without valid data just
+    before it.
+
+    Parameters
+    ----------
+    sy : np.ndarray
+        pupil data
+    blinks : np.ndarray
+        blinks (n x 2, start/end sample indices, end-exclusive)
+    fs : float
+        sampling rate (Hz)
+    max_margin : int
+        longest margin (samples); margins 0 to `max_margin`
+    width : int
+        samples of the line fits (the slope of the data after the join and
+        the signal before the blink)
+    unusable : np.ndarray of bool, optional
+        samples that are unusable for other reasons (other masks)
+    level_window : int, optional
+        samples before the blink whose median is the level (multiplicative
+        mode); default `width`
+    mode : str
+        ``"multiplicative"`` (default): kinks in % of the level before the
+        blink, for raw pupil data; ``"additive"``: in data units, e.g. for
+        log-transformed data
+    blink_val : float
+        "missing value" code in addition to NaN (default 0)
+
+    Returns
+    -------
+    np.ndarray
+        kinks (n x (max_margin + 1)), per 100 ms
+    """
+    sy = np.asarray(sy, dtype=float)
+    blinks = np.asarray(blinks, dtype=int).reshape(-1, 2)
+    n, n_m = len(sy), int(max_margin) + 1
+    level_window = width if level_window is None else int(level_window)
+    bad = _missing(sy, blink_val)
+    if unusable is not None:
+        bad = bad | np.asarray(unusable, dtype=bool)
+    ends = _core_ends(sy, blinks, blink_val)
+    occ = _occupied_counts(blinks, ends, n_m, n)
+    inblink = _occupied_counts(blinks, blinks[:, 1], 1, n) > 0
+    out = np.full((len(blinks), n_m), np.nan)
+    for i, ((a, _), c) in enumerate(zip(blinks, ends)):
+        lo = max(0, a - max(width, level_window))
+        hi = min(n, c + n_m - 1 + width)
+        own = np.zeros(hi - lo, dtype=int)
+        own[a - lo:min(hi, c + n_m - 1) - lo] = 1
+        valid = np.zeros(n, dtype=bool)
+        valid[lo:hi] = ~bad[lo:hi] & (occ[lo:hi] - own == 0)
+        # before the blink, only other blinks themselves are excluded (not
+        # the margins after them), so that blinks soon after another one
+        # still have a level
+        valid[lo:a] = ~bad[lo:a] & ~inblink[lo:a]
+        valid[a:c] = False
+        out[i] = _kink_curve(sy, valid, a, c, n_m, width, level_window, fs, mode)
+    return out
+
+
+def clean_kink_curves(sy, blinks, fs, max_margin, width, n_clean=150, clearance=0,
+                      unusable=None, level_window=None, mode="multiplicative",
+                      blink_val=0, min_clean=None, seed=None) -> np.ndarray:
+    """
+    The kinks of :func:`kink_curves` where there is no blink: the gaps of
+    randomly chosen `blinks` (from their start to the end of their core)
+    put into clean stretches of `sy` (no missing or `unusable` samples, no
+    blinks or margins after them within `clearance`).
+
+    Parameters
+    ----------
+    sy, blinks, fs, max_margin, width, unusable, level_window, mode, blink_val
+        as in :func:`kink_curves`
+    n_clean : int
+        number of gaps put into clean stretches
+    clearance : int
+        samples between the clean stretches and missing or unusable
+        samples, blinks and the longest margin after them
+    min_clean : int, optional
+        fewest gaps that are needed (default: a fifth of `n_clean`, at
+        least 10)
+    seed : int or np.random.Generator, optional
+        seed of the random numbers
+
+    Returns
+    -------
+    np.ndarray
+        kinks (n_gaps x (max_margin + 1)), per 100 ms
+
+    Raises
+    ------
+    NoCleanSignal
+        if fewer than `min_clean` gaps fit into clean stretches
+    """
+    sy = np.asarray(sy, dtype=float)
+    blinks = np.asarray(blinks, dtype=int).reshape(-1, 2)
+    rng = np.random.default_rng(seed)
+    n, n_m = len(sy), int(max_margin) + 1
+    level_window = width if level_window is None else int(level_window)
+    min_clean = max(10, n_clean // 5) if min_clean is None else int(min_clean)
+    bad = _missing(sy, blink_val)
+    if unusable is not None:
+        bad = bad | np.asarray(unusable, dtype=bool)
+    ends = _core_ends(sy, blinks, blink_val)
+    dirty = bad | (_occupied_counts(blinks, ends, n_m, n) > 0)
+    gaps = (ends - blinks[:, 0])[rng.permutation(len(blinks))[:n_clean]]
+    pre = max(width, level_window)
+    lengths = pre + gaps + n_m - 1 + width
+    stretches = clean_stretches(dirty, int(clearance), int(lengths.min()) if len(lengths) else 1)
+    places = place_blink_artifacts(stretches, lengths, n_clean, seed=rng)
+    if len(places) < min_clean:
+        raise NoCleanSignal(
+            f"only {len(places)} clean stretches for the gaps of the blinks ({min_clean} "
+            f"needed): each needs {int(lengths.mean()) / fs:.2f} s without missing samples, "
+            f"blinks or margins after them, and {clearance / fs:.2f} s clearance on each side")
+    if len(places) < n_clean:
+        logger.debug(f"{len(places)} clean stretches for the gaps of the blinks "
+                     f"({n_clean} wanted)")
+    out = np.full((len(places), n_m), np.nan)
+    for r, (p, g) in enumerate(places):
+        a = p + pre
+        c = a + gaps[g]
+        valid = np.zeros(n, dtype=bool)
+        valid[p:p + lengths[g]] = ~dirty[p:p + lengths[g]]
+        valid[a:c] = False
+        out[r] = _kink_curve(sy, valid, a, c, n_m, width, level_window, fs, mode)
+    return out
+
+
+def kink_thresholds(clean, k=3.0, smooth=1) -> np.ndarray:
+    """
+    Threshold of the kink at each margin: median plus `k` times the robust
+    spread (1.4826 x median absolute deviation) of the kinks in clean
+    stretches (:func:`clean_kink_curves`), both smoothed over the margins
+    with a running median of `smooth` samples.
+
+    Parameters
+    ----------
+    clean : np.ndarray
+        kinks in clean stretches (n x n_margins)
+    k : float
+        multiple of the spread; larger: shorter margins (only clear
+        reopenings), smaller: longer margins
+    smooth : int
+        samples of the running median over the margins
+
+    Returns
+    -------
+    np.ndarray
+        thresholds (n_margins,)
+    """
+    clean = np.asarray(clean, dtype=float)
+    med = np.nanmedian(clean, axis=0)
+    spread = _MAD_SD * np.nanmedian(np.abs(clean - med), axis=0)
+    if smooth > 1:
+        size = int(smooth) | 1
+        med = median_filter(med, size=size, mode="nearest")
+        spread = median_filter(spread, size=size, mode="nearest")
+    return med + k * spread
+
+
+def kink_margins(curves, thresholds) -> np.ndarray:
+    """
+    Margin of each blink: the sample after the last kink above the
+    threshold; margins without data (NaN) do not count; 0 if no kink is
+    above it.
+
+    Parameters
+    ----------
+    curves : np.ndarray
+        kinks (n_blinks x n_margins), see :func:`kink_curves`
+    thresholds : np.ndarray
+        thresholds (n_margins,), see :func:`kink_thresholds`
+
+    Returns
+    -------
+    np.ndarray
+        margins in samples (int, at most n_margins - 1); -1 for blinks
+        without any kink (no valid data before or after them)
+
+    Examples
+    --------
+    >>> kink_margins(np.array([[9., 5., 1., 4., np.nan]]), np.full(5, 3.))
+    array([4])
+    """
+    curves = np.atleast_2d(np.asarray(curves, dtype=float))
+    above = np.nan_to_num(curves, nan=-np.inf) > np.asarray(thresholds)
+    n_m = curves.shape[1]
+    last = n_m - 1 - np.argmax(above[:, ::-1], axis=1)
+    margins = np.where(above.any(axis=1), np.minimum(last + 1, n_m - 1), 0)
+    margins[np.isnan(curves).all(axis=1)] = -1
+    return margins
