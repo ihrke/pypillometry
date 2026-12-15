@@ -78,6 +78,7 @@ class TestSteps:
             for n in type(ns)._methods():
                 # these return results, not the data
                 if n not in ("fit_foreshortening", "blinks_optimize_parameters",
+                             "blinks_check_kink",
                              "spectrum"):
                     assert getattr(type(ns), n)._is_step, n
 

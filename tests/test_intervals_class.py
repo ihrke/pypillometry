@@ -1335,6 +1335,31 @@ class TestIntervalsFilter(unittest.TestCase):
         self.assertEqual(len(filtered), 2)
         self.assertEqual(filtered.intervals, [(0, 100), (200, 300)])
     
+    def test_filter_by_boolean_array(self):
+        intervals = Intervals([(0, 100), (100, 200), (200, 300)], units="ms")
+        filtered = intervals.filter(np.array([True, False, True]))
+        self.assertEqual(filtered.intervals, [(0, 100), (200, 300)])
+        with self.assertRaises(TypeError):
+            intervals.filter(np.array([True, False]))
+        with self.assertRaises(TypeError):
+            intervals.filter([1, 0, 1])
+
+    def test_filter_by_metadata(self):
+        intervals = Intervals([(0, 100), (200, 300), (400, 500)], units="ms",
+                              event_meta={"ext": [20.0, 150.0, 300.0],
+                                          "kind": ["a", "b", "a"]})
+        filtered = intervals.filter(ext=lambda x: x > 100, kind="a")
+        self.assertEqual(filtered.intervals, [(400, 500)])
+        np.testing.assert_array_equal(filtered.event_meta["ext"], [300.0])
+        self.assertEqual(intervals.filter(kind=["a", "b"]).intervals, intervals.intervals)
+        # combined with the other criteria
+        self.assertEqual(intervals.filter(max_duration=100, ext=lambda x: x > 100).intervals,
+                         [(200, 300), (400, 500)])
+        with self.assertRaises(KeyError):
+            intervals.filter(missing=1)
+        with self.assertRaises(KeyError):
+            Intervals([(0, 100)], units="ms").filter(ext=1)
+
     def test_filter_combined_criteria(self):
         """Test filtering with multiple criteria combined"""
         intervals = Intervals([(0, 50), (100, 200), (300, 500), (600, 700)], units="ms")

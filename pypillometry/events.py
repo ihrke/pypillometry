@@ -1420,23 +1420,7 @@ class Events(Stateful):
         """Boolean mask of the events that match the criteria of :meth:`filter`."""
         mask = np.ones(len(self), dtype=bool) if selector is None \
             else self._mask(selector, exact)
-        for name, crit in conditions.items():
-            if name not in self.meta:
-                raise KeyError(f"no metadata column '{name}' (columns: "
-                               f"{', '.join(self.meta) or 'none'})")
-            col = self.meta[name]
-            if callable(crit):
-                m = np.asarray(crit(col), dtype=bool)
-                if m.shape != col.shape:
-                    raise ValueError(f"the function for '{name}' must return one "
-                                     f"bool per event, got shape {m.shape}")
-            else:
-                values = list(crit) if isinstance(crit, (list, set, tuple, np.ndarray)) \
-                    else [crit]
-                _check_condition_types(name, col, values)
-                m = np.isin(col, values)
-            mask &= m
-        return mask
+        return mask & _meta_mask(self.meta, len(self), conditions, "event")
 
 
 
@@ -1448,6 +1432,34 @@ def _warn_if_needs_sync(events, what="events"):
             "Events.from_table()); map them with pp.sync_clocks() first, or use "
             "Events.from_table(..., needs_sync=False) if they are on the eye-tracker "
             "clock already")
+
+
+def _meta_mask(meta, n, conditions, what="event") -> np.ndarray:
+    """
+    Boolean mask of the `n` rows whose metadata `meta` (dict of columns)
+    meet all `conditions` (column name = value, list/set of values, or a
+    function of the whole column that returns one bool per row), as in
+    :meth:`Events.filter`.
+    """
+    mask = np.ones(n, dtype=bool)
+    meta = meta or {}
+    for name, crit in conditions.items():
+        if name not in meta:
+            raise KeyError(f"no metadata column '{name}' (columns: "
+                           f"{', '.join(meta) or 'none'})")
+        col = meta[name]
+        if callable(crit):
+            m = np.asarray(crit(col), dtype=bool)
+            if m.shape != col.shape:
+                raise ValueError(f"the function for '{name}' must return one "
+                                 f"bool per {what}, got shape {m.shape}")
+        else:
+            values = list(crit) if isinstance(crit, (list, set, tuple, np.ndarray)) \
+                else [crit]
+            _check_condition_types(name, col, values)
+            m = np.isin(col, values)
+        mask &= m
+    return mask
 
 
 def _check_condition_types(name, col, values):

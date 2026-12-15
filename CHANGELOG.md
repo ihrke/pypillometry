@@ -9,9 +9,13 @@
 - `ds.preprocessed(checkpoints=...)`: `"end"` is stored if named
 - `seg.set_meta()`, `seg.meta`: metadata of segments (e.g., for `filter()`, `average(by=...)`)
 - `d.pupil.blinks_couple_eyes()`: each blink is masked in both eyes (union of the blinks of a pair, copies of blinks found in one eye only)
+- `d.pupil.blinks_extend_kink()`: each blink is extended to the end of its reopening, from the kink of the interpolation where it meets the data (`k` sets how easily; `layer=` to keep the blinks)
+- `d.pupil.blinks_check_kink()`: whether slow reopenings are a problem: how many blinks `blinks_extend_kink()` extends beyond their detected end, against chance (`pp.signal.KinkCheck` with summary and plots)
+- `Intervals.filter()`: a boolean array and conditions on the metadata (as in `Events.filter()`)
 
 ### Changed behaviour
 
+- `d.pupil.blinks_extend_adaptive()`: an error if there are no blinks (instead of a warning)
 - `dsp.load()`, `dsp.view()`, `dsp.plot()` with `checkpoint=`: read only from the cache folder, an error if not stored there (no preprocessing)
 - `dsp.view()`, `dsp.plot()` with `checkpoint=`: only the recording at the checkpoint
 - built-in checkpoint `"start"` is now called `"raw"` (`"start"` still works)
