@@ -2287,13 +2287,192 @@ class PupilNamespace(Namespace["EyeData"]):
                                + "".join(f"; {h}" for h in hints))
         return obj
 
+    @step
+    @keephistory
+    def blinks_extend_kink(self, eyes=[], k: float=4, max_margin: float=400,
+                           slope_window="auto", n_clean: int=150, clearance: float=200,
+                           mode: str="multiplicative", layer: str="blink",
+                           fallback: bool=True, seed=None, inplace=None) -> "EyeData":
+        """
+        Extend each blink to the end of its reopening, found from the kink
+        of the interpolation where it meets the data again.
+
+        After some blinks the lid opens slowly: the first valid samples
+        after the dropout are still too low and climb back to the pupil
+        over a few hundred ms. When a blink is interpolated only up to the
+        end of its dropout, the interpolation follows them. This method
+        extends each blink on its own until the data after it are no longer
+        part of the reopening.
+
+        For each blink and each margin after the end of its core (its last
+        missing sample), the blink is bridged by a straight line from the
+        signal just before it to the signal at the end of the margin, and
+        the slope of the data from there on is compared with the slope of
+        the line (both from straight lines fitted to `slope_window`). While
+        the lid is still opening, the data rise much more steeply than the
+        line: the interpolation has a kink where it meets the data. As the
+        margin moves past the reopening, the kink shrinks to the size of
+        the kinks the pupil makes by itself. These are measured in the same
+        recording: the gaps of the blinks are put into clean stretches
+        (`n_clean`, at least `clearance` away from blinks and missing data)
+        and bridged in the same way. A kink counts as reopening if it is
+        larger than the median of the clean kinks plus `k` times their
+        spread (1.4826 x median absolute deviation) at the same margin. The
+        margin of a blink is the last place where its kink is larger; where
+        the data after a margin are missing (e.g., the next blink), that
+        margin does not count. Blinks without signal just before them are
+        not extended.
+
+        The extended blinks replace the ``"blink"`` layer of the pupil (or
+        go into `layer`, see below); blinks that overlap after extending
+        are merged. Run it right after :meth:`blinks_detect` (and
+        :meth:`blinks_merge_close`), before :meth:`blinks_interpolate`.
+        Running it again extends the blinks again from their new ends
+        (with a warning). Eyes whose pupil has interpolated samples are
+        skipped with a warning.
+
+        Parameters
+        ----------
+        eyes : str or list
+            eyes to process; if empty, all eyes with pupil data
+        k : float
+            how much larger than the kinks of the pupil a kink must be to
+            count as reopening (in multiples of their spread). Smaller
+            values extend more (also after some blinks without a slow
+            reopening), larger values extend less (only clear reopenings);
+            useful values are about 3 to 6.
+        max_margin : float, str or Quantity
+            longest margin after the end of the core of a blink (in ms, or
+            with units; default 400 ms)
+        slope_window : "auto", float, str or Quantity
+            length of the straight lines fitted to the data before the
+            blink and after each margin (in ms, or with units); "auto":
+            20 ms, at least 5 samples. The kinks are also averaged over this
+            many neighbouring margins.
+        n_clean : int
+            number of gaps put into clean stretches for the kinks of the
+            pupil
+        clearance : float, str or Quantity
+            minimum distance of these stretches from missing samples,
+            blinks and the longest margin after them (in ms, or with units)
+        mode : str
+            ``"multiplicative"`` (default): kinks relative to the signal
+            before the blink, for raw data (area or diameter);
+            ``"additive"``: in data units, e.g. for log-transformed data
+        layer : str
+            ``"blink"`` (default): the extended blinks replace the blinks;
+            another name: the extended blinks go into this layer (replacing
+            it) and the blinks stay as they are, e.g. to compare both in
+            :func:`~pypillometry.view`
+        fallback : bool
+            an eye whose data have too few clean stretches uses the
+            threshold of another eye (with a warning; default True); False:
+            its blinks are not extended
+        seed : int, optional
+            seed of the random numbers (places of the clean stretches)
+        inplace : bool or None
+            if `True`, make change in-place and return the object
+            if `False`, make and return copy before making changes
+            if `None`, use the object-level setting
+
+        Returns
+        -------
+        :class:`~pypillometry.EyeData`
+            the object with the extended blinks
+
+        See Also
+        --------
+        blinks_extend_adaptive : margins tuned on transplanted blinks, the
+            same for all blinks around a point in time
+
+        Examples
+        --------
+        >>> d = d.pupil.blinks_detect().pupil.blinks_extend_kink()  # doctest: +SKIP
+        >>> d = d.pupil.blinks_interpolate(method="kalman")  # doctest: +SKIP
+        """
+        from ..signal import blinkkink
+        self._d._require("pupil")
+        obj = self._d._get_inplace(inplace)
+        eyes = self._d._eyes_with(eyes, "pupil")
+        if mode not in ("multiplicative", "additive"):
+            raise ValueError(f"mode must be 'multiplicative' or 'additive', got {mode!r}")
+        # earlier runs that extended the blinks (not only another layer)
+        if layer == "blink" and any(
+                ev.get("funcname") == "pupil.blinks_extend_kink"
+                and ("layer=" not in ev["funcstring"] or "layer='blink'" in ev["funcstring"])
+                for ev in getattr(obj, "history", None) or []):
+            logger.warning("the blinks were extended with blinks_extend_kink() before; they "
+                           "are extended again from their new ends")
+        max_ix = obj._samples(max_margin, rounding="up")
+        width = (max(5, obj._samples(20, rounding="nearest")) if slope_window == "auto"
+                 else max(3, obj._samples(slope_window, rounding="nearest")))
+        level_window = max(width, obj._samples(100))
+        clearance_ix = obj._samples(clearance, rounding="up")
+        rng = np.random.default_rng(seed)
+        excl = obj._excluded_mask()
+        common = dict(level_window=level_window, mode=mode)
+        done, thresholds, failed = {}, {}, []
+        for eye in eyes:
+            key = f"{eye}_pupil"
+            if obj.data.get_layer(key, "interpolated").any():
+                logger.warning(f"{key} has interpolated samples; extending the blinks "
+                               "skipped (extend them before interpolating)")
+                continue
+            blinks = np.array([(int(a), int(b)) for a, b in
+                               obj.get_blinks(eye, "pupil", units="samples")[key]],
+                              dtype=int).reshape(-1, 2)
+            if len(blinks) == 0:
+                logger.warning(f"{key}: no blinks to extend (detect them first)")
+                continue
+            blinks = blinks[np.argsort(blinks[:, 0])]
+            sy, other = obj.data[key], self._other_unusable(obj, eye)
+            curves = blinkkink.kink_curves(sy, blinks, obj.fs, max_ix, width,
+                                           unusable=other, **common)
+            try:
+                clean = blinkkink.clean_kink_curves(sy, blinks, obj.fs, max_ix, width,
+                                                    n_clean=n_clean, clearance=clearance_ix,
+                                                    unusable=other, seed=rng, **common)
+            except autotune.NoCleanSignal as e:
+                failed.append((eye, blinks, curves, e))
+                continue
+            thresholds[eye] = blinkkink.kink_thresholds(clean, k, smooth=width)
+            done[eye] = (blinks, curves)
+        for eye, blinks, curves, e in failed:
+            key = f"{eye}_pupil"
+            if fallback and thresholds:
+                src = next(iter(thresholds))
+                thresholds[eye] = thresholds[src]
+                done[eye] = (blinks, curves)
+                logger.warning(f"{key}: {e}; the threshold of {src}_pupil is used")
+            else:
+                hint = ("; `fallback=True` uses the threshold of another eye" if not fallback
+                        else "; no other eye has enough clean signal either")
+                logger.warning(f"{key}: blinks not extended ({e}{hint})")
+        for eye, (blinks, curves) in done.items():
+            key = f"{eye}_pupil"
+            margins = blinkkink.kink_margins(curves, thresholds[eye])
+            ends = blinkkink._core_ends(obj.data[key], blinks)
+            new_ends = np.maximum(blinks[:, 1], ends + np.maximum(margins, 0))
+            self._extend_blinks(obj, eye, blinks, new_ends - blinks[:, 1], excl, layer)
+            ok = margins >= 0
+            m = margins[ok] * 1000 / obj.fs
+            logger.info(f"{key}: blinks extended by kinks (k={k:g}): margins after the cores "
+                        f"{np.median(m):.0f} ms (median), {np.percentile(m, 90):.0f} ms (90%)"
+                        + (f"; {np.sum(~ok)} blinks without signal before them not extended"
+                           if (~ok).any() else ""))
+        return obj
+
     @staticmethod
-    def _extend_blinks(obj, eye, blinks, margins, excl) -> None:
+    def _extend_blinks(obj, eye, blinks, margins, excl, layer="blink") -> None:
         """Store the `blinks` (samples) of `eye` extended by `margins` after
         them: through the mask, clipped to the data, without the excluded
-        periods `excl`, overlapping blinks merged."""
+        periods `excl`, overlapping blinks merged; as the blinks, or in
+        `layer` of the pupil (replacing it) if that is not "blink"."""
         extended = Intervals(np.c_[blinks[:, 0], blinks[:, 1] + margins].tolist(),
                              "samples").to_mask(obj).astype(bool)
+        if layer != "blink":
+            obj.data.set_layer(f"{eye}_pupil", layer, extended & ~excl, replace=True)
+            return
         obj.set_blinks(Intervals(Intervals.from_mask(extended & ~excl).intervals,
                                  "samples", label=f"{eye}_pupil_blinks"),
                        eyes=[eye], variables=["pupil"])
