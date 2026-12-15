@@ -572,9 +572,11 @@ class TimescaleBank:
         fasts = [Matern(1.0, e, nu=1.5) for e in _START_ELLS]
         coef, g = decompose(vg, fasts + self._atoms)
         vfast, ell = fast_part(coef[1:1 + nf], g)
-        noise = max(np.sqrt(coef[0]), 0.02 * np.sqrt(g[0]), 0.02)
+        # noise variance of a channel from the nugget; in the mean of two
+        # channels it is halved
+        noise_var = coef[0] * self.n_channels
         vs = np.maximum(coef[1 + nf:], floor * g.max())
-        head = [0.5 * np.log(vfast), np.log(ell)] + [np.log(noise)] * self.n_channels
+        tail = []
         if self.n_channels == 2:
             vd, elld = 0.1 * vfast, ell
             if vg_diff is not None:
@@ -582,7 +584,13 @@ class TimescaleBank:
                     vg_diff = vg_diff.at_log_lags()
                 cd, gd = decompose(vg_diff, fasts)
                 vd, elld = fast_part(cd[1:], gd)
-            head += [0.5 * np.log(vd), np.log(elld), 0.0]
+                # the noise of both channels is in the nugget of their
+                # difference, without the common components (in the mean,
+                # it is often too small against them to be resolved)
+                noise_var = max(noise_var, cd[0] / 2.0)
+            tail = [0.5 * np.log(vd), np.log(elld), 0.0]
+        noise = max(np.sqrt(noise_var), 0.02 * np.sqrt(g[0]), 0.02)
+        head = [0.5 * np.log(vfast), np.log(ell)] + [np.log(noise)] * self.n_channels + tail
         theta = np.array(head + list(np.log(vs + self.v0)))
         lo, hi = np.array(self.bounds()).T
         return np.clip(theta, lo, hi)
