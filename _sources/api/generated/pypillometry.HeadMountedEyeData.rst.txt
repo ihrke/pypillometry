@@ -67,6 +67,7 @@
       ~HeadMountedEyeData.set_blinks
       ~HeadMountedEyeData.set_events
       ~HeadMountedEyeData.set_experimental_setup
+      ~HeadMountedEyeData.set_layer_intervals
       ~HeadMountedEyeData.split_excluded
       ~HeadMountedEyeData.stat_per_event
       ~HeadMountedEyeData.summary

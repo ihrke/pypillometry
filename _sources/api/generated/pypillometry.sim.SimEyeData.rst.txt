@@ -66,6 +66,7 @@
       ~SimEyeData.set_blinks
       ~SimEyeData.set_events
       ~SimEyeData.set_experimental_setup
+      ~SimEyeData.set_layer_intervals
       ~SimEyeData.split_excluded
       ~SimEyeData.stat_per_event
       ~SimEyeData.summary

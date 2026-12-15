@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Missing data &#8212; pypillometry v2.4.1</title>
+    <title>Missing data &#8212; pypillometry v2.4.2</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=125f34a0"></script>
+    <script src="../_static/documentation_options.js?v=25a7beca"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -59,7 +59,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v2.4.1" />
+  <meta name="docsearch:version" content="v2.4.2" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -711,6 +711,8 @@ blinks, so that blinks are cut at these periods:</p>
 <p><strong>Look at one reason only.</strong> <code class="docutils literal notranslate"><span class="pre">d.get_layer_intervals(&quot;offscreen&quot;)</span></code> gives
 the stretches of one layer; <code class="docutils literal notranslate"><span class="pre">d.mask(&quot;left_x&quot;,</span> <span class="pre">policy=[&quot;offscreen&quot;])</span></code>
 the mask of only this layer (and NaN).</p>
+<p>To edit a layer, adjust its intervals (e.g., with <a class="reference internal" href="../api/generated/pypillometry.Intervals.html#pypillometry.Intervals.pad" title="pypillometry.Intervals.pad"><code class="xref py py-meth docutils literal notranslate"><span class="pre">pad()</span></code></a>)
+and write them back with <a class="reference internal" href="../api/generated/pypillometry.EyeData.html#pypillometry.EyeData.set_layer_intervals" title="pypillometry.EyeData.set_layer_intervals"><code class="xref py py-meth docutils literal notranslate"><span class="pre">set_layer_intervals()</span></code></a>.</p>
 <p><strong>Undo a step</strong>: <code class="docutils literal notranslate"><span class="pre">d.clear_layer(&quot;blink&quot;)</span></code>, <code class="docutils literal notranslate"><span class="pre">d.clear_layer(&quot;offscreen&quot;)</span></code>,
 <code class="docutils literal notranslate"><span class="pre">d.clear_layer(&quot;excluded&quot;)</span></code>. Interpolated values cannot be restored
 from the object; keep a copy (<code class="docutils literal notranslate"><span class="pre">d</span> <span class="pre">|</span> <span class="pre">step</span></code> returns a processed copy, see

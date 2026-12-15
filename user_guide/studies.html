@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Analysing a study &#8212; pypillometry v2.4.1</title>
+    <title>Analysing a study &#8212; pypillometry v2.4.2</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=125f34a0"></script>
+    <script src="../_static/documentation_options.js?v=25a7beca"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -59,7 +59,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v2.4.1" />
+  <meta name="docsearch:version" content="v2.4.2" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -531,7 +531,9 @@ file are skipped.</p>
 </div>
 </li>
 <li><p><strong>tables</strong>: <code class="docutils literal notranslate"><span class="pre">tables</span> <span class="pre">=</span> <span class="pre">{&quot;demographics&quot;:</span> <span class="pre">{&quot;path&quot;:</span> <span class="pre">&quot;demographics.csv&quot;}}</span></code>
-(options for reading them and for the subject IDs: see <a class="reference internal" href="../api/generated/pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset" title="pypillometry.datasets.Dataset"><code class="xref py py-class docutils literal notranslate"><span class="pre">Dataset</span></code></a>);
+(options for reading them and for the subject IDs: see <a class="reference internal" href="../api/generated/pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset" title="pypillometry.datasets.Dataset"><code class="xref py py-class docutils literal notranslate"><span class="pre">Dataset</span></code></a>;
+for files that need more, override <a class="reference internal" href="../api/generated/pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.read_table" title="pypillometry.datasets.Dataset.read_table"><code class="xref py py-meth docutils literal notranslate"><span class="pre">read_table()</span></code></a> or
+<a class="reference internal" href="../api/generated/pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.read_trials" title="pypillometry.datasets.Dataset.read_trials"><code class="xref py py-meth docutils literal notranslate"><span class="pre">read_trials()</span></code></a>);
 <code class="docutils literal notranslate"><span class="pre">participants_table</span></code> names the one for <a class="reference internal" href="../api/generated/pypillometry.datasets.Dataset.html#pypillometry.datasets.Dataset.participants" title="pypillometry.datasets.Dataset.participants"><code class="xref py py-meth docutils literal notranslate"><span class="pre">participants()</span></code></a></p></li>
 <li><p><strong>trials</strong>: <code class="docutils literal notranslate"><span class="pre">trials_tables</span> <span class="pre">=</span> <span class="pre">{task:</span> <span class="pre">table</span> <span class="pre">name}</span></code>, or one file per
 subject: <code class="docutils literal notranslate"><span class="pre">{task:</span> <span class="pre">{&quot;pattern&quot;:</span> <span class="pre">&quot;beh/{subject}.csv&quot;}}</span></code></p></li>

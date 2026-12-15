@@ -1,0 +1,6 @@
+﻿set\_layer\_intervals
+=====================
+
+.. currentmodule:: pypillometry
+
+.. autofunction:: set_layer_intervals

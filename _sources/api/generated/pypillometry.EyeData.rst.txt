@@ -66,6 +66,7 @@
       ~EyeData.set_blinks
       ~EyeData.set_events
       ~EyeData.set_experimental_setup
+      ~EyeData.set_layer_intervals
       ~EyeData.split_excluded
       ~EyeData.stat_per_event
       ~EyeData.summary

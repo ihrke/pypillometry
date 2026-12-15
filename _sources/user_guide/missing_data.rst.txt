@@ -272,6 +272,9 @@ blinks, so that blinks are cut at these periods:
 the stretches of one layer; ``d.mask("left_x", policy=["offscreen"])``
 the mask of only this layer (and NaN).
 
+To edit a layer, adjust its intervals (e.g., with :meth:`~Intervals.pad`)
+and write them back with :meth:`~EyeData.set_layer_intervals`.
+
 **Undo a step**: ``d.clear_layer("blink")``, ``d.clear_layer("offscreen")``,
 ``d.clear_layer("excluded")``. Interpolated values cannot be restored
 from the object; keep a copy (``d | step`` returns a processed copy, see

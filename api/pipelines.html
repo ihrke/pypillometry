@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Pipelines &#8212; pypillometry v2.4.1</title>
+    <title>Pipelines &#8212; pypillometry v2.4.2</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=125f34a0"></script>
+    <script src="../_static/documentation_options.js?v=25a7beca"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -59,7 +59,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v2.4.1" />
+  <meta name="docsearch:version" content="v2.4.2" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -442,6 +442,7 @@
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.remove_intervals.html">remove_intervals</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.merge_masks.html">merge_masks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.clear_layer.html">clear_layer</a></li>
+<li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.set_layer_intervals.html">set_layer_intervals</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.set_blinks.html">set_blinks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.set_events.html">set_events</a></li>
 <li class="toctree-l2"><a class="reference internal" href="generated/pypillometry.add_events.html">add_events</a></li>
@@ -790,37 +791,40 @@ methods of <code class="docutils literal notranslate"><span class="pre">d.pupil<
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pypillometry.clear_layer.html#pypillometry.clear_layer" title="pypillometry.clear_layer"><code class="xref py py-obj docutils literal notranslate"><span class="pre">clear_layer</span></code></a></p></td>
 <td><p>Pipeline step for <a class="reference internal" href="generated/pypillometry.EyeData.html#pypillometry.EyeData.clear_layer" title="pypillometry.EyeData.clear_layer"><code class="xref py py-meth docutils literal notranslate"><span class="pre">clear_layer()</span></code></a> (<code class="docutils literal notranslate"><span class="pre">d</span> <span class="pre">|</span> <span class="pre">pp.clear_layer(...)</span></code>).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/pypillometry.set_blinks.html#pypillometry.set_blinks" title="pypillometry.set_blinks"><code class="xref py py-obj docutils literal notranslate"><span class="pre">set_blinks</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/pypillometry.set_layer_intervals.html#pypillometry.set_layer_intervals" title="pypillometry.set_layer_intervals"><code class="xref py py-obj docutils literal notranslate"><span class="pre">set_layer_intervals</span></code></a></p></td>
+<td><p>Pipeline step for <a class="reference internal" href="generated/pypillometry.EyeData.html#pypillometry.EyeData.set_layer_intervals" title="pypillometry.EyeData.set_layer_intervals"><code class="xref py py-meth docutils literal notranslate"><span class="pre">set_layer_intervals()</span></code></a> (<code class="docutils literal notranslate"><span class="pre">d</span> <span class="pre">|</span> <span class="pre">pp.set_layer_intervals(...)</span></code>).</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/pypillometry.set_blinks.html#pypillometry.set_blinks" title="pypillometry.set_blinks"><code class="xref py py-obj docutils literal notranslate"><span class="pre">set_blinks</span></code></a></p></td>
 <td><p>Pipeline step for <a class="reference internal" href="generated/pypillometry.EyeData.html#pypillometry.EyeData.set_blinks" title="pypillometry.EyeData.set_blinks"><code class="xref py py-meth docutils literal notranslate"><span class="pre">set_blinks()</span></code></a> (<code class="docutils literal notranslate"><span class="pre">d</span> <span class="pre">|</span> <span class="pre">pp.set_blinks(...)</span></code>).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/pypillometry.set_events.html#pypillometry.set_events" title="pypillometry.set_events"><code class="xref py py-obj docutils literal notranslate"><span class="pre">set_events</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/pypillometry.set_events.html#pypillometry.set_events" title="pypillometry.set_events"><code class="xref py py-obj docutils literal notranslate"><span class="pre">set_events</span></code></a></p></td>
 <td><p>Pipeline step for <a class="reference internal" href="generated/pypillometry.EyeData.html#pypillometry.EyeData.set_events" title="pypillometry.EyeData.set_events"><code class="xref py py-meth docutils literal notranslate"><span class="pre">set_events()</span></code></a> (<code class="docutils literal notranslate"><span class="pre">d</span> <span class="pre">|</span> <span class="pre">pp.set_events(...)</span></code>).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/pypillometry.add_events.html#pypillometry.add_events" title="pypillometry.add_events"><code class="xref py py-obj docutils literal notranslate"><span class="pre">add_events</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/pypillometry.add_events.html#pypillometry.add_events" title="pypillometry.add_events"><code class="xref py py-obj docutils literal notranslate"><span class="pre">add_events</span></code></a></p></td>
 <td><p>Pipeline step for <a class="reference internal" href="generated/pypillometry.EyeData.html#pypillometry.EyeData.add_events" title="pypillometry.EyeData.add_events"><code class="xref py py-meth docutils literal notranslate"><span class="pre">add_events()</span></code></a> (<code class="docutils literal notranslate"><span class="pre">d</span> <span class="pre">|</span> <span class="pre">pp.add_events(...)</span></code>).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/pypillometry.set_experimental_setup.html#pypillometry.set_experimental_setup" title="pypillometry.set_experimental_setup"><code class="xref py py-obj docutils literal notranslate"><span class="pre">set_experimental_setup</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/pypillometry.set_experimental_setup.html#pypillometry.set_experimental_setup" title="pypillometry.set_experimental_setup"><code class="xref py py-obj docutils literal notranslate"><span class="pre">set_experimental_setup</span></code></a></p></td>
 <td><p>Pipeline step for <a class="reference internal" href="generated/pypillometry.EyeData.html#pypillometry.EyeData.set_experimental_setup" title="pypillometry.EyeData.set_experimental_setup"><code class="xref py py-meth docutils literal notranslate"><span class="pre">set_experimental_setup()</span></code></a> (<code class="docutils literal notranslate"><span class="pre">d</span> <span class="pre">|</span> <span class="pre">pp.set_experimental_setup(...)</span></code>).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/pypillometry.drop_data.html#pypillometry.drop_data" title="pypillometry.drop_data"><code class="xref py py-obj docutils literal notranslate"><span class="pre">drop_data</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/pypillometry.drop_data.html#pypillometry.drop_data" title="pypillometry.drop_data"><code class="xref py py-obj docutils literal notranslate"><span class="pre">drop_data</span></code></a></p></td>
 <td><p>Pipeline step for <a class="reference internal" href="generated/pypillometry.EyeData.html#pypillometry.EyeData.drop_data" title="pypillometry.EyeData.drop_data"><code class="xref py py-meth docutils literal notranslate"><span class="pre">drop_data()</span></code></a> (<code class="docutils literal notranslate"><span class="pre">d</span> <span class="pre">|</span> <span class="pre">pp.drop_data(...)</span></code>).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/pypillometry.rename_variable.html#pypillometry.rename_variable" title="pypillometry.rename_variable"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rename_variable</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/pypillometry.rename_variable.html#pypillometry.rename_variable" title="pypillometry.rename_variable"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rename_variable</span></code></a></p></td>
 <td><p>Pipeline step for <a class="reference internal" href="generated/pypillometry.EyeData.html#pypillometry.EyeData.rename_variable" title="pypillometry.EyeData.rename_variable"><code class="xref py py-meth docutils literal notranslate"><span class="pre">rename_variable()</span></code></a> (<code class="docutils literal notranslate"><span class="pre">d</span> <span class="pre">|</span> <span class="pre">pp.rename_variable(...)</span></code>).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/pypillometry.copy_variable.html#pypillometry.copy_variable" title="pypillometry.copy_variable"><code class="xref py py-obj docutils literal notranslate"><span class="pre">copy_variable</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/pypillometry.copy_variable.html#pypillometry.copy_variable" title="pypillometry.copy_variable"><code class="xref py py-obj docutils literal notranslate"><span class="pre">copy_variable</span></code></a></p></td>
 <td><p>Pipeline step for <a class="reference internal" href="generated/pypillometry.EyeData.html#pypillometry.EyeData.copy_variable" title="pypillometry.EyeData.copy_variable"><code class="xref py py-meth docutils literal notranslate"><span class="pre">copy_variable()</span></code></a> (<code class="docutils literal notranslate"><span class="pre">d</span> <span class="pre">|</span> <span class="pre">pp.copy_variable(...)</span></code>).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/pypillometry.rename_eye.html#pypillometry.rename_eye" title="pypillometry.rename_eye"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rename_eye</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/pypillometry.rename_eye.html#pypillometry.rename_eye" title="pypillometry.rename_eye"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rename_eye</span></code></a></p></td>
 <td><p>Pipeline step for <a class="reference internal" href="generated/pypillometry.EyeData.html#pypillometry.EyeData.rename_eye" title="pypillometry.EyeData.rename_eye"><code class="xref py py-meth docutils literal notranslate"><span class="pre">rename_eye()</span></code></a> (<code class="docutils literal notranslate"><span class="pre">d</span> <span class="pre">|</span> <span class="pre">pp.rename_eye(...)</span></code>).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/pypillometry.copy_eye.html#pypillometry.copy_eye" title="pypillometry.copy_eye"><code class="xref py py-obj docutils literal notranslate"><span class="pre">copy_eye</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/pypillometry.copy_eye.html#pypillometry.copy_eye" title="pypillometry.copy_eye"><code class="xref py py-obj docutils literal notranslate"><span class="pre">copy_eye</span></code></a></p></td>
 <td><p>Pipeline step for <a class="reference internal" href="generated/pypillometry.EyeData.html#pypillometry.EyeData.copy_eye" title="pypillometry.EyeData.copy_eye"><code class="xref py py-meth docutils literal notranslate"><span class="pre">copy_eye()</span></code></a> (<code class="docutils literal notranslate"><span class="pre">d</span> <span class="pre">|</span> <span class="pre">pp.copy_eye(...)</span></code>).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/pypillometry.drop_original.html#pypillometry.drop_original" title="pypillometry.drop_original"><code class="xref py py-obj docutils literal notranslate"><span class="pre">drop_original</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/pypillometry.drop_original.html#pypillometry.drop_original" title="pypillometry.drop_original"><code class="xref py py-obj docutils literal notranslate"><span class="pre">drop_original</span></code></a></p></td>
 <td><p>Pipeline step for <a class="reference internal" href="generated/pypillometry.EyeData.html#pypillometry.EyeData.drop_original" title="pypillometry.EyeData.drop_original"><code class="xref py py-meth docutils literal notranslate"><span class="pre">drop_original()</span></code></a> (<code class="docutils literal notranslate"><span class="pre">d</span> <span class="pre">|</span> <span class="pre">pp.drop_original(...)</span></code>).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/pypillometry.fill_time_discontinuities.html#pypillometry.fill_time_discontinuities" title="pypillometry.fill_time_discontinuities"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fill_time_discontinuities</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/pypillometry.fill_time_discontinuities.html#pypillometry.fill_time_discontinuities" title="pypillometry.fill_time_discontinuities"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fill_time_discontinuities</span></code></a></p></td>
 <td><p>Pipeline step for <a class="reference internal" href="generated/pypillometry.EyeData.html#pypillometry.EyeData.fill_time_discontinuities" title="pypillometry.EyeData.fill_time_discontinuities"><code class="xref py py-meth docutils literal notranslate"><span class="pre">fill_time_discontinuities()</span></code></a> (<code class="docutils literal notranslate"><span class="pre">d</span> <span class="pre">|</span> <span class="pre">pp.fill_time_discontinuities(...)</span></code>).</p></td>
 </tr>
 </tbody>
