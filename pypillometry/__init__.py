@@ -89,6 +89,7 @@ from .segmented import (
 from .events import Events, ClockSync, sync_clocks
 from .intervals import Intervals, concat_intervals
 from .epochs import Epochs
+from .reference import ReferenceLine
 from .table import Table, RecordDict
 from .roi import ROI, CircularROI, RectangularROI
 from .quality import QualityReport, QualityReports, QualityMetric
@@ -152,7 +153,7 @@ __all__ = [
     "rename_variable", "copy_variable", "rename_eye", "copy_eye",
     "SegmentedEyeData", "concat_segments", "group_segments",
     "Events", "ClockSync", "sync_clocks",
-    "Intervals", "concat_intervals", "Epochs", "Table", "RecordDict",
+    "Intervals", "concat_intervals", "Epochs", "Table", "RecordDict", "ReferenceLine",
     "ROI", "CircularROI", "RectangularROI",
     "QualityReport", "QualityReports", "QualityMetric",
     # reading and writing data
