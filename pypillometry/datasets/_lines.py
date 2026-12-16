@@ -1,7 +1,7 @@
 """
-Reference lines of the recordings of a dataset: what the signal should look
-like in a stretch, drawn in the viewer (or given in code), kept in a table on
-disk next to the annotations (see :mod:`._annotations`), on the same clock.
+Reference lines of the recordings of a dataset: what the pupil should look
+like in a stretch, drawn in the viewer, kept in a table on disk next to that of
+the annotated regions (see :mod:`._annotations`), on the same clock.
 """
 
 import datetime
@@ -14,15 +14,14 @@ import numpy as np
 from loguru import logger
 
 from ..viewer._reference import N_SD, NOT_INTERPOLATED, OFF, OK, THRESHOLD, ReferenceLine
-from ._annotations import (ANNOTATIONS_FILE, AnnotationsMixin, _from_recording, _read_table,
-                           _to_recording, _write_table)
+from ._annotation_files import (ANNOTATIONS_FILE, LINES_FILE, _from_recording, _read_table,
+                                _to_recording, _write_table)
 
 if TYPE_CHECKING:
     import pandas as pd
 
     from ..eyedata import EyeData
 
-LINES_FILE = "reference_lines.csv"
 COLUMNS = ["subject", "task", "label", "eye", "variable", "start", "end", "note", "added",
            "points"]
 
@@ -42,10 +41,10 @@ def _moved(line: ReferenceLine, d: "EyeData", to, back) -> Optional[ReferenceLin
     return replace(line, x=np.concatenate(xs), y=np.concatenate(ys))
 
 
-class ReferenceLinesMixin(AnnotationsMixin):
-    """Methods for the reference lines of :class:`Dataset` and
-    :class:`PreprocessedDataset` (they need the same methods as
-    :class:`AnnotationsMixin`, and ``_select()`` and ``load()``)."""
+class ReferenceLinesMixin:
+    """The part of :class:`AnnotationsMixin` for the reference lines. It uses
+    the methods of that class, and ``load()``, ``_select()`` and
+    ``_recording_of()`` of the datasets."""
 
     @property
     def _lines_path(self) -> str:
@@ -97,138 +96,92 @@ class ReferenceLinesMixin(AnnotationsMixin):
         logger.info(f"Stored {len(rows)} reference lines of "
                     f"{self._recording_name(subject, task)} in {self._lines_path}")
 
-    # ------------------------------------------------------------------
-    # public methods
-
-    def reference_lines(self, subjects=None, tasks=None, labels=None) -> "pd.DataFrame":
-        """The stored reference lines: what the signal should look like in a
-        stretch of a recording.
-
-        They are drawn in :meth:`view` (``I`` key), e.g. where a blink or a
-        period of bad data was interpolated badly, and compared with the
-        preprocessed recordings by :meth:`check_lines`. They are stored in
-        the file ``reference_lines.csv`` next to the annotations (see
-        :meth:`annotations`) and shared by a dataset and its preprocessed
-        versions. The values are those of the data they were drawn on: if
-        the preprocessing changes the units or the scale of the signal, the
-        lines have to be drawn again.
-
-        Parameters
-        ----------
-        subjects, tasks : str, int or list, optional
-            only these subjects and tasks (default all)
-        labels : str or list, optional
-            only these labels (default all; ``""``: those without a label)
-
-        Returns
-        -------
-        pandas.DataFrame
-            one row per line: ``subject``, ``task`` (empty without tasks),
-            ``label``, ``eye``, ``variable``, ``start`` and ``end`` (ms, on
-            the clock of the recording, as for :meth:`annotations`),
-            ``note``, ``added`` (date and time) and ``points`` (JSON: list of
-            ``[time, value]``)
-        """
-        df = self._read_lines()
-        return df[self._rows(df, subjects, tasks, labels)].reset_index(drop=True)
-
-    def add_reference_line(self, subject, line: ReferenceLine,
-                           task: Optional[str] = None) -> None:
-        """Store a reference line of a recording (see :meth:`reference_lines`).
-
-        Parameters
-        ----------
-        subject : str or int
-            subject ID
-        line : ReferenceLine
-            the line, on the clock of the recording as :meth:`load` gives it
-        task : str, optional
-            task; can be left out if the dataset has only one task (or none)
-
-        Examples
-        --------
-        >>> line = pp.viewer.ReferenceLine([10_000, 10_400], [812, 805], eye="left")  # doctest: +SKIP
-        >>> dsp.add_reference_line("002", line)  # doctest: +SKIP
-        """
-        subject, task = self._annotation_key(subject, task)
-        self._store_lines(subject, task, self._annotation_clock(subject, task), [line])
-
-    def remove_reference_lines(self, subjects=None, tasks=None, labels=None) -> int:
-        """Remove stored reference lines (single ones: ``D`` in :meth:`view`).
-
-        Parameters
-        ----------
-        subjects, tasks : str, int or list, optional
-            only of these subjects and tasks
-        labels : str or list, optional
-            only with these labels (``""``: those without a label);
-            `subjects` or `labels` is needed
-
-        Returns
-        -------
-        int
-            the number of lines removed
-        """
-        if subjects is None and labels is None:
-            raise ValueError("Give the subjects or the labels of the reference lines "
-                             "to remove")
-        df = self._read_lines()
-        hit = self._rows(df, subjects, tasks, labels)
-        if hit.any():
-            self._write_lines(df[~hit])
-        return int(hit.sum())
-
-    def check_lines(self, subjects=None, tasks=None, labels=None,
-                    threshold: float = THRESHOLD, n_sd: float = N_SD,
+    def check_lines(self, data: Optional["EyeData"] = None, subjects=None, tasks=None,
+                    labels=None, threshold: float = THRESHOLD, n_sd: float = N_SD,
                     smooth=50) -> "pd.DataFrame":
-        """Compare the recordings with their stored reference lines.
+        """Compare recordings with their reference lines.
 
-        :meth:`EyeData.check_lines <pypillometry.EyeData.check_lines>` of
-        each recording with reference lines (see :meth:`reference_lines`),
-        loaded one at a time; of a :class:`PreprocessedDataset`, of the
-        preprocessed recordings: whether the preprocessing now gives what
-        was drawn. There is a warning if it does not. Excluded recordings
-        are left out.
+        Reference lines, drawn in :meth:`view` (``I`` key), show what the
+        pupil should look like in a stretch (see :meth:`annotations`).
+        This tells whether the preprocessing gives that now, with a warning
+        if not: for all stored recordings with lines (of a
+        :class:`PreprocessedDataset`, the preprocessed ones; loaded one at a
+        time, without the excluded ones), or for `data`.
+
+        The pupil is compared with the line, whatever made its values
+        (interpolated with any method, or recorded). It is smoothed a little
+        first (`smooth`), so that noise does not count. If the standard
+        deviation of its values is known (``pupil_sd``, e.g. from
+        :meth:`TimescaleModel.interpolate(sd=True)
+        <pypillometry.TimescaleModel.interpolate>`), only the part of the
+        difference beyond `n_sd` standard deviations counts: where the
+        model is uncertain, the line may differ more.
 
         Parameters
         ----------
+        data : EyeData, optional
+            only this recording, loaded from this dataset and changed since
+            (e.g., a checkpoint preprocessed with other parameters), as it
+            is; its subject and task are found with ``d.info``
         subjects, tasks : str, int or list, optional
             only these subjects and tasks (default all)
         labels : str or list, optional
             only lines with these labels (default all)
-        threshold, n_sd, smooth
-            see :meth:`EyeData.check_lines <pypillometry.EyeData.check_lines>`
+        threshold : float
+            largest accepted deviation (root mean square over the line, in
+            percent of the median of the line)
+        n_sd : float
+            how many standard deviations of the values are tolerated (0: do
+            not use them)
+        smooth : float, str or Quantity
+            width of the moving average (ms, or with units)
 
         Returns
         -------
         pandas.DataFrame
-            one row per line, the worst first: ``subject``, ``task`` and the
-            columns of :meth:`EyeData.check_lines
-            <pypillometry.EyeData.check_lines>` (``start`` and ``end`` on
-            the clock of the recording as :meth:`load` gives it)
+            one row per line, the worst first: ``subject``, ``task``,
+            ``eye``, ``variable``, ``start``, ``end`` (ms, on the clock of
+            the recording as :meth:`load` gives it, or of `data`),
+            ``deviation`` and ``max_deviation`` (root mean square and
+            maximum, in percent of the median of the line), ``missing``
+            (percent of the samples that are masked or NaN), ``status``
+            (``"off"``: deviation above the `threshold`, ``"not
+            interpolated"``: samples are missing, or ``"ok"``), ``label``
+            and ``note``
 
         Examples
         --------
-        >>> dsp = ds.preprocessed(cache="prep")  # doctest: +SKIP
+        >>> dsp = ds.preprocessed(cache="prep", checkpoints=True)  # doctest: +SKIP
         >>> dsp.view("002")     # draw lines (I key)  # doctest: +SKIP
-        >>> dsp = ds.preprocessed(cache="prep", overwrite=True, margin=40)  # doctest: +SKIP
-        >>> dsp.check_lines()  # doctest: +SKIP
+        >>> d = dsp.load("002", checkpoint="blinks")  # doctest: +SKIP
+        >>> d = d.pupil.blinks_interpolate(margin=(40, 40))  # doctest: +SKIP
+        >>> dsp.check_lines(d)  # doctest: +SKIP
+        >>> dsp.check_lines()   # all stored recordings  # doctest: +SKIP
         """
         import pandas as pd
 
+        from ..eyedata import EyeData
         from ..viewer._reference import COLUMNS as CHECKED
-        df = self._read_lines()
-        df = df[self._rows(df, subjects, tasks, labels)]
-        keys = set(zip(df["subject"], df["task"]))
-        found = self._select(subjects, tasks) if keys else pd.DataFrame(
-            {"subject": [], "task": []})
-        tables = []
-        for subject, task in zip(found["subject"], found["task"]):
-            if (subject, task or "") not in keys:
+        from ..viewer._reference import _check_lines
+        if data is not None:
+            if not isinstance(data, EyeData):
+                raise TypeError("data must be an EyeData object, not "
+                                f"{type(data).__name__}; select recordings with subjects= "
+                                "and tasks=")
+            if subjects is not None or tasks is not None:
+                raise ValueError("Give either data or subjects and tasks")
+            keys = [self._recording_of(data)]
+        else:
+            found = self._select(subjects, tasks)
+            keys = list(zip(found["subject"], found["task"]))
+        df, tables = self._read_lines(), []
+        for subject, task in keys:
+            rows = self._rows_of(df, subject, task, labels)
+            if not len(rows):
                 continue
-            d = self.load(subject, task)
-            lines = [line for _, line in self._lines_of(self._rows_of(df, subject, task), d)]
-            out = d.check_lines(lines, threshold, n_sd, smooth)
+            d = self.load(subject, task) if data is None else data
+            out = _check_lines(d, [line for _, line in self._lines_of(rows, d)],
+                               threshold, n_sd, smooth)
             out.insert(0, "subject", subject)
             out.insert(1, "task", task or "")
             tables.append(out)
@@ -252,56 +205,64 @@ class ReferenceLinesMixin(AnnotationsMixin):
             return
         bad = df[df["status"] != OK]
         logger.warning(
-            f"'{self.name}': of {len(df)} reference lines, "
-            + " and ".join(f"{k} are {s}" for s, k in n.items() if k)
-            + f", in {len(bad.drop_duplicates(['subject', 'task']))} recordings "
-            "(see check_lines() and view())")
+            f"'{self.name}': {len(bad)} of {len(df)} reference lines are not ok ("
+            + ", ".join(f"{s}: {k}" for s, k in n.items() if k)
+            + f"; recordings: {len(bad.drop_duplicates(['subject', 'task']))}), see "
+            "check_lines() and view()")
 
     # ------------------------------------------------------------------
-    # for view()
+    # for view() and remove_annotations()
 
-    def _view_and_annotate(self, subject: str, task: Optional[str], d: "EyeData",
-                           annotate, annotations, view_fn, *args, **kwargs):
-        """As :meth:`AnnotationsMixin._view_and_annotate`, also for the
-        reference lines: the stored ones are shown, and those drawn, changed
-        or deleted in the viewer are stored."""
-        if "lines" in kwargs:
-            raise TypeError("lines= is used for the stored reference lines; add others "
-                            "with add_reference_line()")
-        stored = []
-        if annotations is not False:
-            labels = None if annotations is True else annotations
-            stored = self._lines_of(
-                self._rows_of(self._read_lines(), subject, task, labels), d)
+    def _shown_lines(self, subject: str, task: Optional[str], d: "EyeData", annotate,
+                     annotations) -> list[tuple["pd.Series", ReferenceLine]]:
+        """The stored lines for the viewer, with their rows (`annotate`,
+        `annotations`: as in :meth:`view`)."""
+        if annotations is False:
+            return []
+        labels = None if annotations is True else annotations
+        stored = self._lines_of(self._rows_of(self._read_lines(), subject, task, labels), d)
         for _, line in stored:
             line.locked = annotate is False
-        lines = [line for _, line in stored]
-        sel = super()._view_and_annotate(subject, task, d, annotate, annotations, view_fn,
-                                         *args, lines=lines, **kwargs)
-        if annotate is False:
-            return sel
-        self._save_changed_lines(stored, lines)
+        return stored
+
+    def _save_lines(self, subject: str, task: Optional[str], d: "EyeData", label: str,
+                    stored, lines) -> None:
+        """Write what was changed in the viewer to the file: `stored` are the
+        lines shown (from :meth:`_shown_lines`), `lines` those there are
+        now (the new ones get the `label`). Its other rows stay as they
+        are now."""
+        changed = [(row, line) for row, line in stored
+                   if line not in lines or line.note != row["note"]]
+        if changed:
+            df = self._read_lines()
+            key = [c for c in COLUMNS if c != "note"]
+            for row, line in changed:
+                hit = (df[key] == row[key]).all(axis=1)
+                if line not in lines:
+                    df = df[~hit]
+                else:
+                    df.loc[hit, "note"] = line.note
+            self._write_lines(df)
         known = [line for _, line in stored]
         new = [line for line in lines if line not in known]
         for line in new:
-            line.label = "" if annotate is True else annotate
+            line.label = label
         self._store_lines(subject, task, d, new)
-        return sel
 
-    def _save_changed_lines(self, stored, lines) -> None:
-        """Write the notes changed and the lines deleted in the viewer to the
-        file (`stored` from :meth:`_lines_of`, `lines`: those left); its
-        other rows stay as they are now."""
-        changed = [(row, line) for row, line in stored
-                   if line not in lines or line.note != row["note"]]
-        if not changed:
-            return
+    def _remove_lines(self, subject, task, labels, within=None) -> int:
+        """:meth:`remove_annotations` for the lines (those that overlap with
+        `within` are removed as a whole)."""
         df = self._read_lines()
-        key = [c for c in COLUMNS if c != "note"]
-        for row, line in changed:
-            hit = (df[key] == row[key]).all(axis=1)
-            if line not in lines:
-                df = df[~hit]
-            else:
-                df.loc[hit, "note"] = line.note
-        self._write_lines(df)
+        if not len(df):
+            return 0
+        if within is None:
+            hit = self._rows(df, subject, None if task is None else [str(task)], labels)
+        else:
+            subject, task = self._annotation_key(subject, task)
+            d = self._annotation_clock(subject, task)
+            hit = self._rows(df, subject, [task or ""], labels)
+            spans = _to_recording(d, d._as_spans([within]).to_units("ms", d).intervals)
+            hit &= np.any([(df["start"] < b) & (df["end"] > a) for a, b in spans], axis=0)
+        if hit.any():
+            self._write_lines(df[~hit])
+        return int(hit.sum())

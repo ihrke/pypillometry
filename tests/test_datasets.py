@@ -12,6 +12,7 @@ import pytest
 import pypillometry as pp
 from pypillometry.datasets import Dataset, _base, _manifest
 from pypillometry.datasets._manifest import make_manifest, read_manifest
+from pypillometry.viewer._reference import ReferenceLine
 
 
 def _sha256(fname):
@@ -764,7 +765,7 @@ class TestAnnotations:
         ds.annotate("2", pp.Intervals([(0.2, 0.5), (0.1, 0.3)], units="sec"), "a")
         ds.annotate(1, [(0, 100)], "b")
         df = ds.annotations()
-        assert list(df.columns) == ["subject", "task", "label", "start", "end",
+        assert list(df.columns) == ["subject", "task", "label", "kind", "eye", "start", "end",
                                     "plot", "note", "added"]
         assert set(df["label"]) == {""}
         assert len(df) == 3
@@ -2089,101 +2090,160 @@ class Scaled(Shifted):
 
 
 class TestReferenceLines:
-    """reference lines: stored on the clock of the raw recording, compared
-    with the preprocessed recordings"""
+    """reference lines: drawn in view(), stored on the clock of the raw
+    recording, compared with the preprocessed recordings"""
 
     @staticmethod
-    def line(x, y, **kwargs):
-        return pp.viewer.ReferenceLine(x, y, eye="left", **kwargs)
+    def line(x, y, eye="left", **kwargs):
+        return ReferenceLine(x, y, eye=eye, **kwargs)
 
     def make(self, remote, **kwargs):
         ds = remote[0]()
         ds.__class__ = Scaled
         return ds, ds.preprocessed(cache=str(ds.path) + "/prep", **kwargs)
 
+    def view(self, data, edit, *args, **kwargs):
+        """data.view(*args), where the user changes the lines with `edit`"""
+        def fake(d, *args, _lines, **kw):
+            edit(_lines)
+        with mock.patch("pypillometry.viewer.view", side_effect=fake) as m:
+            data.view(*args, **kwargs)
+        return m.call_args.kwargs
+
+    def draw(self, data, line, *args, **kwargs):
+        self.view(data, lambda lines: lines.append(line), *args, **kwargs)
+
     def test_stored(self, remote):
         ds, dsp = self.make(remote)
         assert ds._lines_path == os.path.join(ds.path, "reference_lines.csv")
-        assert len(ds.reference_lines()) == 0 and len(ds.check_lines()) == 0
         # across the removed gap (raw 500-700): cut there
-        dsp.add_reference_line(2, self.line([-100, 100], [2, 4], label="r", note="n"), "a")
-        df = ds.reference_lines()
-        assert df.loc[0, ["subject", "task", "label", "eye", "variable", "start", "end",
-                          "note"]].tolist() == ["2", "a", "r", "left", "pupil", 400, 800, "n"]
-        assert json.loads(df.points[0]) == [[400, 2], [500, 3], [700, 3], [800, 4]]
-        (_, line), = dsp._lines_of(df, dsp.load(2, "a"))
+        self.draw(dsp, self.line([-100, 100], [2, 4], note="n"), 2, "a", annotate="r")
+        row = ds._read_lines().iloc[0]
+        assert row[["subject", "task", "label", "eye", "variable", "start", "end",
+                    "note"]].tolist() == ["2", "a", "r", "left", "pupil", 400, 800, "n"]
+        assert json.loads(row.points) == [[400, 2], [500, 3], [700, 3], [800, 4]]
+        (_, line), = dsp._lines_of(ds._read_lines(), dsp.load(2, "a"))
         np.testing.assert_allclose(line.values([-100, 50, 100]), [2, 3.5, 4])
         assert line.stored and line.note == "n"
         # in the gap: not in the preprocessed recording
-        ds.add_reference_line(2, self.line([550, 650], [2, 2]), "a")
+        self.draw(ds, self.line([550, 650], [2, 2]), 2, "a")
         assert len(dsp.check_lines()) == 1 and len(ds.check_lines()) == 2
-        with pytest.raises(ValueError, match="subjects or the labels"):
-            ds.remove_reference_lines()
-        assert ds.remove_reference_lines(labels="r") == 1
-        assert ds.remove_reference_lines(2) == 1 and len(ds.reference_lines()) == 0
 
     def test_own_annotations_file(self, remote, tmp_path):
         ds = remote[0]()
         ds.annotations_file = str(tmp_path / "study.csv")
         assert ds._lines_path == str(tmp_path / "study_reference_lines.csv")
 
-    def test_check(self, remote, caplog):
+    def test_with_regions(self, remote):
+        """one set of methods for both, in two files; lines are no regions"""
+        ds = remote[0]()
+        ds.annotate(2, [(100, 300), (200, 400)], "a")
+        with open(ds._annotations_path) as f:
+            assert f.readline() == "subject,task,label,start,end,plot,note,added\n"
+            before = f.read()
+        self.draw(ds, self.line([100, 300], [2, 2]), 2, "a")
+        self.draw(ds, self.line([1000, 1500], [2, 2], "right"), 2, "a", annotate="r")
+        self.draw(ds, self.line([1000, 1500], [1, 1]), 1, "a")
+        with open(ds._annotations_path) as f:
+            assert f.read().endswith(before)
+        df = ds.annotations(2)
+        assert df[["kind", "eye", "start", "plot", "label"]].values.tolist() == [
+            ["region", "", 100, "", ""], ["region", "", 200, "", ""],
+            ["line", "left", 100, "pupil", ""], ["line", "right", 1000, "pupil", "r"]]
+        assert len(ds.annotations(kind="line")) == 3 and len(ds.annotations(kind="region")) == 2
+        with pytest.raises(ValueError, match="kind must be"):
+            ds.annotations(kind="curve")
+        # only the regions
+        assert ds.annotation_intervals(2, "a").intervals == [(100, 400)]
+        assert np.flatnonzero(ds.load(2, "a", annotations=True).mask("left", "pupil")).tolist() \
+            == [1, 2, 3]
+        assert ds.merge_annotations() == 1 and len(ds.annotations(kind="line")) == 3
+        # regions are cut, lines removed
+        assert ds.remove_annotations(2, "a", within=(0, 200)) == 2
+        assert ds.annotations(2)[["kind", "start"]].values.tolist() == [
+            ["region", 200], ["line", 1000]]
+        assert ds.remove_annotations(2, kind="region") == 1
+        assert ds.remove_annotations(labels="r") == 1
+        assert ds.annotations()["subject"].tolist() == ["1"]
+        assert ds.remove_annotations(1) == 1 and len(ds.annotations()) == 0
+
+    def test_check(self, remote):
         ds, dsp = self.make(remote)
-        dsp.add_reference_line(2, self.line([0, 500], [2, 2]), "a")
-        dsp.add_reference_line(2, self.line([0, 500], [2.5, 2.5]), "b")
-        dsp.add_reference_line(1, self.line([0, 500], [3, 3]), "a")
+        assert len(dsp.check_lines()) == 0
+        self.draw(dsp, self.line([0, 500], [2, 2]), 2, "a")
+        self.draw(dsp, self.line([0, 500], [2.5, 2.5]), 2, "b")
+        self.draw(dsp, self.line([0, 500], [3, 3]), 1, "a")
         df = dsp.check_lines()
         assert df[["subject", "task", "status"]].values.tolist() == [
             ["1", "a", "off"], ["2", "b", "off"], ["2", "a", "ok"]]
         assert dsp.check_lines(tasks="b").status.tolist() == ["off"]
         assert dsp.check_lines(threshold=70).status.tolist() == ["ok"] * 3
-
+        assert len(dsp.exclude({("2", "a"): "bad"}).check_lines()) == 2
         # after preprocessing again, and only then: the summary
         cache = str(ds.path) + "/prep"
         with mock.patch("pypillometry.datasets._lines.logger") as log:
             ds.preprocessed(cache=cache)
             log.warning.assert_not_called()
             dsp = ds.preprocessed(cache=cache, overwrite=True, factor=1.25)
-            assert "2 are off, in 2 recordings" in log.warning.call_args.args[0]
+            assert "2 of 3 reference lines are not ok (off: 2; recordings: 2)" in log.warning.call_args.args[0]
         assert dsp.check_lines().status.tolist() == ["off", "off", "ok"]
 
-    def test_excluded_is_left_out(self, remote):
+    def test_changed_recording(self, remote):
+        """check_lines(d), view(d) with a recording loaded and changed"""
         ds, dsp = self.make(remote)
-        dsp.add_reference_line(2, self.line([0, 500], [3, 3]), "a")
-        assert len(dsp.exclude({("2", "a"): "bad"}).check_lines()) == 0
+        self.draw(dsp, self.line([200, 500], [3, 3]), 2, "a")
+        self.draw(dsp, self.line([200, 500], [9, 9]), 2, "b")
+        d = dsp.load(2, "a")
+        assert dsp.check_lines(d).status.tolist() == ["off"]
+        d["left", "pupil"] = np.full(len(d), 3.)
+        # on another clock
+        d = d.crop(100, 1000, units="ms", inplace=False).reset_time(100, inplace=False)
+        df = dsp.check_lines(d)
+        assert df[["subject", "task", "start", "status"]].values.tolist() == [
+            ["2", "a", 100, "ok"]]
+        assert len(dsp.check_lines(d, labels="other")) == 0
+        # the same in the raw dataset, and for an excluded recording
+        assert ds.check_lines(d).status.tolist() == ["ok"]
+        assert dsp.exclude("2").check_lines(d).status.tolist() == ["ok"]
+        seen = []
+        kw = self.view(dsp, lambda lines: seen.extend(lines), d, line_check=dict(threshold=1))
+        assert [ln.start for ln in seen] == [100] and kw["_line_check"] == dict(threshold=1)
+        assert self.view(ds, lambda lines: None, d)["_line_check"] is None
+        self.draw(dsp, self.line([400, 600], [3, 3]), d)
+        assert len(ds.annotations(2, "a")) == 2
+        with pytest.raises(ValueError, match="either data or"):
+            dsp.check_lines(d, subjects=2)
+        with pytest.raises(TypeError, match="subjects="):
+            dsp.check_lines("2")
+        with pytest.raises(ValueError, match="not a recording of"):
+            dsp.check_lines(pp.EyeData(sampling_rate=10, left_pupil=np.ones(20)))
 
-    def test_viewer(self, remote):
-        """drawn, changed and deleted in the viewer"""
+    def test_changed_in_viewer(self, remote):
         ds, dsp = self.make(remote)
-
-        def view(edit, *args, data=None, **kwargs):
-            def fake(d, *args, lines, **kw):
-                edit(lines)
-                return None
-            with mock.patch("pypillometry.viewer.view", side_effect=fake) as m:
-                (data or dsp).view(*args, **kwargs)
-            return m.call_args.kwargs
-        kw = view(lambda lines: lines.extend([self.line([0, 100], [2, 2]),
-                                              self.line([200, 300], [3, 3])]),
-                  2, "a", annotate="me")
-        assert "line_check" not in kw
-        df = ds.reference_lines()
-        assert df[["start", "end", "label"]].values.tolist() == [
+        self.draw(dsp, self.line([0, 100], [2, 2]), 2, "a", annotate="me")
+        self.draw(dsp, self.line([200, 300], [3, 3]), 2, "a", annotate="me")
+        before = ds.annotations()
+        assert before[["start", "end", "label"]].values.tolist() == [
             [700, 800, "me"], [900, 1000, "me"]]
-        assert view(lambda lines: None, 2, "a", data=ds)["line_check"] is False
-        assert ds.reference_lines().equals(df)
+        assert self.view(dsp, lambda lines: None, 2, "a")["_line_check"] is None
+        assert self.view(ds, lambda lines: None, 2, "a")["_line_check"] is False
+        assert ds.annotations().equals(before)
 
         def edit(lines):
             assert [ln.locked for ln in lines] == [False, False]
             del lines[0]
             lines[0].note = "slow"
-        view(edit, 2, "a")
-        assert ds.reference_lines()[["start", "note"]].values.tolist() == [[900, "slow"]]
+        self.view(dsp, edit, 2, "a")
+        assert ds.annotations()[["start", "note"]].values.tolist() == [[900, "slow"]]
         # not stored / not shown
-        view(lambda lines: [1 / (ln.locked is True) for ln in lines] and lines.clear(),
-             2, "a", annotate=False)
-        view(lambda lines: [1 / 0 for _ in lines], 2, "a", annotations="other")
-        view(lambda lines: [1 / 0 for _ in lines], 2, "a", annotations=False)
-        assert len(ds.reference_lines()) == 1
-        with pytest.raises(TypeError, match="lines="):
-            view(lambda lines: None, 2, "a", lines=[])
+
+        def clear(lines):
+            assert [ln.locked for ln in lines] == [True]
+            lines.clear()
+        self.view(dsp, clear, 2, "a", annotate=False)
+
+        def none(lines):
+            assert lines == []
+        self.view(dsp, none, 2, "a", annotations="other")
+        self.view(dsp, none, 2, "a", annotations=False)
+        assert len(ds.annotations()) == 1

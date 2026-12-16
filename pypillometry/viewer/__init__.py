@@ -32,7 +32,6 @@ import numpy as np
 from types import SimpleNamespace
 
 from . import _qt
-from ._reference import ReferenceLine
 
 if TYPE_CHECKING:
     from ..eyedata.eyedata import EyeData
@@ -137,8 +136,8 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
          show_layers=False, layers_kw=None,
          show_bands=True, overlay_behind=None,
          show_overview=True, marks=None,
-         units="sec", lines=None, line_check=None,
-         _regions=None) -> Optional[Dict[str, 'Intervals']]:
+         units="sec", _regions=None,
+         _lines=None, _line_check=None) -> Optional[Dict[str, 'Intervals']]:
     """View eye-tracking data or numpy arrays with GPU-accelerated rendering.
     
     Opens an interactive viewer window using VisPy for fast GPU-based
@@ -325,20 +324,6 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
         time unit of the x-axis: "ms", "sec" (default), "min" or "h" (or
         an alias such as "s" or "minutes"). Also the unit of `time` and
         of the returned selections.
-    lines : list of ReferenceLine, optional
-        (EyeData only) reference lines: what the signal should look like in
-        a stretch, e.g. over a bad interpolation. They are drawn in a dark
-        shade of the color of their eye. The list is changed: lines drawn
-        in the viewer (``I`` key) are added to it, deleted ones removed
-        (start with an empty list). :meth:`pypillometry.EyeData.check_lines`
-        compares other versions of the data with them. Default: no lines,
-        no drawing.
-    line_check : dict or False, optional
-        arguments of :meth:`~pypillometry.EyeData.check_lines` for comparing
-        the data with `lines` when the viewer opens. The lines that are not
-        ``"ok"`` have a pink background and are the first set of marks
-        (``lines off``); the view starts at the first one. All lines are
-        the marks ``lines``. False: no comparison.
 
     Returns
     -------
@@ -392,20 +377,11 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
       axis change, the selections are returned in `units`.
     - K: Next set of marks; N/P: center the next/previous mark of the set
     - S: Enter/exit selection mode (drag to mark a region)
-    - Double click on a selected region or a reference line: Add or edit
-      its note
-    - I: Enter/exit the mode for drawing reference lines (with `lines`):
-      drag to draw a line by hand (going back draws this part again), or
-      hold Shift and click to join points by straight lines (finished when
-      Shift is released). A line is for the eye whose signal is closest to
-      its start; the other eyes are dimmed while it is drawn.
-    - E: The line that is drawn (or the new one under the mouse, or the
-      last new one) is for the next eye
-    - D/Backspace: Remove the reference line or the selected region under
-      the mouse, or the last one selected (in drawing mode: drawn) if there
-      is none
+    - Double click on a selected region: Add or edit its note
+    - D/Backspace: Remove the selected region under the mouse, or the last
+      one selected if there is none
     - H/?: Show help
-    - Q/Esc: Close viewer (Esc first leaves selection or drawing mode)
+    - Q/Esc: Close viewer (Esc first leaves selection mode)
     
     Examples
     --------
@@ -475,10 +451,9 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
     marks = _check_marks(marks, mode, plot_spec, time_axis,
                          sample_index=(mode == 'arrays' and time is None),
                          units=units)
-    if lines is not None and mode != 'eyedata':
-        raise TypeError("lines= can only be used when viewing an EyeData object")
-    line_marks, lines_off = _line_marks(plot_spec, lines, line_check, variables, eyes) \
-        if lines else ([], [])
+    # reference lines (Dataset.view()); new ones are added to the list
+    line_marks, lines_off = _line_marks(plot_spec, _lines, _line_check, variables, eyes) \
+        if _lines else ([], [])
     marks = line_marks + marks
     for region in _regions or []:   # stored annotations (Dataset.view()), in ms
         region.spans = [tuple(_ms_to(span, units).tolist()) for span in region.spans]
@@ -577,7 +552,7 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
             marks=marks,
             units=units,
             regions=_regions,
-            lines=lines,
+            lines=_lines,
             lines_off=lines_off,
         )
     else:
@@ -676,9 +651,10 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
 def _line_marks(data, lines, line_check, variables=None,
                 eyes=None) -> tuple[list[tuple[str, "Intervals"]], list]:
     """The sets of marks of the reference `lines` (of the shown `variables`
-    and `eyes`) and those that are not ok (see `line_check` of `view`)."""
+    and `eyes`) and those that are not ok (`line_check`:
+    arguments of `_check_lines`, or False)."""
     from ..intervals import Intervals
-    from ._reference import OK
+    from ._reference import OK, _check_lines
     from ._lines import LINES, LINES_OFF
 
     def as_list(x) -> list:
@@ -688,7 +664,7 @@ def _line_marks(data, lines, line_check, variables=None,
              and ln.variable in (as_list(variables) if variables else ("pupil", "x", "y"))]
     off = []
     if line_check is not False and shown:
-        status = data.check_lines(shown, **(line_check or {})).status
+        status = _check_lines(data, shown, **(line_check or {})).status
         off = [shown[i] for i in status.index[status != OK]]
     marks = [(name, Intervals([(ln.start, ln.end) for ln in some], units="ms"))
              for name, some in ((LINES_OFF, off), (LINES, shown)) if some]

@@ -5,9 +5,9 @@
 ### Added
 
 - `ds.view()`, `dsp.view()`: also show a recording that was loaded and changed (`dsp.view(d)`)
-- viewer: reference lines drawn by hand (`I` key, `lines=`), e.g. over a bad interpolation
-- `ds.reference_lines()`, `dsp.check_lines()`: stored reference lines, compared with the preprocessed recordings
-- `d.check_lines()`: compare the data with reference lines
+- `ds.view()`, `dsp.view()`: reference lines drawn by hand (`I` key), e.g. over a bad interpolation
+- `dsp.check_lines()`: compare the preprocessed recordings (or a changed one) with the reference lines
+- `ds.annotations()`: also the reference lines (new column and parameter `kind`)
 
 ## 2.4.3 (2026-12-16)
 

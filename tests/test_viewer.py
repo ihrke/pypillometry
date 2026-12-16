@@ -7,6 +7,7 @@ import numpy as np
 
 from pypillometry import Intervals
 from pypillometry.viewer._lines import LineEditor, Stroke, simplify
+from pypillometry.viewer._reference import ReferenceLine
 from pypillometry.viewer._regions import Region
 from pypillometry.viewer import _selections_to_intervals, _intervals_to_axis, _highlight_by_panel
 
@@ -472,9 +473,8 @@ class TestReferenceLines(unittest.TestCase):
         self.assertEqual(len(lines), 1)
 
     def test_change(self):
-        import pypillometry as pp
-        stored = pp.viewer.ReferenceLine([1000, 3000], [20, 20], "left", stored=True)
-        locked = pp.viewer.ReferenceLine([6000, 8000], [20, 20], "left", stored=True, locked=True)
+        stored = ReferenceLine([1000, 3000], [20, 20], "left", stored=True)
+        locked = ReferenceLine([6000, 8000], [20, 20], "left", stored=True, locked=True)
         lines = [stored, locked]
         c = self.canvas(lines, off=[stored])
         e = c.line_editor
@@ -511,20 +511,21 @@ class TestReferenceLines(unittest.TestCase):
         self.assertFalse(e.remove())                # D is for the regions
 
     def test_not_possible(self):
-        import pypillometry as pp
-        e = self.canvas().line_editor
+        e = self.canvas().line_editor           # not from a dataset
         e.toggle()
         self.assertFalse(e.active)
-        with self.assertRaisesRegex(TypeError, "lines="):
-            pp.view(np.zeros(10), lines=[])
+        c = self.canvas([])                     # only in the pupil plot
+        c.view_types, c.available_modalities = ["x"], {"x": ["left_x"]}
+        c.line_editor.toggle()
+        c.line_editor.press((20, 38), False)
+        self.assertIsNone(c.line_editor.stroke)
 
     def test_marks(self):
-        import pypillometry as pp
         from pypillometry.viewer import _line_marks
         d = self.canvas().eyedata
-        good = pp.viewer.ReferenceLine([1000, 3000], [10, 10], "left")
-        bad = pp.viewer.ReferenceLine([4000, 5000], [20, 20], "right")
-        other = pp.viewer.ReferenceLine([4000, 5000], [20, 20], "right", "x")
+        good = ReferenceLine([1000, 3000], [10, 10], "left")
+        bad = ReferenceLine([4000, 5000], [20, 20], "right")
+        other = ReferenceLine([4000, 5000], [20, 20], "right", "x")
         marks, off = _line_marks(d, [good, bad, other], None)
         self.assertEqual(off, [bad])
         self.assertEqual([(n, iv.intervals) for n, iv in marks],

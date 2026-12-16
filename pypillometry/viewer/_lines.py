@@ -1,4 +1,4 @@
-"""Reference lines in the viewer (:class:`~pypillometry.viewer.ReferenceLine`):
+"""Reference lines in the viewer (:class:`._reference.ReferenceLine`):
 showing, drawing and deleting them."""
 
 from typing import TYPE_CHECKING, Optional
@@ -18,6 +18,10 @@ OFF_COLOR = "#FF00AA"
 #: deviate from, and all)
 LINES_OFF, LINES = "lines off", "lines"
 LINE_MARK_COLORS = {LINES_OFF: OFF_COLOR, LINES: "#444444"}
+
+
+#: the variable lines are drawn for
+VARIABLE = "pupil"
 
 
 def simplify(x, y, tolerance: float) -> np.ndarray:
@@ -107,12 +111,12 @@ class LineEditor:
         return None
 
     def _channels_at(self, canvas_pos) -> list[str]:
-        """The channels of the eyes shown in the plot at `canvas_pos`."""
-        idx, viewbox, _ = self.canvas._get_viewbox_at_pos(canvas_pos)
-        if idx is None:
+        """The channels of the eyes that can have a line in the plot at
+        `canvas_pos`: only those of the pupil plot."""
+        idx, _, _ = self.canvas._get_viewbox_at_pos(canvas_pos)
+        if idx is None or self.canvas.view_types[idx] != VARIABLE:
             return []
-        return list((self.canvas.available_modalities or {}).get(
-            self.canvas.view_types[idx], []))
+        return list(self.canvas.available_modalities[VARIABLE])
 
     def _pixel(self, viewbox) -> np.ndarray:
         """Size of a pixel of the plot in x and y."""
@@ -222,7 +226,7 @@ class LineEditor:
     def _title(self) -> None:
         name = getattr(self.canvas.eyedata, "name", "")
         self.canvas.title = f"Viewer - {name}" + ("" if not self.active else (
-            f" [REFERENCE LINE{' for ' + self.channel if self.stroke is not None else ''} - "
+            f" [REFERENCE LINE (pupil){' for ' + self.channel if self.stroke is not None else ''} - "
             "drag: freehand, Shift+click: straight lines, E: other eye, I: done]"))
 
     # ------------------------------------------------------------------
@@ -232,7 +236,7 @@ class LineEditor:
         """Enter or leave the drawing mode (I key)."""
         if self.lines is None:
             from loguru import logger
-            logger.warning("view: give lines=[] (a list) to draw reference lines")
+            logger.warning("Reference lines can only be drawn in the view() of a dataset")
             return
         self.cancel()
         self.active = not self.active

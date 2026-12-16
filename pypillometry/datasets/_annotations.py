@@ -1,7 +1,8 @@
 """
 Annotations of the recordings of a dataset: regions selected in the viewer
 (or given in code), with a label (e.g., who made them), kept in a table on
-disk, with optional notes.
+disk, with optional notes; and reference lines drawn there (see
+:mod:`._lines`), in a table of their own.
 
 The table is shared by a dataset and its preprocessed versions. The times
 in it are on the clock of the recording (before
@@ -18,6 +19,9 @@ from typing import TYPE_CHECKING, Any, Optional
 import numpy as np
 from loguru import logger
 
+from ._annotation_files import _from_recording, _read_table, _to_recording, _write_table
+from ._lines import ReferenceLinesMixin
+
 if TYPE_CHECKING:
     import pandas as pd
 
@@ -25,13 +29,23 @@ if TYPE_CHECKING:
     from ..intervals import Intervals
     from ..viewer._regions import Region
 
-ANNOTATIONS_FILE = "annotations.csv"
 COLUMNS = ["subject", "task", "label", "start", "end", "plot", "note", "added"]
 #: the mask layer of :meth:`load` with `annotations`
 LAYER = "annotated"
 #: the marks lane of the annotations in the viewer (``annotations:<label>``
 #: for those with a label)
 LANE = "annotations"
+#: the kinds of annotations (see :meth:`annotations`)
+REGION, LINE = "region", "line"
+
+
+def _kinds(kind: Optional[str]) -> tuple[str, ...]:
+    """The kinds of annotations meant by the argument `kind`."""
+    if kind is None:
+        return REGION, LINE
+    if kind not in (REGION, LINE):
+        raise ValueError(f"kind must be '{REGION}', '{LINE}' or None, not {kind!r}")
+    return (kind,)
 
 
 def _lane(label: str) -> str:
@@ -46,19 +60,6 @@ def _labels(labels) -> Optional[list[str]]:
     return [labels] if isinstance(labels, str) else [str(x) for x in labels]
 
 
-def _to_recording(d: "EyeData", periods) -> list[tuple[float, float]]:
-    """Periods (ms) on the clock of `d` -> recording time."""
-    zero = d.params.get("time_zero", 0.0)
-    return [(a + zero, b + zero) for a, b in d._periods_to_original_time(periods)]
-
-
-def _from_recording(d: "EyeData", periods) -> list[tuple[float, float]]:
-    """Periods (ms) in recording time -> clock of `d` (parts in removed
-    gaps are dropped)."""
-    zero = d.params.get("time_zero", 0.0)
-    return d._periods_from_original_time([(a - zero, b - zero) for a, b in periods])
-
-
 def _ms(d: "EyeData", intervals) -> list[tuple[float, float]]:
     """Intervals, Epochs or ``(start, end)`` pairs (ms or with units) on the
     clock of `d` -> list of (start, end) in ms."""
@@ -71,29 +72,6 @@ def _join_notes(notes) -> str:
     return "; ".join(dict.fromkeys(n for n in notes if n))
 
 
-def _read_table(fname: str, columns: list[str]) -> "pd.DataFrame":
-    """The table `fname` (empty if there is no file): all columns are text
-    (``""`` where the file does not have them) but ``start`` and ``end``."""
-    import pandas as pd
-    if not os.path.exists(fname):
-        return pd.DataFrame({c: pd.Series(dtype=float if c in ("start", "end") else str)
-                             for c in columns})
-    df = pd.read_csv(fname, dtype=str, keep_default_na=False)
-    for col in columns:     # e.g., written before there were labels or notes
-        if col not in df:
-            df[col] = ""
-    df[["start", "end"]] = df[["start", "end"]].astype(float)
-    return df[columns]
-
-
-def _write_table(fname: str, df: "pd.DataFrame", columns: list[str], by: list[str]) -> None:
-    """Write the table, sorted by the columns `by`."""
-    os.makedirs(os.path.dirname(fname), exist_ok=True)
-    df = df.sort_values(by, kind="stable")
-    df[columns].to_csv(fname + ".part", index=False)    # no half-written file
-    os.replace(fname + ".part", fname)
-
-
 def _subtract(a: float, b: float, cuts) -> list[tuple[float, float]]:
     """The parts of (a, b) outside all periods in `cuts`."""
     parts = [(a, b)]
@@ -104,7 +82,7 @@ def _subtract(a: float, b: float, cuts) -> list[tuple[float, float]]:
     return parts
 
 
-class AnnotationsMixin:
+class AnnotationsMixin(ReferenceLinesMixin):
     """Methods for the annotations of :class:`Dataset` and
     :class:`PreprocessedDataset`. These provide
 
@@ -158,8 +136,10 @@ class AnnotationsMixin:
     # ------------------------------------------------------------------
     # public methods
 
-    def annotations(self, subjects=None, tasks=None, labels=None) -> "pd.DataFrame":
-        """The stored annotations: regions of the recordings with a label.
+    def annotations(self, subjects=None, tasks=None, labels=None,
+                    kind: Optional[str] = None) -> "pd.DataFrame":
+        """The stored annotations: regions of the recordings and reference
+        lines, with a label.
 
         The regions selected in :meth:`view` are stored (and those given to
         :meth:`annotate`), in the file ``annotations.csv`` in the folder of
@@ -169,18 +149,31 @@ class AnnotationsMixin:
         default) tells annotations apart, e.g. those of different raters
         (people or an AI agent) or of different kinds (``"artifact"``).
 
+        Reference lines, drawn in :meth:`view` with the ``I`` key, show what
+        the pupil should look like in a stretch, e.g. where a blink or a
+        period of bad data was interpolated badly; :meth:`check_lines`
+        compares the preprocessed recordings with them. They are in a file
+        of their own (``reference_lines.csv``) and are never used as
+        regions (to mask data or in :meth:`annotation_intervals`). Their
+        values are those of the data they were drawn on: if the
+        preprocessing changes the units or the scale of the pupil, they
+        have to be drawn again.
+
         Parameters
         ----------
         subjects, tasks : str, int or list, optional
             only these subjects and tasks (default all)
         labels : str or list, optional
             only these labels (default all; ``""``: those without a label)
+        kind : str, optional
+            only ``"region"`` or ``"line"`` (default both)
 
         Returns
         -------
         pandas.DataFrame
-            one row per stored region: ``subject``, ``task`` (empty without
-            tasks), ``label``, ``start`` and ``end`` (ms, on the clock of the
+            one row per stored region or line: ``subject``, ``task`` (empty
+            without tasks), ``label``, ``kind`` (``"region"`` or
+            ``"line"``), ``eye`` (of a line), ``start`` and ``end`` (ms, on the clock of the
             recording: before :meth:`~pypillometry.EyeData.reset_time` and
             :meth:`~pypillometry.EyeData.remove_intervals`; see
             :meth:`annotation_intervals` for the clock of the loaded
@@ -189,12 +182,21 @@ class AnnotationsMixin:
             time). Overlapping regions are
             separate rows until :meth:`merge_annotations`.
         """
-        df = self._read_annotations()
-        return df[self._rows(df, subjects, tasks, labels)].reset_index(drop=True)
+        import pandas as pd
+        tables = []
+        for name in _kinds(kind):
+            df = self._read_annotations().assign(eye="") if name == REGION else \
+                self._read_lines().rename(columns={"variable": "plot"})
+            tables.append(df.assign(kind=name)[self._rows(df, subjects, tasks, labels)])
+        columns = COLUMNS[:3] + ["kind", "eye"] + COLUMNS[3:]
+        some = [t for t in tables if len(t)] or tables[:1]
+        return pd.concat(some)[columns].sort_values(
+            ["subject", "task"], kind="stable").reset_index(drop=True)
 
     def annotation_intervals(self, subject, task: Optional[str] = None, labels=None,
                              merge: bool = True) -> "Intervals":
-        """The annotations of one recording as Intervals.
+        """The annotated regions of one recording as Intervals (without the
+        reference lines).
 
         On the clock of the recording as :meth:`load` gives it (parts that
         the preprocessing removed are left out).
@@ -263,8 +265,8 @@ class AnnotationsMixin:
         self._add_annotations(subject, task, d, intervals, label, plot, note)
 
     def remove_annotations(self, subject=None, task: Optional[str] = None, labels=None,
-                           within=None) -> int:
-        """Remove stored annotations.
+                           within=None, kind: Optional[str] = None) -> int:
+        """Remove stored annotations (regions and reference lines).
 
         Parameters
         ----------
@@ -279,24 +281,36 @@ class AnnotationsMixin:
         within : tuple, optional
             ``(start, end)`` on the clock of the recording as :meth:`load`
             gives it (ms or with units): remove only what is in it (regions
-            that reach out of it are cut); needs `subject`
+            that reach out of it are cut, reference lines removed as a
+            whole); needs `subject`
+        kind : str, optional
+            only ``"region"`` or ``"line"`` (default both)
 
         Returns
         -------
         int
-            the number of regions removed or cut
+            the number of regions and lines removed or cut
         """
         if subject is None and labels is None:
             raise ValueError("Give the subject or the labels of the annotations "
                              "to remove")
+        if within is not None and subject is None:
+            raise ValueError("within= needs the subject (one recording)")
+        n = 0
+        if LINE in _kinds(kind):
+            n += self._remove_lines(subject, task, labels, within)
+        if REGION not in _kinds(kind):
+            return n
+        return n + self._remove_regions(subject, task, labels, within)
+
+    def _remove_regions(self, subject, task, labels, within) -> int:
+        """:meth:`remove_annotations` for the regions."""
         df = self._read_annotations()
         if within is None:
             hit = self._rows(df, subject, None if task is None else [str(task)], labels)
             if hit.any():
                 self._write_annotations(df[~hit])
             return int(hit.sum())
-        if subject is None:
-            raise ValueError("within= needs the subject (one recording)")
         subject, task = self._annotation_key(subject, task)
         d = self._annotation_clock(subject, task)
         cuts = _to_recording(d, _ms(d, [within]))
@@ -472,12 +486,14 @@ class AnnotationsMixin:
         return {name: marks, **lanes}
 
     def _view_and_annotate(self, subject: str, task: Optional[str], d: "EyeData",
-                           annotate, annotations, view_fn, *args, **kwargs):
+                           annotate, annotations, view_fn, *args, line_check=None,
+                           **kwargs):
         """Open the viewer (``view_fn(*args, **kwargs)``), with the stored
         annotations as regions and marks (`annotations`: True for all
         labels, False for none, or labels); store the selections and the
         changes of the stored annotations if `annotate` (True: without a
-        label, or the label)."""
+        label, or the label). The same for the reference lines; `line_check`:
+        arguments of their comparison with `d` (False: none)."""
         if not isinstance(annotate, (bool, str)):
             raise TypeError(f"annotate must be True, False or a label (str), "
                             f"not {annotate!r}")
@@ -493,8 +509,13 @@ class AnnotationsMixin:
                 locked=annotate is False)
             if stored:
                 kwargs["_regions"] = [region for _, region in stored]
-        sel = view_fn(*args, **kwargs)
+        stored_lines = self._shown_lines(subject, task, d, annotate, annotations)
+        lines = [line for _, line in stored_lines]
+        sel = view_fn(*args, _lines=lines, _line_check=line_check, **kwargs)
         self._save_changed_regions(stored)
+        if annotate is not False:
+            self._save_lines(subject, task, d, "" if annotate is True else annotate,
+                             stored_lines, lines)
         if annotate is not False and sel:
             self._add_annotations(subject, task, d, sel,
                                   "" if annotate is True else annotate)

@@ -44,7 +44,6 @@ from .pupil import PupilNamespace
 from .spatial_calibration import SpatialCalibration
 
 if TYPE_CHECKING:
-    import pandas as pd
     from ..quality import QualityReport
     from ..segmented import SegmentedEyeData
 
@@ -1354,63 +1353,6 @@ class EyeData(state.VersionedState):
                 label = f"{eye} gaze" if same and key == x else key.replace("_", " ", 1)
                 rows[label] = st
         return rows
-
-    def check_lines(self, lines, threshold: float = 5, n_sd: float = 2,
-                    smooth=50) -> "pd.DataFrame":
-        """
-        Compare the data with reference lines drawn by hand.
-
-        A :class:`~pypillometry.viewer.ReferenceLine` says what a channel should
-        look like in a stretch of the recording, e.g. where a blink or a
-        period of bad data was interpolated badly (drawn in the viewer, see
-        `lines` of :func:`pypillometry.view`; for all recordings of a study,
-        see :meth:`Dataset.check_lines()
-        <pypillometry.datasets.Dataset.check_lines>`). The values of the
-        channel are compared with the line, whatever made them
-        (interpolated with any method, or recorded).
-
-        The channel is smoothed a little first (`smooth`), so that noise
-        does not count. If the standard deviation of its values is known
-        (``<variable>_sd``, e.g. from :meth:`TimescaleModel.interpolate(sd=True)
-        <pypillometry.TimescaleModel.interpolate>`), only the part of the
-        difference beyond `n_sd` standard deviations counts: where the
-        model is uncertain, the line may differ more.
-
-        Parameters
-        ----------
-        lines : list of ReferenceLine
-            the lines (on the clock of these data)
-        threshold : float
-            largest accepted deviation (root mean square over the line, in
-            percent of the median of the line)
-        n_sd : float
-            how many standard deviations of the values are tolerated (0: do
-            not use them)
-        smooth : float, str or Quantity
-            width of the moving average (ms, or with units)
-
-        Returns
-        -------
-        pandas.DataFrame
-            one row per line (index: position in `lines`; those without
-            samples or channel are left out): ``eye``, ``variable``,
-            ``start``, ``end`` (ms), ``deviation`` and ``max_deviation``
-            (root mean square and maximum, in percent of the median of the
-            line), ``missing`` (percent of the samples that are masked or
-            NaN), ``label``, ``note`` and ``status``: ``"off"`` (deviation
-            above the `threshold`), ``"not interpolated"`` (samples are
-            missing) or ``"ok"``
-
-        Examples
-        --------
-        >>> import pypillometry as pp
-        >>> d = pp.get_example_data("rlmw_002_short")
-        >>> line = pp.viewer.ReferenceLine([10_000, 10_500], [5000, 5050], eye="left")
-        >>> d.check_lines([line]).status.tolist()
-        ['off']
-        """
-        from ..viewer._reference import _check_lines
-        return _check_lines(self, lines, threshold, n_sd, smooth)
 
     def quality_report(self, thresholds: Optional[dict] = None, eyes: str|list = [],
                        policy="default") -> "QualityReport":

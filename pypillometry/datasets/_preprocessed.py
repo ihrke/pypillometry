@@ -16,8 +16,8 @@ from loguru import logger
 
 from .. import __version__
 from . import _fixes
+from ._annotations import AnnotationsMixin
 from ._base import Dataset, Exclude
-from ._lines import ReferenceLinesMixin
 
 if TYPE_CHECKING:
     from contextlib import AbstractContextManager
@@ -132,7 +132,7 @@ def _job(shared, job):
         return subject, task, (f"error: {e}", "error"), None
 
 
-class PreprocessedDataset(ReferenceLinesMixin):
+class PreprocessedDataset(AnnotationsMixin):
     """A dataset with all recordings preprocessed.
 
     Made by :meth:`Dataset.preprocessed
@@ -616,6 +616,9 @@ class PreprocessedDataset(ReferenceLinesMixin):
     def _annotation_key(self, subject, task) -> tuple[str, Optional[str]]:
         return self.raw._annotation_key(subject, task)
 
+    def _recording_of(self, d: "EyeData", task=None) -> tuple[str, Optional[str]]:
+        return self.raw._recording_of(d, task)
+
     def _annotation_clock(self, subject: str, task: Optional[str]) -> "EyeData":
         """The preprocessed recording (also an excluded one; only the raw
         one if the preprocessing excludes it or fails). The raw recording is
@@ -741,11 +744,11 @@ class PreprocessedDataset(ReferenceLinesMixin):
         :meth:`annotations`), and the stored ones are shown too; notes can be
         added and annotations deleted as in :meth:`Dataset.view`.
 
-        Reference lines (what the signal should look like, see
-        :meth:`reference_lines`) are drawn with the ``I`` key and stored too.
-        The stored ones that the preprocessed recording deviates from (see
-        :meth:`check_lines`) are marked as ``lines off``: the view starts at
-        the first one, ``N`` and ``P`` jump between them.
+        Reference lines (what the pupil should look like) are drawn with the
+        ``I`` key, as in :meth:`Dataset.view`. The stored ones that the
+        recording deviates from (see :meth:`check_lines`) have a pink
+        background and are the marks ``lines off``: the view starts at the
+        first one, ``N`` and ``P`` jump between them.
 
         Parameters
         ----------
@@ -805,7 +808,7 @@ class PreprocessedDataset(ReferenceLinesMixin):
         if given is not None:
             if checkpoint is not None:
                 raise ValueError("checkpoint= is for a subject ID, not for a recording")
-            subject, task = self.raw._recording_of(given, task)
+            subject, task = self._recording_of(given, task)
         else:
             subject, task = self.raw._subject_ids(subject)[0], self.raw._task(task)
         if checkpoint is not None:

@@ -2196,7 +2196,7 @@ class ViewerCanvas(SceneCanvas):
 <tr><td><b>D  or  Backspace</b></td><td>Remove the region under the mouse, else the last one selected</td></tr>
 </table>
 
-<h3>Reference lines (what the signal should look like)</h3>
+<h3>Reference lines: what the pupil should look like (datasets only)</h3>
 <table>
 <tr><td><b>I</b></td><td>Enter/exit drawing mode: drag to draw freehand</td></tr>
 <tr><td><b>Shift + click</b></td><td>Straight lines instead (release Shift to finish)</td></tr>

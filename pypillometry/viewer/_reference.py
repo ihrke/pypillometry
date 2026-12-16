@@ -1,7 +1,7 @@
 """
-Reference lines: what the signal should look like in a stretch of a
+Reference lines: what the pupil should look like in a stretch of a
 recording, as drawn by the user (e.g., over a bad interpolation), and the
-comparison of the data with them (:meth:`pypillometry.EyeData.check_lines`).
+comparison of the data with them (``check_lines()`` of the datasets).
 """
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -14,11 +14,11 @@ if TYPE_CHECKING:
 
     from ..eyedata import EyeData
 
-#: default of `threshold` (%) and `n_sd` of :meth:`pypillometry.EyeData.check_lines`
+#: default of `threshold` (%) and `n_sd` of :func:`_check_lines`
 THRESHOLD = 5.
 N_SD = 2.
 
-#: values of the column ``status`` of :meth:`pypillometry.EyeData.check_lines`
+#: values of the column ``status`` of :func:`_check_lines`
 OK, OFF, NOT_INTERPOLATED = "ok", "off", "not interpolated"
 
 
@@ -46,8 +46,7 @@ class ReferenceLine:
     note : str
         text of the user
     stored : bool
-        stored in a dataset before (see
-        :meth:`Dataset.reference_lines() <pypillometry.datasets.Dataset.reference_lines>`)
+        stored in a dataset before
     locked : bool
         the viewer does not change or delete it
     """
@@ -104,7 +103,7 @@ def _moving_mean(x, w: int) -> np.ndarray:
 def _check_line(d: "EyeData", line: ReferenceLine, threshold: float = THRESHOLD,
                n_sd: float = N_SD, smooth=50) -> dict[str, Any] | None:
     """Comparison of `d` with one line (see
-    :meth:`pypillometry.EyeData.check_lines`): the values of its row, or
+    :func:`_check_lines`): the values of its row, or
     None if there are no samples at the line."""
     first, last = np.searchsorted(d.tx, line.start), np.searchsorted(d.tx, line.end, "right")
     if first >= last:
@@ -143,7 +142,9 @@ COLUMNS = ["eye", "variable", "start", "end", "deviation", "max_deviation", "mis
 
 def _check_lines(d: "EyeData", lines: Iterable[ReferenceLine], threshold: float = THRESHOLD,
                 n_sd: float = N_SD, smooth=50) -> "pd.DataFrame":
-    """See :meth:`pypillometry.EyeData.check_lines`."""
+    """Compare `d` with the lines (on its clock): one row per line (index:
+    position in `lines`; without those that have no samples or channel), see
+    :meth:`Dataset.check_lines <pypillometry.datasets.Dataset.check_lines>`."""
     import pandas as pd
     from loguru import logger
     rows, index, unknown = [], [], set()
