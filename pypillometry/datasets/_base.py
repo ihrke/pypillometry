@@ -24,7 +24,8 @@ import numpy as np
 from loguru import logger
 
 from ..convenience import _user_cache_dir
-from ._annotations import ANNOTATIONS_FILE, AnnotationsMixin
+from ._annotations import ANNOTATIONS_FILE
+from ._lines import ReferenceLinesMixin
 from . import _fixes
 from ._manifest import (MANIFEST_DIR, auth_headers, is_local, is_rclone,
                         local_folder, make_manifest,
@@ -165,7 +166,7 @@ class Exclude(Exception):
     """
 
 
-class Dataset(AnnotationsMixin):
+class Dataset(ReferenceLinesMixin):
     """A study with many recordings: download, load and convert them.
 
     All datasets have the same methods:
@@ -1524,6 +1525,9 @@ class Dataset(AnnotationsMixin):
         annotations (it asks before it deletes them; start and end cannot be
         changed); the changes are stored when the viewer is closed.
 
+        Reference lines drawn in the viewer (``I`` key) are stored and shown
+        in the same way (see :meth:`reference_lines`).
+
         Parameters
         ----------
         subject : str, int or EyeData
@@ -1565,6 +1569,7 @@ class Dataset(AnnotationsMixin):
         else:
             subject, task = self._subject_ids(subject)[0], self._task(task)
             d = self._load(subject, task, excluded=excluded)
+        kwargs.setdefault("line_check", False)      # the lines are for the preprocessed data
         return self._view_and_annotate(subject, task, d, annotate, annotations,
                                        view, d, **kwargs)
 

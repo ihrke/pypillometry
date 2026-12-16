@@ -16,8 +16,8 @@ from loguru import logger
 
 from .. import __version__
 from . import _fixes
-from ._annotations import AnnotationsMixin
 from ._base import Dataset, Exclude
+from ._lines import ReferenceLinesMixin
 
 if TYPE_CHECKING:
     from contextlib import AbstractContextManager
@@ -132,7 +132,7 @@ def _job(shared, job):
         return subject, task, (f"error: {e}", "error"), None
 
 
-class PreprocessedDataset(AnnotationsMixin):
+class PreprocessedDataset(ReferenceLinesMixin):
     """A dataset with all recordings preprocessed.
 
     Made by :meth:`Dataset.preprocessed
@@ -202,6 +202,8 @@ class PreprocessedDataset(AnnotationsMixin):
         self.cache = os.path.abspath(cache) if cache is not None else None
         self.raw = dataset
         self.raw = self._run(dataset, overwrite, n_jobs, on_error == "skip")
+        if self._preprocessed_now and self.cache is not None and len(self._read_lines()):
+            self.check_lines()      # says how many are off
 
     # ------------------------------------------------------------------
     # preprocessing and the cache folder
@@ -399,6 +401,7 @@ class PreprocessedDataset(AnnotationsMixin):
             # checkpoints of the recordings preprocessed now (e.g. of an
             # interrupted run): not stale ones
             self._remove_files(self._checkpoint_files(dataset, remaining))
+        self._preprocessed_now = bool(remaining)
         new, new_info = {}, {}
         try:
             shared = (dataset, self.kwargs, skip, self._options())
@@ -738,6 +741,12 @@ class PreprocessedDataset(AnnotationsMixin):
         :meth:`annotations`), and the stored ones are shown too; notes can be
         added and annotations deleted as in :meth:`Dataset.view`.
 
+        Reference lines (what the signal should look like, see
+        :meth:`reference_lines`) are drawn with the ``I`` key and stored too.
+        The stored ones that the preprocessed recording deviates from (see
+        :meth:`check_lines`) are marked as ``lines off``: the view starts at
+        the first one, ``N`` and ``P`` jump between them.
+
         Parameters
         ----------
         subject : str, int or EyeData
@@ -772,7 +781,8 @@ class PreprocessedDataset(AnnotationsMixin):
             passed on to :func:`pypillometry.view` (e.g., `variables`,
             `eyes`, `marks`); more overlays in `overlay` are added to the
             raw data, `colors` can change the color of the raw data (key
-            ``"raw"``)
+            ``"raw"``), `line_check` gives the arguments of the comparison
+            with the reference lines (e.g. ``dict(threshold=3)``)
 
         Returns
         -------
@@ -799,6 +809,7 @@ class PreprocessedDataset(AnnotationsMixin):
         else:
             subject, task = self.raw._subject_ids(subject)[0], self.raw._task(task)
         if checkpoint is not None:
+            kwargs.setdefault("line_check", False)
             d = self._shown_checkpoint(subject, task, checkpoint, excluded)
             return self._view_and_annotate(subject, task, d, annotate, annotations,
                                            view, d, **kwargs)
@@ -807,6 +818,7 @@ class PreprocessedDataset(AnnotationsMixin):
         else:
             d, prep, _ = self._raw_and_preprocessed(subject, task, excluded)
         if prep is None:
+            kwargs.setdefault("line_check", False)
             return self._view_and_annotate(subject, task, d, annotate, annotations,
                                            view, d, **kwargs)
         d = self._aligned_raw(d, prep)

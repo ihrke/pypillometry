@@ -71,6 +71,29 @@ def _join_notes(notes) -> str:
     return "; ".join(dict.fromkeys(n for n in notes if n))
 
 
+def _read_table(fname: str, columns: list[str]) -> "pd.DataFrame":
+    """The table `fname` (empty if there is no file): all columns are text
+    (``""`` where the file does not have them) but ``start`` and ``end``."""
+    import pandas as pd
+    if not os.path.exists(fname):
+        return pd.DataFrame({c: pd.Series(dtype=float if c in ("start", "end") else str)
+                             for c in columns})
+    df = pd.read_csv(fname, dtype=str, keep_default_na=False)
+    for col in columns:     # e.g., written before there were labels or notes
+        if col not in df:
+            df[col] = ""
+    df[["start", "end"]] = df[["start", "end"]].astype(float)
+    return df[columns]
+
+
+def _write_table(fname: str, df: "pd.DataFrame", columns: list[str], by: list[str]) -> None:
+    """Write the table, sorted by the columns `by`."""
+    os.makedirs(os.path.dirname(fname), exist_ok=True)
+    df = df.sort_values(by, kind="stable")
+    df[columns].to_csv(fname + ".part", index=False)    # no half-written file
+    os.replace(fname + ".part", fname)
+
+
 def _subtract(a: float, b: float, cuts) -> list[tuple[float, float]]:
     """The parts of (a, b) outside all periods in `cuts`."""
     parts = [(a, b)]
@@ -105,24 +128,11 @@ class AnnotationsMixin:
     # the file
 
     def _read_annotations(self) -> "pd.DataFrame":
-        import pandas as pd
-        fname = self._annotations_path
-        if not os.path.exists(fname):
-            return pd.DataFrame({c: pd.Series(dtype=float if c in ("start", "end")
-                                              else str) for c in COLUMNS})
-        df = pd.read_csv(fname, dtype=str, keep_default_na=False)
-        for col in ("label", "note"):   # written without labels or notes
-            if col not in df:
-                df[col] = ""
-        df[["start", "end"]] = df[["start", "end"]].astype(float)
-        return df[COLUMNS]
+        return _read_table(self._annotations_path, COLUMNS)
 
     def _write_annotations(self, df: "pd.DataFrame") -> None:
-        fname = self._annotations_path
-        os.makedirs(os.path.dirname(fname), exist_ok=True)
-        df = df.sort_values(["subject", "task", "label", "start", "end"], kind="stable")
-        df[COLUMNS].to_csv(fname + ".part", index=False)
-        os.replace(fname + ".part", fname)
+        _write_table(self._annotations_path, df, COLUMNS,
+                     ["subject", "task", "label", "start", "end"])
 
     def _rows(self, df: "pd.DataFrame", subjects=None, tasks=None, labels=None
               ) -> np.ndarray:

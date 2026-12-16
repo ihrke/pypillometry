@@ -30,6 +30,7 @@ INTERNAL = {
                                         "manifest_source", "is_local", "local_folder"},
     # base class of Dataset and PreprocessedDataset (annotations)
     "pypillometry.datasets._annotations": {"AnnotationsMixin"},
+    "pypillometry.datasets._lines": {"ReferenceLinesMixin"},
     # helpers of the fixes and checkpoints of pp.Dataset (pp.datasets.fix)
     "pypillometry.datasets._fixes": {"check_name", "class_fixes",
                                      "Options", "with_options",
