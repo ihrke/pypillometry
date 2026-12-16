@@ -1,408 +1,236 @@
 #!/usr/bin/env python
-"""Generate screenshots for viewer documentation.
+"""Generate the screenshots of pp.view() and pp.tweak() in the docs.
 
-This script creates screenshots of pp.view() and pp.tweak() examples
-by directly instantiating the canvas classes (bypassing the blocking event loop).
+Each function below opens the example of the docs that its image belongs to
+(with the Qt binding the viewer uses); the window is captured and closed as
+soon as it is shown. This needs a display (on Linux X11 or XWayland).
 
 Usage:
-    python generate_viewer_screenshots.py
+    python generate_viewer_screenshots.py [name ...]
 
-Screenshots are saved to docs/_static/
+The screenshots (all, or only those named, e.g. ``viewer_arrays``) are saved
+in docs/images/.
 """
 
-import sys
 import os
+import sys
 
-# Add parent directories to path for imports
-script_dir = os.path.dirname(os.path.abspath(__file__))
-docs_dir = os.path.dirname(script_dir)
-project_dir = os.path.dirname(docs_dir)
-sys.path.insert(0, project_dir)
+docs_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(docs_dir))
+
+# the same pixels on every desktop: no scaling (Wayland scales the windows)
+if sys.platform.startswith("linux"):
+    os.environ["QT_QPA_PLATFORM"] = "xcb"
+os.environ["QT_ENABLE_HIGHDPI_SCALING"] = "0"
 
 import numpy as np
-import vispy
-vispy.use('pyqt6')  # or pyqt5
-
-from vispy import app
 from imageio import imwrite
 
 import pypillometry as pp
-from pypillometry.viewer.canvas import ViewerCanvas
-from pypillometry.viewer.tweak_canvas import TweakCanvas, TweakViewer
+from pypillometry.viewer import _qt
 
-# Import Qt for window screenshots
-try:
-    from PyQt6.QtWidgets import QApplication
-    from PyQt6.QtCore import Qt, QTimer
-except ImportError:
-    from PyQt5.QtWidgets import QApplication
-    from PyQt5.QtCore import Qt, QTimer
-
-# Output directory
 OUTPUT_DIR = os.path.join(docs_dir, 'images')
-os.makedirs(OUTPUT_DIR, exist_ok=True)
 
 
-def save_canvas_screenshot(canvas, filename, process_events=5):
-    """Render VisPy canvas and save screenshot.
-    
+def capture(name, size, x_range, show, *args, **kwargs):
+    """Call `show` (``pp.view`` or ``pp.tweak``), save its window as
+    ``<name>.png`` and close it.
+
     Parameters
     ----------
-    canvas : SceneCanvas
-        VisPy canvas to render.
-    filename : str
-        Output filename (will be saved in OUTPUT_DIR).
-    process_events : int
-        Number of times to process events before rendering.
+    name : str
+        name of the image
+    size : tuple of int
+        width and height of the window (pixels)
+    x_range : tuple of float or None
+        visible part of the x-axis (None: as the window opens)
+    show : callable
+        called with `args` and `kwargs`; blocks until the window is closed
     """
-    canvas.show()
-    
-    # Process events multiple times to ensure full rendering
-    for _ in range(process_events):
-        canvas.app.process_events()
-    
-    # Force a draw
-    canvas.update()
-    canvas.app.process_events()
-    
-    # Render to image
-    image = canvas.render()
-    
-    # Save
-    output_path = os.path.join(OUTPUT_DIR, filename)
-    imwrite(output_path, image)
-    print(f"Saved: {output_path}")
-    
-    canvas.close()
+    QtCore = _qt.qt("QtCore")
+    QApplication, QWidget = (getattr(_qt.qt("QtWidgets"), w) for w in ("QApplication", "QWidget"))
+    app = QApplication.instance() or QApplication([])
+    errors = []
+
+    Type = QtCore.QEvent.Type
+    user_input = (Type.KeyPress, Type.KeyRelease, Type.ShortcutOverride, Type.Wheel,
+                  Type.MouseButtonPress, Type.MouseButtonRelease,
+                  Type.MouseButtonDblClick, Type.MouseMove)
+
+    class Filter(QtCore.QObject):
+        """Gives the window its size before it is shown, without the window
+        manager (which may tile it), and ignores the keyboard and mouse."""
+        def eventFilter(self, obj, event) -> bool:
+            if event.type() in user_input:
+                return True
+            if event.type() == Type.Polish and obj.isWidgetType() and obj.isWindow():
+                obj.setWindowFlag(QtCore.Qt.WindowType.X11BypassWindowManagerHint)
+                obj.setFixedSize(*size)
+            return False
+
+    def shoot():
+        # only in the event loop of the window (not while it is being set up)
+        if QtCore.QThread.currentThread().loopLevel() < 1:
+            return
+        timer.stop()
+        window = next(w for w in app.topLevelWidgets() if w.isVisible())
+        try:
+            settle(app)
+            canvas = next(w for w in [window] + window.findChildren(QWidget)
+                          if hasattr(w, "_vispy_canvas"))._vispy_canvas
+            if x_range is not None:
+                canvas._set_view_range(*x_range)
+                settle(app)
+            fname = os.path.join(OUTPUT_DIR, f"{name}.png")
+            imwrite(fname, picture(window, canvas, size))
+            print(f"Saved: {fname}")
+        except Exception as e:
+            errors.append(e)
+        finally:
+            window.close()
+
+    event_filter = Filter()
+    app.installEventFilter(event_filter)
+    timer = QtCore.QTimer()
+    timer.timeout.connect(shoot)
+    timer.start(200)
+    show(*args, **kwargs)
+    app.removeEventFilter(event_filter)
+    if errors:
+        raise errors[0]
 
 
-def save_window_screenshot(window, filename, process_events=10):
-    """Capture full Qt window screenshot including decorations.
-    
-    Parameters
-    ----------
-    window : QWidget
-        Qt window to capture.
-    filename : str
-        Output filename (will be saved in OUTPUT_DIR).
-    process_events : int
-        Number of times to process events before capturing.
-    """
-    qt_app = QApplication.instance()
-    
-    window.show()
-    
-    # Process events multiple times to ensure full rendering
-    for _ in range(process_events):
-        qt_app.processEvents()
-    
-    # Give the window time to fully render
-    import time
-    time.sleep(0.1)
-    qt_app.processEvents()
-    
-    # Grab the window contents (including all widgets)
-    pixmap = window.grab()
-    
-    # Convert to numpy array via QImage
-    qimage = pixmap.toImage()
-    
-    # Get image dimensions
-    width = qimage.width()
-    height = qimage.height()
-    
-    # Convert QImage to numpy array
-    ptr = qimage.bits()
-    if hasattr(ptr, 'setsize'):  # PyQt5
-        ptr.setsize(height * width * 4)
-    arr = np.array(ptr, dtype=np.uint8).reshape((height, width, 4))
-    
-    # QImage is BGRA, convert to RGBA
-    image = arr[:, :, [2, 1, 0, 3]].copy()
-    
-    # Save
-    output_path = os.path.join(OUTPUT_DIR, filename)
-    imwrite(output_path, image)
-    print(f"Saved: {output_path}")
-    
-    window.close()
+def picture(window, canvas, size):
+    """The contents of `window` as an RGB array: the plots drawn by vispy
+    (Qt does not grab OpenGL reliably), with the other widgets around them."""
+    plots = canvas.render()[..., :3]
+    if canvas.native is window:
+        return plots
+    QtGui, QtCore = _qt.qt("QtGui"), _qt.qt("QtCore")
+    image = QtGui.QImage(*size, QtGui.QImage.Format.Format_RGB888)
+    image.fill(window.palette().window().color())
+    painter = QtGui.QPainter(image)
+    for child in window.centralWidget().children():
+        if child.isWidgetType() and child is not canvas.native:
+            child.render(painter, child.mapTo(window, QtCore.QPoint(0, 0)))
+    painter.end()
+    out = np.array(image.constBits(), dtype=np.uint8)
+    out = out.reshape(size[1], image.bytesPerLine())[:, :3 * size[0]]
+    out = out.reshape(size[1], size[0], 3).copy()
+    pos = canvas.native.mapTo(window, QtCore.QPoint(0, 0))
+    h, w = plots.shape[:2]
+    out[pos.y():pos.y() + h, pos.x():pos.x() + w] = plots
+    return out
 
 
-def screenshot_view_eyedata():
-    """Screenshot: Basic EyeData viewing."""
-    print("\n=== Generating: viewer_eyedata.png ===")
-    
-    # Load example data
-    eyedata = pp.get_example_data("rlmw_002_short")
-    time_vec = eyedata.tx.astype(np.float32) * 0.001  # ms to seconds
-    
-    canvas = ViewerCanvas(
-        eyedata,
-        mode='eyedata',
-        time_seconds=time_vec,
-        variables=None,  # Show all
-    )
-    
-    save_canvas_screenshot(canvas, 'viewer_eyedata.png')
+def settle(app, n=10):
+    """Let Qt lay out and draw the window."""
+    QThread = _qt.qt("QtCore").QThread
+    for _ in range(n):
+        app.processEvents()
+        QThread.msleep(20)
 
 
-def screenshot_view_arrays():
-    """Screenshot: Viewing numpy arrays with dict layout."""
-    print("\n=== Generating: viewer_arrays.png ===")
-    
-    # Create synthetic data
+VIEW, TWEAK = (1400, 800), (1400, 600)
+PART = (6., 16.)    # sec, some blinks of the example recording
+
+
+def example():
+    return pp.get_example_data("rlmw_002_short")
+
+
+# docs/user_guide/viewer.rst
+
+def viewer_eyedata(name):
+    d = example()
+    d.pupil.blinks_detect()
+    capture(name, VIEW, (9.5, 14.5), pp.view, d)
+
+
+def viewer_arrays(name):
     np.random.seed(42)
-    t = np.linspace(0, 10, 1000, dtype=np.float32)
-    signal1 = np.sin(2 * np.pi * 0.5 * t) + np.random.randn(1000).astype(np.float32) * 0.1
-    signal2 = np.cos(2 * np.pi * 0.3 * t) + np.random.randn(1000).astype(np.float32) * 0.1
-    
-    plot_spec = {
-        'Signal A': [signal1],
-        'Signal B': [signal2],
-    }
-    
-    canvas = ViewerCanvas(
-        plot_spec,
-        mode='arrays',
-        time_seconds=t,
-    )
-    
-    save_canvas_screenshot(canvas, 'viewer_arrays.png')
+    t = np.linspace(0, 10, 1000)
+    signal_a = np.sin(2 * np.pi * 0.5 * t) + np.random.randn(1000) * 0.1
+    signal_b = np.cos(2 * np.pi * 0.3 * t) + np.random.randn(1000) * 0.1
+    capture(name, VIEW, None, pp.view, {"Signal A": signal_a, "Signal B": signal_b}, time=t)
 
 
-def screenshot_view_pupil_only():
-    """Screenshot: EyeData with only pupil variables."""
-    print("\n=== Generating: viewer_pupil_only.png ===")
-    
-    eyedata = pp.get_example_data("rlmw_002_short")
-    time_vec = eyedata.tx.astype(np.float32) * 0.001
-    
-    canvas = ViewerCanvas(
-        eyedata,
-        mode='eyedata',
-        time_seconds=time_vec,
-        variables=['pupil'],  # Only pupil
-    )
-    
-    save_canvas_screenshot(canvas, 'viewer_pupil_only.png')
+def viewer_pupil_only(name):
+    capture(name, VIEW, PART, pp.view, example(), variables=["pupil"])
 
 
-def screenshot_view_with_overlay():
-    """Screenshot: EyeData with overlay (smoothed signal)."""
-    print("\n=== Generating: viewer_overlay.png ===")
-    
-    eyedata = pp.get_example_data("rlmw_002_short")
-    time_vec = eyedata.tx.astype(np.float32) * 0.001
-    
-    # Create smoothed version for overlay
-    pupil = np.array(eyedata['left_pupil'])
-    # Simple moving average
-    window = 50
-    kernel = np.ones(window) / window
-    smoothed = np.convolve(pupil, kernel, mode='same').astype(np.float32)
-    
-    canvas = ViewerCanvas(
-        eyedata,
-        mode='eyedata',
-        time_seconds=time_vec,
-        variables=['pupil'],
-        overlays={'pupil': {'smoothed': smoothed}},
-    )
-    
-    save_canvas_screenshot(canvas, 'viewer_overlay.png')
+def viewer_overlay(name):
+    d = example()
+    smoothed = d | pp.pupil.lowpass_filter(cutoff=2)
+    capture(name, VIEW, PART, pp.view, d, variables=["pupil"],
+            overlay_pupil={"smoothed": smoothed["left_pupil"]})
 
 
-def screenshot_view_extra_plots():
-    """Screenshot: EyeData with extra subplot."""
-    print("\n=== Generating: viewer_extra_plots.png ===")
-    
-    eyedata = pp.get_example_data("rlmw_002_short")
-    time_vec = eyedata.tx.astype(np.float32) * 0.001
-    
-    # Compute velocity as extra plot
-    pupil = np.array(eyedata['left_pupil'], dtype=np.float32)
-    velocity = np.gradient(pupil).astype(np.float32)
-    
-    canvas = ViewerCanvas(
-        eyedata,
-        mode='eyedata',
-        time_seconds=time_vec,
-        variables=['pupil'],
-        extra_plots={'velocity': [velocity]},
-    )
-    
-    save_canvas_screenshot(canvas, 'viewer_extra_plots.png')
+def viewer_extra_plots(name):
+    d = example()
+    velocity = np.gradient(np.array(d["left_pupil"]))
+    capture(name, VIEW, PART, pp.view, d, variables=["pupil"],
+            extra_plots={"velocity": velocity})
 
 
-def screenshot_tweak_basic():
-    """Screenshot: Basic tweak viewer with smoothing function."""
-    print("\n=== Generating: tweak_basic.png ===")
-    
-    # Create noisy signal
+def viewer_highlight(name):
+    d = example()
+    blinks = d.pupil.blinks_detect(eyes="left").get_blinks("left", "pupil")["left_pupil"]
+    capture(name, VIEW, PART, pp.view, d, variables=["pupil"], highlight=blinks)
+
+
+# docs/getting_started/cli.rst
+
+def pypilview(name):
+    d = example()
+    d.pupil.blinks_detect()
+    capture(name, (1400, 700), PART, pp.view, d, variables=["pupil", "x"])
+
+
+# docs/user_guide/tweak.rst
+
+def tweak_basic(name):
     np.random.seed(42)
-    t = np.linspace(0, 10, 1000, dtype=np.float32)
-    signal = np.sin(2 * np.pi * 0.5 * t) + np.random.randn(1000).astype(np.float32) * 0.3
-    
-    # Initial smoothing parameters
-    params = {'window_size': 20}
-    
-    # Simple smoothing function result
-    window_size = params['window_size']
-    kernel = np.ones(window_size) / window_size
-    smoothed = np.convolve(signal, kernel, mode='same').astype(np.float32)
-    
-    canvas = TweakCanvas(
-        time_seconds=t,
-        original_data=signal,
-        overlay_data={'smoothed': smoothed},
-        title='Tweak: smooth'
-    )
-    
-    # Create the full TweakViewer with parameter panel
-    def on_change(new_params):
-        pass  # No-op for screenshot
-    
-    viewer = TweakViewer(
-        canvas=canvas,
-        params=params,
-        on_change=on_change,
-        title='Tweak: smooth'
-    )
-    
-    save_window_screenshot(viewer.main_window, 'tweak_basic.png')
+    t = np.linspace(0, 10, 1000)
+    signal = np.sin(2 * np.pi * 0.5 * t) + np.random.randn(1000) * 0.3
+
+    def smooth(data, window_size=20):
+        kernel = np.ones(int(window_size)) / int(window_size)
+        return np.convolve(data, kernel, mode='same')
+
+    capture(name, TWEAK, None, pp.tweak, signal, smooth, {'window_size': 20}, time=t)
 
 
-def screenshot_tweak_eyedata():
-    """Screenshot: Tweak viewer with EyeData (lowpass filter)."""
-    print("\n=== Generating: tweak_eyedata.png ===")
-    
-    eyedata = pp.get_example_data("rlmw_002_short")
-    time_vec = eyedata.tx.astype(np.float32) * 0.001
-    
-    # Get original pupil data
-    original = np.array(eyedata['left_pupil'], dtype=np.float32)
-    
-    # Initial parameters
-    params = {'cutoff': 4.0}
-    
-    # Apply lowpass filter
-    filtered_data = eyedata | pp.pupil.lowpass_filter(cutoff=params['cutoff'])
-    filtered = np.array(filtered_data['left_pupil'], dtype=np.float32)
-    
-    # Get mask
-    mask = None
-    try:
-        mask = eyedata.data.mask.get('left_pupil')
-        if mask is not None:
-            mask = np.asarray(mask, dtype=bool)
-    except (AttributeError, KeyError):
-        pass
-    
-    canvas = TweakCanvas(
-        time_seconds=time_vec,
-        original_data=original,
-        original_mask=mask,
-        overlay_data={'filtered': filtered},
-        sampling_rate=eyedata.fs,
-        title='Tweak: pupil.lowpass_filter'
-    )
-    
-    # Create the full TweakViewer with parameter panel
-    def on_change(new_params):
-        pass  # No-op for screenshot
-    
-    viewer = TweakViewer(
-        canvas=canvas,
-        params=params,
-        on_change=on_change,
-        title='Tweak: pupil.lowpass_filter'
-    )
-    
-    save_window_screenshot(viewer.main_window, 'tweak_eyedata.png')
+def tweak_eyedata(name):
+    def lowpass(data, cutoff=4.0):
+        return data | pp.pupil.lowpass_filter(cutoff=cutoff)
+
+    capture(name, TWEAK, PART, pp.tweak, example(), lowpass, {'cutoff': 4.0},
+            variable='left_pupil')
 
 
-def screenshot_tweak_intervals():
-    """Screenshot: Tweak viewer showing intervals (e.g., detected blinks)."""
-    print("\n=== Generating: tweak_intervals.png ===")
-    
-    eyedata = pp.get_example_data("rlmw_002_short")
-    time_vec = eyedata.tx.astype(np.float32) * 0.001
-    
-    # Get original pupil data
-    original = np.array(eyedata['left_pupil'], dtype=np.float32)
-    
-    # Initial parameters for blink detection
-    params = {'rate_onset': -5.0, 'rate_offset': 5.0}
-    
-    # Detect blinks to get intervals
-    blinks = (eyedata | pp.pupil.blinks_detect(
-        rate_onset=params['rate_onset'],
-        rate_offset=params['rate_offset']
-    )).get_blinks()
-    blink_intervals = blinks.get('left_pupil')
-    
-    # Convert Intervals to list of (start, end) tuples in seconds
-    intervals_list = []
-    if blink_intervals is not None:
-        # Convert to seconds
-        if blink_intervals.units != 'sec':
-            blink_intervals = blink_intervals.to_units('sec', eyedata)
-        intervals_list = list(blink_intervals.intervals)
-    
-    canvas = TweakCanvas(
-        time_seconds=time_vec,
-        original_data=original,
-        overlay_intervals={'blinks': intervals_list} if intervals_list else None,
-        sampling_rate=eyedata.fs,
-        title='Tweak: pupil.blinks_detect'
-    )
-    
-    # Create the full TweakViewer with parameter panel
-    def on_change(new_params):
-        pass  # No-op for screenshot
-    
-    viewer = TweakViewer(
-        canvas=canvas,
-        params=params,
-        on_change=on_change,
-        title='Tweak: pupil.blinks_detect'
-    )
-    
-    save_window_screenshot(viewer.main_window, 'tweak_intervals.png')
+def tweak_intervals(name):
+    def detect_blinks(data, rate=0.1, z=4.0):
+        d = data.pupil.blinks_detect(flank_rate=f"{rate}%/ms", z=z, inplace=False)
+        return d.get_blinks("left", "pupil")["left_pupil"]
+
+    capture(name, TWEAK, PART, pp.tweak, example(), detect_blinks,
+            {'rate': 0.1, 'z': 4.0}, variable='left_pupil')
 
 
-def main():
-    """Generate all screenshots."""
-    print("Generating viewer documentation screenshots...")
-    print(f"Output directory: {OUTPUT_DIR}")
-    
-    # Initialize Qt app
-    qt_app = app.use_app().native
-    
-    # Generate all screenshots
-    try:
-        # pp.view() examples
-        screenshot_view_eyedata()
-        screenshot_view_arrays()
-        screenshot_view_pupil_only()
-        screenshot_view_with_overlay()
-        screenshot_view_extra_plots()
-        
-        # pp.tweak() examples
-        screenshot_tweak_basic()
-        screenshot_tweak_eyedata()
-        screenshot_tweak_intervals()
-        
-    except Exception as e:
-        print(f"Error generating screenshots: {e}")
-        import traceback
-        traceback.print_exc()
-        return 1
-    
-    print("\n=== All screenshots generated successfully! ===")
-    return 0
+SCREENSHOTS = {f.__name__: f for f in (
+    viewer_eyedata, viewer_arrays, viewer_pupil_only, viewer_overlay,
+    viewer_extra_plots, viewer_highlight, pypilview,
+    tweak_basic, tweak_eyedata, tweak_intervals)}
+
+
+def main(names):
+    unknown = [n for n in names if n not in SCREENSHOTS]
+    if unknown:
+        sys.exit(f"unknown: {', '.join(unknown)}; possible: {', '.join(SCREENSHOTS)}")
+    for name in names or SCREENSHOTS:
+        SCREENSHOTS[name](name)
 
 
 if __name__ == '__main__':
-    sys.exit(main())
-
+    main(sys.argv[1:])
