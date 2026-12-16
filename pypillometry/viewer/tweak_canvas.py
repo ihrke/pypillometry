@@ -10,7 +10,7 @@ from vispy.scene import SceneCanvas
 from vispy.color import Color
 from typing import Dict, Callable, Any, Optional, List, Union, Tuple
 
-from .visuals import _AxisWidget, LODLine, DynamicMaskRegions, HighlightRegion, _share_fonts
+from .visuals import _AxisWidget, _TimeAxisWidget, LODLine, DynamicMaskRegions, HighlightRegion, _share_fonts
 from .navigation import NavigationHandler
 from . import _qt
 
@@ -160,13 +160,9 @@ class TweakCanvas(SceneCanvas):
         # Y-axis
         y_axis = _AxisWidget(
             orientation='left',
-            axis_font_size=8,
             axis_label='Value',
-            axis_label_margin=50,
+            axis_label_margin=55,
             tick_label_margin=5,
-            text_color='black',
-            axis_color='black',
-            tick_color='black',
         )
         y_axis.stretch = (0.08, 1)
         self.grid.add_widget(y_axis, row=0, col=0)
@@ -187,21 +183,7 @@ class TweakCanvas(SceneCanvas):
             len(self.time_axis) > 1 and
             np.allclose(self.time_axis, np.arange(len(self.time_axis)))
         )
-        x_label = 'Sample' if is_sample_index else 'Time (s)'
-        
-        x_axis = _AxisWidget(
-            orientation='bottom',
-            axis_label=x_label,
-            axis_font_size=8,
-            axis_label_margin=30,
-            tick_label_margin=5,
-            text_color='black',
-            axis_color='black',
-            tick_color='black',
-        )
-        x_axis.height_min = 50
-        x_axis.height_max = 50
-        x_axis.stretch = (1, 0.0001)
+        x_axis = self._x_axis = _TimeAxisWidget(None if is_sample_index else "sec")
         self.grid.add_widget(x_axis, row=1, col=1)
         x_axis.link_view(self.viewbox)
     
@@ -574,6 +556,13 @@ class TweakCanvas(SceneCanvas):
         self._update_y_range()
         self.update()
     
+    def on_mouse_press(self, event) -> None:
+        """A click on the x-axis shows its next unit."""
+        if event.button == 1 and self._x_axis.contains(self, event.pos):
+            self._x_axis.cycle_units()
+
+    on_mouse_double_click = on_mouse_press      # the second of two fast clicks
+
     def on_mouse_move(self, event) -> None:
         """Track mouse position for axis zoom."""
         self._mouse_pos = event.pos
@@ -758,6 +747,7 @@ class TweakCanvas(SceneCanvas):
 <table>
 <tr><td><b>M</b></td><td>Toggle mask regions (orange)</td></tr>
 <tr><td><b>I</b></td><td>Toggle interval highlights</td></tr>
+<tr><td><b>U  or  click on the X-axis</b></td><td>Time in ms, s or min</td></tr>
 </table>
 
 <h3>Other</h3>
@@ -810,6 +800,11 @@ class TweakCanvas(SceneCanvas):
         # Toggle masks with 'M'
         if key == 'M':
             self._toggle_masks()
+            return
+        
+        # Unit of the x-axis with 'U'
+        if key == 'U':
+            self._x_axis.cycle_units()
             return
         
         # Toggle intervals with 'I'

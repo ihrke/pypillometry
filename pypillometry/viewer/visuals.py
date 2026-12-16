@@ -8,6 +8,8 @@ from vispy.visuals.text.text import TextVisual, FontManager
 from typing import TYPE_CHECKING, Iterator, List, Tuple, Dict
 import numpy.ma as ma
 
+from ..units import _ms_to, _to_ms
+
 if TYPE_CHECKING:
     from vispy.visuals import LineVisual, MeshVisual, RectangleVisual
 
@@ -19,7 +21,20 @@ class _AxisWidget(scene.AxisWidget):
     linked view changes. If the layout moves or resizes the axis or the
     view afterwards (e.g. when the window is first shown), the ticks show
     a wrong range.
+
+    The ticks are those of a :class:`_NiceTicker`; the style is the same
+    for all axes (`STYLE`, changed by `kwargs`).
     """
+    STYLE = dict(text_color='#222222', axis_color='#444444', tick_color='#444444',
+                 tick_font_size=10, axis_font_size=10, axis_width=1, tick_width=1,
+                 major_tick_length=6, minor_tick_length=3)
+    #: least distance (pixels) between labels, by orientation
+    LABEL_DISTANCE = {'bottom': 120, 'left': 40}
+
+    def __init__(self, orientation, **kwargs) -> None:
+        super().__init__(orientation=orientation, **{**self.STYLE, **kwargs})
+        self.axis.ticker = _NiceTicker(self.axis, self.LABEL_DISTANCE[orientation])
+
     def link_view(self, view) -> None:
         if view is self._linked_view:
             return
@@ -36,6 +51,52 @@ class _AxisWidget(scene.AxisWidget):
         super().on_resize(event)
         if self._linked_view is not None:
             self._view_changed()
+
+
+class _TimeAxisWidget(_AxisWidget):
+    """The x-axis of the plots: time in `units`, shown in units that can be
+    changed (:meth:`cycle_units`; the data and the view stay as they are),
+    or sample indices (`units` None).
+    """
+    HEIGHT = 50     # pixels
+    _LABELS = {"ms": "Time (ms)", "sec": "Time (s)", "min": "Time (min:s)",
+               "h": "Time (h:min:s)"}
+
+    def __init__(self, units) -> None:
+        super().__init__('bottom', axis_label="Sample", axis_label_margin=38,
+                         tick_label_margin=16)
+        self.unfreeze()
+        self.units = units
+        self.shown_units = None
+        self.freeze()
+        self.height_min = self.height_max = self.HEIGHT
+        self.stretch = (1, 0.0001)      # fixed height
+        if units is not None:
+            self.show_units(units)
+
+    def show_units(self, shown: str) -> None:
+        """Show the time in the unit `shown`."""
+        # minutes and hours are shown as a clock: ticks at round seconds
+        base = "sec" if shown in ("min", "h") else shown
+        ticker = self.axis.ticker
+        ticker.scale = float(_ms_to(_to_ms(1., self.units), base))
+        ticker.clock = shown if base != shown else None
+        ticker.exponent = False
+        self.shown_units = shown
+        self.axis.axis_label = self._LABELS[shown]      # also updates the ticks
+
+    def cycle_units(self) -> None:
+        """Show the next unit: ms, s, min (and h if it is the unit of the
+        axis); nothing for sample indices."""
+        if self.units is None:
+            return
+        cycle = ["ms", "sec", "min"] + (["h"] if self.units == "h" else [])
+        self.show_units(cycle[(cycle.index(self.shown_units) + 1) % len(cycle)])
+
+    def contains(self, canvas, pos) -> bool:
+        """Whether the position `pos` of `canvas` is on the axis."""
+        x, y = canvas.scene.node_transform(self).map(pos)[:2]
+        return bool(0 <= x < self.size[0] and 0 <= y < self.size[1])
 
 
 def _share_fonts(canvas) -> None:
@@ -701,33 +762,118 @@ class HighlightRegion:
             self.mesh.visible = visible
 
 
-class _RowTicker:
-    """Ticker of a y-axis with a label at each row (the layer panel).
+def _nice_step(least: float, clock: bool = False) -> float:
+    """The smallest round step (1, 2 or 5 times a power of ten) that is not
+    below `least`; with `clock` (`least` in seconds), from 1 s to 1 h one of
+    the steps of a clock (e.g., 15 s or 10 min), and whole hours above."""
+    if clock and least > 1:
+        for step in (2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600):
+            if step >= least * (1 - 1e-9):
+                return float(step)
+        return 3600. * _nice_step(least / 3600)
+    power = 10. ** np.floor(np.log10(least))
+    return next(float(m * power) for m in (1, 2, 5, 10)
+                if m * power >= least * (1 - 1e-9))
 
-    Replaces the ticker of a vispy AxisVisual (``axis.ticker``): the
+
+def _decimals(step: float) -> int:
+    """Number of decimals of the multiples of a round `step`."""
+    return max(0, -int(np.floor(np.log10(step) + 1e-9)))
+
+
+def _clock_label(seconds: float, decimals: int, hours: bool) -> str:
+    """`seconds` as ``min:s`` (or ``h:min:s``), e.g. ``12:30`` or ``0:02.5``."""
+    ticks = round(abs(seconds) * 10 ** decimals)
+    sec, frac = divmod(ticks, 10 ** decimals)
+    minutes, sec = divmod(sec, 60)
+    text = f"{minutes // 60}:{minutes % 60:02d}" if hours else f"{minutes}"
+    text += f":{sec:02d}" + (f".{frac:0{decimals}d}" if decimals else "")
+    return "-" + text if seconds < 0 and ticks else text
+
+
+class _Ticker:
+    """Base class of the tickers: replaces the ticker of a vispy AxisVisual
+    (``axis.ticker``). Subclasses give the ticks in :meth:`ticks`."""
+
+    def __init__(self, axis) -> None:
+        from vispy.visuals.axis import Ticker
+        self._ticker = Ticker(axis)
+        self.axis = axis
+
+    def ticks(self, lo: float, hi: float) -> tuple[np.ndarray, List[str], np.ndarray]:
+        """Positions and labels of the major ticks and positions of the
+        minor ones, for an axis from `lo` to `hi` (data coordinates; `lo`
+        < `hi`). Those outside are not shown."""
+        raise NotImplementedError
+
+    def get_update(self):
+        lo, hi = self.axis.domain
+        frac, labels, minor = np.zeros(0), [], np.zeros(0)
+        if hi != lo and np.isfinite([lo, hi]).all():
+            def shown(x):
+                f = (np.asarray(x, dtype=float) - lo) / (hi - lo)
+                return f, (f > -1e-4) & (f < 1 + 1e-4)
+            major, names, minor = self.ticks(min(lo, hi), max(lo, hi))
+            frac, keep = shown(major)
+            frac = frac[keep]
+            labels = [name for name, k in zip(names, keep) if k]
+            minor, keep = shown(minor)
+            minor = minor[keep] if len(frac) else np.zeros(0)
+        tick_pos, label_pos, axis_label_pos, anchors = \
+            self._ticker._get_tick_positions(frac, minor)
+        return tick_pos, labels, label_pos, anchors, axis_label_pos
+
+
+class _NiceTicker(_Ticker):
+    """A few round ticks, as many as fit with at least `distance` pixels
+    between the labels, and one minor tick between them.
+
+    The labels are in other units than the data if `scale` is not 1 (label =
+    `scale` * data), and times (then in seconds) if `clock` is ``"min"``
+    (``12:30``) or ``"h"`` (``1:12:30``). Very large and small numbers
+    have an exponent unless `exponent` is False.
+    """
+
+    def __init__(self, axis, distance: float) -> None:
+        super().__init__(axis)
+        self.distance = distance
+        self.scale = 1.
+        self.clock = None
+        self.exponent = True
+
+    def ticks(self, lo, hi):
+        lo, hi = lo * self.scale, hi * self.scale
+        pixels = np.linalg.norm(self.axis.pos[1] - self.axis.pos[0])
+        step = _nice_step((hi - lo) / max(pixels / self.distance, 2.),
+                          clock=self.clock is not None)
+        k = np.arange(np.floor(lo / step), np.ceil(hi / step) + 1)
+        major = k * step
+        return (major / self.scale, self._labels(major, step),
+                (major + step / 2) / self.scale)
+
+    def _labels(self, values, step) -> List[str]:
+        decimals = _decimals(step)
+        if self.clock is not None:
+            return [_clock_label(v, decimals, self.clock == "h") for v in values]
+        largest = np.max(np.abs(values))
+        if self.exponent and (largest >= 1e7 or decimals > 4):
+            digits = max(0, int(np.floor(np.log10(largest)) - np.floor(np.log10(step) + 1e-9)))
+            return [f"{v:.{digits}e}" if v else "0" for v in values]
+        return [f"{round(v, decimals) + 0.:.{decimals}f}" for v in values]
+
+
+class _RowTicker(_Ticker):
+    """Ticker of a y-axis with a label at each row (the layer panel): the
     labels are at the data coordinates `positions`, without minor ticks.
     """
 
     def __init__(self, axis, positions, labels) -> None:
-        from vispy.visuals.axis import Ticker
-        self._ticker = Ticker(axis)
-        self.axis = axis
+        super().__init__(axis)
         self.positions = np.asarray(positions, dtype=float)
         self.labels = list(labels)
 
-    def get_update(self):
-        lo, hi = self.axis.domain
-        if hi == lo:
-            frac = np.zeros(0)
-            labels = []
-        else:
-            frac = (self.positions - lo) / (hi - lo)
-            shown = (frac > -1e-4) & (frac < 1 + 1e-4)
-            frac = frac[shown]
-            labels = [lab for lab, s in zip(self.labels, shown) if s]
-        tick_pos, label_pos, axis_label_pos, anchors = \
-            self._ticker._get_tick_positions(frac, np.zeros(0))
-        return tick_pos, labels, label_pos, anchors, axis_label_pos
+    def ticks(self, lo, hi):
+        return self.positions, self.labels, np.zeros(0)
 
 
 def layer_lane_colors(keys, palette) -> Dict[str, str]:

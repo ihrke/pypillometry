@@ -175,6 +175,71 @@ class TestAxisWidget(unittest.TestCase):
             np.testing.assert_allclose(ax.axis.domain, (cam.left, cam.right), atol=1e-4)
 
 
+class TestTicks(unittest.TestCase):
+    """few round ticks, and the units of the time axis"""
+
+    def axis(self, units, lo, hi, width=1200):
+        from pypillometry.viewer.visuals import _TimeAxisWidget
+        ax = _TimeAxisWidget(units)
+        ax.size = (width, 50)
+        ax.axis.domain = (lo, hi)
+        return ax
+
+    def labels(self, ax):
+        return ax.axis.ticker.ticks(*ax.axis.domain)[1]
+
+    def test_step(self):
+        from pypillometry.viewer.visuals import _nice_step
+        for least, step in ((0.3, 0.5), (1, 1), (1.1, 2), (7, 10), (0.02, 0.02)):
+            self.assertAlmostEqual(_nice_step(least), step)
+        for least, step in ((0.3, 0.5), (11, 15), (61, 120), (1000, 1800), (4000, 7200)):
+            self.assertAlmostEqual(_nice_step(least, clock=True), step)
+
+    def test_cycle(self):
+        ax = self.axis("sec", 0, 1200)
+        self.assertEqual(self.labels(ax)[:3], ["0", "200", "400"])
+        ax.cycle_units()
+        self.assertEqual(ax.axis.axis_label, "Time (min:s)")
+        self.assertEqual(self.labels(ax)[:3], ["0:00", "2:00", "4:00"])
+        ax.cycle_units()
+        # all digits
+        self.assertEqual(self.labels(ax)[-1], "1200000")
+        # the positions stay in the units of the data
+        np.testing.assert_allclose(ax.axis.ticker.ticks(0, 1200)[0][:3], [0, 200, 400])
+        ax.cycle_units()
+        self.assertEqual(ax.shown_units, "sec")
+
+    def test_hours(self):
+        ax = self.axis("h", 1.2, 1.3)
+        self.assertIn("1:15:00", self.labels(ax))
+        seen = []
+        for _ in range(4):
+            ax.cycle_units()
+            seen.append(ax.shown_units)
+        self.assertEqual(seen, ["ms", "sec", "min", "h"])
+
+    def test_samples(self):
+        """sample indices have no other units"""
+        ax = self.axis(None, 0, 1000)
+        ax.cycle_units()
+        self.assertEqual(ax.axis.axis_label, "Sample")
+
+    def test_clock_label(self):
+        from pypillometry.viewer.visuals import _clock_label
+        self.assertEqual(_clock_label(750, 0, False), "12:30")
+        self.assertEqual(_clock_label(59.96, 1, False), "1:00.0")
+        self.assertEqual(_clock_label(-2.5, 1, False), "-0:02.5")
+        self.assertEqual(_clock_label(4500, 0, True), "1:15:00")
+
+    def test_exponent(self):
+        """very small and large values of a y-axis"""
+        from pypillometry.viewer.visuals import _AxisWidget
+        ax = _AxisWidget('left')
+        ax.size = (80, 200)
+        for lo, hi, label in ((0, 4e-6, "1e-06"), (0, 4, "1"), (0, 4e8, "1e+08")):
+            self.assertIn(label, ax.axis.ticker.ticks(lo, hi)[1])
+
+
 class TestMinMaxDownsample(unittest.TestCase):
     def downsample(self, data, mask=None, factor=4):
         from pypillometry.viewer.visuals import _minmax_downsample

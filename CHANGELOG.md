@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- viewer, `pp.tweak()`: a click on the x-axis (or `U`) shows the time in ms, seconds or minutes
+
+### Changed behaviour
+
+- viewer, `pp.tweak()`: axes with fewer ticks and a larger font
+
+### Fixed
+
+- viewer with `units="ms"`: the x-axis was labelled "Sample" in some recordings, and large numbers were rounded
+
 ## 2.4.2 (2026-12-15)
 
 ### Added

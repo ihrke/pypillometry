@@ -8,14 +8,11 @@ from typing import List, Dict, Optional
 from .visuals import (LODLine, LODBand, DynamicMaskRegions, DynamicEventMarkers, SelectionRegion,
                       HighlightRegion, LayerLanes, OverviewBand, OverviewFrame,
                       _RowTicker, _bars, mark_lanes, label_box, MARK_FONT_SIZE,
-                      _AxisWidget,
+                      _AxisWidget, _TimeAxisWidget,
                       _share_fonts, layer_lane_colors)
 from .navigation import NavigationHandler
 from . import _qt
 from ..units import _ms_to
-
-# the unit in the label of the time axis
-_AXIS_UNITS = {"sec": "s"}
 
 
 # Color palette for eyes - each eye gets a distinct color
@@ -426,29 +423,7 @@ class ViewerCanvas(SceneCanvas):
                 row += 1
         
         if self.viewboxes:
-            # Determine x-axis label based on whether time was provided
-            # If time is just sample indices (0, 1, 2, ...), label as "Sample"
-            # Otherwise label as "Time (<units>)"
-            is_sample_index = (
-                len(self.time_axis) > 1 and 
-                np.allclose(self.time_axis, np.arange(len(self.time_axis)))
-            )
-            x_label = 'Sample' if is_sample_index else \
-                f'Time ({_AXIS_UNITS.get(self.units, self.units)})'
-            
-            x_axis = _AxisWidget(
-                orientation='bottom',
-                axis_label=x_label,
-                axis_font_size=8,
-                axis_label_margin=30,
-                tick_label_margin=5,
-                text_color='black',
-                axis_color='black',
-                tick_color='black',
-            )
-            x_axis.height_min = 50  # Fixed minimum height in pixels
-            x_axis.height_max = 50  # Fixed maximum height
-            x_axis.stretch = (1, 0.0001)  # Near-zero vertical stretch
+            x_axis = _TimeAxisWidget(None if self.sample_index else self.units)
             self.grid.add_widget(x_axis, row=row, col=1)
             x_axis.link_view(self.viewboxes[-1])  # the panels share the x range
             self._x_axis = x_axis
@@ -621,13 +596,9 @@ class ViewerCanvas(SceneCanvas):
         """Add a single subplot with y-axis and viewbox."""
         y_axis = _AxisWidget(
             orientation='left',
-            axis_font_size=7,
             axis_label=label,
-            axis_label_margin=50,
+            axis_label_margin=55,
             tick_label_margin=5,
-            text_color='black',
-            axis_color='black',
-            tick_color='black',
         )
         y_axis.stretch = (0.08, 1)
         self.grid.add_widget(y_axis, row=row, col=0)
@@ -1384,6 +1355,7 @@ class ViewerCanvas(SceneCanvas):
         self.layer_colors.update(colors or {})
         n = len(self.layer_rows)
         y_axis, viewbox = self._add_subplot(self._layer_row, '', 'layers')
+        y_axis.axis.tick_font_size = 8      # the rows are thin
         y_axis.axis.ticker = _RowTicker(y_axis.axis, np.arange(n - 1, -1, -1),
                                         [_short_label(r) for r in self.layer_rows])
         # fixed height in pixels: thin rows (a bit taller with more lanes),
@@ -1886,8 +1858,12 @@ class ViewerCanvas(SceneCanvas):
     
     def on_mouse_press(self, event) -> None:
         """Handle mouse press events: a click into the overview band
-        centers the view there; in selection mode, start a drag."""
+        centers the view there, one on the x-axis shows its next unit; in
+        selection mode, start a drag."""
         if event.button == 1:
+            if self._x_axis is not None and self._x_axis.contains(self, event.pos):
+                self._x_axis.cycle_units()
+                return
             x = self._overview_x_at(event.pos)
             if x is not None:
                 self._center_view_on(x)
@@ -1912,6 +1888,14 @@ class ViewerCanvas(SceneCanvas):
         name = getattr(self.eyedata, "name", "Arrays") if self.eyedata else "Arrays"
         self.title = f'Viewer - {name} [Drag to select...]'
     
+    def on_mouse_double_click(self, event) -> None:
+        """Handle double clicks (the second press of two fast ones): on the
+        x-axis as a click."""
+        if event.button != 1:
+            return
+        if self._x_axis is not None and self._x_axis.contains(self, event.pos):
+            self._x_axis.cycle_units()
+
     def on_mouse_move(self, event) -> None:
         """Handle mouse move events for selection preview and position tracking."""
         # Always track mouse position for Y-axis zoom
@@ -2091,6 +2075,7 @@ class ViewerCanvas(SceneCanvas):
 <tr><td><b>B</b></td><td>Show/hide the uncertainty bands</td></tr>
 <tr><td><b>O</b></td><td>Toggle event markers</td></tr>
 <tr><td><b>V</b></td><td>Show/hide the overview band (click into it to go there)</td></tr>
+<tr><td><b>U  or  click on the X-axis</b></td><td>Time in ms, s or min</td></tr>
 </table>
 
 <h3>Marks</h3>
@@ -2151,6 +2136,12 @@ class ViewerCanvas(SceneCanvas):
         # Toggle the overview band with 'v'
         if key in ['v', 'V']:
             self._toggle_overview()
+            return
+
+        # unit of the x-axis: ms, s, min (u)
+        if key in ['u', 'U']:
+            if self._x_axis is not None:
+                self._x_axis.cycle_units()
             return
 
         # y-limits: min/max or robust (y)

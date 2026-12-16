@@ -369,6 +369,9 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
     - B: Show/hide the uncertainty bands (EyeData only)
     - O: Toggle event markers (EyeData only)
     - V: Show/hide the overview band (click into it to go there)
+    - U or a click on the X-axis: Show the time in ms, seconds or minutes
+      (``min:s``; also in hours with ``units="h"``). Only the labels of the
+      axis change, the selections are returned in `units`.
     - K: Next set of marks; N/P: center the next/previous mark of the set
     - S: Enter/exit selection mode (drag to mark a region)
     - D/Backspace: Remove last selection
@@ -1125,6 +1128,7 @@ def tweak(data, func, params, variable=None, time=None,
     - Shift + Space: Reset Y-axis
     - M: Toggle mask regions
     - I: Toggle interval highlights
+    - U or a click on the X-axis: Show the time in ms, seconds or minutes
     - H/?: Show help
     - Q/Esc: Close viewer
     
