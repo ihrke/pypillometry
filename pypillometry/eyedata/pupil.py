@@ -1534,7 +1534,7 @@ class PupilNamespace(Namespace["EyeData"]):
     @step
     @keephistory
     def blinks_couple_eyes(self, eyes=("left", "right"), tolerance: float=50,
-                           unpaired: str="copy", max_shift=None,
+                           unpaired: str="copy", max_shift=None, layers="blink",
                            inplace=None) -> "EyeData":
         """
         Mask each blink in both eyes.
@@ -1564,6 +1564,14 @@ class PupilNamespace(Namespace["EyeData"]):
         excluded periods, and blinks that overlap after coupling are
         merged.
 
+        With `layers`, the partial blinks (:meth:`blinks_detect_partial`)
+        are coupled in the same way, separately from the blinks: they stay
+        in the ``"partial_blink"`` layer, also in the other eye. Blinks
+        take precedence: samples that are a blink of an eye (after the
+        blinks are coupled, if they are) are not a partial blink of it, so
+        next to a blink only the rest of the other eye's partial blink is
+        copied.
+
         Run it after the blinks have their final extent (e.g., after
         :meth:`blinks_extend_adaptive`) and before they are interpolated.
         Both eyes must have pupil data without interpolated samples.
@@ -1582,6 +1590,10 @@ class PupilNamespace(Namespace["EyeData"]):
             pairs where the start or the end of one eye's blinks would move
             by more than this (in ms, or with units) are left as they are;
             None (default): no limit
+        layers : str or list of str
+            what to couple: ``"blink"`` (default), ``"partial_blink"`` or
+            both (``["blink", "partial_blink"]``; blinks are always coupled
+            first)
         inplace : bool or None
             if `True`, make change in-place and return the object
             if `False`, make and return copy before making changes
@@ -1595,10 +1607,16 @@ class PupilNamespace(Namespace["EyeData"]):
         Examples
         --------
         >>> d = d.pupil.blinks_detect().pupil.blinks_couple_eyes()  # doctest: +SKIP
+        >>> d = d.pupil.blinks_detect_partial()  # doctest: +SKIP
+        >>> d = d.pupil.blinks_couple_eyes(layers="partial_blink")  # doctest: +SKIP
         """
         self._d._require("pupil")
         if unpaired not in ("copy", "keep"):
             raise ValueError(f"unpaired must be 'copy' or 'keep', got {unpaired!r}")
+        layers = [layers] if isinstance(layers, str) else list(layers)
+        if not layers or not set(layers) <= {"blink", "partial_blink"}:
+            raise ValueError("layers must be 'blink', 'partial_blink' or both, "
+                             f"got {layers!r}")
         eyes = tuple(eyes)
         if len(eyes) != 2 or eyes[0] == eyes[1]:
             raise ValueError(f"eyes must be two different eyes, got {eyes!r}")
@@ -1614,17 +1632,29 @@ class PupilNamespace(Namespace["EyeData"]):
         tol = obj._samples(tolerance, rounding="nearest")
         shift = None if max_shift is None else obj._samples(max_shift, rounding="nearest")
 
-        blinks, inblink, free = {}, {}, {}
+        for layer in ("blink", "partial_blink"):    # the blinks first
+            if layer in layers:
+                self._couple_layer(obj, layer, eyes, tol, shift, unpaired)
+        return obj
+
+    @staticmethod
+    def _couple_layer(obj, layer, eyes, tol, shift, unpaired) -> None:
+        """Couple the runs of `layer` (``"blink"`` or ``"partial_blink"``) of the
+        two `eyes` of `obj` in place (see :meth:`blinks_couple_eyes`; `tol` and
+        `shift` in samples)."""
+        name = layer.replace("_", " ") + "s"
+        blinks, own_mask, blink_mask, free = {}, {}, {}, {}
         for e in eyes:
             key = f"{e}_pupil"
-            iv = obj.get_blinks(e, "pupil", units="samples")[key]
+            iv = obj.get_layer_intervals(layer, e, "pupil", units="samples")[key]
             bl = np.array([(int(s), int(t)) for s, t in iv], dtype=int).reshape(-1, 2)
             blinks[e] = bl[np.argsort(bl[:, 0], kind="stable")]
-            inblink[e] = obj.data.get_layer(key, "blink").astype(bool)
+            own_mask[e] = obj.data.get_layer(key, layer).astype(bool)
+            blink_mask[e] = obj.data.get_layer(key, "blink").astype(bool)
             raw = np.asarray(obj.data[key], dtype=float)
             gap = ~np.isfinite(raw) | (raw == 0)
             # cumulative count of missing samples that are not blinks
-            free[e] = np.r_[0, np.cumsum(gap & ~inblink[e])]
+            free[e] = np.r_[0, np.cumsum(gap & ~own_mask[e] & ~blink_mask[e])]
 
         def fits(e, s, t) -> bool:
             """True if [s, t) has no missing samples of `e` that are not blinks"""
@@ -1662,17 +1692,17 @@ class PupilNamespace(Namespace["EyeData"]):
         for e in eyes:
             key = f"{e}_pupil"
             mask = Intervals(new[e], "samples").to_mask(obj).astype(bool) & ~excl
-            obj.set_blinks(Intervals(Intervals.from_mask(mask).intervals, "samples",
-                                     label=f"{key}_blinks"), eyes=[e], variables=["pupil"])
+            if layer != "blink":        # blinks take precedence
+                mask &= ~blink_mask[e]
+            obj.data.set_layer(key, layer, mask, replace=True)
             c = counts[e]
-            added = int((mask & ~inblink[e]).sum())
-            logger.info(f"{key}: {c['paired']} pairs coupled, {c['copied']} blinks copied "
+            added = int((mask & ~own_mask[e]).sum())
+            logger.info(f"{key}: {c['paired']} pairs of {name} coupled, {c['copied']} copied "
                         f"from the other eye; {added * 1000 / obj.fs:.0f} ms added"
                         + (f"; {c['gap']} not extended or copied (missing samples of this "
                            "eye that are not blinks)" if c["gap"] else "")
                         + (f"; {c['shift']} pairs left as they were (more than max_shift)"
                            if c["shift"] else ""))
-        return obj
 
     def _window(self, obj, window) -> tuple:
         """`window` (ms) as `(before, after)` in samples"""

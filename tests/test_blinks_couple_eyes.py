@@ -101,3 +101,63 @@ class TestCoupleEyes:
         d = d.pupil.blinks_interpolate(eyes=["right"], inplace=False)
         c = d.pupil.blinks_couple_eyes(inplace=False)
         assert blinks(c, "left") == [(1000, 1200)]
+
+
+def partials(d, eye):
+    return [tuple(map(int, b)) for b in d.get_layer_intervals(
+        "partial_blink", eye, "pupil", units="samples")[f"{eye}_pupil"]]
+
+
+class TestCouplePartial:
+    BOTH = ["blink", "partial_blink"]
+
+    @staticmethod
+    def make(left, right, partial_left=(), partial_right=(), **kw):
+        d = make(left, right, **kw)
+        return d.set_layer_intervals("partial_blink", {
+            "left_pupil": pp.Intervals(list(partial_left), "samples"),
+            "right_pupil": pp.Intervals(list(partial_right), "samples")})
+
+    def test_default_leaves_partial(self):
+        d = self.make([(1000, 1200)], [], [(4000, 4100)])
+        c = d.pupil.blinks_couple_eyes()
+        assert blinks(c, "right") == [(1000, 1200)]
+        assert partials(c, "left") == [(4000, 4100)] and partials(c, "right") == []
+
+    def test_partial_only(self):
+        d = self.make([(1000, 1200)], [], [(4000, 4100), (6000, 6100)], [(4050, 4130)])
+        c = d.pupil.blinks_couple_eyes(layers="partial_blink")
+        assert partials(c, "left") == partials(c, "right") == [(4000, 4130), (6000, 6100)]
+        assert blinks(c, "left") == [(1000, 1200)] and blinks(c, "right") == []
+        k = d.pupil.blinks_couple_eyes(layers="partial_blink", unpaired="keep")
+        assert partials(k, "right") == [(4000, 4130)]
+
+    @pytest.mark.parametrize("layers", [BOTH, BOTH[::-1]])
+    def test_both(self, layers):
+        d = self.make([(1000, 1200)], [], [], [(4000, 4100)])
+        c = d.pupil.blinks_couple_eyes(layers=layers)
+        for e in ("left", "right"):
+            assert blinks(c, e) == [(1000, 1200)]
+            assert partials(c, e) == [(4000, 4100)]
+
+    def test_blink_takes_precedence(self):
+        # a blink in the left eye, a partial blink in the right eye
+        d = self.make([(1000, 1200)], [], [], [(980, 1150)])
+        c = d.pupil.blinks_couple_eyes(layers="partial_blink")
+        assert blinks(c, "left") == [(1000, 1200)] and blinks(c, "right") == []
+        assert partials(c, "left") == [(980, 1000)]
+        assert partials(c, "right") == [(980, 1150)]
+        c = d.pupil.blinks_couple_eyes(layers=self.BOTH)
+        for e in ("left", "right"):
+            assert blinks(c, e) == [(1000, 1200)]
+            assert partials(c, e) == [(980, 1000)]
+
+    def test_no_copy_into_gap(self):
+        d = self.make([], [], [(4000, 4100)], gaps=[("right", 4050, 4500)])
+        c = d.pupil.blinks_couple_eyes(layers="partial_blink")
+        assert partials(c, "right") == []
+
+    @pytest.mark.parametrize("layers", ["transient", [], ["blink", "user"]])
+    def test_unknown_layers(self, layers):
+        with pytest.raises(ValueError, match="layers must be"):
+            self.make([], []).pupil.blinks_couple_eyes(layers=layers)

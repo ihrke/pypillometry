@@ -8,6 +8,7 @@
 - viewer: notes of the selected regions (double click)
 - annotations of datasets: notes (`ds.annotate(note=...)`, column `note`)
 - `ds.view()`, `dsp.view()`: the stored annotations are shown as regions; their notes can be changed and they can be deleted (`D`)
+- `d.pupil.blinks_couple_eyes(layers=...)`: also couples partial blinks
 
 ### Changed behaviour
 
