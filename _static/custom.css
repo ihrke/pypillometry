@@ -118,3 +118,37 @@ dl.py.method > dt {
   color: var(--pst-color-secondary);
   content: "\f0c3"; /* flask */
 }
+
+/* ---------- screenshots ---------- */
+
+/* Screenshots of the windows of the package (files named screenshot_*.png;
+   or class pp-window) get a neutral window frame: a title bar with
+   minimize, maximize and close buttons, drawn in the padding of the image
+   (an <img> cannot have ::before), a rounded border and a soft shadow.
+   Not inside cards (a card is a frame already). */
+html[data-theme="light"] {
+  --pp-window-bar: #dce6f1;
+  --pp-window-border: #b7c7d9;
+  --pp-window-buttons: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='12' viewBox='0 0 60 12'%3E%3Cg fill='none' stroke='%23557394' stroke-width='1.4' stroke-linecap='round'%3E%3Cpath d='M2 7.5h8'/%3E%3Crect x='25' y='2' width='8' height='8' rx='1.2'/%3E%3Cpath d='M50 2l8 8M58 2l-8 8'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+html[data-theme="dark"] {
+  --pp-window-bar: #1f2c3a;
+  --pp-window-border: #36495e;
+  --pp-window-buttons: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='12' viewBox='0 0 60 12'%3E%3Cg fill='none' stroke='%238fb0d2' stroke-width='1.4' stroke-linecap='round'%3E%3Cpath d='M2 7.5h8'/%3E%3Crect x='25' y='2' width='8' height='8' rx='1.2'/%3E%3Cpath d='M50 2l8 8M58 2l-8 8'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+img[src*="screenshot_"]:not(.sd-card-img-top):not(.sd-card-img-bottom),
+img.pp-window {
+  box-sizing: border-box;
+  padding-top: 17px;
+  background-color: var(--pp-window-bar);
+  background-image: var(--pp-window-buttons);
+  background-repeat: no-repeat;
+  background-position: right 8px top 4px;
+  background-size: 48px 9.6px;
+  border: 1px solid var(--pp-window-border);
+  border-radius: 7px;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.14);
+  margin: 0.4rem 0 1rem 0;
+}

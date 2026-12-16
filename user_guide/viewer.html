@@ -34,7 +34,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
-    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=e89b0eda" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=4e213462" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
@@ -501,9 +501,9 @@
 <span class="n">pp</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="n">eyedata</span><span class="p">)</span>
 </pre></div>
 </div>
-<a class="reference internal image-reference" href="../_images/viewer_eyedata.png"><img alt="Viewer showing EyeData with pupil, x, and y subplots" src="../_images/viewer_eyedata.png" style="width: 100%;" />
+<a class="pp-window reference internal image-reference" href="../_images/viewer_eyedata.png"><img alt="Viewer showing EyeData with pupil, x, and y subplots" class="pp-window" src="../_images/viewer_eyedata.png" style="width: 100%;" />
 </a>
-<p>The viewer automatically creates subplots for each modality (pupil, x, y) and shows both left (blue) and right (red) eye data. Masked regions (here, the detected blinks) are highlighted in orange. Event labels are shown when you zoom in far enough that at most ten events are visible. The time axis is in seconds; <code class="docutils literal notranslate"><span class="pre">units=&quot;min&quot;</span></code> (or <code class="docutils literal notranslate"><span class="pre">&quot;ms&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;h&quot;</span></code>) changes that. An overview band at the bottom shows the whole recording (<code class="docutils literal notranslate"><span class="pre">V</span></code>), and <code class="docutils literal notranslate"><span class="pre">marks=</span></code> (mask layers or <a class="reference internal" href="../api/generated/pypillometry.Intervals.html#pypillometry.Intervals" title="pypillometry.Intervals"><code class="xref py py-class docutils literal notranslate"><span class="pre">Intervals</span></code></a>) adds lanes above the plots; <code class="docutils literal notranslate"><span class="pre">N</span></code>/<code class="docutils literal notranslate"><span class="pre">P</span></code> jump to the next/previous mark (see <a class="reference internal" href="../api/generated/pypillometry.view.html#pypillometry.view" title="pypillometry.view"><code class="xref py py-func docutils literal notranslate"><span class="pre">view()</span></code></a>).</p>
+<p>The viewer automatically creates subplots for each modality (pupil, x, y) and shows both left (blue) and right (red) eye data. Masked regions (here, the detected blinks) are highlighted in orange. Event labels are shown when you zoom in far enough that at most ten events are visible. The time axis is in seconds; <code class="docutils literal notranslate"><span class="pre">units=&quot;min&quot;</span></code> (or <code class="docutils literal notranslate"><span class="pre">&quot;ms&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;h&quot;</span></code>) changes that, and a click on the axis shows it in other units. An overview band at the bottom shows the whole recording (<code class="docutils literal notranslate"><span class="pre">V</span></code>), and <code class="docutils literal notranslate"><span class="pre">marks=</span></code> (mask layers or <a class="reference internal" href="../api/generated/pypillometry.Intervals.html#pypillometry.Intervals" title="pypillometry.Intervals"><code class="xref py py-class docutils literal notranslate"><span class="pre">Intervals</span></code></a>) adds lanes above the plots; <code class="docutils literal notranslate"><span class="pre">N</span></code>/<code class="docutils literal notranslate"><span class="pre">P</span></code> jump to the next/previous mark (see <a class="reference internal" href="../api/generated/pypillometry.view.html#pypillometry.view" title="pypillometry.view"><code class="xref py py-func docutils literal notranslate"><span class="pre">view()</span></code></a>).</p>
 </section>
 <section id="viewing-numpy-arrays">
 <h2>Viewing Numpy Arrays<a class="headerlink" href="#viewing-numpy-arrays" title="Link to this heading">#</a></h2>
@@ -519,7 +519,7 @@
 <span class="n">pp</span><span class="o">.</span><span class="n">view</span><span class="p">({</span><span class="s2">"Signal A"</span><span class="p">:</span> <span class="n">signal_a</span><span class="p">,</span> <span class="s2">"Signal B"</span><span class="p">:</span> <span class="n">signal_b</span><span class="p">},</span> <span class="n">time</span><span class="o">=</span><span class="n">t</span><span class="p">)</span>
 </pre></div>
 </div>
-<a class="reference internal image-reference" href="../_images/viewer_arrays.png"><img alt="Viewer showing two numpy arrays as separate subplots" src="../_images/viewer_arrays.png" style="width: 100%;" />
+<a class="reference internal image-reference" href="../_images/screenshot_viewer_arrays.png"><img alt="Viewer showing two numpy arrays as separate subplots" src="../_images/screenshot_viewer_arrays.png" style="width: 100%;" />
 </a>
 </section>
 <section id="filtering-variables">
@@ -531,7 +531,7 @@
 <span class="n">pp</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="n">eyedata</span><span class="p">,</span> <span class="n">variables</span><span class="o">=</span><span class="p">[</span><span class="s2">"pupil"</span><span class="p">])</span>
 </pre></div>
 </div>
-<a class="reference internal image-reference" href="../_images/viewer_pupil_only.png"><img alt="Viewer showing only pupil data" src="../_images/viewer_pupil_only.png" style="width: 100%;" />
+<a class="reference internal image-reference" href="../_images/screenshot_viewer_pupil_only.png"><img alt="Viewer showing only pupil data" src="../_images/screenshot_viewer_pupil_only.png" style="width: 100%;" />
 </a>
 <p>Valid values are <code class="docutils literal notranslate"><span class="pre">'pupil'</span></code>, <code class="docutils literal notranslate"><span class="pre">'x'</span></code>, and <code class="docutils literal notranslate"><span class="pre">'y'</span></code>. Similarly, <code class="docutils literal notranslate"><span class="pre">eyes</span></code> selects the eyes to display (default: all available eyes):</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">pp</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="n">eyedata</span><span class="p">,</span> <span class="n">variables</span><span class="o">=</span><span class="p">[</span><span class="s1">'pupil'</span><span class="p">],</span> <span class="n">eyes</span><span class="o">=</span><span class="p">[</span><span class="s1">'left'</span><span class="p">])</span>
@@ -561,7 +561,7 @@ is drawn with the band; <code class="docutils literal notranslate"><span class="
         <span class="n">overlay_pupil</span><span class="o">=</span><span class="p">{</span><span class="s2">"smoothed"</span><span class="p">:</span> <span class="n">smoothed</span><span class="p">[</span><span class="s2">"left_pupil"</span><span class="p">]})</span>
 </pre></div>
 </div>
-<a class="reference internal image-reference" href="../_images/viewer_overlay.png"><img alt="Viewer showing pupil data with smoothed overlay" src="../_images/viewer_overlay.png" style="width: 100%;" />
+<a class="reference internal image-reference" href="../_images/screenshot_viewer_overlay.png"><img alt="Viewer showing pupil data with smoothed overlay" src="../_images/screenshot_viewer_overlay.png" style="width: 100%;" />
 </a>
 <p>Use <code class="docutils literal notranslate"><span class="pre">overlay_pupil</span></code>, <code class="docutils literal notranslate"><span class="pre">overlay_x</span></code>, or <code class="docutils literal notranslate"><span class="pre">overlay_y</span></code> to add overlays to the respective subplots.</p>
 <p>To compare whole versions of the data, pass them as <code class="docutils literal notranslate"><span class="pre">overlay</span></code> (an EyeData
@@ -598,7 +598,7 @@ one:</p>
 <span class="n">pp</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="n">eyedata</span><span class="p">,</span> <span class="n">variables</span><span class="o">=</span><span class="p">[</span><span class="s2">"pupil"</span><span class="p">],</span> <span class="n">extra_plots</span><span class="o">=</span><span class="p">{</span><span class="s2">"velocity"</span><span class="p">:</span> <span class="n">velocity</span><span class="p">})</span>
 </pre></div>
 </div>
-<a class="reference internal image-reference" href="../_images/viewer_extra_plots.png"><img alt="Viewer showing pupil data with velocity subplot" src="../_images/viewer_extra_plots.png" style="width: 100%;" />
+<a class="reference internal image-reference" href="../_images/screenshot_viewer_extra_plots.png"><img alt="Viewer showing pupil data with velocity subplot" src="../_images/screenshot_viewer_extra_plots.png" style="width: 100%;" />
 </a>
 </section>
 <section id="highlighting-intervals">
@@ -612,7 +612,7 @@ one:</p>
 <span class="n">pp</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="n">eyedata</span><span class="p">,</span> <span class="n">variables</span><span class="o">=</span><span class="p">[</span><span class="s2">"pupil"</span><span class="p">],</span> <span class="n">highlight</span><span class="o">=</span><span class="n">blinks</span><span class="p">)</span>
 </pre></div>
 </div>
-<a class="reference internal image-reference" href="../_images/viewer_highlight.png"><img alt="Viewer showing pupil data with blinks highlighted in light blue" src="../_images/viewer_highlight.png" style="width: 100%;" />
+<a class="reference internal image-reference" href="../_images/screenshot_viewer_highlight.png"><img alt="Viewer showing pupil data with blinks highlighted in light blue" src="../_images/screenshot_viewer_highlight.png" style="width: 100%;" />
 </a>
 <p>To use another color or to highlight different intervals in each subplot:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># same intervals in all subplots, in orange</span>
@@ -634,7 +634,8 @@ one:</p>
 <ol class="arabic simple">
 <li><p>Press <code class="docutils literal notranslate"><span class="pre">S</span></code> to enter selection mode</p></li>
 <li><p>Click and drag to select a region</p></li>
-<li><p>Press <code class="docutils literal notranslate"><span class="pre">D</span></code> or <code class="docutils literal notranslate"><span class="pre">Backspace</span></code> to remove the last selection</p></li>
+<li><p>Double-click a region to add a note</p></li>
+<li><p>Press <code class="docutils literal notranslate"><span class="pre">D</span></code> or <code class="docutils literal notranslate"><span class="pre">Backspace</span></code> to remove the region under the mouse (or else the last selection)</p></li>
 <li><p>When you close the viewer, selected regions are returned as <a class="reference internal" href="../api/generated/pypillometry.Intervals.html#pypillometry.Intervals" title="pypillometry.Intervals"><code class="xref py py-class docutils literal notranslate"><span class="pre">Intervals</span></code></a> objects</p></li>
 </ol>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">pypillometry</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pp</span>

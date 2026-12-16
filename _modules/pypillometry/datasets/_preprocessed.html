@@ -33,7 +33,7 @@
     <link rel="stylesheet" type="text/css" href="../../../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../../../_static/sphinx-design.min.css?v=6a604523" />
-    <link rel="stylesheet" type="text/css" href="../../../_static/custom.css?v=e89b0eda" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/custom.css?v=4e213462" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
@@ -1570,7 +1570,8 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        differ (e.g., downsampled or cropped while preprocessing), the raw</span>
 <span class="sd">        data are interpolated onto that of the preprocessed recording.</span>
 <span class="sd">        The regions selected in the viewer are stored as annotations (see</span>
-<span class="sd">        :meth:`annotations`), and the stored ones are shown as marks.</span>
+<span class="sd">        :meth:`annotations`), and the stored ones are shown too; notes can be</span>
+<span class="sd">        added and annotations deleted as in :meth:`Dataset.view`.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
@@ -1587,9 +1588,10 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">            store the regions selected in the viewer (``S`` key, then</span>
 <span class="sd">            drag) as annotations (added to those stored already, see</span>
 <span class="sd">            :meth:`annotations`): True (default) without a label, a str</span>
-<span class="sd">            with this label (e.g., who annotates), False not</span>
+<span class="sd">            with this label (e.g., who annotates), False not (the stored</span>
+<span class="sd">            annotations can then not be changed either)</span>
 <span class="sd">        annotations : bool, str or list</span>
-<span class="sd">            show the stored annotations as marks, one lane per label</span>
+<span class="sd">            show the stored annotations, also as marks with one lane per label</span>
 <span class="sd">            (``annotations``, ``annotations:&lt;label&gt;``): True (default) all</span>
 <span class="sd">            labels, False none, or the labels</span>
 <span class="sd">        checkpoint : str, optional</span>

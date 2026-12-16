@@ -33,7 +33,7 @@
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
-    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=e89b0eda" />
+    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=4e213462" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
@@ -939,7 +939,7 @@ window.runMermaid = runMermaid;</script>
          <span class="n">show_layers</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">layers_kw</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
          <span class="n">show_bands</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">overlay_behind</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
          <span class="n">show_overview</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">marks</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-         <span class="n">units</span><span class="o">=</span><span class="s2">"sec"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="s1">'Intervals'</span><span class="p">]]:</span>
+         <span class="n">units</span><span class="o">=</span><span class="s2">"sec"</span><span class="p">,</span> <span class="n">_regions</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="s1">'Intervals'</span><span class="p">]]:</span>
 <span class="w">    </span><span class="sd">"""View eye-tracking data or numpy arrays with GPU-accelerated rendering.</span>
 <span class="sd">    </span>
 <span class="sd">    Opens an interactive viewer window using VisPy for fast GPU-based</span>
@@ -1133,7 +1133,9 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        If regions were selected (``S`` key, then drag with the left mouse</span>
 <span class="sd">        button), returns a dict mapping plot key (same keys as for</span>
 <span class="sd">        `highlight`) to :class:`~pypillometry.Intervals` objects containing</span>
-<span class="sd">        the selected regions in `units`; for raw arrays without</span>
+<span class="sd">        the selected regions in `units`, with the notes of the regions</span>
+<span class="sd">        (double click on a region) in ``event_meta["note"]`` (empty</span>
+<span class="sd">        without a note); for raw arrays without</span>
 <span class="sd">        `time` the values are sample indices (``units="samples"``). Returns None</span>
 <span class="sd">        if no selections were made.</span>
 <span class="sd">    </span>
@@ -1172,9 +1174,14 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    - B: Show/hide the uncertainty bands (EyeData only)</span>
 <span class="sd">    - O: Toggle event markers (EyeData only)</span>
 <span class="sd">    - V: Show/hide the overview band (click into it to go there)</span>
+<span class="sd">    - U or a click on the X-axis: Show the time in ms, seconds or minutes</span>
+<span class="sd">      (``min:s``; also in hours with ``units="h"``). Only the labels of the</span>
+<span class="sd">      axis change, the selections are returned in `units`.</span>
 <span class="sd">    - K: Next set of marks; N/P: center the next/previous mark of the set</span>
 <span class="sd">    - S: Enter/exit selection mode (drag to mark a region)</span>
-<span class="sd">    - D/Backspace: Remove last selection</span>
+<span class="sd">    - Double click on a selected region: Add or edit its note</span>
+<span class="sd">    - D/Backspace: Remove the selected region under the mouse, or the last</span>
+<span class="sd">      one selected if there is none</span>
 <span class="sd">    - H/?: Show help</span>
 <span class="sd">    - Q/Esc: Close viewer (Esc first leaves selection mode)</span>
 <span class="sd">    </span>
@@ -1224,7 +1231,7 @@ window.runMermaid = runMermaid;</script>
     <span class="kn">import</span><span class="w"> </span><span class="nn">vispy</span>
     
     <span class="c1"># Normalize input to common format</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">..units</span><span class="w"> </span><span class="kn">import</span> <span class="n">normalize_unit</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">..units</span><span class="w"> </span><span class="kn">import</span> <span class="n">normalize_unit</span><span class="p">,</span> <span class="n">_ms_to</span>
     <span class="n">units</span> <span class="o">=</span> <span class="n">normalize_unit</span><span class="p">(</span><span class="n">units</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">units</span> <span class="o">==</span> <span class="s2">"samples"</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'units="samples" is not possible; view raw arrays '</span>
@@ -1246,6 +1253,8 @@ window.runMermaid = runMermaid;</script>
     <span class="n">marks</span> <span class="o">=</span> <span class="n">_check_marks</span><span class="p">(</span><span class="n">marks</span><span class="p">,</span> <span class="n">mode</span><span class="p">,</span> <span class="n">plot_spec</span><span class="p">,</span> <span class="n">time_axis</span><span class="p">,</span>
                          <span class="n">sample_index</span><span class="o">=</span><span class="p">(</span><span class="n">mode</span> <span class="o">==</span> <span class="s1">'arrays'</span> <span class="ow">and</span> <span class="n">time</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">),</span>
                          <span class="n">units</span><span class="o">=</span><span class="n">units</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">region</span> <span class="ow">in</span> <span class="n">_regions</span> <span class="ow">or</span> <span class="p">[]:</span>   <span class="c1"># stored annotations (Dataset.view()), in ms</span>
+        <span class="n">region</span><span class="o">.</span><span class="n">spans</span> <span class="o">=</span> <span class="p">[</span><span class="nb">tuple</span><span class="p">(</span><span class="n">_ms_to</span><span class="p">(</span><span class="n">span</span><span class="p">,</span> <span class="n">units</span><span class="p">)</span><span class="o">.</span><span class="n">tolist</span><span class="p">())</span> <span class="k">for</span> <span class="n">span</span> <span class="ow">in</span> <span class="n">region</span><span class="o">.</span><span class="n">spans</span><span class="p">]</span>
     <span class="k">if</span> <span class="n">layers_kw</span><span class="p">:</span>
         <span class="kn">from</span><span class="w"> </span><span class="nn">..plot.generic</span><span class="w"> </span><span class="kn">import</span> <span class="n">GenericPlots</span>
         <span class="n">unknown</span> <span class="o">=</span> <span class="p">[</span><span class="n">k</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">layers_kw</span> <span class="k">if</span> <span class="n">k</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">GenericPlots</span><span class="o">.</span><span class="n">_LAYERS_KW</span><span class="p">]</span>
@@ -1340,6 +1349,7 @@ window.runMermaid = runMermaid;</script>
             <span class="n">show_overview</span><span class="o">=</span><span class="n">show_overview</span><span class="p">,</span>
             <span class="n">marks</span><span class="o">=</span><span class="n">marks</span><span class="p">,</span>
             <span class="n">units</span><span class="o">=</span><span class="n">units</span><span class="p">,</span>
+            <span class="n">regions</span><span class="o">=</span><span class="n">_regions</span><span class="p">,</span>
         <span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="c1"># Array mode</span>
@@ -1356,6 +1366,7 @@ window.runMermaid = runMermaid;</script>
             <span class="n">show_overview</span><span class="o">=</span><span class="n">show_overview</span><span class="p">,</span>
             <span class="n">marks</span><span class="o">=</span><span class="n">marks</span><span class="p">,</span>
             <span class="n">units</span><span class="o">=</span><span class="n">units</span><span class="p">,</span>
+            <span class="n">regions</span><span class="o">=</span><span class="n">_regions</span><span class="p">,</span>
         <span class="p">)</span>
     
     <span class="c1"># For array mode, set the view range before showing to avoid</span>
@@ -1816,7 +1827,8 @@ window.runMermaid = runMermaid;</script>
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_selections_to_intervals</span><span class="p">(</span><span class="n">selections</span><span class="p">,</span> <span class="n">sample_index</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
                              <span class="n">units</span><span class="o">=</span><span class="s2">"sec"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="s2">"Intervals"</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""Convert selections (dict of lists of (start, end)) to Intervals.</span>
+<span class="w">    </span><span class="sd">"""Convert selections (dict of lists of Region) to Intervals, with</span>
+<span class="sd">    their notes as metadata (``"note"``).</span>
 
 <span class="sd">    The selections are in `units`, or in sample indices if `sample_index`</span>
 <span class="sd">    is True (raw arrays without `time`); these get ``units="samples"``.</span>
@@ -1824,8 +1836,10 @@ window.runMermaid = runMermaid;</script>
     <span class="c1"># Import Intervals here to avoid circular imports</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">..intervals</span><span class="w"> </span><span class="kn">import</span> <span class="n">Intervals</span>
     <span class="n">units</span> <span class="o">=</span> <span class="s1">'samples'</span> <span class="k">if</span> <span class="n">sample_index</span> <span class="k">else</span> <span class="n">units</span>
-    <span class="k">return</span> <span class="p">{</span><span class="n">var_type</span><span class="p">:</span> <span class="n">Intervals</span><span class="p">(</span><span class="n">intervals_list</span><span class="p">,</span> <span class="n">units</span><span class="o">=</span><span class="n">units</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sa">f</span><span class="s1">'selected_</span><span class="si">{</span><span class="n">var_type</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
-            <span class="k">for</span> <span class="n">var_type</span><span class="p">,</span> <span class="n">intervals_list</span> <span class="ow">in</span> <span class="n">selections</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
+    <span class="k">return</span> <span class="p">{</span><span class="n">var_type</span><span class="p">:</span> <span class="n">Intervals</span><span class="p">([</span><span class="n">span</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">regions</span> <span class="k">for</span> <span class="n">span</span> <span class="ow">in</span> <span class="n">r</span><span class="o">.</span><span class="n">spans</span><span class="p">],</span> <span class="n">units</span><span class="o">=</span><span class="n">units</span><span class="p">,</span>
+                                <span class="n">label</span><span class="o">=</span><span class="sa">f</span><span class="s1">'selected_</span><span class="si">{</span><span class="n">var_type</span><span class="si">}</span><span class="s1">'</span><span class="p">,</span>
+                                <span class="n">event_meta</span><span class="o">=</span><span class="p">{</span><span class="s2">"note"</span><span class="p">:</span> <span class="p">[</span><span class="n">r</span><span class="o">.</span><span class="n">note</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">regions</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">r</span><span class="o">.</span><span class="n">spans</span><span class="p">]})</span>
+            <span class="k">for</span> <span class="n">var_type</span><span class="p">,</span> <span class="n">regions</span> <span class="ow">in</span> <span class="n">selections</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
 
 
 <div class="viewcode-block" id="tweak">
@@ -1934,6 +1948,7 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    - Shift + Space: Reset Y-axis</span>
 <span class="sd">    - M: Toggle mask regions</span>
 <span class="sd">    - I: Toggle interval highlights</span>
+<span class="sd">    - U or a click on the X-axis: Show the time in ms, seconds or minutes</span>
 <span class="sd">    - H/?: Show help</span>
 <span class="sd">    - Q/Esc: Close viewer</span>
 <span class="sd">    </span>

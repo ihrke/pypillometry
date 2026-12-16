@@ -34,7 +34,7 @@
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
-    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=e89b0eda" />
+    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=4e213462" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
@@ -884,12 +884,12 @@ in <a class="reference internal" href="#pypillometry.datasets.RLMW.trials" title
 <p class="rubric">Details</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="pypillometry.datasets.RLMW.annotate">
-<span class="sig-name descname"><span class="pre">annotate</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">subject</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">intervals</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">task</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">label</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">plot</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pypillometry.datasets.RLMW.annotate" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">annotate</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">subject</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">intervals</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">task</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">label</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">plot</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">note</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pypillometry.datasets.RLMW.annotate" title="Link to this definition">#</a></dt>
 <dd><p>Store regions of a recording as annotations.</p>
 <p>They are added to the stored annotations (also if they overlap with
 these; see <a class="reference internal" href="#pypillometry.datasets.RLMW.merge_annotations" title="pypillometry.datasets.RLMW.merge_annotations"><code class="xref py py-meth docutils literal notranslate"><span class="pre">merge_annotations()</span></code></a> and
 <a class="reference internal" href="#pypillometry.datasets.RLMW.remove_annotations" title="pypillometry.datasets.RLMW.remove_annotations"><code class="xref py py-meth docutils literal notranslate"><span class="pre">remove_annotations()</span></code></a>); the same region again (with the same
-label) is stored once.</p>
+label) is stored once, with the new note if one is given.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -901,6 +901,8 @@ as returned by <a class="reference internal" href="pypillometry.view.html#pypill
 <li><p><strong>task</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span>) – task; can be left out if the dataset has only one task (or none)</p></li>
 <li><p><strong>label</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – e.g., who made them or what they are (default none)</p></li>
 <li><p><strong>plot</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – the plot they were selected in (for a dict: its keys)</p></li>
+<li><p><strong>note</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – a note on all of the regions (default: the notes in
+<code class="docutils literal notranslate"><span class="pre">event_meta[&quot;note&quot;]</span></code> of the Intervals, if there are any)</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
@@ -933,7 +935,9 @@ a label)</p></li>
 <dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="pypillometry.Intervals.html#pypillometry.Intervals" title="pypillometry.intervals.Intervals"><code class="xref py py-class docutils literal notranslate"><span class="pre">Intervals</span></code></a></span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
-<dd class="field-odd"><p>in ms (empty if there are none)</p>
+<dd class="field-odd"><p>in ms (empty if there are none), with the notes in
+<code class="docutils literal notranslate"><span class="pre">event_meta[&quot;note&quot;]</span></code> (<code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code> without a note; those of merged
+regions are joined with <code class="docutils literal notranslate"><span class="pre">&quot;;</span> <span class="pre">&quot;</span></code>)</p>
 </dd>
 </dl>
 </dd></dl>
@@ -967,7 +971,8 @@ recording: before <a class="reference internal" href="pypillometry.EyeData.html#
 <a class="reference internal" href="pypillometry.EyeData.html#pypillometry.EyeData.remove_intervals" title="pypillometry.EyeData.remove_intervals"><code class="xref py py-meth docutils literal notranslate"><span class="pre">remove_intervals()</span></code></a>; see
 <a class="reference internal" href="#pypillometry.datasets.RLMW.annotation_intervals" title="pypillometry.datasets.RLMW.annotation_intervals"><code class="xref py py-meth docutils literal notranslate"><span class="pre">annotation_intervals()</span></code></a> for the clock of the loaded
 recording), <code class="docutils literal notranslate"><span class="pre">plot</span></code> (the plot of the viewer it was selected
-in) and <code class="docutils literal notranslate"><span class="pre">added</span></code> (date and time). Overlapping regions are
+in), <code class="docutils literal notranslate"><span class="pre">note</span></code> (text, see <a class="reference internal" href="#pypillometry.datasets.RLMW.view" title="pypillometry.datasets.RLMW.view"><code class="xref py py-meth docutils literal notranslate"><span class="pre">view()</span></code></a>) and <code class="docutils literal notranslate"><span class="pre">added</span></code> (date and
+time). Overlapping regions are
 separate rows until <a class="reference internal" href="#pypillometry.datasets.RLMW.merge_annotations" title="pypillometry.datasets.RLMW.merge_annotations"><code class="xref py py-meth docutils literal notranslate"><span class="pre">merge_annotations()</span></code></a>.</p>
 </dd>
 </dl>
@@ -1310,8 +1315,9 @@ dataset has no tasks</p>
 <span class="sig-name descname"><span class="pre">merge_annotations</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">subjects</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tasks</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">labels</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pypillometry.datasets.RLMW.merge_annotations" title="Link to this definition">#</a></dt>
 <dd><p>Merge the overlapping (or touching) stored regions of each
 recording and label into one.</p>
-<p>The merged region keeps the plots of all (<code class="docutils literal notranslate"><span class="pre">&quot;pupil,x&quot;</span></code>) and the
-time of the last one that was added.</p>
+<p>The merged region keeps the plots of all (<code class="docutils literal notranslate"><span class="pre">&quot;pupil,x&quot;</span></code>), their
+notes (joined with <code class="docutils literal notranslate"><span class="pre">&quot;;</span> <span class="pre">&quot;</span></code>) and the time of the last one that was
+added.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1824,8 +1830,13 @@ becomes a method of the class with <a class="reference internal" href="pypillome
 <dd><p>Show a recording in the viewer (<a class="reference internal" href="pypillometry.view.html#pypillometry.view" title="pypillometry.view"><code class="xref py py-func docutils literal notranslate"><span class="pre">pypillometry.view()</span></code></a>).</p>
 <p>The regions selected in the viewer (<code class="docutils literal notranslate"><span class="pre">S</span></code> key, then drag) are
 stored as annotations of the recording (see <a class="reference internal" href="#pypillometry.datasets.RLMW.annotations" title="pypillometry.datasets.RLMW.annotations"><code class="xref py py-meth docutils literal notranslate"><span class="pre">annotations()</span></code></a>),
-and the stored annotations are shown as marks, one lane per label
-(<code class="docutils literal notranslate"><span class="pre">annotations</span></code>, <code class="docutils literal notranslate"><span class="pre">annotations:&lt;label&gt;</span></code>).</p>
+and the stored annotations are shown like the selected regions and
+as marks, one lane per label (<code class="docutils literal notranslate"><span class="pre">annotations</span></code>,
+<code class="docutils literal notranslate"><span class="pre">annotations:&lt;label&gt;</span></code>).</p>
+<p>A double click on a region adds or edits its note; <code class="docutils literal notranslate"><span class="pre">D</span></code> deletes
+the region under the mouse. This also works for the stored
+annotations (it asks before it deletes them; start and end cannot be
+changed); the changes are stored when the viewer is closed.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1835,7 +1846,8 @@ only one task (or none)</p></li>
 <li><p><strong>excluded</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – also show an excluded recording (else an error)</p></li>
 <li><p><strong>annotate</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – store the selected regions, in addition to those stored already:
 True (default) without a label, a str with this label (e.g.,
-who annotates), False not</p></li>
+who annotates), False not (the stored annotations can then not
+be changed either)</p></li>
 <li><p><strong>annotations</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a>) – show the stored annotations: True (default) all labels, False
 none, or the labels</p></li>
 <li><p><strong>**kwargs</strong> – passed on to <a class="reference internal" href="pypillometry.view.html#pypillometry.view" title="pypillometry.view"><code class="xref py py-func docutils literal notranslate"><span class="pre">pypillometry.view()</span></code></a> (e.g., <cite>variables</cite>,

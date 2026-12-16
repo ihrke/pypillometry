@@ -33,7 +33,7 @@
     <link rel="stylesheet" type="text/css" href="../../../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../../../_static/sphinx-design.min.css?v=6a604523" />
-    <link rel="stylesheet" type="text/css" href="../../../_static/custom.css?v=e89b0eda" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/custom.css?v=4e213462" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
@@ -2378,8 +2378,14 @@ window.runMermaid = runMermaid;</script>
 
 <span class="sd">        The regions selected in the viewer (``S`` key, then drag) are</span>
 <span class="sd">        stored as annotations of the recording (see :meth:`annotations`),</span>
-<span class="sd">        and the stored annotations are shown as marks, one lane per label</span>
-<span class="sd">        (``annotations``, ``annotations:&lt;label&gt;``).</span>
+<span class="sd">        and the stored annotations are shown like the selected regions and</span>
+<span class="sd">        as marks, one lane per label (``annotations``,</span>
+<span class="sd">        ``annotations:&lt;label&gt;``).</span>
+
+<span class="sd">        A double click on a region adds or edits its note; ``D`` deletes</span>
+<span class="sd">        the region under the mouse. This also works for the stored</span>
+<span class="sd">        annotations (it asks before it deletes them; start and end cannot be</span>
+<span class="sd">        changed); the changes are stored when the viewer is closed.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
@@ -2393,7 +2399,8 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        annotate : bool or str</span>
 <span class="sd">            store the selected regions, in addition to those stored already:</span>
 <span class="sd">            True (default) without a label, a str with this label (e.g.,</span>
-<span class="sd">            who annotates), False not</span>
+<span class="sd">            who annotates), False not (the stored annotations can then not</span>
+<span class="sd">            be changed either)</span>
 <span class="sd">        annotations : bool, str or list</span>
 <span class="sd">            show the stored annotations: True (default) all labels, False</span>
 <span class="sd">            none, or the labels</span>
