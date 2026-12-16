@@ -30,7 +30,7 @@ Opens a recording in the interactive :doc:`viewer </user_guide/viewer>`:
 For example, ``pypilview recording.pkl --variables pupil x`` (zoomed in to
 ten seconds):
 
-.. image:: ../images/pypilview.png
+.. image:: ../images/screenshot_pypilview.png
    :alt: pypilview showing pupil size and horizontal gaze of both eyes
    :width: 100%
 

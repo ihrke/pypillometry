@@ -21,7 +21,7 @@ The simplest use case is viewing an :class:`EyeData` object directly:
     eyedata.pupil.blinks_detect()
     pp.view(eyedata)
 
-.. image:: ../images/viewer_eyedata.png
+.. image:: ../images/screenshot_viewer_eyedata.png
    :alt: Viewer showing EyeData with pupil, x, and y subplots
    :width: 100%
 
@@ -45,7 +45,7 @@ You can also view raw numpy arrays. Use a dictionary to create multiple subplots
 
     pp.view({"Signal A": signal_a, "Signal B": signal_b}, time=t)
 
-.. image:: ../images/viewer_arrays.png
+.. image:: ../images/screenshot_viewer_arrays.png
    :alt: Viewer showing two numpy arrays as separate subplots
    :width: 100%
 
@@ -62,7 +62,7 @@ For EyeData objects, you can filter which modalities to display using the ``vari
     eyedata = pp.get_example_data("rlmw_002_short")
     pp.view(eyedata, variables=["pupil"])
 
-.. image:: ../images/viewer_pupil_only.png
+.. image:: ../images/screenshot_viewer_pupil_only.png
    :alt: Viewer showing only pupil data
    :width: 100%
 
@@ -103,7 +103,7 @@ You can overlay additional data on top of the main plots for comparison. This is
     pp.view(eyedata, variables=["pupil"],
             overlay_pupil={"smoothed": smoothed["left_pupil"]})
 
-.. image:: ../images/viewer_overlay.png
+.. image:: ../images/screenshot_viewer_overlay.png
    :alt: Viewer showing pupil data with smoothed overlay
    :width: 100%
 
@@ -150,7 +150,7 @@ You can add additional subplots below the main EyeData variables using ``extra_p
 
     pp.view(eyedata, variables=["pupil"], extra_plots={"velocity": velocity})
 
-.. image:: ../images/viewer_extra_plots.png
+.. image:: ../images/screenshot_viewer_extra_plots.png
    :alt: Viewer showing pupil data with velocity subplot
    :width: 100%
 
@@ -169,7 +169,7 @@ Use ``highlight`` to shade :class:`Intervals` (e.g., detected blinks) in the plo
 
     pp.view(eyedata, variables=["pupil"], highlight=blinks)
 
-.. image:: ../images/viewer_highlight.png
+.. image:: ../images/screenshot_viewer_highlight.png
    :alt: Viewer showing pupil data with blinks highlighted in light blue
    :width: 100%
 

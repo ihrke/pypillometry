@@ -9,7 +9,8 @@ Usage:
     python generate_viewer_screenshots.py [name ...]
 
 The screenshots (all, or only those named, e.g. ``viewer_arrays``) are saved
-in docs/images/.
+in docs/images/ as ``screenshot_<name>.png`` (files with this prefix get a window
+frame, see docs/_static/custom.css).
 """
 
 import os
@@ -34,7 +35,7 @@ OUTPUT_DIR = os.path.join(docs_dir, 'images')
 
 def capture(name, size, x_range, show, *args, **kwargs):
     """Call `show` (``pp.view`` or ``pp.tweak``), save its window as
-    ``<name>.png`` and close it.
+    ``screenshot_<name>.png`` and close it.
 
     Parameters
     ----------
@@ -81,7 +82,7 @@ def capture(name, size, x_range, show, *args, **kwargs):
             if x_range is not None:
                 canvas._set_view_range(*x_range)
                 settle(app)
-            fname = os.path.join(OUTPUT_DIR, f"{name}.png")
+            fname = os.path.join(OUTPUT_DIR, f"screenshot_{name}.png")
             imwrite(fname, picture(window, canvas, size))
             print(f"Saved: {fname}")
         except Exception as e:
