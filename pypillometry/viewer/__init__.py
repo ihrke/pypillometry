@@ -32,6 +32,7 @@ import numpy as np
 from types import SimpleNamespace
 
 from . import _qt
+from ..reference import ReferenceLine
 
 if TYPE_CHECKING:
     from ..eyedata.eyedata import EyeData

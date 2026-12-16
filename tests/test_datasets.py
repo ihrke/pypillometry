@@ -2094,7 +2094,7 @@ class TestReferenceLines:
 
     @staticmethod
     def line(x, y, **kwargs):
-        return pp.ReferenceLine(x, y, eye="left", **kwargs)
+        return pp.viewer.ReferenceLine(x, y, eye="left", **kwargs)
 
     def make(self, remote, **kwargs):
         ds = remote[0]()

@@ -1,4 +1,4 @@
-"""Reference lines in the viewer (:class:`~pypillometry.ReferenceLine`):
+"""Reference lines in the viewer (:class:`~pypillometry.viewer.ReferenceLine`):
 showing, drawing and deleting them."""
 
 from typing import TYPE_CHECKING, Optional

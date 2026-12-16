@@ -147,7 +147,7 @@ class ReferenceLinesMixin(AnnotationsMixin):
 
         Examples
         --------
-        >>> line = pp.ReferenceLine([10_000, 10_400], [812, 805], eye="left")  # doctest: +SKIP
+        >>> line = pp.viewer.ReferenceLine([10_000, 10_400], [812, 805], eye="left")  # doctest: +SKIP
         >>> dsp.add_reference_line("002", line)  # doctest: +SKIP
         """
         subject, task = self._annotation_key(subject, task)

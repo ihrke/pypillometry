@@ -10,7 +10,7 @@ def make(pupil, **kwargs):
 
 
 def line(x, y, **kwargs):
-    return pp.ReferenceLine(x, y, eye="left", **kwargs)
+    return pp.viewer.ReferenceLine(x, y, eye="left", **kwargs)
 
 
 class TestReferenceLine:
@@ -79,7 +79,7 @@ class TestCheckLines:
 
     def test_left_out(self):
         d = make(np.full(500, 1000.))
-        lines = [line([9000, 9900], [1, 1]), pp.ReferenceLine([0, 100], [1, 1], eye="right"),
+        lines = [line([9000, 9900], [1, 1]), pp.viewer.ReferenceLine([0, 100], [1, 1], eye="right"),
                  line([0, 100], [1000, 1000])]
         df = d.check_lines(lines)
         assert list(df.index) == [2]

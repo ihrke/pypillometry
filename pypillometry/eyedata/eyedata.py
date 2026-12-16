@@ -1360,7 +1360,7 @@ class EyeData(state.VersionedState):
         """
         Compare the data with reference lines drawn by hand.
 
-        A :class:`~pypillometry.ReferenceLine` says what a channel should
+        A :class:`~pypillometry.viewer.ReferenceLine` says what a channel should
         look like in a stretch of the recording, e.g. where a blink or a
         period of bad data was interpolated badly (drawn in the viewer, see
         `lines` of :func:`pypillometry.view`; for all recordings of a study,
@@ -1405,7 +1405,7 @@ class EyeData(state.VersionedState):
         --------
         >>> import pypillometry as pp
         >>> d = pp.get_example_data("rlmw_002_short")
-        >>> line = pp.ReferenceLine([10_000, 10_500], [5000, 5050], eye="left")
+        >>> line = pp.viewer.ReferenceLine([10_000, 10_500], [5000, 5050], eye="left")
         >>> d.check_lines([line]).status.tolist()
         ['off']
         """

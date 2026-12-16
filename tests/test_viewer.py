@@ -473,8 +473,8 @@ class TestReferenceLines(unittest.TestCase):
 
     def test_change(self):
         import pypillometry as pp
-        stored = pp.ReferenceLine([1000, 3000], [20, 20], "left", stored=True)
-        locked = pp.ReferenceLine([6000, 8000], [20, 20], "left", stored=True, locked=True)
+        stored = pp.viewer.ReferenceLine([1000, 3000], [20, 20], "left", stored=True)
+        locked = pp.viewer.ReferenceLine([6000, 8000], [20, 20], "left", stored=True, locked=True)
         lines = [stored, locked]
         c = self.canvas(lines, off=[stored])
         e = c.line_editor
@@ -522,9 +522,9 @@ class TestReferenceLines(unittest.TestCase):
         import pypillometry as pp
         from pypillometry.viewer import _line_marks
         d = self.canvas().eyedata
-        good = pp.ReferenceLine([1000, 3000], [10, 10], "left")
-        bad = pp.ReferenceLine([4000, 5000], [20, 20], "right")
-        other = pp.ReferenceLine([4000, 5000], [20, 20], "right", "x")
+        good = pp.viewer.ReferenceLine([1000, 3000], [10, 10], "left")
+        bad = pp.viewer.ReferenceLine([4000, 5000], [20, 20], "right")
+        other = pp.viewer.ReferenceLine([4000, 5000], [20, 20], "right", "x")
         marks, off = _line_marks(d, [good, bad, other], None)
         self.assertEqual(off, [bad])
         self.assertEqual([(n, iv.intervals) for n, iv in marks],

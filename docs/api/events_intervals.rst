@@ -15,7 +15,6 @@ tutorials :doc:`/notebooks/events`, :doc:`/notebooks/event_metadata` and
    Events
    Epochs
    Intervals
-   ReferenceLine
    ClockSync
 
 .. autosummary::
