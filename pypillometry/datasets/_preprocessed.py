@@ -746,8 +746,8 @@ class PreprocessedDataset(AnnotationsMixin):
 
         Reference lines (what the pupil should look like) are drawn with the
         ``I`` key, as in :meth:`Dataset.view`. The stored ones that the
-        recording deviates from (see :meth:`check_lines`) have a pink
-        background and are the marks ``lines off``: the view starts at the
+        recording deviates from (see :meth:`check_lines`) are pink in the
+        middle and are the marks ``lines off``: the view starts at the
         first one, ``N`` and ``P`` jump between them.
 
         Parameters

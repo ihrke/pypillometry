@@ -11,7 +11,7 @@ from ..units import _ms_to
 if TYPE_CHECKING:
     from .canvas import ViewerCanvas
 
-#: color behind the lines that the data deviate from, and of their marks
+#: color within the lines that the data deviate from, and of their marks
 OFF_COLOR = "#FF00AA"
 
 #: names and colors of the marks of the reference lines (those the data
@@ -83,8 +83,13 @@ class LineEditor:
     """
     #: largest distance of the mouse from a line to be on it (pixels)
     NEAR = 5.
+    #: width of the lines (pixels; the data: 2)
+    WIDTH = 6.
+    #: width of the color on those that are off (on top: drivers do not draw
+    #: much wider lines, which could be seen behind them)
+    OFF_WIDTH = 2.
     #: opacity of the other eyes while a line is drawn
-    DIMMED = 0.25
+    DIMMED = 0.08
 
     def __init__(self, canvas: "ViewerCanvas", lines: Optional[list] = None, off=()) -> None:
         self.canvas = canvas
@@ -168,10 +173,9 @@ class LineEditor:
     # visuals
 
     def _color(self, channel: str) -> tuple:
-        """A dark shade of the color of the channel."""
+        """The color of the channel (its eye)."""
         from vispy.color import Color
-        r, g, b, _ = Color(self.canvas._channel_color(channel)).rgba
-        return 0.5 * r, 0.5 * g, 0.5 * b, 1.
+        return tuple(Color(self.canvas._channel_color(channel)).rgba)
 
     def _draw(self, viewbox, x, y, color, width: float, order: int):
         from vispy import scene
@@ -186,12 +190,10 @@ class LineEditor:
         viewbox = self._viewbox_of(line.channel)
         if viewbox is None:
             return
-        from vispy.color import Color
-        x, visuals = line.x * self._scale, []
+        x = line.x * self._scale
+        visuals = [self._draw(viewbox, x, line.y, self._color(line.channel), self.WIDTH, 3000)]
         if line in self.off:
-            visuals.append(self._draw(viewbox, x, line.y, Color(OFF_COLOR, alpha=0.45).rgba,
-                                      10., 3000))
-        visuals.append(self._draw(viewbox, x, line.y, self._color(line.channel), 3., 3001))
+            visuals.append(self._draw(viewbox, x, line.y, OFF_COLOR, self.OFF_WIDTH, 3001))
         self._visuals[id(line)] = visuals
 
     def _hide(self, line: ReferenceLine) -> None:
@@ -211,17 +213,26 @@ class LineEditor:
                 x, y = np.insert(x, at, mouse[0]), np.insert(y, at, mouse[1])
             if len(x) > 1:
                 self._preview = self._draw(self._viewbox_of(self.channel), x, y,
-                                           self._color(self.channel), 3., 3002)
+                                           self._color(self.channel), self.WIDTH, 3002)
         self.canvas.update()
 
     def _dim_others(self) -> None:
-        """Dim the other eyes in the plot that is drawn on (none without a
-        stroke)."""
-        viewbox = self._viewbox_of(self.channel) if self.stroke is not None else None
+        """Dim the other eyes while a line is drawn: their signal, their
+        overlays (e.g. the raw data) and their reference lines."""
+        drawing, eye = self.stroke is not None, self.channel.split("_", 1)[0]
+        others = [e for e in self.canvas.eyedata.eyes if e != eye]
+
+        def dim(visuals, of_other: bool) -> None:
+            for vis in visuals:
+                vis.opacity = self.DIMMED if drawing and of_other else 1.
         for channel, shown in self.canvas.channel_lines.items():
-            dim = channel != self.channel and shown.viewbox is viewbox
-            for vis in (shown.line_normal, shown.line_masked):
-                vis.opacity = self.DIMMED if dim else 1.
+            dim((shown.line_normal, shown.line_masked), channel.split("_", 1)[0] in others)
+        for (label, *_), shown in zip(self.canvas.overlay_info, self.canvas.overlay_lines):
+            # "<name> <eye>", "<eye>_<variable>" or "<eye>"
+            dim((shown.line_normal, shown.line_masked),
+                label.rsplit(" ", 1)[-1].split("_", 1)[0] in others)
+        for line in self.lines or []:
+            dim(self._visuals.get(id(line), []), line.eye in others)
 
     def _title(self) -> None:
         name = getattr(self.canvas.eyedata, "name", "")

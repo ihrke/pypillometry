@@ -394,6 +394,10 @@ class TestReferenceLines(unittest.TestCase):
         canvas = SimpleNamespace(
             viewboxes=[view], view_types=["pupil"], eyedata=data, units="sec",
             available_modalities={"pupil": list(shown)}, channel_lines=shown,
+            overlay_info=[("raw left", "gray", "pupil"), ("raw right", "gray", "pupil")],
+            overlay_lines=[SimpleNamespace(line_normal=SimpleNamespace(opacity=1.),
+                                           line_masked=SimpleNamespace(opacity=1.))
+                           for _ in range(2)],
             time_axis=data.tx / 1000, data_min=0., data_max=9.99, _mouse_pos=None, title="",
             MIN_DRAG=ViewerCanvas.MIN_DRAG, update=lambda: None, native=mock.Mock(),
             _channel_color=lambda channel: "#0066CC",
@@ -440,6 +444,7 @@ class TestReferenceLines(unittest.TestCase):
         self.assertEqual(e.channel, "left_pupil")
         self.assertEqual(c.channel_lines["right_pupil"].line_normal.opacity, e.DIMMED)
         self.assertEqual(c.channel_lines["left_pupil"].line_normal.opacity, 1.)
+        self.assertEqual([o.line_normal.opacity for o in c.overlay_lines], [1., e.DIMMED])
         for x in range(21, 41):
             e.move((x, 38 - (x - 20)))
         e.release()
@@ -448,6 +453,7 @@ class TestReferenceLines(unittest.TestCase):
         np.testing.assert_allclose(line.x, [2000, 4000])
         np.testing.assert_allclose(line.y, [12, 32])
         self.assertEqual(c.channel_lines["right_pupil"].line_normal.opacity, 1.)
+        self.assertEqual([o.line_normal.opacity for o in c.overlay_lines], [1., 1.])
         self.drag(e, [(50, 22), (51, 22)])          # a click
         self.drag(e, [(50, 22), (70, 22)])          # 28: the right eye
         self.assertEqual([ln.eye for ln in lines], ["left", "right"])
@@ -478,7 +484,7 @@ class TestReferenceLines(unittest.TestCase):
         lines = [stored, locked]
         c = self.canvas(lines, off=[stored])
         e = c.line_editor
-        self.assertEqual(len(e._visuals[id(stored)]), 2)    # with the background
+        self.assertEqual(len(e._visuals[id(stored)]), 2)    # with the color for "off"
         self.assertEqual(len(e._visuals[id(locked)]), 1)
         self.assertIs(e.line_at((20, 33)), stored)
         self.assertIsNone(e.line_at((20, 40)))
