@@ -47,16 +47,21 @@ OVERLAY_COLORS = [
 
 def _union_mask(masks) -> Optional[np.ndarray]:
     """The union of the masks of the channels in one row (None if nothing
-    is masked); arrays without a mask (or None) are skipped."""
+    is masked); None stands for a channel without a mask."""
     out = None
     for m in masks:
-        if isinstance(m, np.ma.MaskedArray):
-            m = None if m.mask is np.ma.nomask else m.mask
         if m is None:
             continue
         m = np.asarray(m, dtype=bool)
         out = m.copy() if out is None else out | m
     return out if out is not None and out.any() else None
+
+
+def _union_mask_of(arrays) -> Optional[np.ndarray]:
+    """The union of the masks of the (data) arrays in one row; only masked
+    arrays have one."""
+    return _union_mask([None if np.ma.getmask(a) is np.ma.nomask else a.mask
+                        for a in arrays])
 
 
 def _short_label(row) -> str:
@@ -662,7 +667,7 @@ class ViewerCanvas(SceneCanvas):
                 arrays = self.extra_plots.get(label, [])
                 
                 # Add mask regions (orange highlights): union of all arrays
-                mask = _union_mask(arrays)
+                mask = _union_mask_of(arrays)
                 if mask is not None:
                     self.mask_regions.append(DynamicMaskRegions(viewbox, time, mask))
                 
@@ -749,7 +754,7 @@ class ViewerCanvas(SceneCanvas):
             arrays = self.plot_spec.get(var_type, [])
             
             # Add mask regions (orange highlights): union of all arrays
-            mask = _union_mask(arrays)
+            mask = _union_mask_of(arrays)
             if mask is not None:
                 self.mask_regions.append(DynamicMaskRegions(viewbox, time, mask))
             
@@ -1465,7 +1470,7 @@ class ViewerCanvas(SceneCanvas):
             label, arrays, names = var_type, self.plot_spec.get(var_type, []), None
         traces = [(arr, color) for arr, (_, color)
                   in zip(arrays, self._array_traces(label, arrays, names))]
-        return traces, _union_mask(arrays)
+        return traces, _union_mask_of(arrays)
 
     def _build_overview(self) -> None:
         """Create the view and the visuals of the overview band (not yet

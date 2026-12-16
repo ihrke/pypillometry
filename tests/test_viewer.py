@@ -800,12 +800,20 @@ class TestUnionMask(unittest.TestCase):
         # only the second channel masked: still shaded
         np.testing.assert_array_equal(_union_mask([None, right]), right)
         self.assertIsNone(_union_mask([None, np.zeros(5, dtype=bool)]))
-        # masked arrays (extra_plots), with and without a mask
+        self.assertFalse(left[3])                     # inputs unchanged
+
+    def test_arrays(self):
+        """data arrays (arrays, extra_plots): with and without a mask"""
+        from pypillometry.viewer.canvas import _union_mask_of
+        left, right = np.zeros((2, 5), dtype=bool)
+        left[:2] = right[3] = True
         arrs = [np.ma.MaskedArray(np.arange(5.)),
                 np.ma.MaskedArray(np.arange(5.), mask=left),
                 np.ma.MaskedArray(np.arange(5.), mask=right)]
-        np.testing.assert_array_equal(_union_mask(arrs), [1, 1, 0, 1, 0])
-        self.assertFalse(left[3])                     # inputs unchanged
+        np.testing.assert_array_equal(_union_mask_of(arrs), [1, 1, 0, 1, 0])
+        # the values of a plain array are not a mask
+        np.testing.assert_array_equal(_union_mask_of([np.arange(5.), arrs[2]]), right)
+        self.assertIsNone(_union_mask_of([np.arange(5.), arrs[0]]))
 
 
 class TestColors(unittest.TestCase):

@@ -17,6 +17,7 @@
 
 ### Fixed
 
+- viewer: arrays without a mask (`pp.view()` of arrays, `extra_plots`) were shaded as masked
 - viewer with `units="ms"`: the x-axis was labelled "Sample" in some recordings, and large numbers were rounded
 
 ## 2.4.2 (2026-12-15)
