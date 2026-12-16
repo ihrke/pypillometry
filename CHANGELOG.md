@@ -5,7 +5,6 @@
 ### Added
 
 - viewer, `pp.tweak()`: a click on the x-axis (or `U`) shows the time in ms, seconds or minutes
-
 - viewer: notes of the selected regions (double click)
 - annotations of datasets: notes (`ds.annotate(note=...)`, column `note`)
 - `ds.view()`, `dsp.view()`: the stored annotations are shown as regions; their notes can be changed and they can be deleted (`D`)
@@ -17,6 +16,7 @@
 
 ### Fixed
 
+- `d.pupil.estimate_baseline()`: an error with cmdstanpy 2.0
 - viewer: arrays without a mask (`pp.view()` of arrays, `extra_plots`) were shaded as masked
 - viewer with `units="ms"`: the x-axis was labelled "Sample" in some recordings, and large numbers were rounded
 

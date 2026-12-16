@@ -311,7 +311,7 @@ def baseline_envelope_iter_bspline(tx,sy,event_onsets,fs, fsd=10, lp=2,
     ## variational optimization
     logger.debug("Optimizing Stan model")    
     opt=sm.variational(data=data, seed=seed)
-    vbc=opt.stan_variable("coef")#, mean=True)
+    vbc=opt.stan_variable("coef", mean=True)
     meansigvb=np.dot(B, vbc)
     
     ## PRF model
@@ -353,7 +353,7 @@ def baseline_envelope_iter_bspline(tx,sy,event_onsets,fs, fsd=10, lp=2,
     ##  variational optimization
     logger.debug("Optimizing 2nd Stan model")
     opt=sm.variational(data=data2, seed=seed)
-    vbc2=opt.stan_variable("coef")#, mean=True)
+    vbc2=opt.stan_variable("coef", mean=True)
     meansigvb2=np.dot(B2, vbc2)  
     
     return txd,(syd*sysd)+symean,(meansigvb2*sysd)+symean, (meansigvb*sysd)+symean
