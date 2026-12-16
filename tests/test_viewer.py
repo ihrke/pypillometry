@@ -628,48 +628,96 @@ class TestTweakResult(unittest.TestCase):
             pp.tweak(np.zeros(10), lambda x, a=1: 1 / 0, {"a": 1})
 
 
-class TestTweakMarksOverlay(unittest.TestCase):
-    """marks= and overlay= of tweak(), as in view()"""
+class TestTweakPlots(unittest.TestCase):
+    """which channels tweak() shows, and where results, marks= and overlay= go"""
 
     def setUp(self):
         import pypillometry as pp
-        self.pp = pp
-        self.d = pp.EyeData(sampling_rate=10, left_pupil=np.arange(20.),
-                            right_pupil=np.ones(20), name="d", inplace=False)
+        from pypillometry.viewer._tweak_plots import TweakPlots
+        self.pp, self.Plots = pp, TweakPlots
+        ones = np.ones(20)
+        self.d = pp.EyeData(sampling_rate=10, left_pupil=np.arange(20.), right_pupil=ones,
+                            left_x=ones, left_y=ones, right_x=ones, right_y=ones, name="d", inplace=False)
+        self.d.aux["left_distance"] = ones
 
-    def tweak(self, data, **kwargs):
-        """the arguments of the canvas (no window)"""
-        from unittest import mock
-        with mock.patch("pypillometry.viewer.tweak_canvas.TweakCanvas") as canvas, \
-                mock.patch("pypillometry.viewer.tweak_canvas.TweakViewer"), \
-                mock.patch("pypillometry.viewer._qt.qt"):
-            self.pp.tweak(data, lambda d, a: d, {"a": 1}, **kwargs)
-        return canvas.call_args.kwargs
+    def where(self, items):
+        return [(t.name, t.panel, t.channel) for t in items]
+
+    def test_channels(self):
+        both = {"pupil": ["left_pupil", "right_pupil"]}
+        self.assertEqual(self.Plots(self.d).panels, both)
+        self.assertEqual(self.Plots(self.d, eyes=[], variables=[]).panels, both)
+        self.assertEqual(self.Plots(self.d, "right").panels, {"pupil": ["right_pupil"]})
+        self.assertEqual(self.Plots(self.d, "left", ["x", "distance"]).panels,
+                         {"x": ["left_x"], "distance": ["left_distance"]})
+        gaze = self.pp.EyeData(sampling_rate=10, left_x=np.ones(5), left_y=np.ones(5))
+        self.assertEqual(self.Plots(gaze).panels, {"x": ["left_x"], "y": ["left_y"]})
+        for kwargs, message in ((dict(variables="nothing"), "nothing"),
+                                (dict(eyes="third"), "available: left, right")):
+            with self.assertRaisesRegex(ValueError, message):
+                self.Plots(self.d, **kwargs)
+        with self.assertRaisesRegex(TypeError, "EyeData"):
+            self.Plots(np.zeros(5), eyes="left")
+
+    def test_result(self):
+        plots = self.Plots(self.d, variables=["pupil", "x"])
+        traces, _ = plots.result(self.d)
+        self.assertEqual(self.where(traces), [
+            ("left_pupil", "pupil", "left_pupil"), ("right_pupil", "pupil", "right_pupil"),
+            ("left_x", "x", "left_x"), ("right_x", "x", "right_x")])
+        line, iv = np.ones(20), self.pp.Intervals([(100, 300)], units="ms")
+        traces, highlights = plots.result(
+            {"right_x": line, "left_y": line, "smooth": line, "left_pupil": iv, "all": iv,
+             "left_y2": iv})
+        self.assertEqual(self.where(traces), [("right_x", "x", "right_x"),
+                                              ("smooth", "pupil", None)])
+        self.assertEqual(self.where(highlights), [
+            ("left_pupil", "pupil", "left_pupil"), ("all", None, None), ("left_y2", None, None)])
+        np.testing.assert_allclose(highlights[0].spans, [(0.1, 0.3)])
+        with self.assertRaisesRegex(ValueError, "several plots"):
+            plots.result(line)
+        with self.assertRaisesRegex(ValueError, "no plot to draw it on"):
+            self.Plots(self.d, variables=["x", "y"]).result({"smooth": line})
+        with self.assertRaisesRegex(ValueError, "length 3"):
+            plots.result({"smooth": np.ones(3)})
+        self.assertEqual(self.where(self.Plots(self.d).result(line)[0]),
+                         [("tweaked", "pupil", None)])
+        self.assertEqual(self.where(self.Plots(np.zeros(5)).result({"a": np.ones(5)})[0]),
+                         [("a", "Value", None)])
 
     def test_marks(self):
         d = self.d.mask_intervals([(500, 800)], eyes="left", variables="pupil")
         layer = next(n for n in d.data.layer_names if d.data.get_layer("left_pupil", n).any())
         iv = self.pp.Intervals([(100, 300)], units="ms", label="lines")
-        self.assertEqual(self.tweak(d, marks=iv)["marks"], {"lines": [(0.1, 0.3)]})
-        for variable, n in (("left_pupil", 1), ("right_pupil", 0)):
-            spans = self.tweak(d, marks=layer, variable=variable)["marks"][layer]
-            self.assertEqual(len(spans), n)
-        out = self.tweak(np.zeros(5), marks={"m": np.arange(5) == 2})["marks"]
-        self.assertEqual(out, {"m": [(2, 3)]})
+        mark, = self.Plots(d).marks(iv)
+        self.assertEqual((mark.name, mark.panel), ("lines", None))
+        np.testing.assert_allclose(mark.spans, [(0.1, 0.3)])
+        for eyes, n in ((None, 1), ("left", 1), ("right", 0)):
+            self.assertEqual(len(self.Plots(d, eyes).marks(layer)[0].spans), n)
+        mark, = self.Plots(np.zeros(5)).marks({"m": np.arange(5) == 2})
+        self.assertEqual((mark.name, mark.spans), ("m", [(2, 3)]))
         with self.assertRaisesRegex(ValueError, "unknown layer"):
-            self.tweak(d, marks="nothing")
-        self.assertEqual(self.tweak(d)["marks"], {})
+            self.Plots(d).marks("nothing")
+        self.assertEqual(self.Plots(d).marks(None), [])
 
     def test_overlay(self):
         line = np.full(20, 5.)
-        out = self.tweak(self.d, variable="left_pupil", overlay=[
-            self.d, {"left_pupil": line, "right_pupil": line, "target": line}])
-        self.assertEqual(list(out["fixed_overlay"]),
-                         ["d left", "left_pupil (overlay)", "target"])
+        lines = {"left_pupil": line, "right_pupil": line}
+        both = [("left_pupil", "pupil", "left_pupil"), ("right_pupil", "pupil", "right_pupil")]
+        self.assertEqual(self.where(self.Plots(self.d).overlay(lines)), both)
+        self.assertEqual(self.where(self.Plots(self.d, "left").overlay(lines)), both[:1])
+        out = self.Plots(self.d, "left", ["pupil", "x"]).overlay([self.d, {"target": line}])
+        self.assertCountEqual(self.where(out), [
+            ("d left", "pupil", "left_pupil"), ("d left", "x", "left_x"),
+            ("target", "pupil", None)])
+        # lines of the pupil do not belong on the gaze
+        with self.assertRaisesRegex(ValueError, "only left_pupil, right_pupil; shown: left_x"):
+            self.Plots(self.d, variables="x").overlay(lines)
+        self.assertEqual(self.Plots(self.d, variables="x").overlay({}), [])
         with self.assertRaisesRegex(ValueError, "samples"):
-            self.tweak(self.d, overlay={"target": np.ones(3)})
+            self.Plots(self.d).overlay({"target": np.ones(3)})
         with self.assertRaisesRegex(TypeError, "EyeData"):
-            self.tweak(np.zeros(5), overlay={"target": np.ones(5)})
+            self.Plots(np.zeros(5)).overlay({"target": np.ones(5)})
 
 
 class TestOverlayEyeData(unittest.TestCase):
@@ -816,8 +864,8 @@ class TestTweakBlinkInterpolation(unittest.TestCase):
         import pypillometry.viewer as V
         calls = {}
 
-        def fake(data, func, params, variable=None, time=None, auto_update=True):
-            calls.update(data=data, params=dict(params), variable=variable,
+        def fake(data, func, params, variables=None, eyes=None, auto_update=True):
+            calls.update(data=data, params=dict(params), shown=(eyes, variables),
                          auto_update=auto_update, result=func(data, **params))
             out = dict(params)
             out["margin_after"] = params["margin_after"] + 10
@@ -833,7 +881,7 @@ class TestTweakBlinkInterpolation(unittest.TestCase):
     def test_mahot(self):
         res, calls = self.run_tweak(seed=1)
         self.assertFalse(calls["auto_update"])
-        self.assertEqual(calls["variable"], "left_pupil")
+        self.assertEqual(calls["shown"], ("left", "pupil"))
         self.assertEqual(set(calls["params"]), {"winsize", "rate_onset", "rate_offset",
                                                 "margin_before", "margin_after",
                                                 "blinkwindow", "max_duration"})
@@ -852,7 +900,7 @@ class TestTweakBlinkInterpolation(unittest.TestCase):
         pars = dict(method="kalman", margin=(80, 200))
         res, calls = self.run_tweak(pars=pars, eye="right", interval=(10, 20))
         self.assertEqual(set(calls["params"]), {"margin_before", "margin_after", "blinkwindow"})
-        self.assertEqual(calls["variable"], "right_pupil")
+        self.assertEqual(calls["shown"], ("right", "pupil"))
         part = calls["data"]
         self.assertAlmostEqual((part.tx[-1] - part.tx[0]) / 1000, 10, delta=0.1)
         self.assertEqual(res, dict(method="kalman", optimize=False, margin=(80.0, 210.0),

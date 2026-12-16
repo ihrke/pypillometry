@@ -159,7 +159,7 @@ class ReferenceLinesMixin:
         >>> part = d.crop(*lines.pad(3000, 3000)[0])  # doctest: +SKIP
         >>> def interpolate(d, margin):  # doctest: +SKIP
         ...     return d.pupil.blinks_interpolate(margin=(margin, margin), inplace=False)
-        >>> pp.tweak(part, interpolate, {"margin": 40}, variable="left_pupil",
+        >>> pp.tweak(part, interpolate, {"margin": 40},
         ...          marks=lines, overlay=dsp.reference_lines(part))  # doctest: +SKIP
         """
         lines, d = self._lines_and_recording(subject, task, labels)

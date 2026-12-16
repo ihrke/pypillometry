@@ -71,6 +71,7 @@ INTERNAL = {
     "pypillometry.viewer._reference": {"ReferenceLine"},
     "pypillometry.viewer._lines": {"simplify", "shaded", "Stroke", "LineEditor"},
     "pypillometry.viewer._regions": {"Region"},
+    "pypillometry.viewer._tweak_plots": {"Trace", "Highlight", "TweakPlots"},
     "pypillometry.viewer._qt": {"binding", "qt", "use_vispy"},
     "pypillometry.viewer.canvas": {"ViewerCanvas"},
     "pypillometry.viewer.navigation": {"MouseInPanels", "NavigationHandler"},
