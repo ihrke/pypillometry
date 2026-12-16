@@ -25,7 +25,7 @@ The simplest use case is viewing an :class:`EyeData` object directly:
    :alt: Viewer showing EyeData with pupil, x, and y subplots
    :width: 100%
 
-The viewer automatically creates subplots for each modality (pupil, x, y) and shows both left (blue) and right (red) eye data. Masked regions (here, the detected blinks) are highlighted in orange. Event labels are shown when you zoom in far enough that at most ten events are visible. The time axis is in seconds; ``units="min"`` (or ``"ms"``, ``"h"``) changes that. An overview band at the bottom shows the whole recording (``V``), and ``marks=`` (mask layers or :class:`Intervals`) adds lanes above the plots; ``N``/``P`` jump to the next/previous mark (see :func:`view`).
+The viewer automatically creates subplots for each modality (pupil, x, y) and shows both left (blue) and right (red) eye data. Masked regions (here, the detected blinks) are highlighted in orange. Event labels are shown when you zoom in far enough that at most ten events are visible. The time axis is in seconds; ``units="min"`` (or ``"ms"``, ``"h"``) changes that, and a click on the axis shows it in other units. An overview band at the bottom shows the whole recording (``V``), and ``marks=`` (mask layers or :class:`Intervals`) adds lanes above the plots; ``N``/``P`` jump to the next/previous mark (see :func:`view`).
 
 
 Viewing Numpy Arrays
@@ -197,8 +197,9 @@ The viewer supports interactive region selection:
 
 1. Press ``S`` to enter selection mode
 2. Click and drag to select a region
-3. Press ``D`` or ``Backspace`` to remove the last selection
-4. When you close the viewer, selected regions are returned as :class:`Intervals` objects
+3. Double-click a region to add a note
+4. Press ``D`` or ``Backspace`` to remove the region under the mouse (or else the last selection)
+5. When you close the viewer, selected regions are returned as :class:`Intervals` objects
 
 .. code-block:: python
 
