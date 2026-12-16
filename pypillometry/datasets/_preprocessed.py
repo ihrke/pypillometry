@@ -735,7 +735,8 @@ class PreprocessedDataset(AnnotationsMixin):
         differ (e.g., downsampled or cropped while preprocessing), the raw
         data are interpolated onto that of the preprocessed recording.
         The regions selected in the viewer are stored as annotations (see
-        :meth:`annotations`), and the stored ones are shown as marks.
+        :meth:`annotations`), and the stored ones are shown too; notes can be
+        added and annotations deleted as in :meth:`Dataset.view`.
 
         Parameters
         ----------
@@ -752,9 +753,10 @@ class PreprocessedDataset(AnnotationsMixin):
             store the regions selected in the viewer (``S`` key, then
             drag) as annotations (added to those stored already, see
             :meth:`annotations`): True (default) without a label, a str
-            with this label (e.g., who annotates), False not
+            with this label (e.g., who annotates), False not (the stored
+            annotations can then not be changed either)
         annotations : bool, str or list
-            show the stored annotations as marks, one lane per label
+            show the stored annotations, also as marks with one lane per label
             (``annotations``, ``annotations:<label>``): True (default) all
             labels, False none, or the labels
         checkpoint : str, optional

@@ -7,6 +7,8 @@
 - viewer, `pp.tweak()`: a click on the x-axis (or `U`) shows the time in ms, seconds or minutes
 
 - viewer: notes of the selected regions (double click)
+- annotations of datasets: notes (`ds.annotate(note=...)`, column `note`)
+- `ds.view()`, `dsp.view()`: the stored annotations are shown as regions; their notes can be changed and they can be deleted (`D`)
 
 ### Changed behaviour
 

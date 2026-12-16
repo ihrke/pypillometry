@@ -1501,8 +1501,14 @@ class Dataset(AnnotationsMixin):
 
         The regions selected in the viewer (``S`` key, then drag) are
         stored as annotations of the recording (see :meth:`annotations`),
-        and the stored annotations are shown as marks, one lane per label
-        (``annotations``, ``annotations:<label>``).
+        and the stored annotations are shown like the selected regions and
+        as marks, one lane per label (``annotations``,
+        ``annotations:<label>``).
+
+        A double click on a region adds or edits its note; ``D`` deletes
+        the region under the mouse. This also works for the stored
+        annotations (it asks before it deletes them; start and end cannot be
+        changed); the changes are stored when the viewer is closed.
 
         Parameters
         ----------
@@ -1516,7 +1522,8 @@ class Dataset(AnnotationsMixin):
         annotate : bool or str
             store the selected regions, in addition to those stored already:
             True (default) without a label, a str with this label (e.g.,
-            who annotates), False not
+            who annotates), False not (the stored annotations can then not
+            be changed either)
         annotations : bool, str or list
             show the stored annotations: True (default) all labels, False
             none, or the labels
