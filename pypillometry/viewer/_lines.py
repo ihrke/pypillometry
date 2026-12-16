@@ -85,6 +85,8 @@ class LineEditor:
     NEAR = 5.
     #: width of the lines (pixels; the data: 2)
     WIDTH = 6.
+    #: their brightness relative to the data
+    SHADE = 0.55
     #: width of the color on those that are off (on top: drivers do not draw
     #: much wider lines, which could be seen behind them)
     OFF_WIDTH = 2.
@@ -173,9 +175,11 @@ class LineEditor:
     # visuals
 
     def _color(self, channel: str) -> tuple:
-        """The color of the channel (its eye)."""
+        """A darker shade of the color of the channel (a lighter one is used
+        for its masked samples)."""
         from vispy.color import Color
-        return tuple(Color(self.canvas._channel_color(channel)).rgba)
+        r, g, b, _ = Color(self.canvas._channel_color(channel)).rgba
+        return self.SHADE * r, self.SHADE * g, self.SHADE * b, 1.
 
     def _draw(self, viewbox, x, y, color, width: float, order: int):
         from vispy import scene
