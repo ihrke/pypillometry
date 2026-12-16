@@ -6,6 +6,7 @@ pytest.importorskip("vispy")
 import numpy as np
 
 from pypillometry import Intervals
+from pypillometry.viewer._lines import LineEditor, Stroke, simplify
 from pypillometry.viewer._regions import Region
 from pypillometry.viewer import _selections_to_intervals, _intervals_to_axis, _highlight_by_panel
 
@@ -273,6 +274,8 @@ class TestRegions(unittest.TestCase):
                      "_remove_selection", "_edit_note", "get_selections", "on_mouse_press",
                      "on_mouse_release", "on_mouse_double_click"):
             setattr(canvas, name, getattr(ViewerCanvas, name).__get__(canvas))
+        canvas.units = "sec"
+        canvas.line_editor = LineEditor(canvas)
         canvas._create_selection_regions()
         return canvas
 
@@ -365,6 +368,171 @@ class TestRegions(unittest.TestCase):
         self.assertIs(shown.region_at(4), c.regions[0])
         self.assertIsNone(shown.region_at(8.2))
         self.assertIs(shown.region_at(8.2, 0.3), c.regions[2])
+
+
+class TestReferenceLines(unittest.TestCase):
+    """drawing, changing and deleting reference lines"""
+
+    def canvas(self, lines=None, off=()):
+        """the parts of a ViewerCanvas used by the LineEditor (no window)"""
+        from types import SimpleNamespace
+        from unittest import mock
+        from vispy import scene
+        import pypillometry as pp
+        from pypillometry.viewer.canvas import ViewerCanvas
+        view = scene.ViewBox()
+        view.camera = scene.PanZoomCamera(aspect=None)
+        view.size = (100, 50)
+        view.camera.rect = (0, 0, 10, 50)      # 10 pixels per second, 1 per unit
+        n = 1000
+        data = pp.EyeData(sampling_rate=100, left_pupil=np.full(n, 10.),
+                          right_pupil=np.full(n, 30.), name="x", inplace=False)
+        shown = {k: SimpleNamespace(viewbox=view, line_normal=SimpleNamespace(opacity=1.),
+                                    line_masked=SimpleNamespace(opacity=1.))
+                 for k in ("left_pupil", "right_pupil")}
+        canvas = SimpleNamespace(
+            viewboxes=[view], view_types=["pupil"], eyedata=data, units="sec",
+            available_modalities={"pupil": list(shown)}, channel_lines=shown,
+            time_axis=data.tx / 1000, data_min=0., data_max=9.99, _mouse_pos=None, title="",
+            MIN_DRAG=ViewerCanvas.MIN_DRAG, update=lambda: None, native=mock.Mock(),
+            _channel_color=lambda channel: "#0066CC",
+            _local_pos=lambda view, pos: np.array(pos, dtype=float),
+            _get_viewbox_at_pos=lambda pos: (0, view, pos[0] / 10),
+            _confirm_delete=mock.Mock(return_value=True), _ask_note=mock.Mock())
+        canvas.line_editor = LineEditor(canvas, lines, off)
+        return canvas
+
+    def drag(self, editor, points):
+        editor.press(points[0], False)
+        for p in points[1:]:
+            editor.move(p)
+        editor.release()
+
+    def test_simplify(self):
+        x = np.arange(101.)
+        self.assertEqual(simplify(x, 2 * x, 1e-6).tolist(), [0, 100])
+        self.assertEqual(simplify(x, np.abs(x - 50), 0.1).tolist(), [0, 50, 100])
+        y = np.sin(x / 10)
+        keep = simplify(x, y, 0.05)
+        self.assertLess(len(keep), 30)
+        self.assertLessEqual(np.abs(np.interp(x, x[keep], y[keep]) - y).max(), 0.05)
+
+    def test_stroke(self):
+        def stroke(*points):
+            s = Stroke()
+            for p in points:
+                s.add(*p)
+            return [a.tolist() for a in s.arrays()]
+        self.assertEqual(stroke((0, 1), (1, 2), (2, 3)), [[0, 1, 2], [1, 2, 3]])
+        # to the left; going back draws again; not beyond the start
+        self.assertEqual(stroke((2, 1), (1, 2), (0, 3)), [[0, 1, 2], [3, 2, 1]])
+        self.assertEqual(stroke((0, 1), (1, 2), (2, 3), (1, 5), (3, 6)), [[0, 1, 3], [1, 5, 6]])
+        self.assertEqual(stroke((0, 1), (1, 2), (-1, 3), (2, 4)), [[0, 2], [1, 4]])
+        self.assertEqual(stroke((0, 1), (0, 2), (1, 3)), [[0, 1], [2, 3]])
+
+    def test_freehand(self):
+        lines = []
+        c = self.canvas(lines)
+        e = c.line_editor
+        e.toggle()
+        e.press((20, 38), False)                    # 2 s, 12: near the left eye
+        self.assertEqual(e.channel, "left_pupil")
+        self.assertEqual(c.channel_lines["right_pupil"].line_normal.opacity, e.DIMMED)
+        self.assertEqual(c.channel_lines["left_pupil"].line_normal.opacity, 1.)
+        for x in range(21, 41):
+            e.move((x, 38 - (x - 20)))
+        e.release()
+        line, = lines
+        self.assertEqual((line.eye, line.variable, line.stored), ("left", "pupil", False))
+        np.testing.assert_allclose(line.x, [2000, 4000])
+        np.testing.assert_allclose(line.y, [12, 32])
+        self.assertEqual(c.channel_lines["right_pupil"].line_normal.opacity, 1.)
+        self.drag(e, [(50, 22), (51, 22)])          # a click
+        self.drag(e, [(50, 22), (70, 22)])          # 28: the right eye
+        self.assertEqual([ln.eye for ln in lines], ["left", "right"])
+        e.press((50, 22), False)
+        e.cancel()                                  # Esc
+        e.release()
+        self.assertEqual(len(lines), 2)
+
+    def test_straight(self):
+        lines = []
+        e = self.canvas(lines).line_editor
+        e.toggle()
+        for pos in ((20, 40), (30, 30), (40, 40)):
+            e.press(pos, True)
+            e.release()
+            e.move((pos[0] + 5, 20))
+        self.assertEqual(lines, [])
+        e.shift_released()
+        np.testing.assert_allclose(lines[0].x, [2000, 3000, 4000])
+        np.testing.assert_allclose(lines[0].y, [10, 20, 10])
+        e.press((60, 40), True)                     # a single corner
+        e.shift_released()
+        self.assertEqual(len(lines), 1)
+
+    def test_change(self):
+        import pypillometry as pp
+        stored = pp.ReferenceLine([1000, 3000], [20, 20], "left", stored=True)
+        locked = pp.ReferenceLine([6000, 8000], [20, 20], "left", stored=True, locked=True)
+        lines = [stored, locked]
+        c = self.canvas(lines, off=[stored])
+        e = c.line_editor
+        self.assertEqual(len(e._visuals[id(stored)]), 2)    # with the background
+        self.assertEqual(len(e._visuals[id(locked)]), 1)
+        self.assertIs(e.line_at((20, 33)), stored)
+        self.assertIsNone(e.line_at((20, 40)))
+        # the eye of a new line, not of a stored one
+        e.switch_eye()
+        self.assertEqual(stored.eye, "left")
+        e.toggle()
+        self.drag(e, [(40, 10), (50, 10)])
+        e.switch_eye()
+        self.assertEqual([ln.eye for ln in lines], ["left", "left", "left"])
+        # notes
+        c._ask_note.return_value = "slow"
+        self.assertTrue(e.edit_note((20, 30)))
+        self.assertTrue(e.edit_note((70, 30)))
+        self.assertFalse(e.edit_note((20, 45)))
+        self.assertEqual([ln.note for ln in lines], ["slow", "", ""])
+        # deleting: the last new one, the one under the mouse, not a locked one
+        self.assertTrue(e.remove())
+        self.assertEqual(lines, [stored, locked])
+        c._mouse_pos = (70, 30)
+        self.assertTrue(e.remove())
+        c._mouse_pos = (20, 30)
+        c._confirm_delete.return_value = False
+        e.remove()
+        self.assertEqual(lines, [stored, locked])
+        c._confirm_delete.return_value = True
+        e.remove()
+        self.assertEqual(lines, [locked])
+        e.toggle()
+        self.assertFalse(e.remove())                # D is for the regions
+
+    def test_not_possible(self):
+        import pypillometry as pp
+        e = self.canvas().line_editor
+        e.toggle()
+        self.assertFalse(e.active)
+        with self.assertRaisesRegex(TypeError, "lines="):
+            pp.view(np.zeros(10), lines=[])
+
+    def test_marks(self):
+        import pypillometry as pp
+        from pypillometry.viewer import _line_marks
+        d = self.canvas().eyedata
+        good = pp.ReferenceLine([1000, 3000], [10, 10], "left")
+        bad = pp.ReferenceLine([4000, 5000], [20, 20], "right")
+        other = pp.ReferenceLine([4000, 5000], [20, 20], "right", "x")
+        marks, off = _line_marks(d, [good, bad, other], None)
+        self.assertEqual(off, [bad])
+        self.assertEqual([(n, iv.intervals) for n, iv in marks],
+                         [("lines off", [(4000, 5000)]),
+                          ("lines", [(1000, 3000), (4000, 5000)])])
+        self.assertEqual(_line_marks(d, [bad], dict(threshold=60))[1], [])
+        self.assertEqual(_line_marks(d, [bad], False)[1], [])
+        self.assertEqual(_line_marks(d, [bad], None, eyes="left"), ([], []))
 
 
 class TestMinMaxDownsample(unittest.TestCase):
@@ -1162,7 +1330,8 @@ class TestMarkKeys(unittest.TestCase):
         def apply(a, b):
             c._last_x_range = (a, b)
         c._apply_x_range = apply
-        for name in ("_center_view_on", "_step_mark", "_set_active_mark", "_cycle_marks"):
+        for name in ("_center_view_on", "_step_mark", "_set_active_mark", "_cycle_marks",
+                     "_active_spans", "_go_to_mark"):
             setattr(c, name, getattr(ViewerCanvas, name).__get__(c))
         return c
 

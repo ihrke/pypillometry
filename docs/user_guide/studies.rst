@@ -193,6 +193,10 @@ views (see :meth:`~Dataset.annotations`); with
 ``dsp.view("01", "rl", annotate="rater2")`` they get a label, e.g. to keep
 the annotations of different raters apart.
 
+Where the preprocessing went wrong, you can draw what the signal should look
+like (``I`` key in the viewer); ``dsp.check_lines()`` then tells whether new
+parameters get there (see :meth:`~PreprocessedDataset.check_lines`).
+
 All recordings are preprocessed when :meth:`~Dataset.preprocessed` is
 called, because the preprocessing can exclude recordings (e.g., if too much
 data are missing afterwards); then :meth:`~PreprocessedDataset.subjects`,

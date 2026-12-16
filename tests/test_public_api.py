@@ -68,6 +68,7 @@ INTERNAL = {
     "pypillometry.state": {"to_state", "from_state", "migrate", "Field",
                            "Stateful", "VersionedState"},
     "pypillometry.hdf5": {"write_state", "read_state", "is_hdf5"},
+    "pypillometry.viewer._lines": {"simplify", "Stroke", "LineEditor"},
     "pypillometry.viewer._regions": {"Region"},
     "pypillometry.viewer._qt": {"binding", "qt", "use_vispy"},
     "pypillometry.viewer.canvas": {"ViewerCanvas"},
