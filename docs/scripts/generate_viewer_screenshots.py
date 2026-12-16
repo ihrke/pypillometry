@@ -32,6 +32,11 @@ from pypillometry.viewer import _qt
 
 OUTPUT_DIR = os.path.join(docs_dir, 'images')
 
+# Other file names. The README links to this one on master, also that of
+# released versions (PyPI): do not rename it. In the docs, it gets its frame by
+# the class pp-window.
+FILES = {"viewer_eyedata": "viewer_eyedata.png"}
+
 
 def capture(name, size, x_range, show, *args, **kwargs):
     """Call `show` (``pp.view`` or ``pp.tweak``), save its window as
@@ -82,7 +87,7 @@ def capture(name, size, x_range, show, *args, **kwargs):
             if x_range is not None:
                 canvas._set_view_range(*x_range)
                 settle(app)
-            fname = os.path.join(OUTPUT_DIR, f"screenshot_{name}.png")
+            fname = os.path.join(OUTPUT_DIR, FILES.get(name, f"screenshot_{name}.png"))
             imwrite(fname, picture(window, canvas, size))
             print(f"Saved: {fname}")
         except Exception as e:

@@ -21,7 +21,8 @@ The simplest use case is viewing an :class:`EyeData` object directly:
     eyedata.pupil.blinks_detect()
     pp.view(eyedata)
 
-.. image:: ../images/screenshot_viewer_eyedata.png
+.. image:: ../images/viewer_eyedata.png
+   :class: pp-window
    :alt: Viewer showing EyeData with pupil, x, and y subplots
    :width: 100%
 

@@ -97,7 +97,7 @@ pypilinfo data/*.pkl               # print a summary of one or more files
 pypil-upgrade -i data/             # convert files saved with older versions
 ```
 
-![The pypilview viewer showing pupil size and gaze of both eyes](https://raw.githubusercontent.com/ihrke/pypillometry/master/docs/images/screenshot_viewer_eyedata.png)
+![The pypilview viewer showing pupil size and gaze of both eyes](https://raw.githubusercontent.com/ihrke/pypillometry/master/docs/images/viewer_eyedata.png)
 
 See [interactive tools](https://ihrke.github.io/pypillometry/user_guide/viewer.html)
 and [command-line programs](https://ihrke.github.io/pypillometry/getting_started/cli.html)

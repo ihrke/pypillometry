@@ -13,7 +13,7 @@ even long recordings (60+ minutes at 1000 Hz) can be browsed smoothly.
    .. grid-item-card:: ``view()``: browse recordings
       :link: viewer
       :link-type: doc
-      :img-bottom: ../images/screenshot_viewer_eyedata.png
+      :img-bottom: ../images/viewer_eyedata.png
 
       Explore an :class:`EyeData` object or numpy arrays: zoom, scroll,
       show masked regions and events, overlay several signals and select
