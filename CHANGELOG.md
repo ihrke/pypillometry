@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `ds.view()`, `dsp.view()`: also show a recording that was loaded and changed (`dsp.view(d)`)
+
 ## 2.4.3 (2026-12-16)
 
 ### Added

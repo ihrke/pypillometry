@@ -1442,6 +1442,20 @@ class Dataset(AnnotationsMixin):
                              f"available: {list(self.tasks)}")
         return task
 
+    def _recording_of(self, d: "EyeData", task=None) -> tuple[str, Optional[str]]:
+        """(subject ID, task) of a recording loaded from this dataset (or
+        its preprocessed version), from ``d.info``; an error if it is from
+        somewhere else (or not of `task`, if given)."""
+        info = d.info or {}
+        if info.get("dataset") != self.name or "subject" not in info:
+            raise ValueError(f"{d.name} is not a recording of '{self.name}': d.info has "
+                             f"dataset={info.get('dataset')!r}, "
+                             f"subject={info.get('subject')!r}")
+        found = self._task(info.get("task"))
+        if task is not None and self._task(task) != found:
+            raise ValueError(f"{d.name} is a recording of task '{found}', not '{task}'")
+        return self._subject_ids(info["subject"])[0], found
+
     def _recording_files(self, subject: str, task: Optional[str],
                          excluded: bool = False) -> dict[str, str]:
         """The files of a recording; an error if it is excluded (unless
@@ -1512,8 +1526,10 @@ class Dataset(AnnotationsMixin):
 
         Parameters
         ----------
-        subject : str or int
-            subject ID (see :meth:`subjects`)
+        subject : str, int or EyeData
+            subject ID (see :meth:`subjects`), or a recording loaded from
+            this dataset and changed since: it is shown as it is, with the
+            annotations of its recording (found with ``d.info``)
         task : str, optional
             task (see :attr:`tasks`); can be left out if the dataset has
             only one task (or none)
@@ -1542,8 +1558,13 @@ class Dataset(AnnotationsMixin):
         >>> ds.view("002", annotate="rater2", annotations="rater2")  # doctest: +SKIP
         """
         from ..viewer import view
-        subject, task = self._subject_ids(subject)[0], self._task(task)
-        d = self._load(subject, task, excluded=excluded)
+        from ..eyedata import EyeData
+        if isinstance(subject, EyeData):
+            d = subject
+            subject, task = self._recording_of(d, task)
+        else:
+            subject, task = self._subject_ids(subject)[0], self._task(task)
+            d = self._load(subject, task, excluded=excluded)
         return self._view_and_annotate(subject, task, d, annotate, annotations,
                                        view, d, **kwargs)
 

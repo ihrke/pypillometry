@@ -952,6 +952,37 @@ class TestAnnotations:
         with pytest.raises(TypeError, match="label"):
             self.view(ds, 2, "a", annotate=1)
 
+    def test_view_changed_recording(self, remote):
+        """view(d) with a recording that was loaded and changed"""
+        ds = remote[0]()
+        ds.__class__ = Shifted
+        dsp = ds.preprocessed(cache=str(ds.path) + "/prep")
+        ds.annotate(2, [(700, 800)], "a")
+        d = dsp.load(2, "a")
+        d["left", "pupil"] = np.full(len(d), 7.)
+        d = d.crop(0, 1000, units="ms", inplace=False)
+        sel = {"pupil": pp.Intervals([(0.3, 0.4)], units="sec")}
+        call, _ = self.view(dsp, d, selections=sel)
+        assert call.args[0] is d
+        raw, = call.kwargs["overlay"]
+        assert raw.name == "raw" and np.nanmax(raw["left", "pupil"]) == 2
+        assert call.kwargs["marks"]["annotations"].intervals == [(0, 100)]
+        assert self.spans(ds.annotations()) == [(700, 800), (1000, 1100)]
+        # with another clock, in the raw dataset; its preprocessing excludes it
+        d = ds.load(2, "a").reset_time(300, inplace=False)
+        call, _ = self.view(ds, d)
+        assert call.args[0] is d and "overlay" not in call.kwargs
+        assert call.kwargs["marks"]["annotations"].intervals == [(400, 500), (700, 800)]
+        call, _ = self.view(dsp.exclude({("2", "a"): "bad"}), d)
+        assert call.args[0] is d and len(call.kwargs["overlay"]) == 1
+        # not of this dataset or task
+        with pytest.raises(ValueError, match="task 'a', not 'b'"):
+            self.view(dsp, d, "b")
+        with pytest.raises(ValueError, match="checkpoint="):
+            self.view(dsp, d, checkpoint="raw")
+        with pytest.raises(ValueError, match="not a recording of 'dummy'"):
+            self.view(dsp, pp.EyeData(sampling_rate=10, left_pupil=np.ones(20)))
+
     def test_load(self, remote):
         ds = remote[0]()
         ds.annotate(2, [(100, 300), (1000, 1200)], "a")

@@ -740,8 +740,12 @@ class PreprocessedDataset(AnnotationsMixin):
 
         Parameters
         ----------
-        subject : str or int
-            subject ID (see :meth:`subjects`)
+        subject : str, int or EyeData
+            subject ID (see :meth:`subjects`), or a recording loaded from
+            this dataset and changed since (e.g., a checkpoint preprocessed
+            with other parameters): it is shown instead of the stored one,
+            with the raw data and the annotations of its recording (found
+            with ``d.info``)
         task : str, optional
             task (see :attr:`tasks`); can be left out if the dataset has
             only one task (or none)
@@ -782,14 +786,26 @@ class PreprocessedDataset(AnnotationsMixin):
         >>> dsp.view(10, excluded=True)  # doctest: +SKIP
         >>> dsp.view("002", annotate="rater2")  # doctest: +SKIP
         >>> dsp.view("002", checkpoint="blinks")  # doctest: +SKIP
+        >>> d = dsp.load("002", checkpoint="blinks")  # doctest: +SKIP
+        >>> dsp.view(d.pupil.blinks_interpolate(margin=(40, 40)))  # doctest: +SKIP
         """
+        from ..eyedata import EyeData
         from ..viewer import view
-        subject, task = self.raw._subject_ids(subject)[0], self.raw._task(task)
+        given = subject if isinstance(subject, EyeData) else None
+        if given is not None:
+            if checkpoint is not None:
+                raise ValueError("checkpoint= is for a subject ID, not for a recording")
+            subject, task = self.raw._recording_of(given, task)
+        else:
+            subject, task = self.raw._subject_ids(subject)[0], self.raw._task(task)
         if checkpoint is not None:
             d = self._shown_checkpoint(subject, task, checkpoint, excluded)
             return self._view_and_annotate(subject, task, d, annotate, annotations,
                                            view, d, **kwargs)
-        d, prep, _ = self._raw_and_preprocessed(subject, task, excluded)
+        if given is not None:
+            d, prep = self.raw._load(subject, task, excluded=True), given
+        else:
+            d, prep, _ = self._raw_and_preprocessed(subject, task, excluded)
         if prep is None:
             return self._view_and_annotate(subject, task, d, annotate, annotations,
                                            view, d, **kwargs)
