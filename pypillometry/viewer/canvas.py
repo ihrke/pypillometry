@@ -10,7 +10,7 @@ from .visuals import (LODLine, LODBand, DynamicMaskRegions, DynamicEventMarkers,
                       _RowTicker, _bars, mark_lanes, label_box, MARK_FONT_SIZE,
                       _AxisWidget, _TimeAxisWidget,
                       _share_fonts, layer_lane_colors)
-from .navigation import NavigationHandler
+from .navigation import MouseInPanels, NavigationHandler
 from ._lines import LINE_MARK_COLORS, LINES_OFF, LineEditor
 from ._regions import Region
 from . import _qt
@@ -73,7 +73,7 @@ def _short_label(row) -> str:
     return row.label
 
 
-class ViewerCanvas(SceneCanvas):
+class ViewerCanvas(MouseInPanels, SceneCanvas):
     """GPU-accelerated viewer canvas with Level of Detail support."""
     
     def __init__(self, data, mode='eyedata', time_axis=None, variables=None,
@@ -1610,87 +1610,6 @@ class ViewerCanvas(SceneCanvas):
                     viewbox, interval_list, color=self.highlight_color
                 )
                 self.highlight_regions[var_type] = highlight_region
-    
-    def _local_pos(self, viewbox, canvas_pos) -> np.ndarray:
-        """`canvas_pos` in the coordinates of `viewbox` (pixels from its
-        top left corner)."""
-        return self.scene.node_transform(viewbox).map(canvas_pos)[:2]
-
-    def _get_viewbox_at_pos(
-            self, canvas_pos
-    ) -> tuple[int, scene.ViewBox, float] | tuple[None, None, None]:
-        """Find which viewbox contains the given canvas position and return x in data coords.
-
-        Uses the positions of the views in the layout (the panels can
-        have different heights); a position outside all views gives the
-        nearest one.
-        """
-        if not self.viewboxes:
-            return None, None, None
-        try:
-            best, best_dist = None, np.inf
-            for idx, viewbox in enumerate(self.viewboxes):
-                _, y = self._local_pos(viewbox, canvas_pos)
-                h = viewbox.size[1]
-                dist = 0. if 0 <= y < h else min(abs(y), abs(y - h))
-                if dist < best_dist:
-                    best, best_dist = idx, dist
-            viewbox = self.viewboxes[best]
-            x, _ = self._local_pos(viewbox, canvas_pos)
-            rel_x = max(0.0, min(1.0, x / viewbox.size[0]))
-            camera_rect = viewbox.camera.rect
-            x_data = camera_rect.left + rel_x * camera_rect.width
-            return best, viewbox, float(x_data)
-        except Exception:
-            return None, None, None
-    
-    def _get_viewbox_idx_at_mouse(self) -> Optional[int]:
-        """Get index of viewbox under current mouse position."""
-        if self._mouse_pos is None:
-            return None
-        
-        vb_idx, _, _ = self._get_viewbox_at_pos(self._mouse_pos)
-        return vb_idx
-    
-    def _get_mouse_y_in_data_coords(self, vb_idx: int) -> Optional[float]:
-        """Get the Y coordinate of mouse in data coordinates for a viewbox."""
-        if self._mouse_pos is None or vb_idx is None:
-            return None
-        
-        if vb_idx >= len(self.viewboxes):
-            return None
-        viewbox = self.viewboxes[vb_idx]
-        try:
-            _, y = self._local_pos(viewbox, self._mouse_pos)
-            # relative Y position within this viewbox (0=top, 1=bottom)
-            rel_y = max(0.0, min(1.0, y / viewbox.size[1]))
-            # map to data coordinates (invert because canvas Y grows down)
-            camera_rect = viewbox.camera.rect
-            return float(camera_rect.top - rel_y * camera_rect.height)
-        except Exception:
-            return None
-    
-    def _get_mouse_x_in_data_coords(self) -> Optional[float]:
-        """Get the X coordinate of mouse in data coordinates."""
-        if self._mouse_pos is None:
-            return None
-        
-        if len(self.viewboxes) == 0:
-            return None
-        
-        viewbox = self.viewboxes[0]  # All viewboxes share same X range
-        
-        try:
-            # Relative X position within plot area (0=left, 1=right)
-            x, _ = self._local_pos(viewbox, self._mouse_pos)
-            rel_x = max(0.0, min(1.0, x / viewbox.size[0]))
-            
-            # Map to data coordinates
-            camera_rect = viewbox.camera.rect
-            x_data = camera_rect.left + rel_x * camera_rect.width
-            return float(x_data)
-        except Exception:
-            return None
     
     def _zoom_y_axis(self, vb_idx: int, factor: float, center_y: Optional[float] = None) -> None:
         """Zoom Y-axis of specific viewbox by factor, centered on center_y.

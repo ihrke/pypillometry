@@ -24,6 +24,17 @@ LINE_MARK_COLORS = {LINES_OFF: OFF_COLOR, LINES: "#444444"}
 VARIABLE = "pupil"
 
 
+#: brightness of the lines, relative to the color of their channel
+SHADE = 0.55
+
+
+def shaded(color) -> tuple:
+    """The darker shade of the color of a channel that lines on it have."""
+    from vispy.color import Color
+    r, g, b, _ = Color(color).rgba
+    return SHADE * r, SHADE * g, SHADE * b, 1.
+
+
 def simplify(x, y, tolerance: float) -> np.ndarray:
     """Indices of the points needed so that straight lines between them are
     at most `tolerance` from all values `y` (Douglas-Peucker, with the
@@ -85,8 +96,6 @@ class LineEditor:
     NEAR = 5.
     #: width of the lines (pixels; the data: 2)
     WIDTH = 6.
-    #: their brightness relative to the data
-    SHADE = 0.55
     #: width of the color on those that are off (on top: drivers do not draw
     #: much wider lines, which could be seen behind them)
     OFF_WIDTH = 2.
@@ -177,9 +186,7 @@ class LineEditor:
     def _color(self, channel: str) -> tuple:
         """A darker shade of the color of the channel (a lighter one is used
         for its masked samples)."""
-        from vispy.color import Color
-        r, g, b, _ = Color(self.canvas._channel_color(channel)).rgba
-        return self.SHADE * r, self.SHADE * g, self.SHADE * b, 1.
+        return shaded(self.canvas._channel_color(channel))
 
     def _draw(self, viewbox, x, y, color, width: float, order: int):
         from vispy import scene
