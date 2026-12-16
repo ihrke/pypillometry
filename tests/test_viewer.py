@@ -628,6 +628,50 @@ class TestTweakResult(unittest.TestCase):
             pp.tweak(np.zeros(10), lambda x, a=1: 1 / 0, {"a": 1})
 
 
+class TestTweakMarksOverlay(unittest.TestCase):
+    """marks= and overlay= of tweak(), as in view()"""
+
+    def setUp(self):
+        import pypillometry as pp
+        self.pp = pp
+        self.d = pp.EyeData(sampling_rate=10, left_pupil=np.arange(20.),
+                            right_pupil=np.ones(20), name="d", inplace=False)
+
+    def tweak(self, data, **kwargs):
+        """the arguments of the canvas (no window)"""
+        from unittest import mock
+        with mock.patch("pypillometry.viewer.tweak_canvas.TweakCanvas") as canvas, \
+                mock.patch("pypillometry.viewer.tweak_canvas.TweakViewer"), \
+                mock.patch("pypillometry.viewer._qt.qt"):
+            self.pp.tweak(data, lambda d, a: d, {"a": 1}, **kwargs)
+        return canvas.call_args.kwargs
+
+    def test_marks(self):
+        d = self.d.mask_intervals([(500, 800)], eyes="left", variables="pupil")
+        layer = next(n for n in d.data.layer_names if d.data.get_layer("left_pupil", n).any())
+        iv = self.pp.Intervals([(100, 300)], units="ms", label="lines")
+        self.assertEqual(self.tweak(d, marks=iv)["marks"], {"lines": [(0.1, 0.3)]})
+        for variable, n in (("left_pupil", 1), ("right_pupil", 0)):
+            spans = self.tweak(d, marks=layer, variable=variable)["marks"][layer]
+            self.assertEqual(len(spans), n)
+        out = self.tweak(np.zeros(5), marks={"m": np.arange(5) == 2})["marks"]
+        self.assertEqual(out, {"m": [(2, 3)]})
+        with self.assertRaisesRegex(ValueError, "unknown layer"):
+            self.tweak(d, marks="nothing")
+        self.assertEqual(self.tweak(d)["marks"], {})
+
+    def test_overlay(self):
+        line = np.full(20, 5.)
+        out = self.tweak(self.d, variable="left_pupil", overlay=[
+            self.d, {"left_pupil": line, "right_pupil": line, "target": line}])
+        self.assertEqual(list(out["fixed_overlay"]),
+                         ["d left", "left_pupil (overlay)", "target"])
+        with self.assertRaisesRegex(ValueError, "samples"):
+            self.tweak(self.d, overlay={"target": np.ones(3)})
+        with self.assertRaisesRegex(TypeError, "EyeData"):
+            self.tweak(np.zeros(5), overlay={"target": np.ones(5)})
+
+
 class TestOverlayEyeData(unittest.TestCase):
     """overlay=: other EyeData objects on the plots of the same variables"""
 

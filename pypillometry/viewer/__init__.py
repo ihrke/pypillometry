@@ -721,6 +721,30 @@ def _check_marks(marks, mode, data, time_axis,
     return out
 
 
+def _spans_of_marks(spec, time_axis, data=None, channels=(), sample_index=False,
+                    units="sec") -> list[tuple[float, float]]:
+    """A set of marks (from `_check_marks`) as a list of (start, end) in
+    x-axis units: a layer where it is set in any of the `channels` of
+    `data`, Intervals, or the runs of a boolean array."""
+    from ..plot._layers import runs_of
+    from ..eyedata.eyedatadict import REC_LAYERS
+    if hasattr(spec, 'intervals'):
+        return _intervals_to_axis(spec, time_axis, sample_index, units)
+    time = np.asarray(time_axis, dtype=np.float64)
+    if not isinstance(spec, str):
+        mask = np.asarray(spec, dtype=bool)
+    elif spec in REC_LAYERS:
+        mask = np.asarray(data.data.get_rec_layer(spec), dtype=bool)
+    else:
+        mask = np.zeros(len(time), dtype=bool)
+        for channel in channels:
+            mask |= np.asarray(data.data.get_layer(channel, spec), dtype=bool)
+    step = time[-1] - time[-2] if len(time) > 1 else 1.
+    edges = np.append(time, time[-1] + step)
+    starts, ends = runs_of(mask)
+    return list(zip(edges[starts].tolist(), edges[ends].tolist()))
+
+
 def _intervals_to_axis(intervals, time_axis, sample_index=False,
                        units="sec") -> list[tuple[float, float]]:
     """Convert Intervals to a list of (start, end) in x-axis units.
@@ -939,6 +963,22 @@ def _split_overlay(overlay, tx, eyes=None
     return (_overlays_from_eyedata(objs, tx, eyes) if objs else {}), arrays
 
 
+def _tweak_overlay(overlay, data, variable) -> dict[str, np.ndarray]:
+    """`overlay` of :func:`tweak` as a dict name -> array: of EyeData objects
+    the channel `variable`; arrays named after another channel of the `data`
+    are left out, as they do not belong on its plot."""
+    if overlay is None:
+        return {}
+    if variable is None:
+        raise TypeError("overlay= can only be used with an EyeData object")
+    eye, _, var = variable.partition("_")
+    objs, arrays = _split_overlay(overlay, data.tx, [eye])
+    return {**objs.get(var, {}),
+            **{f"{key} (overlay)" if key == variable else key: arr
+               for key, arr in arrays.items()
+               if key == variable or key not in data.data}}
+
+
 def _check_colors(colors) -> dict:
     """`colors` of `view` as a dict ``{name: color}`` (empty for None);
     raises a TypeError if it is not a dict with str keys and a ValueError
@@ -1066,7 +1106,7 @@ def _selections_to_intervals(selections, sample_index=False,
 
 
 def tweak(data, func, params, variable=None, time=None,
-          auto_update=True) -> dict[str, float]:
+          auto_update=True, marks=None, overlay=None) -> dict[str, float]:
     """Interactively tweak function parameters while viewing the result.
     
     Opens a viewer showing the original data with the function result overlaid.
@@ -1109,6 +1149,18 @@ def tweak(data, func, params, variable=None, time=None,
     auto_update : bool
         whether "Auto Update" is on at the start (default); turn it off for
         slow functions
+    marks : str, Intervals, array or dict, optional
+        periods to highlight whatever the parameters are, as in
+        :func:`view`: the name of a mask layer (EyeData only; where it is
+        set in `variable`), an :class:`~pypillometry.Intervals` object, a
+        boolean array, or a dict ``{name: set}`` of these
+    overlay : EyeData, dict or list, optional
+        (EyeData only) what to compare the result with, drawn under it as a
+        thick line whatever the parameters are, as in :func:`view`: an
+        EyeData object (its channel `variable`), a dict ``{name: array}``
+        with one value per sample, or a list of them. Arrays named after
+        another channel of the data are not shown, so that the dict of
+        ``ds.reference_lines(d)`` can be given as it is.
     
     Returns
     -------
@@ -1120,7 +1172,8 @@ def tweak(data, func, params, variable=None, time=None,
     ------
     TypeError
         If a value in `params` is not an int or float, or if `func` returns
-        something that cannot be shown (e.g., None).
+        something that cannot be shown (e.g., None), or for `marks` or an
+        `overlay` of another type.
     ValueError
         If `variable` is not found in the EyeData object, or if `func`
         returns an array with a different length than the displayed data.
@@ -1168,7 +1221,7 @@ def tweak(data, func, params, variable=None, time=None,
     - Shift + Up/Down, Shift + mouse wheel: Zoom Y-axis
     - Shift + Space: Reset Y-axis
     - M: Toggle mask regions
-    - I: Toggle interval highlights
+    - I: Toggle interval highlights and marks
     - U or a click on the X-axis: Show the time in ms, seconds or minutes
     - H/?: Show help
     - Q/Esc: Close viewer
@@ -1320,6 +1373,12 @@ def tweak(data, func, params, variable=None, time=None,
     
     time_vec = np.asarray(time_vec, dtype=np.float32)
 
+    mark_spans = {
+        name: _spans_of_marks(spec, time_vec, data, [display_variable], sample_index)
+        for name, spec in _check_marks(marks, 'eyedata' if is_eyedata else 'arrays', data,
+                                       time_vec, sample_index)}
+    fixed_overlay = _tweak_overlay(overlay, data, display_variable)
+
     # Compute initial overlay - pass full data to function
     current_params = dict(params)
     try:
@@ -1357,7 +1416,9 @@ def tweak(data, func, params, variable=None, time=None,
         overlay_mask=overlay_mask,
         overlay_intervals=initial_intervals if initial_intervals else None,
         sampling_rate=sampling_rate,
-        title=title
+        title=title,
+        marks=mark_spans,
+        fixed_overlay=fixed_overlay,
     )
     
     # Callback for parameter changes - pass full data to function

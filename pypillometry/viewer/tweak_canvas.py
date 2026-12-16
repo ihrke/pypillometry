@@ -4,6 +4,8 @@ This module provides a viewer for interactively tweaking function parameters
 while seeing the result overlaid on the original data.
 """
 
+import itertools
+
 import numpy as np
 from vispy import scene
 from vispy.scene import SceneCanvas
@@ -34,6 +36,10 @@ INTERVAL_COLORS = [
     '#FFDAB9',  # Peach puff
 ]
 
+# Colors of the lines and highlights that do not depend on the parameters
+FIXED_COLORS = ['#D62728', '#8B4513', '#555555']    # red, brown, gray
+MARK_COLORS = ['#999999', '#C49C94', '#9EDAE5']
+
 
 class TweakCanvas(SceneCanvas):
     """GPU-accelerated canvas for parameter tweaking with original data + overlay."""
@@ -44,7 +50,9 @@ class TweakCanvas(SceneCanvas):
                  overlay_mask: np.ndarray = None,
                  overlay_intervals: Dict[str, List[Tuple[float, float]]] = None,
                  sampling_rate: float = None,
-                 title: str = 'Tweak Viewer') -> None:
+                 title: str = 'Tweak Viewer',
+                 marks: Dict[str, List[Tuple[float, float]]] = None,
+                 fixed_overlay: Dict[str, np.ndarray] = None) -> None:
         """Initialize the tweak canvas.
         
         Parameters
@@ -68,6 +76,12 @@ class TweakCanvas(SceneCanvas):
             Sampling rate in Hz (used for Intervals conversion).
         title : str
             Window title.
+        marks : dict, optional
+            Dict mapping names to lists of (start, end) tuples: highlights
+            that do not depend on the parameters.
+        fixed_overlay : dict, optional
+            Dict mapping names to 1D arrays: lines that do not depend on
+            the parameters, drawn under the overlay.
         """
         super().__init__(
             keys='interactive',
@@ -99,6 +113,10 @@ class TweakCanvas(SceneCanvas):
         # Store overlay intervals
         self._overlay_intervals_dict: Dict[str, List[Tuple[float, float]]] = overlay_intervals or {}
         
+        self._marks = {name: spans for name, spans in (marks or {}).items() if spans}
+        self._fixed_overlay = {name: np.asarray(arr, dtype=np.float32)
+                               for name, arr in (fixed_overlay or {}).items()}
+
         # LOD factors based on data length
         n_points = len(time_axis)
         if n_points > 1000000:
@@ -113,6 +131,8 @@ class TweakCanvas(SceneCanvas):
         # Storage for visuals
         self.original_line: LODLine = None
         self.overlay_lines: Dict[str, LODLine] = {}
+        self.fixed_lines: Dict[str, LODLine] = {}
+        self.mark_highlights: Dict[str, HighlightRegion] = {}
         self.mask_regions: List[DynamicMaskRegions] = []
         self.interval_highlights: Dict[str, HighlightRegion] = {}
         
@@ -141,11 +161,14 @@ class TweakCanvas(SceneCanvas):
         # Create mask regions first (behind everything)
         self._create_mask_regions()
         
+        self._create_marks()
+
         # Create interval highlights (above masks, below lines)
         self._create_interval_highlights()
         
         # Plot data - original first, then overlays on top
         self._plot_original()
+        self._plot_fixed_overlay()
         self._plot_overlays()
         
         self._create_legend()
@@ -214,6 +237,21 @@ class TweakCanvas(SceneCanvas):
                 )
                 self.mask_regions.append(mask_vis)
     
+    def _create_marks(self) -> None:
+        """Highlight the marks, which stay when the parameters change."""
+        for idx, (name, spans) in enumerate(self._marks.items()):
+            self.mark_highlights[name] = HighlightRegion(
+                self.viewbox, spans, color=MARK_COLORS[idx % len(MARK_COLORS)], alpha=0.3)
+
+    def _plot_fixed_overlay(self) -> None:
+        """Plot the lines that stay when the parameters change: thick, between
+        the original and the overlay."""
+        for idx, (name, data) in enumerate(self._fixed_overlay.items()):
+            self.fixed_lines[name] = LODLine(
+                self.viewbox, self.time_axis, data,
+                color=FIXED_COLORS[idx % len(FIXED_COLORS)],
+                width=5., lod_factors=self.lod_factors, order=1500 + idx)
+
     def _create_interval_highlights(self) -> None:
         """Create highlight regions for overlay intervals."""
         # Clear existing interval highlights
@@ -366,6 +404,11 @@ class TweakCanvas(SceneCanvas):
             color = OVERLAY_COLORS[idx % len(OVERLAY_COLORS)]
             legend_items.append((name, color, False))
         
+        for name, color in zip(self._fixed_overlay, itertools.cycle(FIXED_COLORS)):
+            legend_items.append((name, color, False))
+        for name, color in zip(self._marks, itertools.cycle(MARK_COLORS)):
+            legend_items.append((name, color, True))
+
         # Add interval overlays (rectangles)
         for idx, name in enumerate(self._overlay_intervals_dict.keys()):
             color = INTERVAL_COLORS[idx % len(INTERVAL_COLORS)]
@@ -483,7 +526,7 @@ class TweakCanvas(SceneCanvas):
             y_max = max(y_max, float(np.nanmax(visible[valid])))
         
         # All overlay data
-        for data in self._overlay_data_dict.values():
+        for data in [*self._overlay_data_dict.values(), *self._fixed_overlay.values()]:
             overlay_visible = data[start_idx:end_idx]
             valid = np.isfinite(overlay_visible)
             if np.any(valid):
@@ -505,7 +548,7 @@ class TweakCanvas(SceneCanvas):
         """Update LOD for all lines and mask regions."""
         if self.original_line is not None:
             self.original_line.update_for_view(x_min, x_max)
-        for line in self.overlay_lines.values():
+        for line in [*self.overlay_lines.values(), *self.fixed_lines.values()]:
             line.update_for_view(x_min, x_max)
         for mask_vis in self.mask_regions:
             mask_vis.update_for_view(x_min, x_max)
@@ -520,7 +563,8 @@ class TweakCanvas(SceneCanvas):
     def _toggle_intervals(self) -> None:
         """Toggle visibility of interval highlight regions."""
         self.intervals_visible = not self.intervals_visible
-        for highlight in self.interval_highlights.values():
+        for highlight in [*self.interval_highlights.values(),
+                          *self.mark_highlights.values()]:
             highlight.set_visible(self.intervals_visible)
         self.update()
     

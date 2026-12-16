@@ -453,33 +453,16 @@ class ViewerCanvas(SceneCanvas):
         the shown channels, Intervals, or the runs of a boolean array. The
         color is given in `colors` for the name, else that of the layer or
         one of `OVERLAY_COLORS` in turn."""
-        from ..plot._layers import LAYER_COLORS, runs_of
-        from ..eyedata.eyedatadict import REC_LAYERS
-        from . import _intervals_to_axis
-        time = np.asarray(self.time_axis, dtype=np.float64)
-        step = time[-1] - time[-2] if len(time) > 1 else 1.
-        edges = np.append(time, time[-1] + step)
+        from ..plot._layers import LAYER_COLORS
+        from . import _spans_of_marks
         out, i = [], 0
         for name, spec in self._marks_spec:
+            spans = _spans_of_marks(spec, self.time_axis, self.eyedata, self.layer_keys,
+                                    self.sample_index, self.units)
+            default = None
             if isinstance(spec, str):
-                dd = self.eyedata.data
-                if spec in REC_LAYERS:
-                    mask = np.asarray(dd.get_rec_layer(spec), dtype=bool)
-                else:
-                    mask = np.zeros(len(time), dtype=bool)
-                    for k in self.layer_keys:
-                        mask |= np.asarray(dd.get_layer(k, spec), dtype=bool)
                 default = LAYER_COLORS.get(spec)
             elif hasattr(spec, 'intervals'):
-                spans = _intervals_to_axis(spec, self.time_axis, self.sample_index,
-                                           self.units)
-                mask, default = None, None
-            else:
-                mask, default = np.asarray(spec, dtype=bool), None
-            if mask is not None:
-                starts, ends = runs_of(mask)
-                spans = list(zip(edges[starts].tolist(), edges[ends].tolist()))
-            if hasattr(spec, 'intervals'):
                 default = LINE_MARK_COLORS.get(name)
             if default is None:
                 default = OVERLAY_COLORS[i % len(OVERLAY_COLORS)]
