@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING, Optional
 
 import numpy as np
 
-from ..reference import ReferenceLine
+from ._reference import ReferenceLine
 from ..units import _ms_to
 
 if TYPE_CHECKING:

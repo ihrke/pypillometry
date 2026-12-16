@@ -32,7 +32,7 @@ import numpy as np
 from types import SimpleNamespace
 
 from . import _qt
-from ..reference import ReferenceLine
+from ._reference import ReferenceLine
 
 if TYPE_CHECKING:
     from ..eyedata.eyedata import EyeData
@@ -678,7 +678,7 @@ def _line_marks(data, lines, line_check, variables=None,
     """The sets of marks of the reference `lines` (of the shown `variables`
     and `eyes`) and those that are not ok (see `line_check` of `view`)."""
     from ..intervals import Intervals
-    from ..reference import OK
+    from ._reference import OK
     from ._lines import LINES, LINES_OFF
 
     def as_list(x) -> list:

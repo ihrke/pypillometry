@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Optional
 import numpy as np
 from loguru import logger
 
-from ..reference import N_SD, NOT_INTERPOLATED, OFF, OK, THRESHOLD, ReferenceLine
+from ..viewer._reference import N_SD, NOT_INTERPOLATED, OFF, OK, THRESHOLD, ReferenceLine
 from ._annotations import (ANNOTATIONS_FILE, AnnotationsMixin, _from_recording, _read_table,
                            _to_recording, _write_table)
 
@@ -216,7 +216,7 @@ class ReferenceLinesMixin(AnnotationsMixin):
         """
         import pandas as pd
 
-        from ..reference import COLUMNS as CHECKED
+        from ..viewer._reference import COLUMNS as CHECKED
         df = self._read_lines()
         df = df[self._rows(df, subjects, tasks, labels)]
         keys = set(zip(df["subject"], df["task"]))

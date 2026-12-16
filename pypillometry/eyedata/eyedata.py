@@ -1409,7 +1409,7 @@ class EyeData(state.VersionedState):
         >>> d.check_lines([line]).status.tolist()
         ['off']
         """
-        from ..reference import _check_lines
+        from ..viewer._reference import _check_lines
         return _check_lines(self, lines, threshold, n_sd, smooth)
 
     def quality_report(self, thresholds: Optional[dict] = None, eyes: str|list = [],

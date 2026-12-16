@@ -12,7 +12,7 @@ import numpy as np
 if TYPE_CHECKING:
     import pandas as pd
 
-    from .eyedata import EyeData
+    from ..eyedata import EyeData
 
 #: default of `threshold` (%) and `n_sd` of :meth:`pypillometry.EyeData.check_lines`
 THRESHOLD = 5.
