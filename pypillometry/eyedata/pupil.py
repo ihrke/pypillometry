@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, Optional, Tuple, Union
 from dataclasses import replace
 from .history import keephistory
 from .namespace import Namespace
-from .eyedatadict import _without_layer
+from .eyedatadict import ALL_LAYERS, MaskPolicy, _without_layer
 from .pipes import step
 #from .. import convenience
 from ..signal import baseline
@@ -41,6 +41,10 @@ if TYPE_CHECKING:
     from ..signal.spectral import Spectrum
     from ..signal.blinkkink import KinkCheck
 
+
+#: default mask policy of ``blinks_detect_partial()``: all layers but its own and
+#: the transients (the fall and the rise of a partial blink are transients, too)
+_PARTIAL_POLICY = MaskPolicy(ALL_LAYERS, exclude=("partial_blink", "transient"))
 
 #: parameters of the methods of ``blinks_interpolate()`` and their defaults
 _INTERP_DEFAULTS = {
@@ -998,7 +1002,7 @@ class PupilNamespace(Namespace["EyeData"]):
                               z: float=4, scales=(10, 300), smooth: float=5,
                               rate_min="2sd", min_duration: float=10.0,
                               max_duration: float=1000, max_bottom: float=20,
-                              winsize: float=45, level=None, policy="strict",
+                              winsize: float=45, level=None, policy=_PARTIAL_POLICY,
                               inplace=None) -> "EyeData":
         """
         Detect partial blinks: a fast fall followed by a fast rise of the pupil
@@ -1088,10 +1092,15 @@ class PupilNamespace(Namespace["EyeData"]):
             :meth:`~pypillometry.EyeData.local_level` and
             :meth:`~pypillometry.plot.PupilPlots.plot_local_level`); default:
             its defaults
-        policy : str or MaskPolicy
-            masked samples under this policy (default ``"strict"``, so also
-            the blinks) are not part of a partial blink; see
-            :meth:`blinks_detect`
+        policy : str, MaskPolicy or list of str
+            masked samples under this policy are not part of a partial
+            blink (see :class:`~pypillometry.MaskPolicy`). Default: all
+            layers (so also the blinks) except ``"partial_blink"`` and
+            ``"transient"``: the fall and the rise of a partial blink are
+            transients, too, so it is also found after
+            :meth:`mask_transients` (its samples are then in both layers).
+            With ``"strict"``, masked transients are not part of a partial
+            blink. The partial blinks detected before never count.
         inplace : bool or None
             if `True`, make change in-place and return the object;
             if `False`, make and return copy before making changes;

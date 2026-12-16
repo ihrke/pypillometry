@@ -11,6 +11,7 @@
 
 ### Changed behaviour
 
+- `d.pupil.blinks_detect_partial()`: partial blinks are also found where transients are masked (default of `policy`)
 - viewer, `pp.tweak()`: axes with fewer ticks and a larger font
 - viewer: `D` removes the region under the mouse (else the last one); drags shorter than 3 pixels do not select
 

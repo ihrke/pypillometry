@@ -546,6 +546,30 @@ class TestBlinkDetector:
         d = d.pupil.blinks_detect_partial(rate=1e6)
         assert not d.data.get_layer("left_pupil", "partial_blink").any()
 
+    def test_partial_policy(self):
+        """transients and earlier partial blinks do not hide partial blinks"""
+        def partial(d):
+            return d.get_layer_intervals("partial_blink", "left", "pupil",
+                                         units="samples")["left_pupil"].intervals
+        d = self.signal().pupil.blinks_detect()
+        expected = partial(d.pupil.blinks_detect_partial())
+        assert len(expected) == 1
+        t = d.pupil.mask_transients(free_rate="0.2%/ms")      # the dip, too
+        a, b = expected[0]
+        assert t.data.get_layer("left_pupil", "transient")[a:b].any()
+        found = t.pupil.blinks_detect_partial()
+        assert partial(found) == expected
+        assert partial(found.pupil.blinks_detect_partial()) == expected
+        # the transients are not changed
+        np.testing.assert_array_equal(found.data.get_layer("left_pupil", "transient"),
+                                      t.data.get_layer("left_pupil", "transient"))
+        # any other policy: masked transients are not part of a partial blink
+        for policy in ("strict", ["transient"], pp.MaskPolicy("*")):
+            assert partial(t.pupil.blinks_detect_partial(policy=policy)) == []
+        # other layers count by default
+        m = d.set_layer_intervals("user", pp.Intervals([(a, b)], "samples"))
+        assert partial(m.pupil.blinks_detect_partial()) == []
+
     def test_partial_direction(self):
         # short dips are found where they are; upward jumps (plateaus) and
         # the baseline between them are no partial blinks
