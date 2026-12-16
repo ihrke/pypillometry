@@ -6,18 +6,20 @@ pytest.importorskip("vispy")
 import numpy as np
 
 from pypillometry import Intervals
+from pypillometry.viewer._regions import Region
 from pypillometry.viewer import _selections_to_intervals, _intervals_to_axis, _highlight_by_panel
 
 
 class TestViewerSelections(unittest.TestCase):
     def test_seconds(self):
-        res = _selections_to_intervals({"pupil": [(1.0, 2.0)]})
+        res = _selections_to_intervals({"pupil": [Region([(1.0, 2.0)], note="a")]})
         self.assertEqual(res["pupil"].units, "sec")
         self.assertEqual(res["pupil"].intervals, [(1.0, 2.0)])
+        self.assertEqual(list(res["pupil"].event_meta["note"]), ["a"])
 
     def test_sample_index(self):
         """raw arrays without time: selections are sample indices"""
-        res = _selections_to_intervals({"Signal": [(10, 20)]}, sample_index=True)
+        res = _selections_to_intervals({"Signal": [Region([(10, 20)])]}, sample_index=True)
         self.assertEqual(res["Signal"].units, "samples")
         self.assertEqual(res["Signal"].label, "selected_Signal")
 
@@ -75,7 +77,7 @@ class TestViewerUnits(unittest.TestCase):
                                    [(0.5, 1.5)])
 
     def test_selections(self):
-        res = _selections_to_intervals({"pupil": [(1.0, 2.0)]}, units="min")
+        res = _selections_to_intervals({"pupil": [Region([(1.0, 2.0)])]}, units="min")
         self.assertEqual(res["pupil"].units, "min")
         self.assertEqual(res["pupil"].to_units("sec").intervals, [(60.0, 120.0)])
 
@@ -238,6 +240,131 @@ class TestTicks(unittest.TestCase):
         ax.size = (80, 200)
         for lo, hi, label in ((0, 4e-6, "1e-06"), (0, 4, "1"), (0, 4e8, "1e+08")):
             self.assertIn(label, ax.axis.ticker.ticks(lo, hi)[1])
+
+
+class TestRegions(unittest.TestCase):
+    """selected and stored regions: notes, deleting"""
+
+    def canvas(self, regions=()):
+        """the parts of a ViewerCanvas that handle the regions (no window)"""
+        from types import SimpleNamespace
+        from unittest import mock
+        from vispy import scene
+        from pypillometry.viewer.canvas import ViewerCanvas
+        views = []
+        for _ in range(2):
+            view = scene.ViewBox()
+            view.camera = scene.PanZoomCamera(aspect=None)
+            view.size = (100, 50)
+            view.camera.rect = (0, 0, 10, 1)      # 10 pixels per second
+            views.append(view)
+        canvas = SimpleNamespace(
+            viewboxes=views, view_types=["pupil", "x"], selection_regions={},
+            regions=list(regions), _mouse_pos=None, selection_mode=True,
+            selection_drag_start=None, selection_preview=None, eyedata=None,
+            MIN_DRAG=ViewerCanvas.MIN_DRAG, update=lambda: None,
+            _x_axis=None, _overview_x_at=lambda pos: None, _clear_preview=lambda: None,
+            # the plots are next to each other
+            _local_pos=lambda view, pos: np.array([pos[0] - 100 * views.index(view), pos[1]]),
+            _confirm_delete=mock.Mock(return_value=True), _ask_note=mock.Mock())
+        canvas._get_viewbox_at_pos = lambda pos: (
+            int(pos[0] // 100), views[int(pos[0] // 100)], pos[0] % 100 / 10)
+        for name in ("_add_selection_region", "_create_selection_regions", "_region_at",
+                     "_remove_selection", "_edit_note", "get_selections", "on_mouse_press",
+                     "on_mouse_release", "on_mouse_double_click"):
+            setattr(canvas, name, getattr(ViewerCanvas, name).__get__(canvas))
+        canvas._create_selection_regions()
+        return canvas
+
+    def drag(self, canvas, x0, x1):
+        from types import SimpleNamespace
+        canvas.on_mouse_press(SimpleNamespace(button=1, pos=(x0, 10)))
+        canvas.on_mouse_release(SimpleNamespace(button=1, pos=(x1, 10)))
+
+    def double_click(self, canvas, x):
+        from types import SimpleNamespace
+        canvas.on_mouse_double_click(SimpleNamespace(button=1, pos=(x, 10)))
+
+    def test_select(self):
+        c = self.canvas()
+        self.drag(c, 20, 40)
+        self.drag(c, 160, 130)
+        self.drag(c, 50, 52)        # a click
+        sel = _selections_to_intervals(c.get_selections())
+        self.assertEqual(sel["pupil"].intervals, [(2., 4.)])
+        self.assertEqual(sel["x"].intervals, [(3., 6.)])
+        self.assertEqual(list(sel["x"].event_meta["note"]), [""])
+
+    def test_note(self):
+        c = self.canvas()
+        self.drag(c, 20, 40)
+        c._ask_note.return_value = "a note"
+        self.double_click(c, 60)    # no region there
+        c._ask_note.assert_not_called()
+        self.double_click(c, 30)
+        self.assertEqual(c.regions[0].note, "a note")
+        self.assertEqual(list(c.selection_regions["pupil"].text.text), ["a note"])
+        c._ask_note.return_value = None     # cancelled
+        self.double_click(c, 30)
+        self.assertEqual(c.regions[0].note, "a note")
+        c._ask_note.return_value = ""
+        self.double_click(c, 30)
+        self.assertEqual(c.regions[0].note, "")
+        self.assertFalse(c.selection_regions["pupil"].text.visible)
+
+    def test_stored(self):
+        """shown in their plot (or in all), not returned; asks to delete"""
+        one = Region([(1, 2)], plots=("x",), stored=True)
+        both = Region([(3, 4), (6, 7)], plots=("y",), stored=True)
+        c = self.canvas([one, both])
+        self.assertEqual(c.selection_regions["pupil"].regions, [both])
+        self.assertEqual(c.selection_regions["x"].regions, [one, both])
+        self.assertEqual(c.get_selections(), {})
+        c._mouse_pos = (65, 10)
+        c._confirm_delete.return_value = False
+        c._remove_selection()
+        self.assertFalse(both.deleted)
+        c._confirm_delete.return_value = True
+        c._remove_selection()
+        self.assertTrue(both.deleted)
+        self.assertEqual(c.regions, [one])
+        self.assertEqual(c.selection_regions["x"].regions, [one])
+        # never by the key alone
+        c._remove_selection()
+        self.assertFalse(one.deleted)
+
+    def test_locked(self):
+        r = Region([(1, 2)], stored=True, locked=True)
+        c = self.canvas([r])
+        self.double_click(c, 15)
+        c._mouse_pos = (15, 10)
+        c._remove_selection()
+        c._ask_note.assert_not_called()
+        self.assertFalse(r.deleted)
+
+    def test_remove(self):
+        """the region under the mouse, else the last one"""
+        c = self.canvas()
+        for x in (110, 10, 40, 70):
+            self.drag(c, x, x + 10)
+        c._mouse_pos = (45, 10)
+        c._remove_selection()
+        c._mouse_pos = None
+        c._remove_selection()
+        self.assertEqual([r.spans for r in c.regions], [[(1., 2.)], [(1., 2.)]])
+        c._remove_selection()
+        self.assertEqual(list(c.get_selections()), ["x"])
+        c._confirm_delete.assert_not_called()
+
+    def test_overlapping(self):
+        """the region added last; a narrow one also next to it"""
+        from pypillometry.viewer.visuals import SelectionRegion
+        c = self.canvas([Region([(1, 5)]), Region([(2, 3)]), Region([(8, 8.01)])])
+        shown: SelectionRegion = c.selection_regions["pupil"]
+        self.assertIs(shown.region_at(2.5), c.regions[1])
+        self.assertIs(shown.region_at(4), c.regions[0])
+        self.assertIsNone(shown.region_at(8.2))
+        self.assertIs(shown.region_at(8.2, 0.3), c.regions[2])
 
 
 class TestMinMaxDownsample(unittest.TestCase):

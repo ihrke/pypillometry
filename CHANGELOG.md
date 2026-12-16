@@ -6,9 +6,12 @@
 
 - viewer, `pp.tweak()`: a click on the x-axis (or `U`) shows the time in ms, seconds or minutes
 
+- viewer: notes of the selected regions (double click)
+
 ### Changed behaviour
 
 - viewer, `pp.tweak()`: axes with fewer ticks and a larger font
+- viewer: `D` removes the region under the mouse (else the last one); drags shorter than 3 pixels do not select
 
 ### Fixed
 

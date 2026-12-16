@@ -11,6 +11,7 @@ from .visuals import (LODLine, LODBand, DynamicMaskRegions, DynamicEventMarkers,
                       _AxisWidget, _TimeAxisWidget,
                       _share_fonts, layer_lane_colors)
 from .navigation import NavigationHandler
+from ._regions import Region
 from . import _qt
 from ..units import _ms_to
 
@@ -74,7 +75,7 @@ class ViewerCanvas(SceneCanvas):
                  sample_index=False, show_layers=False, layers_kw=None,
                  overlay_arrays=None, colors=None, show_bands=True,
                  overlay_behind=None, show_overview=True, marks=None,
-                 units="sec") -> None:
+                 units="sec", regions=None) -> None:
         """Initialize the viewer canvas.
         
         Parameters
@@ -133,6 +134,8 @@ class ViewerCanvas(SceneCanvas):
             Sets of marks (see `view`, checked by `_check_marks`): `spec`
             is a layer name, Intervals or a boolean array; shown as lanes
             in a strip above the plots and in the overview band.
+        regions : list of Region, optional
+            regions shown as selected from the start (in `units`)
         """
         self.mode = mode
         
@@ -236,9 +239,10 @@ class ViewerCanvas(SceneCanvas):
         
         # Selection mode state
         self.selection_mode = False
-        self.selection_drag_start = None  # (viewbox_idx, x_time) or None
+        self.selection_drag_start = None  # (viewbox_idx, x_time, viewbox, position) or None
         self.selection_preview = None  # Temporary preview rectangle
         self.selection_regions: Dict[str, SelectionRegion] = {}  # var_type -> SelectionRegion
+        self.regions: List[Region] = list(regions or [])   # in the order they were added
         
         # Y-axis zoom state
         self.manual_y_ranges: Dict[int, tuple] = {}  # {vb_idx: (y_min, y_max)} for manual Y ranges
@@ -1375,7 +1379,7 @@ class ViewerCanvas(SceneCanvas):
                 list(self.eyedata.events.labels), show_labels=False)
             markers.set_visible(self.events_visible)
             self.event_markers.append(markers)
-        self.selection_regions['layers'] = SelectionRegion(viewbox)
+        self._add_selection_region('layers', viewbox)
         if self.highlight is not None:
             from . import _highlight_by_panel, _intervals_to_axis
             iv = _highlight_by_panel(self.highlight, ['layers']).get('layers')
@@ -1559,7 +1563,15 @@ class ViewerCanvas(SceneCanvas):
     def _create_selection_regions(self) -> None:
         """Create SelectionRegion visual for each viewbox."""
         for viewbox, var_type in zip(self.viewboxes, self.view_types):
-            self.selection_regions[var_type] = SelectionRegion(viewbox)
+            self._add_selection_region(var_type, viewbox)
+
+    def _add_selection_region(self, var_type: str, viewbox) -> None:
+        """Create the SelectionRegion of a plot, with the regions shown in it."""
+        shown = self.selection_regions[var_type] = SelectionRegion(viewbox)
+        plots = [v for v in self.view_types if v != 'layers']
+        for region in self.regions:
+            if region.shown_in(var_type, plots):
+                shown.add(region)
     
     def _create_highlight_regions(self) -> None:
         """Create highlight regions from the highlight parameter."""
@@ -1809,6 +1821,9 @@ class ViewerCanvas(SceneCanvas):
         except Exception:
             pass
     
+    #: shortest drag (pixels) that selects a region
+    MIN_DRAG = 3
+
     def _start_selection_mode(self) -> None:
         """Enter selection mode - cursor becomes crosshair."""
         self.selection_mode = True
@@ -1836,24 +1851,71 @@ class ViewerCanvas(SceneCanvas):
             self.selection_preview.parent = None
             self.selection_preview = None
     
-    def _remove_last_selection(self) -> bool:
-        """Remove the last selection from the most recently modified viewbox."""
-        # Try to remove from the viewbox that had the last selection
-        for var_type in reversed(self.view_types):
-            region = self.selection_regions.get(var_type)
-            if region and region.intervals:
-                region.remove_last()
-                self.update()
-                return True
-        return False
+    def _region_at(self, canvas_pos) -> Optional[Region]:
+        """The selected region at `canvas_pos` (or at most 3 pixels from it)."""
+        if canvas_pos is None:
+            return None
+        for viewbox, var_type in zip(self.viewboxes, self.view_types):
+            x, y = self._local_pos(viewbox, canvas_pos)
+            w, h = viewbox.size
+            if 0 <= x < w and 0 <= y < h and var_type in self.selection_regions:
+                rect = viewbox.camera.rect
+                return self.selection_regions[var_type].region_at(
+                    rect.left + x / w * rect.width, 3 * rect.width / w)
+        return None
+
+    def _remove_selection(self) -> None:
+        """Remove the region under the mouse (a stored one after asking), or
+        the last one selected if there is none (D key)."""
+        region = self._region_at(self._mouse_pos)
+        if region is None:
+            region = next((r for r in reversed(self.regions) if not r.stored), None)
+        if region is None or region.locked:
+            return
+        if region.stored and not self._confirm_delete(region):
+            return
+        region.deleted = True
+        self.regions.remove(region)
+        for shown in self.selection_regions.values():
+            shown.remove(region)
+        self.update()
+
+    def _confirm_delete(self, region: Region) -> bool:
+        """Ask whether to delete the stored annotation `region`."""
+        QMessageBox = _qt.qt("QtWidgets").QMessageBox
+        note = f"\n\n{region.note}" if region.note else ""
+        button = QMessageBox.question(
+            self.native, "Delete annotation", f"Delete this stored annotation?{note}")
+        return button == QMessageBox.StandardButton.Yes
+
+    def _ask_note(self, note: str) -> Optional[str]:
+        """Let the user edit a note; None if cancelled."""
+        widgets = _qt.qt("QtWidgets")
+        text, ok = widgets.QInputDialog.getText(
+            self.native, "Note", "Note (empty: none):",
+            widgets.QLineEdit.EchoMode.Normal, note)
+        return text.strip() if ok else None
+
+    def _edit_note(self, region: Region) -> None:
+        """Edit the note of a region."""
+        if region.locked:
+            return
+        note = self._ask_note(region.note)
+        if note is None:
+            return
+        region.note = note
+        for shown in self.selection_regions.values():
+            if region in shown.regions:
+                shown.update()
+        self.update()
     
-    def get_selections(self) -> dict[str, list[tuple[float, float]]]:
-        """Get all selections as dict of var_type -> list of (start, end) tuples
-        in the units of the axis."""
+    def get_selections(self) -> dict[str, List[Region]]:
+        """The regions selected in the viewer (not those stored before) by
+        plot, in the units of the axis."""
         result = {}
-        for var_type, region in self.selection_regions.items():
-            if region.intervals:
-                result[var_type] = region.get_intervals()
+        for region in self.regions:
+            if not region.stored:
+                result.setdefault(region.plots[0], []).append(region)
         return result
     
     def on_mouse_press(self, event) -> None:
@@ -1884,17 +1946,21 @@ class ViewerCanvas(SceneCanvas):
             return
         
         # Start drag
-        self.selection_drag_start = (vb_idx, x_time, viewbox)
+        self.selection_drag_start = (vb_idx, x_time, viewbox, canvas_pos)
         name = getattr(self.eyedata, "name", "Arrays") if self.eyedata else "Arrays"
         self.title = f'Viewer - {name} [Drag to select...]'
     
     def on_mouse_double_click(self, event) -> None:
-        """Handle double clicks (the second press of two fast ones): on the
-        x-axis as a click."""
+        """Handle double clicks: on a selected region, edit its note; on
+        the x-axis, as a click (the second one of two fast clicks)."""
         if event.button != 1:
             return
         if self._x_axis is not None and self._x_axis.contains(self, event.pos):
             self._x_axis.cycle_units()
+            return
+        region = self._region_at(event.pos)
+        if region is not None:
+            self._edit_note(region)
 
     def on_mouse_move(self, event) -> None:
         """Handle mouse move events for selection preview and position tracking."""
@@ -1906,7 +1972,7 @@ class ViewerCanvas(SceneCanvas):
         
         # Get current position
         canvas_pos = event.pos
-        start_vb_idx, start_x, start_viewbox = self.selection_drag_start
+        start_vb_idx, start_x, start_viewbox, start_pos = self.selection_drag_start
         
         # Get current x in data space (use the same viewbox as start)
         vb_idx, viewbox, current_x = self._get_viewbox_at_pos(canvas_pos)
@@ -1928,7 +1994,7 @@ class ViewerCanvas(SceneCanvas):
         
         # Get end position
         canvas_pos = event.pos
-        start_vb_idx, start_x, start_viewbox = self.selection_drag_start
+        start_vb_idx, start_x, start_viewbox, start_pos = self.selection_drag_start
         vb_idx, viewbox, end_x = self._get_viewbox_at_pos(canvas_pos)
         
         # Clear preview
@@ -1941,11 +2007,13 @@ class ViewerCanvas(SceneCanvas):
             self.title = f'Viewer - {name} [SELECTION MODE - drag to select region]'
             return
         
-        # Add selection - any drag counts, no minimum
+        # Add selection (a click, e.g. of a double click, is not a drag)
         var_type = self.view_types[start_vb_idx]
-        region = self.selection_regions.get(var_type)
-        if region and start_x != end_x:
-            region.add_interval(start_x, end_x)
+        shown = self.selection_regions.get(var_type)
+        if shown and start_x != end_x and abs(canvas_pos[0] - start_pos[0]) >= self.MIN_DRAG:
+            region = Region([(min(start_x, end_x), max(start_x, end_x))], plots=(var_type,))
+            self.regions.append(region)
+            shown.add(region)
         
         # Reset for next selection
         self.selection_drag_start = None
@@ -2087,7 +2155,8 @@ class ViewerCanvas(SceneCanvas):
 <h3>Selection</h3>
 <table>
 <tr><td><b>S</b></td><td>Enter/exit selection mode (drag to select)</td></tr>
-<tr><td><b>D  or  Backspace</b></td><td>Remove last selection</td></tr>
+<tr><td><b>Double click</b></td><td>Add or edit the note of the region</td></tr>
+<tr><td><b>D  or  Backspace</b></td><td>Remove the region under the mouse, else the last one selected</td></tr>
 </table>
 
 <h3>Other</h3>
@@ -2168,9 +2237,9 @@ class ViewerCanvas(SceneCanvas):
                 self._start_selection_mode()
             return
         
-        # Remove last selection with 'd' or Backspace
+        # Remove a selection with 'd' or Backspace
         if key in ['d', 'D', 'Backspace']:
-            self._remove_last_selection()
+            self._remove_selection()
             return
         
         # Escape exits selection mode (or closes if not in selection mode)
