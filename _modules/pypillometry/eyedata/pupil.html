@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>pypillometry.eyedata.pupil &#8212; pypillometry v2.4.2</title>
+    <title>pypillometry.eyedata.pupil &#8212; pypillometry v2.4.3</title>
   
   
   
@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../../_static/documentation_options.js?v=25a7beca"></script>
+    <script src="../../../_static/documentation_options.js?v=81df3ad3"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -414,7 +414,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v2.4.2" />
+  <meta name="docsearch:version" content="v2.4.3" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -812,7 +812,7 @@ window.runMermaid = runMermaid;</script>
 <span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">replace</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.history</span><span class="w"> </span><span class="kn">import</span> <span class="n">keephistory</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.namespace</span><span class="w"> </span><span class="kn">import</span> <span class="n">Namespace</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">.eyedatadict</span><span class="w"> </span><span class="kn">import</span> <span class="n">_without_layer</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.eyedatadict</span><span class="w"> </span><span class="kn">import</span> <span class="n">ALL_LAYERS</span><span class="p">,</span> <span class="n">MaskPolicy</span><span class="p">,</span> <span class="n">_without_layer</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.pipes</span><span class="w"> </span><span class="kn">import</span> <span class="n">step</span>
 <span class="c1">#from .. import convenience</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">..signal</span><span class="w"> </span><span class="kn">import</span> <span class="n">baseline</span>
@@ -842,6 +842,10 @@ window.runMermaid = runMermaid;</script>
     <span class="kn">from</span><span class="w"> </span><span class="nn">..signal.spectral</span><span class="w"> </span><span class="kn">import</span> <span class="n">Spectrum</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">..signal.blinkkink</span><span class="w"> </span><span class="kn">import</span> <span class="n">KinkCheck</span>
 
+
+<span class="c1">#: default mask policy of ``blinks_detect_partial()``: all layers but its own and</span>
+<span class="c1">#: the transients (the fall and the rise of a partial blink are transients, too)</span>
+<span class="n">_PARTIAL_POLICY</span> <span class="o">=</span> <span class="n">MaskPolicy</span><span class="p">(</span><span class="n">ALL_LAYERS</span><span class="p">,</span> <span class="n">exclude</span><span class="o">=</span><span class="p">(</span><span class="s2">"partial_blink"</span><span class="p">,</span> <span class="s2">"transient"</span><span class="p">))</span>
 
 <span class="c1">#: parameters of the methods of ``blinks_interpolate()`` and their defaults</span>
 <span class="n">_INTERP_DEFAULTS</span> <span class="o">=</span> <span class="p">{</span>
@@ -1815,7 +1819,7 @@ window.runMermaid = runMermaid;</script>
                               <span class="n">z</span><span class="p">:</span> <span class="nb">float</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">scales</span><span class="o">=</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">300</span><span class="p">),</span> <span class="n">smooth</span><span class="p">:</span> <span class="nb">float</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span>
                               <span class="n">rate_min</span><span class="o">=</span><span class="s2">"2sd"</span><span class="p">,</span> <span class="n">min_duration</span><span class="p">:</span> <span class="nb">float</span><span class="o">=</span><span class="mf">10.0</span><span class="p">,</span>
                               <span class="n">max_duration</span><span class="p">:</span> <span class="nb">float</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span> <span class="n">max_bottom</span><span class="p">:</span> <span class="nb">float</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span>
-                              <span class="n">winsize</span><span class="p">:</span> <span class="nb">float</span><span class="o">=</span><span class="mi">45</span><span class="p">,</span> <span class="n">level</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">policy</span><span class="o">=</span><span class="s2">"strict"</span><span class="p">,</span>
+                              <span class="n">winsize</span><span class="p">:</span> <span class="nb">float</span><span class="o">=</span><span class="mi">45</span><span class="p">,</span> <span class="n">level</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">policy</span><span class="o">=</span><span class="n">_PARTIAL_POLICY</span><span class="p">,</span>
                               <span class="n">inplace</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"EyeData"</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Detect partial blinks: a fast fall followed by a fast rise of the pupil</span>
@@ -1905,10 +1909,15 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">            :meth:`~pypillometry.EyeData.local_level` and</span>
 <span class="sd">            :meth:`~pypillometry.plot.PupilPlots.plot_local_level`); default:</span>
 <span class="sd">            its defaults</span>
-<span class="sd">        policy : str or MaskPolicy</span>
-<span class="sd">            masked samples under this policy (default ``"strict"``, so also</span>
-<span class="sd">            the blinks) are not part of a partial blink; see</span>
-<span class="sd">            :meth:`blinks_detect`</span>
+<span class="sd">        policy : str, MaskPolicy or list of str</span>
+<span class="sd">            masked samples under this policy are not part of a partial</span>
+<span class="sd">            blink (see :class:`~pypillometry.MaskPolicy`). Default: all</span>
+<span class="sd">            layers (so also the blinks) except ``"partial_blink"`` and</span>
+<span class="sd">            ``"transient"``: the fall and the rise of a partial blink are</span>
+<span class="sd">            transients, too, so it is also found after</span>
+<span class="sd">            :meth:`mask_transients` (its samples are then in both layers).</span>
+<span class="sd">            With ``"strict"``, masked transients are not part of a partial</span>
+<span class="sd">            blink. The partial blinks detected before never count.</span>
 <span class="sd">        inplace : bool or None</span>
 <span class="sd">            if `True`, make change in-place and return the object;</span>
 <span class="sd">            if `False`, make and return copy before making changes;</span>
@@ -2354,7 +2363,7 @@ window.runMermaid = runMermaid;</script>
     <span class="nd">@step</span>
     <span class="nd">@keephistory</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">blinks_couple_eyes</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">eyes</span><span class="o">=</span><span class="p">(</span><span class="s2">"left"</span><span class="p">,</span> <span class="s2">"right"</span><span class="p">),</span> <span class="n">tolerance</span><span class="p">:</span> <span class="nb">float</span><span class="o">=</span><span class="mi">50</span><span class="p">,</span>
-                           <span class="n">unpaired</span><span class="p">:</span> <span class="nb">str</span><span class="o">=</span><span class="s2">"copy"</span><span class="p">,</span> <span class="n">max_shift</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                           <span class="n">unpaired</span><span class="p">:</span> <span class="nb">str</span><span class="o">=</span><span class="s2">"copy"</span><span class="p">,</span> <span class="n">max_shift</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">layers</span><span class="o">=</span><span class="s2">"blink"</span><span class="p">,</span>
                            <span class="n">inplace</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"EyeData"</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Mask each blink in both eyes.</span>
@@ -2384,6 +2393,14 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        excluded periods, and blinks that overlap after coupling are</span>
 <span class="sd">        merged.</span>
 
+<span class="sd">        With `layers`, the partial blinks (:meth:`blinks_detect_partial`)</span>
+<span class="sd">        are coupled in the same way, separately from the blinks: they stay</span>
+<span class="sd">        in the ``"partial_blink"`` layer, also in the other eye. Blinks</span>
+<span class="sd">        take precedence: samples that are a blink of an eye (after the</span>
+<span class="sd">        blinks are coupled, if they are) are not a partial blink of it, so</span>
+<span class="sd">        next to a blink only the rest of the other eye's partial blink is</span>
+<span class="sd">        copied.</span>
+
 <span class="sd">        Run it after the blinks have their final extent (e.g., after</span>
 <span class="sd">        :meth:`blinks_extend_adaptive`) and before they are interpolated.</span>
 <span class="sd">        Both eyes must have pupil data without interpolated samples.</span>
@@ -2402,6 +2419,10 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">            pairs where the start or the end of one eye's blinks would move</span>
 <span class="sd">            by more than this (in ms, or with units) are left as they are;</span>
 <span class="sd">            None (default): no limit</span>
+<span class="sd">        layers : str or list of str</span>
+<span class="sd">            what to couple: ``"blink"`` (default), ``"partial_blink"`` or</span>
+<span class="sd">            both (``["blink", "partial_blink"]``; blinks are always coupled</span>
+<span class="sd">            first)</span>
 <span class="sd">        inplace : bool or None</span>
 <span class="sd">            if `True`, make change in-place and return the object</span>
 <span class="sd">            if `False`, make and return copy before making changes</span>
@@ -2415,10 +2436,16 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        Examples</span>
 <span class="sd">        --------</span>
 <span class="sd">        &gt;&gt;&gt; d = d.pupil.blinks_detect().pupil.blinks_couple_eyes()  # doctest: +SKIP</span>
+<span class="sd">        &gt;&gt;&gt; d = d.pupil.blinks_detect_partial()  # doctest: +SKIP</span>
+<span class="sd">        &gt;&gt;&gt; d = d.pupil.blinks_couple_eyes(layers="partial_blink")  # doctest: +SKIP</span>
 <span class="sd">        """</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_d</span><span class="o">.</span><span class="n">_require</span><span class="p">(</span><span class="s2">"pupil"</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">unpaired</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"copy"</span><span class="p">,</span> <span class="s2">"keep"</span><span class="p">):</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"unpaired must be 'copy' or 'keep', got </span><span class="si">{</span><span class="n">unpaired</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="n">layers</span> <span class="o">=</span> <span class="p">[</span><span class="n">layers</span><span class="p">]</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">layers</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">else</span> <span class="nb">list</span><span class="p">(</span><span class="n">layers</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">layers</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">set</span><span class="p">(</span><span class="n">layers</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="p">{</span><span class="s2">"blink"</span><span class="p">,</span> <span class="s2">"partial_blink"</span><span class="p">}:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"layers must be 'blink', 'partial_blink' or both, "</span>
+                             <span class="sa">f</span><span class="s2">"got </span><span class="si">{</span><span class="n">layers</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
         <span class="n">eyes</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">eyes</span><span class="p">)</span>
         <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">eyes</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">2</span> <span class="ow">or</span> <span class="n">eyes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="n">eyes</span><span class="p">[</span><span class="mi">1</span><span class="p">]:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"eyes must be two different eyes, got </span><span class="si">{</span><span class="n">eyes</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
@@ -2434,17 +2461,30 @@ window.runMermaid = runMermaid;</script>
         <span class="n">tol</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">_samples</span><span class="p">(</span><span class="n">tolerance</span><span class="p">,</span> <span class="n">rounding</span><span class="o">=</span><span class="s2">"nearest"</span><span class="p">)</span>
         <span class="n">shift</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">max_shift</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">obj</span><span class="o">.</span><span class="n">_samples</span><span class="p">(</span><span class="n">max_shift</span><span class="p">,</span> <span class="n">rounding</span><span class="o">=</span><span class="s2">"nearest"</span><span class="p">)</span>
 
-        <span class="n">blinks</span><span class="p">,</span> <span class="n">inblink</span><span class="p">,</span> <span class="n">free</span> <span class="o">=</span> <span class="p">{},</span> <span class="p">{},</span> <span class="p">{}</span>
+        <span class="k">for</span> <span class="n">layer</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"blink"</span><span class="p">,</span> <span class="s2">"partial_blink"</span><span class="p">):</span>    <span class="c1"># the blinks first</span>
+            <span class="k">if</span> <span class="n">layer</span> <span class="ow">in</span> <span class="n">layers</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_couple_layer</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="n">layer</span><span class="p">,</span> <span class="n">eyes</span><span class="p">,</span> <span class="n">tol</span><span class="p">,</span> <span class="n">shift</span><span class="p">,</span> <span class="n">unpaired</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">obj</span></div>
+
+
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_couple_layer</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="n">layer</span><span class="p">,</span> <span class="n">eyes</span><span class="p">,</span> <span class="n">tol</span><span class="p">,</span> <span class="n">shift</span><span class="p">,</span> <span class="n">unpaired</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Couple the runs of `layer` (``"blink"`` or ``"partial_blink"``) of the</span>
+<span class="sd">        two `eyes` of `obj` in place (see :meth:`blinks_couple_eyes`; `tol` and</span>
+<span class="sd">        `shift` in samples)."""</span>
+        <span class="n">name</span> <span class="o">=</span> <span class="n">layer</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"_"</span><span class="p">,</span> <span class="s2">" "</span><span class="p">)</span> <span class="o">+</span> <span class="s2">"s"</span>
+        <span class="n">blinks</span><span class="p">,</span> <span class="n">own_mask</span><span class="p">,</span> <span class="n">blink_mask</span><span class="p">,</span> <span class="n">free</span> <span class="o">=</span> <span class="p">{},</span> <span class="p">{},</span> <span class="p">{},</span> <span class="p">{}</span>
         <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">eyes</span><span class="p">:</span>
             <span class="n">key</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">_pupil"</span>
-            <span class="n">iv</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">get_blinks</span><span class="p">(</span><span class="n">e</span><span class="p">,</span> <span class="s2">"pupil"</span><span class="p">,</span> <span class="n">units</span><span class="o">=</span><span class="s2">"samples"</span><span class="p">)[</span><span class="n">key</span><span class="p">]</span>
+            <span class="n">iv</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">get_layer_intervals</span><span class="p">(</span><span class="n">layer</span><span class="p">,</span> <span class="n">e</span><span class="p">,</span> <span class="s2">"pupil"</span><span class="p">,</span> <span class="n">units</span><span class="o">=</span><span class="s2">"samples"</span><span class="p">)[</span><span class="n">key</span><span class="p">]</span>
             <span class="n">bl</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([(</span><span class="nb">int</span><span class="p">(</span><span class="n">s</span><span class="p">),</span> <span class="nb">int</span><span class="p">(</span><span class="n">t</span><span class="p">))</span> <span class="k">for</span> <span class="n">s</span><span class="p">,</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">iv</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
             <span class="n">blinks</span><span class="p">[</span><span class="n">e</span><span class="p">]</span> <span class="o">=</span> <span class="n">bl</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="n">bl</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">],</span> <span class="n">kind</span><span class="o">=</span><span class="s2">"stable"</span><span class="p">)]</span>
-            <span class="n">inblink</span><span class="p">[</span><span class="n">e</span><span class="p">]</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get_layer</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="s2">"blink"</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">bool</span><span class="p">)</span>
+            <span class="n">own_mask</span><span class="p">[</span><span class="n">e</span><span class="p">]</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get_layer</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">layer</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">bool</span><span class="p">)</span>
+            <span class="n">blink_mask</span><span class="p">[</span><span class="n">e</span><span class="p">]</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get_layer</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="s2">"blink"</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">bool</span><span class="p">)</span>
             <span class="n">raw</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="n">key</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
             <span class="n">gap</span> <span class="o">=</span> <span class="o">~</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">raw</span><span class="p">)</span> <span class="o">|</span> <span class="p">(</span><span class="n">raw</span> <span class="o">==</span> <span class="mi">0</span><span class="p">)</span>
             <span class="c1"># cumulative count of missing samples that are not blinks</span>
-            <span class="n">free</span><span class="p">[</span><span class="n">e</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">r_</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">cumsum</span><span class="p">(</span><span class="n">gap</span> <span class="o">&amp;</span> <span class="o">~</span><span class="n">inblink</span><span class="p">[</span><span class="n">e</span><span class="p">])]</span>
+            <span class="n">free</span><span class="p">[</span><span class="n">e</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">r_</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">cumsum</span><span class="p">(</span><span class="n">gap</span> <span class="o">&amp;</span> <span class="o">~</span><span class="n">own_mask</span><span class="p">[</span><span class="n">e</span><span class="p">]</span> <span class="o">&amp;</span> <span class="o">~</span><span class="n">blink_mask</span><span class="p">[</span><span class="n">e</span><span class="p">])]</span>
 
         <span class="k">def</span><span class="w"> </span><span class="nf">fits</span><span class="p">(</span><span class="n">e</span><span class="p">,</span> <span class="n">s</span><span class="p">,</span> <span class="n">t</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
 <span class="w">            </span><span class="sd">"""True if [s, t) has no missing samples of `e` that are not blinks"""</span>
@@ -2482,18 +2522,17 @@ window.runMermaid = runMermaid;</script>
         <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">eyes</span><span class="p">:</span>
             <span class="n">key</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">_pupil"</span>
             <span class="n">mask</span> <span class="o">=</span> <span class="n">Intervals</span><span class="p">(</span><span class="n">new</span><span class="p">[</span><span class="n">e</span><span class="p">],</span> <span class="s2">"samples"</span><span class="p">)</span><span class="o">.</span><span class="n">to_mask</span><span class="p">(</span><span class="n">obj</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">bool</span><span class="p">)</span> <span class="o">&amp;</span> <span class="o">~</span><span class="n">excl</span>
-            <span class="n">obj</span><span class="o">.</span><span class="n">set_blinks</span><span class="p">(</span><span class="n">Intervals</span><span class="p">(</span><span class="n">Intervals</span><span class="o">.</span><span class="n">from_mask</span><span class="p">(</span><span class="n">mask</span><span class="p">)</span><span class="o">.</span><span class="n">intervals</span><span class="p">,</span> <span class="s2">"samples"</span><span class="p">,</span>
-                                     <span class="n">label</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">_blinks"</span><span class="p">),</span> <span class="n">eyes</span><span class="o">=</span><span class="p">[</span><span class="n">e</span><span class="p">],</span> <span class="n">variables</span><span class="o">=</span><span class="p">[</span><span class="s2">"pupil"</span><span class="p">])</span>
+            <span class="k">if</span> <span class="n">layer</span> <span class="o">!=</span> <span class="s2">"blink"</span><span class="p">:</span>        <span class="c1"># blinks take precedence</span>
+                <span class="n">mask</span> <span class="o">&amp;=</span> <span class="o">~</span><span class="n">blink_mask</span><span class="p">[</span><span class="n">e</span><span class="p">]</span>
+            <span class="n">obj</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">set_layer</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">layer</span><span class="p">,</span> <span class="n">mask</span><span class="p">,</span> <span class="n">replace</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
             <span class="n">c</span> <span class="o">=</span> <span class="n">counts</span><span class="p">[</span><span class="n">e</span><span class="p">]</span>
-            <span class="n">added</span> <span class="o">=</span> <span class="nb">int</span><span class="p">((</span><span class="n">mask</span> <span class="o">&amp;</span> <span class="o">~</span><span class="n">inblink</span><span class="p">[</span><span class="n">e</span><span class="p">])</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span>
-            <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">c</span><span class="p">[</span><span class="s1">'paired'</span><span class="p">]</span><span class="si">}</span><span class="s2"> pairs coupled, </span><span class="si">{</span><span class="n">c</span><span class="p">[</span><span class="s1">'copied'</span><span class="p">]</span><span class="si">}</span><span class="s2"> blinks copied "</span>
+            <span class="n">added</span> <span class="o">=</span> <span class="nb">int</span><span class="p">((</span><span class="n">mask</span> <span class="o">&amp;</span> <span class="o">~</span><span class="n">own_mask</span><span class="p">[</span><span class="n">e</span><span class="p">])</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">c</span><span class="p">[</span><span class="s1">'paired'</span><span class="p">]</span><span class="si">}</span><span class="s2"> pairs of </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> coupled, </span><span class="si">{</span><span class="n">c</span><span class="p">[</span><span class="s1">'copied'</span><span class="p">]</span><span class="si">}</span><span class="s2"> copied "</span>
                         <span class="sa">f</span><span class="s2">"from the other eye; </span><span class="si">{</span><span class="n">added</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">1000</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">obj</span><span class="o">.</span><span class="n">fs</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> ms added"</span>
                         <span class="o">+</span> <span class="p">(</span><span class="sa">f</span><span class="s2">"; </span><span class="si">{</span><span class="n">c</span><span class="p">[</span><span class="s1">'gap'</span><span class="p">]</span><span class="si">}</span><span class="s2"> not extended or copied (missing samples of this "</span>
                            <span class="s2">"eye that are not blinks)"</span> <span class="k">if</span> <span class="n">c</span><span class="p">[</span><span class="s2">"gap"</span><span class="p">]</span> <span class="k">else</span> <span class="s2">""</span><span class="p">)</span>
                         <span class="o">+</span> <span class="p">(</span><span class="sa">f</span><span class="s2">"; </span><span class="si">{</span><span class="n">c</span><span class="p">[</span><span class="s1">'shift'</span><span class="p">]</span><span class="si">}</span><span class="s2"> pairs left as they were (more than max_shift)"</span>
                            <span class="k">if</span> <span class="n">c</span><span class="p">[</span><span class="s2">"shift"</span><span class="p">]</span> <span class="k">else</span> <span class="s2">""</span><span class="p">))</span>
-        <span class="k">return</span> <span class="n">obj</span></div>
-
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_window</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">obj</span><span class="p">,</span> <span class="n">window</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""`window` (ms) as `(before, after)` in samples"""</span>

@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>pypillometry.signal.baseline &#8212; pypillometry v2.4.2</title>
+    <title>pypillometry.signal.baseline &#8212; pypillometry v2.4.3</title>
   
   
   
@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../../_static/documentation_options.js?v=25a7beca"></script>
+    <script src="../../../_static/documentation_options.js?v=81df3ad3"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -414,7 +414,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v2.4.2" />
+  <meta name="docsearch:version" content="v2.4.3" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -1126,7 +1126,7 @@ window.runMermaid = runMermaid;</script>
     <span class="c1">## variational optimization</span>
     <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"Optimizing Stan model"</span><span class="p">)</span>    
     <span class="n">opt</span><span class="o">=</span><span class="n">sm</span><span class="o">.</span><span class="n">variational</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="n">data</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="n">seed</span><span class="p">)</span>
-    <span class="n">vbc</span><span class="o">=</span><span class="n">opt</span><span class="o">.</span><span class="n">stan_variable</span><span class="p">(</span><span class="s2">"coef"</span><span class="p">)</span><span class="c1">#, mean=True)</span>
+    <span class="n">vbc</span><span class="o">=</span><span class="n">opt</span><span class="o">.</span><span class="n">stan_variable</span><span class="p">(</span><span class="s2">"coef"</span><span class="p">,</span> <span class="n">mean</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
     <span class="n">meansigvb</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">B</span><span class="p">,</span> <span class="n">vbc</span><span class="p">)</span>
     
     <span class="c1">## PRF model</span>
@@ -1168,7 +1168,7 @@ window.runMermaid = runMermaid;</script>
     <span class="c1">##  variational optimization</span>
     <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"Optimizing 2nd Stan model"</span><span class="p">)</span>
     <span class="n">opt</span><span class="o">=</span><span class="n">sm</span><span class="o">.</span><span class="n">variational</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="n">data2</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="n">seed</span><span class="p">)</span>
-    <span class="n">vbc2</span><span class="o">=</span><span class="n">opt</span><span class="o">.</span><span class="n">stan_variable</span><span class="p">(</span><span class="s2">"coef"</span><span class="p">)</span><span class="c1">#, mean=True)</span>
+    <span class="n">vbc2</span><span class="o">=</span><span class="n">opt</span><span class="o">.</span><span class="n">stan_variable</span><span class="p">(</span><span class="s2">"coef"</span><span class="p">,</span> <span class="n">mean</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
     <span class="n">meansigvb2</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">B2</span><span class="p">,</span> <span class="n">vbc2</span><span class="p">)</span>  
     
     <span class="k">return</span> <span class="n">txd</span><span class="p">,(</span><span class="n">syd</span><span class="o">*</span><span class="n">sysd</span><span class="p">)</span><span class="o">+</span><span class="n">symean</span><span class="p">,(</span><span class="n">meansigvb2</span><span class="o">*</span><span class="n">sysd</span><span class="p">)</span><span class="o">+</span><span class="n">symean</span><span class="p">,</span> <span class="p">(</span><span class="n">meansigvb</span><span class="o">*</span><span class="n">sysd</span><span class="p">)</span><span class="o">+</span><span class="n">symean</span></div>
