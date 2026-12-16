@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- viewer, `pp.tweak()`: a click on the x-axis (or `U`) shows the time in ms, seconds or minutes
+
+- viewer: notes of the selected regions (double click)
+- annotations of datasets: notes (`ds.annotate(note=...)`, column `note`)
+- `ds.view()`, `dsp.view()`: the stored annotations are shown as regions; their notes can be changed and they can be deleted (`D`)
+
+### Changed behaviour
+
+- viewer, `pp.tweak()`: axes with fewer ticks and a larger font
+- viewer: `D` removes the region under the mouse (else the last one); drags shorter than 3 pixels do not select
+
+### Fixed
+
+- viewer with `units="ms"`: the x-axis was labelled "Sample" in some recordings, and large numbers were rounded
+
 ## 2.4.2 (2026-12-15)
 
 ### Added

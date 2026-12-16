@@ -136,7 +136,7 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
          show_layers=False, layers_kw=None,
          show_bands=True, overlay_behind=None,
          show_overview=True, marks=None,
-         units="sec") -> Optional[Dict[str, 'Intervals']]:
+         units="sec", _regions=None) -> Optional[Dict[str, 'Intervals']]:
     """View eye-tracking data or numpy arrays with GPU-accelerated rendering.
     
     Opens an interactive viewer window using VisPy for fast GPU-based
@@ -330,7 +330,9 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
         If regions were selected (``S`` key, then drag with the left mouse
         button), returns a dict mapping plot key (same keys as for
         `highlight`) to :class:`~pypillometry.Intervals` objects containing
-        the selected regions in `units`; for raw arrays without
+        the selected regions in `units`, with the notes of the regions
+        (double click on a region) in ``event_meta["note"]`` (empty
+        without a note); for raw arrays without
         `time` the values are sample indices (``units="samples"``). Returns None
         if no selections were made.
     
@@ -369,9 +371,14 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
     - B: Show/hide the uncertainty bands (EyeData only)
     - O: Toggle event markers (EyeData only)
     - V: Show/hide the overview band (click into it to go there)
+    - U or a click on the X-axis: Show the time in ms, seconds or minutes
+      (``min:s``; also in hours with ``units="h"``). Only the labels of the
+      axis change, the selections are returned in `units`.
     - K: Next set of marks; N/P: center the next/previous mark of the set
     - S: Enter/exit selection mode (drag to mark a region)
-    - D/Backspace: Remove last selection
+    - Double click on a selected region: Add or edit its note
+    - D/Backspace: Remove the selected region under the mouse, or the last
+      one selected if there is none
     - H/?: Show help
     - Q/Esc: Close viewer (Esc first leaves selection mode)
     
@@ -421,7 +428,7 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
     import vispy
     
     # Normalize input to common format
-    from ..units import normalize_unit
+    from ..units import normalize_unit, _ms_to
     units = normalize_unit(units)
     if units == "samples":
         raise ValueError('units="samples" is not possible; view raw arrays '
@@ -443,6 +450,8 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
     marks = _check_marks(marks, mode, plot_spec, time_axis,
                          sample_index=(mode == 'arrays' and time is None),
                          units=units)
+    for region in _regions or []:   # stored annotations (Dataset.view()), in ms
+        region.spans = [tuple(_ms_to(span, units).tolist()) for span in region.spans]
     if layers_kw:
         from ..plot.generic import GenericPlots
         unknown = [k for k in layers_kw if k not in GenericPlots._LAYERS_KW]
@@ -537,6 +546,7 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
             show_overview=show_overview,
             marks=marks,
             units=units,
+            regions=_regions,
         )
     else:
         # Array mode
@@ -553,6 +563,7 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
             show_overview=show_overview,
             marks=marks,
             units=units,
+            regions=_regions,
         )
     
     # For array mode, set the view range before showing to avoid
@@ -1009,7 +1020,8 @@ def _highlight_by_panel(highlight, panels) -> dict[str, "Intervals"]:
 
 def _selections_to_intervals(selections, sample_index=False,
                              units="sec") -> dict[str, "Intervals"]:
-    """Convert selections (dict of lists of (start, end)) to Intervals.
+    """Convert selections (dict of lists of Region) to Intervals, with
+    their notes as metadata (``"note"``).
 
     The selections are in `units`, or in sample indices if `sample_index`
     is True (raw arrays without `time`); these get ``units="samples"``.
@@ -1017,8 +1029,10 @@ def _selections_to_intervals(selections, sample_index=False,
     # Import Intervals here to avoid circular imports
     from ..intervals import Intervals
     units = 'samples' if sample_index else units
-    return {var_type: Intervals(intervals_list, units=units, label=f'selected_{var_type}')
-            for var_type, intervals_list in selections.items()}
+    return {var_type: Intervals([span for r in regions for span in r.spans], units=units,
+                                label=f'selected_{var_type}',
+                                event_meta={"note": [r.note for r in regions for _ in r.spans]})
+            for var_type, regions in selections.items()}
 
 
 def tweak(data, func, params, variable=None, time=None,
@@ -1125,6 +1139,7 @@ def tweak(data, func, params, variable=None, time=None,
     - Shift + Space: Reset Y-axis
     - M: Toggle mask regions
     - I: Toggle interval highlights
+    - U or a click on the X-axis: Show the time in ms, seconds or minutes
     - H/?: Show help
     - Q/Esc: Close viewer
     

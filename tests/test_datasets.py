@@ -765,7 +765,7 @@ class TestAnnotations:
         ds.annotate(1, [(0, 100)], "b")
         df = ds.annotations()
         assert list(df.columns) == ["subject", "task", "label", "start", "end",
-                                    "plot", "added"]
+                                    "plot", "note", "added"]
         assert set(df["label"]) == {""}
         assert len(df) == 3
         assert self.spans(ds.annotations(subjects=2)) == [(100, 300), (200, 500)]
@@ -826,6 +826,64 @@ class TestAnnotations:
         assert ds.remove_annotations(2, "b") == 0
         assert ds.remove_annotations(2) == 3
         assert self.spans(ds.annotations()) == [(100, 300)]
+
+    def test_notes(self, remote):
+        ds = remote[0]()
+        ds.annotate(2, [(100, 300)], "a", note="blink, slow")
+        ds.annotate(2, {"x": pp.Intervals([(0.2, 0.4), (0.8, 0.9)], units="sec",
+                                          event_meta={"note": ["odd", ""]})}, "a")
+        assert list(ds.annotations()["note"]) == ["blink, slow", "odd", ""]
+        iv = ds.annotation_intervals(2, "a")
+        assert iv.intervals == [(100, 400), (800, 900)]
+        assert list(iv.event_meta["note"]) == ["blink, slow; odd", ""]
+        assert len(ds.annotation_intervals(2, "a", merge=False)) == 3
+        assert len(ds.annotation_intervals(1, "a").event_meta["note"]) == 0
+        # the same region again: a new note replaces the old one, none keeps it
+        ds.annotate(2, [(100, 300)], "a", note="slow")
+        ds.annotate(2, [(100, 300)], "a")
+        assert list(ds.annotations()["note"]) == ["slow", "odd", ""]
+        # kept when cut, joined when merged
+        assert ds.remove_annotations(2, "a", within=(120, 150)) == 1
+        assert list(ds.annotations()["note"]) == ["slow", "slow", "odd", ""]
+        assert ds.merge_annotations() == 1
+        assert list(ds.annotations()["note"]) == ["slow", "slow; odd", ""]
+
+    def test_change_in_viewer(self, remote):
+        """notes of stored annotations changed and annotations deleted in the
+        viewer"""
+        ds = remote[0]()
+        ds.__class__ = Shifted
+        dsp = ds.preprocessed(cache=str(ds.path) + "/prep")
+        ds.annotate(2, {"pupil,x": [(400, 800)]}, "a", label="r", note="old")
+        ds.annotate(2, [(550, 650), (900, 950)], "a")   # the first in a removed gap
+        ds.annotate(1, [(400, 800)], "a")
+        before = ds.annotations()
+
+        def viewer(edit):
+            def view(*args, _regions=(), **kwargs):
+                edit(_regions)
+            return mock.patch("pypillometry.viewer.view", side_effect=view)
+
+        def look(regions):
+            assert [(r.spans, r.note, r.plots) for r in regions] == [
+                ([(200, 250)], "", ()), ([(-100, 0), (0, 100)], "old", ("pupil", "x"))]
+            assert all(r.stored and not r.locked for r in regions)
+        with viewer(look):
+            dsp.view(2, "a")
+        with viewer(lambda regions: [None for r in regions if not r.locked] and 1 / 0):
+            dsp.view(2, "a", annotate=False)
+        assert ds.annotations().equals(before)
+
+        def edit(regions):
+            regions[0].deleted = True
+            regions[1].note = "new"
+            ds.annotate(1, [(0, 10)], "b")      # meanwhile
+        with viewer(edit):
+            assert dsp.view(2, "a") is None
+        df = ds.annotations()
+        assert self.spans(df[df.subject == df.subject.iloc[-1]]) == [(550, 650), (400, 800)]
+        assert list(df["note"]) == ["", "", "", "new"]
+        assert df["added"].iloc[-1] == before["added"].iloc[-1]
 
     def test_preprocessed(self, remote):
         ds = remote[0]()

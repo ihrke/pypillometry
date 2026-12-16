@@ -8,6 +8,9 @@ from vispy.visuals.text.text import TextVisual, FontManager
 from typing import TYPE_CHECKING, Iterator, List, Tuple, Dict
 import numpy.ma as ma
 
+from ..units import _ms_to, _to_ms
+from ._regions import Region
+
 if TYPE_CHECKING:
     from vispy.visuals import LineVisual, MeshVisual, RectangleVisual
 
@@ -19,7 +22,20 @@ class _AxisWidget(scene.AxisWidget):
     linked view changes. If the layout moves or resizes the axis or the
     view afterwards (e.g. when the window is first shown), the ticks show
     a wrong range.
+
+    The ticks are those of a :class:`_NiceTicker`; the style is the same
+    for all axes (`STYLE`, changed by `kwargs`).
     """
+    STYLE = dict(text_color='#222222', axis_color='#444444', tick_color='#444444',
+                 tick_font_size=10, axis_font_size=10, axis_width=1, tick_width=1,
+                 major_tick_length=6, minor_tick_length=3)
+    #: least distance (pixels) between labels, by orientation
+    LABEL_DISTANCE = {'bottom': 120, 'left': 40}
+
+    def __init__(self, orientation, **kwargs) -> None:
+        super().__init__(orientation=orientation, **{**self.STYLE, **kwargs})
+        self.axis.ticker = _NiceTicker(self.axis, self.LABEL_DISTANCE[orientation])
+
     def link_view(self, view) -> None:
         if view is self._linked_view:
             return
@@ -36,6 +52,52 @@ class _AxisWidget(scene.AxisWidget):
         super().on_resize(event)
         if self._linked_view is not None:
             self._view_changed()
+
+
+class _TimeAxisWidget(_AxisWidget):
+    """The x-axis of the plots: time in `units`, shown in units that can be
+    changed (:meth:`cycle_units`; the data and the view stay as they are),
+    or sample indices (`units` None).
+    """
+    HEIGHT = 50     # pixels
+    _LABELS = {"ms": "Time (ms)", "sec": "Time (s)", "min": "Time (min:s)",
+               "h": "Time (h:min:s)"}
+
+    def __init__(self, units) -> None:
+        super().__init__('bottom', axis_label="Sample", axis_label_margin=38,
+                         tick_label_margin=16)
+        self.unfreeze()
+        self.units = units
+        self.shown_units = None
+        self.freeze()
+        self.height_min = self.height_max = self.HEIGHT
+        self.stretch = (1, 0.0001)      # fixed height
+        if units is not None:
+            self.show_units(units)
+
+    def show_units(self, shown: str) -> None:
+        """Show the time in the unit `shown`."""
+        # minutes and hours are shown as a clock: ticks at round seconds
+        base = "sec" if shown in ("min", "h") else shown
+        ticker = self.axis.ticker
+        ticker.scale = float(_ms_to(_to_ms(1., self.units), base))
+        ticker.clock = shown if base != shown else None
+        ticker.exponent = False
+        self.shown_units = shown
+        self.axis.axis_label = self._LABELS[shown]      # also updates the ticks
+
+    def cycle_units(self) -> None:
+        """Show the next unit: ms, s, min (and h if it is the unit of the
+        axis); nothing for sample indices."""
+        if self.units is None:
+            return
+        cycle = ["ms", "sec", "min"] + (["h"] if self.units == "h" else [])
+        self.show_units(cycle[(cycle.index(self.shown_units) + 1) % len(cycle)])
+
+    def contains(self, canvas, pos) -> bool:
+        """Whether the position `pos` of `canvas` is on the axis."""
+        x, y = canvas.scene.node_transform(self).map(pos)[:2]
+        return bool(0 <= x < self.size[0] and 0 <= y < self.size[1])
 
 
 def _share_fonts(canvas) -> None:
@@ -547,8 +609,12 @@ class DynamicEventMarkers:
 
 
 class SelectionRegion:
-    """Visual for user-selected regions (green semi-transparent rectangles)."""
-    
+    """The regions selected in a plot (:class:`~pypillometry.viewer._regions.Region`):
+    green semi-transparent rectangles with their notes at the top."""
+
+    #: longest note shown (characters); longer ones are cut
+    NOTE_LENGTH = 40
+
     def __init__(self, viewbox: scene.ViewBox, color: str = '#00CC00', alpha: float = 0.3) -> None:
         """
         Initialize selection region visual.
@@ -565,73 +631,74 @@ class SelectionRegion:
         self.viewbox = viewbox
         self.color = color
         self.alpha = alpha
-        self.intervals: List[Tuple[float, float]] = []  # (start, end) in x-axis units
+        self.regions: List[Region] = []     # in x-axis units
         self.mesh = None
+        self.text = None    # the notes
+        # the notes stay at the top of the view
+        viewbox.camera.transform.changed.connect(self._place_notes)
+        viewbox.events.resize.connect(self._place_notes)
     
-    def add_interval(self, start: float, end: float) -> None:
-        """Add a new selection interval."""
-        if start > end:
-            start, end = end, start
-        self.intervals.append((start, end))
+    def add(self, region: Region) -> None:
+        """Add a region."""
+        self.regions.append(region)
+        self.update()
+    
+    def remove(self, region: Region) -> None:
+        """Remove a region (if it is there)."""
+        if region in self.regions:
+            self.regions.remove(region)
+            self.update()
+    
+    def region_at(self, x: float, tolerance: float = 0.) -> "Region | None":
+        """The region at `x`, else the nearest one within `tolerance`; of
+        several, the one added last."""
+        near = [(r.distance(x), -i, r) for i, r in enumerate(self.regions)]
+        near = [n for n in near if n[0] <= tolerance]
+        return min(near)[2] if near else None
+    
+    def update(self) -> None:
+        """Draw the regions and notes again (after a change)."""
         self._update_mesh()
-    
-    def remove_last(self) -> bool:
-        """Remove the last added interval. Returns True if removed, False if empty."""
-        if self.intervals:
-            self.intervals.pop()
-            self._update_mesh()
-            return True
-        return False
-    
-    def clear(self) -> None:
-        """Remove all intervals."""
-        self.intervals.clear()
-        self._update_mesh()
+        self._place_notes()
     
     def _update_mesh(self) -> None:
-        """Recreate mesh from current intervals."""
-        if not self.intervals:
-            if self.mesh is not None:
-                self.mesh.visible = False
-            return
-        
-        n_rects = len(self.intervals)
-        y_min, y_max = -1e9, 1e9
-        
-        vertices = np.zeros((n_rects * 4, 2), dtype=np.float32)
-        for i, (start, end) in enumerate(self.intervals):
-            vertices[i*4 + 0] = [start, y_min]
-            vertices[i*4 + 1] = [end, y_min]
-            vertices[i*4 + 2] = [end, y_max]
-            vertices[i*4 + 3] = [start, y_max]
-        
-        base_indices = np.arange(n_rects, dtype=np.uint32) * 4
-        faces = np.zeros((n_rects * 2, 3), dtype=np.uint32)
-        faces[0::2, 0] = base_indices
-        faces[0::2, 1] = base_indices + 1
-        faces[0::2, 2] = base_indices + 2
-        faces[1::2, 0] = base_indices
-        faces[1::2, 1] = base_indices + 2
-        faces[1::2, 2] = base_indices + 3
-        
-        c = Color(self.color)
-        rgba = list(c.rgba)
-        rgba[3] = self.alpha
-        
-        if self.mesh is None:
-            self.mesh = scene.Mesh(
-                vertices=vertices, faces=faces, color=rgba,
-                parent=self.viewbox.scene
-            )
-            self.mesh.order = 500  # Above mask regions, below signal lines
-            self.mesh.set_gl_state('translucent', depth_test=False)
-        else:
-            self.mesh.set_data(vertices=vertices, faces=faces, color=rgba)
-            self.mesh.visible = True
+        """Recreate mesh from current regions."""
+        spans = [span for r in self.regions for span in r.spans]
+        if self.mesh is not None:
+            self.mesh.parent = None
+            self.mesh = None
+        if spans:
+            x0, x1 = np.array(spans, dtype=np.float64).T
+            rgba = list(Color(self.color).rgba)
+            rgba[3] = self.alpha
+            # above mask regions, below signal lines
+            self.mesh = _rect_mesh(x0, x1, -1e9, 1e9, rgba, self.viewbox.scene, 500)
     
-    def get_intervals(self) -> List[Tuple[float, float]]:
-        """Return list of (start, end) intervals in x-axis units."""
-        return list(self.intervals)
+    def _place_notes(self, event=None) -> None:
+        """Write the notes at the top left of the visible parts of their
+        regions."""
+        rect, (w, h) = self.viewbox.camera.rect, self.viewbox.size
+        notes, pos = [], []
+        if w > 0 and h > 0:
+            for r in self.regions:
+                spans = [s for s in r.spans if s[1] > rect.left and s[0] < rect.right]
+                if r.note and spans:
+                    note = r.note
+                    if len(note) > self.NOTE_LENGTH:
+                        note = note[:self.NOTE_LENGTH - 1].rstrip() + "…"
+                    notes.append(note)
+                    pos.append((max(spans[0][0], rect.left) + 4 * rect.width / w,
+                                rect.top - 4 * rect.height / h))
+        if self.text is None:
+            if not notes:
+                return
+            self.text = scene.Text(color='#005500', font_size=10, anchor_x='left',
+                                   anchor_y='bottom', parent=self.viewbox.scene)
+            self.text.order = 600
+        self.text.visible = bool(notes)
+        if notes:
+            self.text.text = notes
+            self.text.pos = np.array(pos)
 
 
 class HighlightRegion:
@@ -701,33 +768,118 @@ class HighlightRegion:
             self.mesh.visible = visible
 
 
-class _RowTicker:
-    """Ticker of a y-axis with a label at each row (the layer panel).
+def _nice_step(least: float, clock: bool = False) -> float:
+    """The smallest round step (1, 2 or 5 times a power of ten) that is not
+    below `least`; with `clock` (`least` in seconds), from 1 s to 1 h one of
+    the steps of a clock (e.g., 15 s or 10 min), and whole hours above."""
+    if clock and least > 1:
+        for step in (2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600):
+            if step >= least * (1 - 1e-9):
+                return float(step)
+        return 3600. * _nice_step(least / 3600)
+    power = 10. ** np.floor(np.log10(least))
+    return next(float(m * power) for m in (1, 2, 5, 10)
+                if m * power >= least * (1 - 1e-9))
 
-    Replaces the ticker of a vispy AxisVisual (``axis.ticker``): the
+
+def _decimals(step: float) -> int:
+    """Number of decimals of the multiples of a round `step`."""
+    return max(0, -int(np.floor(np.log10(step) + 1e-9)))
+
+
+def _clock_label(seconds: float, decimals: int, hours: bool) -> str:
+    """`seconds` as ``min:s`` (or ``h:min:s``), e.g. ``12:30`` or ``0:02.5``."""
+    ticks = round(abs(seconds) * 10 ** decimals)
+    sec, frac = divmod(ticks, 10 ** decimals)
+    minutes, sec = divmod(sec, 60)
+    text = f"{minutes // 60}:{minutes % 60:02d}" if hours else f"{minutes}"
+    text += f":{sec:02d}" + (f".{frac:0{decimals}d}" if decimals else "")
+    return "-" + text if seconds < 0 and ticks else text
+
+
+class _Ticker:
+    """Base class of the tickers: replaces the ticker of a vispy AxisVisual
+    (``axis.ticker``). Subclasses give the ticks in :meth:`ticks`."""
+
+    def __init__(self, axis) -> None:
+        from vispy.visuals.axis import Ticker
+        self._ticker = Ticker(axis)
+        self.axis = axis
+
+    def ticks(self, lo: float, hi: float) -> tuple[np.ndarray, List[str], np.ndarray]:
+        """Positions and labels of the major ticks and positions of the
+        minor ones, for an axis from `lo` to `hi` (data coordinates; `lo`
+        < `hi`). Those outside are not shown."""
+        raise NotImplementedError
+
+    def get_update(self):
+        lo, hi = self.axis.domain
+        frac, labels, minor = np.zeros(0), [], np.zeros(0)
+        if hi != lo and np.isfinite([lo, hi]).all():
+            def shown(x):
+                f = (np.asarray(x, dtype=float) - lo) / (hi - lo)
+                return f, (f > -1e-4) & (f < 1 + 1e-4)
+            major, names, minor = self.ticks(min(lo, hi), max(lo, hi))
+            frac, keep = shown(major)
+            frac = frac[keep]
+            labels = [name for name, k in zip(names, keep) if k]
+            minor, keep = shown(minor)
+            minor = minor[keep] if len(frac) else np.zeros(0)
+        tick_pos, label_pos, axis_label_pos, anchors = \
+            self._ticker._get_tick_positions(frac, minor)
+        return tick_pos, labels, label_pos, anchors, axis_label_pos
+
+
+class _NiceTicker(_Ticker):
+    """A few round ticks, as many as fit with at least `distance` pixels
+    between the labels, and one minor tick between them.
+
+    The labels are in other units than the data if `scale` is not 1 (label =
+    `scale` * data), and times (then in seconds) if `clock` is ``"min"``
+    (``12:30``) or ``"h"`` (``1:12:30``). Very large and small numbers
+    have an exponent unless `exponent` is False.
+    """
+
+    def __init__(self, axis, distance: float) -> None:
+        super().__init__(axis)
+        self.distance = distance
+        self.scale = 1.
+        self.clock = None
+        self.exponent = True
+
+    def ticks(self, lo, hi):
+        lo, hi = lo * self.scale, hi * self.scale
+        pixels = np.linalg.norm(self.axis.pos[1] - self.axis.pos[0])
+        step = _nice_step((hi - lo) / max(pixels / self.distance, 2.),
+                          clock=self.clock is not None)
+        k = np.arange(np.floor(lo / step), np.ceil(hi / step) + 1)
+        major = k * step
+        return (major / self.scale, self._labels(major, step),
+                (major + step / 2) / self.scale)
+
+    def _labels(self, values, step) -> List[str]:
+        decimals = _decimals(step)
+        if self.clock is not None:
+            return [_clock_label(v, decimals, self.clock == "h") for v in values]
+        largest = np.max(np.abs(values))
+        if self.exponent and (largest >= 1e7 or decimals > 4):
+            digits = max(0, int(np.floor(np.log10(largest)) - np.floor(np.log10(step) + 1e-9)))
+            return [f"{v:.{digits}e}" if v else "0" for v in values]
+        return [f"{round(v, decimals) + 0.:.{decimals}f}" for v in values]
+
+
+class _RowTicker(_Ticker):
+    """Ticker of a y-axis with a label at each row (the layer panel): the
     labels are at the data coordinates `positions`, without minor ticks.
     """
 
     def __init__(self, axis, positions, labels) -> None:
-        from vispy.visuals.axis import Ticker
-        self._ticker = Ticker(axis)
-        self.axis = axis
+        super().__init__(axis)
         self.positions = np.asarray(positions, dtype=float)
         self.labels = list(labels)
 
-    def get_update(self):
-        lo, hi = self.axis.domain
-        if hi == lo:
-            frac = np.zeros(0)
-            labels = []
-        else:
-            frac = (self.positions - lo) / (hi - lo)
-            shown = (frac > -1e-4) & (frac < 1 + 1e-4)
-            frac = frac[shown]
-            labels = [lab for lab, s in zip(self.labels, shown) if s]
-        tick_pos, label_pos, axis_label_pos, anchors = \
-            self._ticker._get_tick_positions(frac, np.zeros(0))
-        return tick_pos, labels, label_pos, anchors, axis_label_pos
+    def ticks(self, lo, hi):
+        return self.positions, self.labels, np.zeros(0)
 
 
 def layer_lane_colors(keys, palette) -> Dict[str, str]:
