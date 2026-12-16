@@ -2218,6 +2218,40 @@ class TestReferenceLines:
         with pytest.raises(ValueError, match="not a recording of"):
             dsp.check_lines(pp.EyeData(sampling_rate=10, left_pupil=np.ones(20)))
 
+    def test_intervals_and_values(self, remote):
+        """the lines for other functions: where they are, and their values"""
+        ds, dsp = self.make(remote)
+        assert len(dsp.annotation_intervals(2, "a", kind="line")) == 0
+        assert dsp.reference_lines(2, "a") == {}
+        self.draw(dsp, self.line([300, 500], [3, 5], "right", note="n"), 2, "a", annotate="r")
+        self.draw(dsp, self.line([0, 200], [2, 4]), 2, "a")
+        self.draw(dsp, self.line([100, 300], [9, 9]), 2, "a")
+        ds.annotate(2, [(100, 300)], "a")
+        iv = dsp.annotation_intervals(2, "a", kind="line")
+        assert iv.units == "ms" and iv.intervals == [(0, 200), (100, 300), (300, 500)]
+        assert {k: list(v) for k, v in iv.event_meta.items()} == {
+            "eye": ["left", "left", "right"], "variable": ["pupil"] * 3,
+            "note": ["", "", "n"]}
+        assert iv.event_labels == ["", "", "r"]
+        assert len(dsp.annotation_intervals(2, "a", labels="r", kind="line")) == 1
+        with pytest.raises(ValueError, match="kind must be"):
+            dsp.annotation_intervals(2, "a", kind=None)
+        # where they overlap: the last one
+        d = dsp.load(2, "a")
+        out = dsp.reference_lines(2, "a")
+        assert sorted(out) == ["left_pupil", "right_pupil"]
+        left = dict(zip(d.tx.tolist(), out["left_pupil"].tolist()))
+        assert [left[t] for t in (0, 100, 200, 300)] == [2, 9, 9, 9]
+        assert len(out["left_pupil"]) == len(d) and np.isnan(left[400])
+        # a part of the recording, on another clock
+        part = d.crop(*iv.pad(100, 100)[2], inplace=False).reset_time(300, inplace=False)
+        assert dsp.annotation_intervals(part, kind="line").intervals[2] == (0, 200)
+        assert dsp.annotation_intervals(part).intervals == \
+            [(a - 300, b - 300) for a, b in dsp.annotation_intervals(2, "a")]
+        right = dict(zip(part.tx.tolist(), dsp.reference_lines(part)["right_pupil"].tolist()))
+        assert [right[t] for t in (0, 100, 200)] == [3, 4, 5] and np.isnan(right[-100])
+        assert list(dsp.reference_lines(d.crop(400, 600, inplace=False))) == ["right_pupil"]
+
     def test_changed_in_viewer(self, remote):
         ds, dsp = self.make(remote)
         self.draw(dsp, self.line([0, 100], [2, 2]), 2, "a", annotate="me")

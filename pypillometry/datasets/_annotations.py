@@ -125,6 +125,15 @@ class AnnotationsMixin(ReferenceLinesMixin):
             keep &= df["label"].isin(_labels(labels)).to_numpy()
         return keep
 
+    def _given_recording(self, subject, task
+                         ) -> tuple[str, Optional[str], Optional["EyeData"]]:
+        """(subject ID, task, recording) for a `subject` that is an ID (the
+        recording is None then) or a recording loaded from this dataset."""
+        from ..eyedata import EyeData
+        if isinstance(subject, EyeData):
+            return (*self._recording_of(subject, task), subject)
+        return (*self._annotation_key(subject, task), None)
+
     def _rows_of(self, df: "pd.DataFrame", subject: str, task: Optional[str],
                  labels=None) -> "pd.DataFrame":
         """The rows of `df` of one recording (and these labels; None: all)."""
@@ -154,7 +163,8 @@ class AnnotationsMixin(ReferenceLinesMixin):
         period of bad data was interpolated badly; :meth:`check_lines`
         compares the preprocessed recordings with them. They are in a file
         of their own (``reference_lines.csv``) and are never used as
-        regions (to mask data or in :meth:`annotation_intervals`). Their
+        regions (to mask data; :meth:`annotation_intervals` gives their
+        periods with ``kind="line"``, :meth:`reference_lines` their values). Their
         values are those of the data they were drawn on: if the
         preprocessing changes the units or the scale of the pupil, they
         have to be drawn again.
@@ -194,39 +204,61 @@ class AnnotationsMixin(ReferenceLinesMixin):
             ["subject", "task"], kind="stable").reset_index(drop=True)
 
     def annotation_intervals(self, subject, task: Optional[str] = None, labels=None,
-                             merge: bool = True) -> "Intervals":
-        """The annotated regions of one recording as Intervals (without the
-        reference lines).
+                             merge: bool = True, kind: str = REGION) -> "Intervals":
+        """The annotated regions of one recording as Intervals, or the
+        periods of its reference lines.
 
-        On the clock of the recording as :meth:`load` gives it (parts that
-        the preprocessing removed are left out).
+        On the clock of the recording as :meth:`load` gives it, or of the
+        given recording (parts that the preprocessing removed are left out).
 
         Parameters
         ----------
-        subject : str or int
-            subject ID
+        subject : str, int or EyeData
+            subject ID, or a recording loaded from this dataset (e.g. a
+            checkpoint, or changed since), for the intervals on its clock
         task : str, optional
             task; can be left out if the dataset has only one task (or none)
         labels : str or list, optional
             only these labels (default all, together; ``""``: those without
             a label)
         merge : bool
-            merge overlapping regions (default True)
+            merge overlapping regions (default True); reference lines are
+            never merged
+        kind : str
+            ``"region"`` (default) or ``"line"``: one interval per reference
+            line, from its first to its last point (see
+            :meth:`reference_lines` for their values)
 
         Returns
         -------
         Intervals
             in ms (empty if there are none), with the notes in
             ``event_meta["note"]`` (``""`` without a note; those of merged
-            regions are joined with ``"; "``)
+            regions are joined with ``"; "``); for the lines also with
+            ``"eye"`` and ``"variable"``, and their labels in
+            ``event_labels``
+
+        Examples
+        --------
+        The part of a recording around its first reference line:
+
+        >>> d = dsp.load("002", checkpoint="blinks")  # doctest: +SKIP
+        >>> lines = dsp.annotation_intervals(d, kind="line")  # doctest: +SKIP
+        >>> part = d.crop(*lines.pad(3000, 3000)[0])  # doctest: +SKIP
         """
         from ..intervals import Intervals
-        subject, task = self._annotation_key(subject, task)
+        if kind not in (REGION, LINE):
+            raise ValueError(f"kind must be '{REGION}' or '{LINE}', not {kind!r}")
+        if kind == LINE:
+            return self._line_intervals(subject, task, labels)
+        subject, task, d = self._given_recording(subject, task)
         df = self._rows_of(self._read_annotations(), subject, task, labels)
         name = _lane(labels) if isinstance(labels, str) else LANE
         if not len(df):
             return Intervals([], units="ms", label=name, event_meta={"note": []})
-        return self._intervals_of(df, self._annotation_clock(subject, task), merge, name)
+        if d is None:
+            d = self._annotation_clock(subject, task)
+        return self._intervals_of(df, d, merge, name)
 
     def annotate(self, subject, intervals, task: Optional[str] = None, label: str = "",
                  plot: str = "", note: str = "") -> None:
