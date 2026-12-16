@@ -7,7 +7,7 @@ on:
     branches: [ master ]
 
 env:
-  CMDSTAN_VERSION: "2.36.0"
+  CMDSTAN_VERSION: "2.38.0"
 
 jobs:
   test:
