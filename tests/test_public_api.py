@@ -30,6 +30,7 @@ INTERNAL = {
                                         "manifest_source", "is_local", "local_folder"},
     # base class of Dataset and PreprocessedDataset (annotations)
     "pypillometry.datasets._annotations": {"AnnotationsMixin"},
+    "pypillometry.datasets._lines": {"ReferenceLinesMixin"},
     # helpers of the fixes and checkpoints of pp.Dataset (pp.datasets.fix)
     "pypillometry.datasets._fixes": {"check_name", "class_fixes",
                                      "Options", "with_options",
@@ -67,10 +68,13 @@ INTERNAL = {
     "pypillometry.state": {"to_state", "from_state", "migrate", "Field",
                            "Stateful", "VersionedState"},
     "pypillometry.hdf5": {"write_state", "read_state", "is_hdf5"},
+    "pypillometry.viewer._reference": {"ReferenceLine"},
+    "pypillometry.viewer._lines": {"simplify", "shaded", "Stroke", "LineEditor"},
     "pypillometry.viewer._regions": {"Region"},
+    "pypillometry.viewer._tweak_plots": {"Trace", "Highlight", "TweakPlots"},
     "pypillometry.viewer._qt": {"binding", "qt", "use_vispy"},
     "pypillometry.viewer.canvas": {"ViewerCanvas"},
-    "pypillometry.viewer.navigation": {"NavigationHandler"},
+    "pypillometry.viewer.navigation": {"MouseInPanels", "NavigationHandler"},
     "pypillometry.viewer.tweak_canvas": {"TweakCanvas", "TweakViewer"},
     "pypillometry.viewer.visuals": {
         "LODLine", "LODBand", "DynamicMaskRegions", "DynamicEventMarkers",

@@ -10,7 +10,8 @@ from .visuals import (LODLine, LODBand, DynamicMaskRegions, DynamicEventMarkers,
                       _RowTicker, _bars, mark_lanes, label_box, MARK_FONT_SIZE,
                       _AxisWidget, _TimeAxisWidget,
                       _share_fonts, layer_lane_colors)
-from .navigation import NavigationHandler
+from .navigation import MouseInPanels, NavigationHandler
+from ._lines import LINE_MARK_COLORS, LINES_OFF, LineEditor
 from ._regions import Region
 from . import _qt
 from ..units import _ms_to
@@ -72,7 +73,7 @@ def _short_label(row) -> str:
     return row.label
 
 
-class ViewerCanvas(SceneCanvas):
+class ViewerCanvas(MouseInPanels, SceneCanvas):
     """GPU-accelerated viewer canvas with Level of Detail support."""
     
     def __init__(self, data, mode='eyedata', time_axis=None, variables=None,
@@ -80,7 +81,7 @@ class ViewerCanvas(SceneCanvas):
                  sample_index=False, show_layers=False, layers_kw=None,
                  overlay_arrays=None, colors=None, show_bands=True,
                  overlay_behind=None, show_overview=True, marks=None,
-                 units="sec", regions=None) -> None:
+                 units="sec", regions=None, lines=None, lines_off=()) -> None:
         """Initialize the viewer canvas.
         
         Parameters
@@ -141,6 +142,10 @@ class ViewerCanvas(SceneCanvas):
             in a strip above the plots and in the overview band.
         regions : list of Region, optional
             regions shown as selected from the start (in `units`)
+        lines : list of ReferenceLine, optional
+            reference lines (ms); those drawn are added, see `LineEditor`
+        lines_off : list of ReferenceLine
+            those the data deviate from; the view starts at the first one
         """
         self.mode = mode
         
@@ -259,6 +264,7 @@ class ViewerCanvas(SceneCanvas):
         
         # Storage for visuals
         self.lod_lines: List[LODLine] = []
+        self.channel_lines: Dict[str, LODLine] = {}   # those of the eyes by channel
         self.overlay_lines: List[LODLine] = []
         self.overlay_info: List[tuple] = []  # [(label, color, var_type), ...]
         self.mask_regions: List[DynamicMaskRegions] = []
@@ -289,6 +295,9 @@ class ViewerCanvas(SceneCanvas):
         self._set_initial_view()  # sets _last_x_range
         if show_layers and self.layer_keys:
             self._show_layer_panel()
+        self.line_editor = LineEditor(self, lines, lines_off)
+        if self.marks and self.marks[0][0] == LINES_OFF:
+            self._go_to_mark(0)
         
         self.freeze()
     
@@ -444,32 +453,17 @@ class ViewerCanvas(SceneCanvas):
         the shown channels, Intervals, or the runs of a boolean array. The
         color is given in `colors` for the name, else that of the layer or
         one of `OVERLAY_COLORS` in turn."""
-        from ..plot._layers import LAYER_COLORS, runs_of
-        from ..eyedata.eyedatadict import REC_LAYERS
-        from . import _intervals_to_axis
-        time = np.asarray(self.time_axis, dtype=np.float64)
-        step = time[-1] - time[-2] if len(time) > 1 else 1.
-        edges = np.append(time, time[-1] + step)
+        from ..plot._layers import LAYER_COLORS
+        from . import _spans_of_marks
         out, i = [], 0
         for name, spec in self._marks_spec:
+            spans = _spans_of_marks(spec, self.time_axis, self.eyedata, self.layer_keys,
+                                    self.sample_index, self.units)
+            default = None
             if isinstance(spec, str):
-                dd = self.eyedata.data
-                if spec in REC_LAYERS:
-                    mask = np.asarray(dd.get_rec_layer(spec), dtype=bool)
-                else:
-                    mask = np.zeros(len(time), dtype=bool)
-                    for k in self.layer_keys:
-                        mask |= np.asarray(dd.get_layer(k, spec), dtype=bool)
                 default = LAYER_COLORS.get(spec)
             elif hasattr(spec, 'intervals'):
-                spans = _intervals_to_axis(spec, self.time_axis, self.sample_index,
-                                           self.units)
-                mask, default = None, None
-            else:
-                mask, default = np.asarray(spec, dtype=bool), None
-            if mask is not None:
-                starts, ends = runs_of(mask)
-                spans = list(zip(edges[starts].tolist(), edges[ends].tolist()))
+                default = LINE_MARK_COLORS.get(name)
             if default is None:
                 default = OVERLAY_COLORS[i % len(OVERLAY_COLORS)]
                 i += 1
@@ -543,10 +537,9 @@ class ViewerCanvas(SceneCanvas):
         whose center is right (left) of the center of the view."""
         if self.active_mark is None or not self.marks:
             return
-        spans = self.marks[self.active_mark][1]
+        spans = self._active_spans()
         if not spans:
             return
-        spans = sorted((min(s, e), max(s, e)) for s, e in spans)
         centers = np.array([(s + e) / 2 for s, e in spans])
         jump = self._mark_jump
         if jump is not None and jump[0] == self.active_mark and \
@@ -560,9 +553,17 @@ class ViewerCanvas(SceneCanvas):
                 idx = int(np.searchsorted(centers, center + eps, side='left'))
             else:
                 idx = int(np.searchsorted(centers, center - eps, side='right')) - 1
-        if not 0 <= idx < len(centers):
-            return
-        self._center_view_on(float(centers[idx]))
+        if 0 <= idx < len(centers):
+            self._go_to_mark(idx)
+
+    def _active_spans(self) -> List[tuple]:
+        """The marks of the active set, in order."""
+        return sorted((min(s, e), max(s, e)) for s, e in self.marks[self.active_mark][1])
+
+    def _go_to_mark(self, idx: int) -> None:
+        """Center the view (same width) on the mark `idx` of the active set."""
+        spans = self._active_spans()
+        self._center_view_on(sum(spans[idx]) / 2)
         self._mark_jump = (self.active_mark, idx, self._last_x_range)
         self._show_current_mark(spans[idx], self.marks[self.active_mark][2])
 
@@ -741,6 +742,7 @@ class ViewerCanvas(SceneCanvas):
                     lod_factors=lod_factors
                 )
                 self.lod_lines.append(lod_line)
+                self.channel_lines[modality] = lod_line
                 band = band_keys(self.eyedata.data, modality)
                 if band is not None:
                     vis = LODBand(viewbox, time, self.eyedata.data[band[0]],
@@ -1609,87 +1611,6 @@ class ViewerCanvas(SceneCanvas):
                 )
                 self.highlight_regions[var_type] = highlight_region
     
-    def _local_pos(self, viewbox, canvas_pos) -> np.ndarray:
-        """`canvas_pos` in the coordinates of `viewbox` (pixels from its
-        top left corner)."""
-        return self.scene.node_transform(viewbox).map(canvas_pos)[:2]
-
-    def _get_viewbox_at_pos(
-            self, canvas_pos
-    ) -> tuple[int, scene.ViewBox, float] | tuple[None, None, None]:
-        """Find which viewbox contains the given canvas position and return x in data coords.
-
-        Uses the positions of the views in the layout (the panels can
-        have different heights); a position outside all views gives the
-        nearest one.
-        """
-        if not self.viewboxes:
-            return None, None, None
-        try:
-            best, best_dist = None, np.inf
-            for idx, viewbox in enumerate(self.viewboxes):
-                _, y = self._local_pos(viewbox, canvas_pos)
-                h = viewbox.size[1]
-                dist = 0. if 0 <= y < h else min(abs(y), abs(y - h))
-                if dist < best_dist:
-                    best, best_dist = idx, dist
-            viewbox = self.viewboxes[best]
-            x, _ = self._local_pos(viewbox, canvas_pos)
-            rel_x = max(0.0, min(1.0, x / viewbox.size[0]))
-            camera_rect = viewbox.camera.rect
-            x_data = camera_rect.left + rel_x * camera_rect.width
-            return best, viewbox, float(x_data)
-        except Exception:
-            return None, None, None
-    
-    def _get_viewbox_idx_at_mouse(self) -> Optional[int]:
-        """Get index of viewbox under current mouse position."""
-        if self._mouse_pos is None:
-            return None
-        
-        vb_idx, _, _ = self._get_viewbox_at_pos(self._mouse_pos)
-        return vb_idx
-    
-    def _get_mouse_y_in_data_coords(self, vb_idx: int) -> Optional[float]:
-        """Get the Y coordinate of mouse in data coordinates for a viewbox."""
-        if self._mouse_pos is None or vb_idx is None:
-            return None
-        
-        if vb_idx >= len(self.viewboxes):
-            return None
-        viewbox = self.viewboxes[vb_idx]
-        try:
-            _, y = self._local_pos(viewbox, self._mouse_pos)
-            # relative Y position within this viewbox (0=top, 1=bottom)
-            rel_y = max(0.0, min(1.0, y / viewbox.size[1]))
-            # map to data coordinates (invert because canvas Y grows down)
-            camera_rect = viewbox.camera.rect
-            return float(camera_rect.top - rel_y * camera_rect.height)
-        except Exception:
-            return None
-    
-    def _get_mouse_x_in_data_coords(self) -> Optional[float]:
-        """Get the X coordinate of mouse in data coordinates."""
-        if self._mouse_pos is None:
-            return None
-        
-        if len(self.viewboxes) == 0:
-            return None
-        
-        viewbox = self.viewboxes[0]  # All viewboxes share same X range
-        
-        try:
-            # Relative X position within plot area (0=left, 1=right)
-            x, _ = self._local_pos(viewbox, self._mouse_pos)
-            rel_x = max(0.0, min(1.0, x / viewbox.size[0]))
-            
-            # Map to data coordinates
-            camera_rect = viewbox.camera.rect
-            x_data = camera_rect.left + rel_x * camera_rect.width
-            return float(x_data)
-        except Exception:
-            return None
-    
     def _zoom_y_axis(self, vb_idx: int, factor: float, center_y: Optional[float] = None) -> None:
         """Zoom Y-axis of specific viewbox by factor, centered on center_y.
         
@@ -1885,12 +1806,12 @@ class ViewerCanvas(SceneCanvas):
             shown.remove(region)
         self.update()
 
-    def _confirm_delete(self, region: Region) -> bool:
-        """Ask whether to delete the stored annotation `region`."""
+    def _confirm_delete(self, region, what: str = "annotation") -> bool:
+        """Ask whether to delete the stored `region` (or reference line)."""
         QMessageBox = _qt.qt("QtWidgets").QMessageBox
         note = f"\n\n{region.note}" if region.note else ""
         button = QMessageBox.question(
-            self.native, "Delete annotation", f"Delete this stored annotation?{note}")
+            self.native, f"Delete {what}", f"Delete this stored {what}?{note}")
         return button == QMessageBox.StandardButton.Yes
 
     def _ask_note(self, note: str) -> Optional[str]:
@@ -1935,6 +1856,9 @@ class ViewerCanvas(SceneCanvas):
             if x is not None:
                 self._center_view_on(x)
                 return
+            if self.line_editor.active:
+                self.line_editor.press(event.pos, 'Shift' in (event.modifiers or []))
+                return
         if not self.selection_mode:
             return
         
@@ -1956,12 +1880,18 @@ class ViewerCanvas(SceneCanvas):
         self.title = f'Viewer - {name} [Drag to select...]'
     
     def on_mouse_double_click(self, event) -> None:
-        """Handle double clicks: on a selected region, edit its note; on
+        """Handle double clicks: on a selected region or a reference line,
+        edit its note; on
         the x-axis, as a click (the second one of two fast clicks)."""
         if event.button != 1:
             return
         if self._x_axis is not None and self._x_axis.contains(self, event.pos):
             self._x_axis.cycle_units()
+            return
+        if self.line_editor.active:     # the second of two fast clicks
+            self.on_mouse_press(event)
+            return
+        if self.line_editor.edit_note(event.pos):
             return
         region = self._region_at(event.pos)
         if region is not None:
@@ -1971,6 +1901,7 @@ class ViewerCanvas(SceneCanvas):
         """Handle mouse move events for selection preview and position tracking."""
         # Always track mouse position for Y-axis zoom
         self._mouse_pos = event.pos
+        self.line_editor.move(event.pos)
         
         if not self.selection_mode or self.selection_drag_start is None:
             return
@@ -1991,6 +1922,9 @@ class ViewerCanvas(SceneCanvas):
     
     def on_mouse_release(self, event) -> None:
         """Handle mouse release events for selection mode - complete drag."""
+        if event.button == 1 and self.line_editor.active:
+            self.line_editor.release()
+            return
         if not self.selection_mode or self.selection_drag_start is None:
             return
         
@@ -2164,6 +2098,15 @@ class ViewerCanvas(SceneCanvas):
 <tr><td><b>D  or  Backspace</b></td><td>Remove the region under the mouse, else the last one selected</td></tr>
 </table>
 
+<h3>Reference lines: what the pupil should look like (datasets only)</h3>
+<table>
+<tr><td><b>I</b></td><td>Enter/exit drawing mode: drag to draw freehand</td></tr>
+<tr><td><b>Shift + click</b></td><td>Straight lines instead (release Shift to finish)</td></tr>
+<tr><td><b>E</b></td><td>The line is for the other eye</td></tr>
+<tr><td><b>D</b></td><td>Remove the line under the mouse, else the last one drawn</td></tr>
+<tr><td><b>Double click</b></td><td>Add or edit the note of the line (not in drawing mode)</td></tr>
+</table>
+
 <h3>Other</h3>
 <table>
 <tr><td><b>H  or  ?</b></td><td>Show this help</td></tr>
@@ -2234,8 +2177,20 @@ class ViewerCanvas(SceneCanvas):
             self._step_mark(-1)
             return
         
+        # Reference lines: drawing mode with 'i', the other eye with 'e'
+        if key in ['i', 'I']:
+            if self.selection_mode:
+                self._exit_selection_mode()
+            self.line_editor.toggle()
+            return
+        if key in ['e', 'E']:
+            self.line_editor.switch_eye()
+            return
+
         # Selection mode with 's'
         if key in ['s', 'S']:
+            if self.line_editor.active:
+                self.line_editor.toggle()
             if self.selection_mode:
                 self._exit_selection_mode()
             else:
@@ -2244,11 +2199,19 @@ class ViewerCanvas(SceneCanvas):
         
         # Remove a selection with 'd' or Backspace
         if key in ['d', 'D', 'Backspace']:
+            if self.line_editor.remove():
+                return
             self._remove_selection()
             return
         
         # Escape exits selection mode (or closes if not in selection mode)
         if key == 'Escape':
+            if self.line_editor.stroke is not None:
+                self.line_editor.cancel()
+                return
+            if self.line_editor.active:
+                self.line_editor.toggle()
+                return
             if self.selection_mode:
                 self._exit_selection_mode()
                 return
@@ -2288,3 +2251,8 @@ class ViewerCanvas(SceneCanvas):
         
         if result is not None:
             self._apply_x_range(*result)
+
+    def on_key_release(self, event) -> None:
+        """Releasing Shift ends a reference line with straight lines."""
+        if event.key == 'Shift':
+            self.line_editor.shift_released()

@@ -24,7 +24,8 @@ import numpy as np
 from loguru import logger
 
 from ..convenience import _user_cache_dir
-from ._annotations import ANNOTATIONS_FILE, AnnotationsMixin
+from ._annotation_files import ANNOTATIONS_FILE
+from ._annotations import AnnotationsMixin
 from . import _fixes
 from ._manifest import (MANIFEST_DIR, auth_headers, is_local, is_rclone,
                         local_folder, make_manifest,
@@ -1524,6 +1525,14 @@ class Dataset(AnnotationsMixin):
         annotations (it asks before it deletes them; start and end cannot be
         changed); the changes are stored when the viewer is closed.
 
+        ``I`` starts drawing reference lines: what the pupil should look
+        like, by hand (drag; going back draws this part again) or as straight
+        lines (hold Shift and click, finished when Shift is released). A
+        line is for the eye that is closest to its start (``E``: the other
+        eye); the other eye is dimmed meanwhile. The lines are annotations
+        too, with notes and ``D`` as for the regions (see
+        :meth:`annotations` and :meth:`check_lines`).
+
         Parameters
         ----------
         subject : str, int or EyeData
@@ -1565,6 +1574,7 @@ class Dataset(AnnotationsMixin):
         else:
             subject, task = self._subject_ids(subject)[0], self._task(task)
             d = self._load(subject, task, excluded=excluded)
+            kwargs.setdefault("line_check", False)  # the lines are for preprocessed data
         return self._view_and_annotate(subject, task, d, annotate, annotations,
                                        view, d, **kwargs)
 

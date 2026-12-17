@@ -211,8 +211,7 @@ def tweak_eyedata(name):
     def lowpass(data, cutoff=4.0):
         return data | pp.pupil.lowpass_filter(cutoff=cutoff)
 
-    capture(name, TWEAK, PART, pp.tweak, example(), lowpass, {'cutoff': 4.0},
-            variable='left_pupil')
+    capture(name, TWEAK, PART, pp.tweak, example(), lowpass, {'cutoff': 4.0})
 
 
 def tweak_intervals(name):
@@ -221,7 +220,7 @@ def tweak_intervals(name):
         return d.get_blinks("left", "pupil")["left_pupil"]
 
     capture(name, TWEAK, PART, pp.tweak, example(), detect_blinks,
-            {'rate': 0.1, 'z': 4.0}, variable='left_pupil')
+            {'rate': 0.1, 'z': 4.0}, eyes='left')
 
 
 SCREENSHOTS = {f.__name__: f for f in (

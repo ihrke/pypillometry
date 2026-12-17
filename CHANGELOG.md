@@ -5,6 +5,17 @@
 ### Added
 
 - `ds.view()`, `dsp.view()`: also show a recording that was loaded and changed (`dsp.view(d)`)
+- `ds.view()`, `dsp.view()`: reference lines drawn by hand (`I` key), e.g. over a bad interpolation
+- `dsp.check_lines()`: compare the preprocessed recordings (or a changed one) with the reference lines
+- `ds.annotations()`: also the reference lines (new column and parameter `kind`)
+- `ds.annotation_intervals()`: also for a loaded recording, and the periods of the reference lines (`kind="line"`)
+- `ds.reference_lines()`: the values of the reference lines at the samples of a recording
+- `pp.tweak()`: `marks` and `overlay`, as in `pp.view()`, show periods and lines to compare the result with
+- `pp.tweak()`: shows several eyes and variables (`eyes`, `variables`, as in `pp.view()`)
+
+### Changed behaviour
+
+- `pp.tweak()`: `variable="left_pupil"` is replaced by `eyes="left", variables="pupil"`; default: the pupil of all eyes
 
 ## 2.4.3 (2026-12-16)
 

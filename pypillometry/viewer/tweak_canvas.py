@@ -8,13 +8,16 @@ import numpy as np
 from vispy import scene
 from vispy.scene import SceneCanvas
 from vispy.color import Color
-from typing import Dict, Callable, Any, Optional, List, Union, Tuple
+from typing import Dict, Callable, Any, Optional, List, Tuple
 
 from .visuals import _AxisWidget, _TimeAxisWidget, LODLine, DynamicMaskRegions, HighlightRegion, _share_fonts
-from .navigation import NavigationHandler
+from ._lines import shaded
+from ._tweak_plots import Highlight, Trace, TweakPlots
+from .canvas import EYE_COLOR_PALETTE, _union_mask
+from .navigation import MouseInPanels, NavigationHandler
 from . import _qt
 
-# Colors for multiple overlay lines
+# Colors of lines that belong to no channel: results and fixed overlays
 OVERLAY_COLORS = [
     '#00DD00',  # Green
     '#DD00DD',  # Magenta
@@ -23,6 +26,7 @@ OVERLAY_COLORS = [
     '#FF6600',  # Orange
     '#6600FF',  # Violet
 ]
+FIXED_COLORS = ['#8B4513', '#555555', '#B8860B']    # brown, gray, ochre
 
 # Colors for interval highlights
 INTERVAL_COLORS = [
@@ -33,344 +37,270 @@ INTERVAL_COLORS = [
     '#E6E6FA',  # Lavender
     '#FFDAB9',  # Peach puff
 ]
+# of the marks, which do not depend on the parameters
+MARK_COLORS = ['#999999', '#C49C94', '#9EDAE5']
+
+#: the data in the color of their eye, mixed with white (share of the color)
+FAINT = 0.4
+#: entries of the legend for the three versions of a channel
+STYLES = (("original", "#CCCCCC"), ("tweaked", "#888888"), ("overlay", "#222222"))
 
 
-class TweakCanvas(SceneCanvas):
-    """GPU-accelerated canvas for parameter tweaking with original data + overlay."""
-    
-    def __init__(self, time_axis: np.ndarray, original_data: np.ndarray,
-                 original_mask: np.ndarray = None,
-                 overlay_data: Union[np.ndarray, Dict[str, np.ndarray]] = None,
-                 overlay_mask: np.ndarray = None,
-                 overlay_intervals: Dict[str, List[Tuple[float, float]]] = None,
-                 sampling_rate: float = None,
-                 title: str = 'Tweak Viewer') -> None:
+def _remove(visuals) -> None:
+    """Take regions and lines off their plot."""
+    for vis in visuals:
+        for node in (getattr(vis, name, None) for name in ("mesh", "line_normal", "line_masked")):
+            if node is not None:
+                node.parent = None
+
+
+class TweakCanvas(MouseInPanels, SceneCanvas):
+    """GPU-accelerated canvas for parameter tweaking: the data, with the
+    result of the function on top."""
+
+    def __init__(self, plots: TweakPlots, traces: List[Trace] = (),
+                 highlights: List[Highlight] = (), fixed: List[Trace] = (),
+                 marks: List[Highlight] = ()) -> None:
         """Initialize the tweak canvas.
-        
+
         Parameters
         ----------
-        time_axis : ndarray
-            Time vector in seconds.
-        original_data : ndarray
-            Original data to display (1D array).
-        original_mask : ndarray, optional
-            Boolean mask for original data (True = masked/invalid).
-        overlay_data : ndarray or dict, optional
-            Initial overlay data from function. Can be:
-            - Single 1D array (same length as original)
-            - Dict mapping names to 1D arrays (all same length)
-        overlay_mask : ndarray, optional
-            Boolean mask for overlay data (True = masked/invalid).
-        overlay_intervals : dict, optional
-            Dict mapping names to lists of (start, end) tuples in seconds.
-            These are displayed as highlighted regions.
-        sampling_rate : float, optional
-            Sampling rate in Hz (used for Intervals conversion).
-        title : str
-            Window title.
+        plots : TweakPlots
+            the data and their plots
+        traces, highlights : list of Trace, list of Highlight
+            the result of the function with the initial parameters (see
+            :meth:`update_result`)
+        fixed, marks : list of Trace, list of Highlight
+            lines and highlights that do not depend on the parameters
         """
         super().__init__(
             keys='interactive',
             size=(1200, 600),
             bgcolor='white',
-            title=title
+            title=plots.title
         )
-        
+
         self.unfreeze()
-        
-        self.time_axis = time_axis.astype(np.float32)
-        self.original_data = original_data.astype(np.float32)
-        self.original_mask = original_mask
-        self.overlay_mask = overlay_mask
-        self.sampling_rate = sampling_rate
+
+        self.plots = plots
+        self.time_axis = plots.time
         self.data_min = float(self.time_axis[0])
         self.data_max = float(self.time_axis[-1])
-        
-        # Store overlay data (can be dict or single array)
-        self._overlay_data_dict: Dict[str, np.ndarray] = {}
-        if overlay_data is not None:
-            if isinstance(overlay_data, dict):
-                self._overlay_data_dict = {
-                    k: np.asarray(v, dtype=np.float32) for k, v in overlay_data.items()
-                }
-            else:
-                self._overlay_data_dict = {'tweaked': np.asarray(overlay_data, dtype=np.float32)}
-        
-        # Store overlay intervals
-        self._overlay_intervals_dict: Dict[str, List[Tuple[float, float]]] = overlay_intervals or {}
-        
+        self._traces = list(traces)
+        self._highlights = list(highlights)
+        self._fixed = list(fixed)
+        self._marks = [mark for mark in marks if mark.spans]
+        # the data are faint if there is another version of them
+        self._data_shade = self._faint if any(t.channel for t in self._traces) else None
+
         # LOD factors based on data length
-        n_points = len(time_axis)
-        if n_points > 1000000:
-            self.lod_factors = (1, 10, 100, 1000)
-        elif n_points > 100000:
-            self.lod_factors = (1, 10, 100)
-        elif n_points > 10000:
-            self.lod_factors = (1, 10)
-        else:
-            self.lod_factors = (1,)
-        
-        # Storage for visuals
-        self.original_line: LODLine = None
-        self.overlay_lines: Dict[str, LODLine] = {}
-        self.mask_regions: List[DynamicMaskRegions] = []
-        self.interval_highlights: Dict[str, HighlightRegion] = {}
-        
+        n_points = len(self.time_axis)
+        self.lod_factors = tuple(f for f in (1, 10, 100, 1000)
+                                 if f == 1 or n_points > 1000 * f)
+
         # Visibility state
         self.masks_visible = True
         self.intervals_visible = True
-        
+
         # Reference to parent viewer for closing
         self._viewer = None
-        
-        # Y-axis zoom state
-        self.manual_y_range: Optional[tuple] = None
+
+        # Y-axis zoom state: panel -> range set by the user
+        self.manual_y_range: Dict[str, tuple] = {}
         self._mouse_pos = None
-        
+
         # Create layout
         self.grid = self.central_widget.add_grid(spacing=0)
-        self._create_subplot()
-        
+        self.views: Dict[str, scene.ViewBox] = {}
+        self._create_subplots()
+        self.viewboxes = list(self.views.values())
+
         # Navigation handler
         self.navigation = NavigationHandler(
-            [self.viewbox],
+            self.viewboxes,
             data_min=self.data_min,
             data_max=self.data_max
         )
-        
-        # Create mask regions first (behind everything)
-        self._create_mask_regions()
-        
-        # Create interval highlights (above masks, below lines)
-        self._create_interval_highlights()
-        
-        # Plot data - original first, then overlays on top
-        self._plot_original()
-        self._plot_overlays()
-        
+
+        # Visuals: those of the data stay, those of the result are replaced
+        self.mark_regions = self._highlight(self._marks, MARK_COLORS, 0.3)
+        original, _, fixed = self._trace_colors()
+        self.original_lines = self._lines(plots.original, original, 2., 1000)
+        self.fixed_lines = self._lines(self._fixed, fixed, 3.5, 3000)
+        self.result_lines: List[LODLine] = []
+        self.result_regions: List[HighlightRegion] = []
+        self.mask_regions: List[DynamicMaskRegions] = []
+        self._draw_result()
+
         self._create_legend()
         _share_fonts(self)
         self._set_initial_view()
-        self._last_x_range = (self.data_min, self.data_max)
-        
+
         self.freeze()
-    
-    def _create_subplot(self) -> None:
-        """Create single subplot with y-axis and viewbox."""
-        # Y-axis
-        y_axis = _AxisWidget(
-            orientation='left',
-            axis_label='Value',
-            axis_label_margin=55,
-            tick_label_margin=5,
-        )
-        y_axis.stretch = (0.08, 1)
-        self.grid.add_widget(y_axis, row=0, col=0)
-        
-        # Viewbox
-        self.viewbox = self.grid.add_view(row=0, col=1, border_color='#cccccc')
-        self.viewbox.stretch = (1, 1)
-        self.viewbox.height_min = 50
-        
-        camera = scene.PanZoomCamera(aspect=None)
-        camera.interactive = False
-        self.viewbox.camera = camera
-        
-        y_axis.link_view(self.viewbox)
-        
+
+    def _create_subplots(self) -> None:
+        """A plot with y-axis per variable, and the x-axis below them."""
+        for row, panel in enumerate(self.plots.panels):
+            y_axis = _AxisWidget(
+                orientation='left',
+                axis_label=panel,
+                axis_label_margin=55,
+                tick_label_margin=5,
+            )
+            y_axis.stretch = (0.08, 1)
+            self.grid.add_widget(y_axis, row=row, col=0)
+
+            viewbox = self.grid.add_view(row=row, col=1, border_color='#cccccc')
+            viewbox.stretch = (1, 1)
+            viewbox.height_min = 50
+
+            camera = scene.PanZoomCamera(aspect=None)
+            camera.interactive = False
+            viewbox.camera = camera
+            y_axis.link_view(viewbox)
+            self.views[panel] = viewbox
+
         # X-axis
         is_sample_index = (
             len(self.time_axis) > 1 and
             np.allclose(self.time_axis, np.arange(len(self.time_axis)))
         )
         x_axis = self._x_axis = _TimeAxisWidget(None if is_sample_index else "sec")
-        self.grid.add_widget(x_axis, row=1, col=1)
-        x_axis.link_view(self.viewbox)
-    
-    def _create_mask_regions(self) -> None:
-        """Create orange highlight regions for masked data."""
-        # Clear existing mask regions
-        for region in self.mask_regions:
-            if region.mesh is not None:
-                region.mesh.parent = None
-        self.mask_regions = []
-        
-        # Create mask region for original data
-        if self.original_mask is not None and np.any(self.original_mask):
-            mask_vis = DynamicMaskRegions(
-                self.viewbox, self.time_axis, self.original_mask,
-                color='#FFA500', alpha=0.25
-            )
-            self.mask_regions.append(mask_vis)
-        
-        # Create mask region for overlay data (if different from original)
-        if self.overlay_mask is not None and np.any(self.overlay_mask):
-            # Only add if different from original mask
-            if self.original_mask is None or not np.array_equal(self.original_mask, self.overlay_mask):
-                # Use a slightly different color for overlay mask
-                mask_vis = DynamicMaskRegions(
-                    self.viewbox, self.time_axis, self.overlay_mask,
-                    color='#FF6600', alpha=0.2
-                )
-                self.mask_regions.append(mask_vis)
-    
-    def _create_interval_highlights(self) -> None:
-        """Create highlight regions for overlay intervals."""
-        # Clear existing interval highlights
-        for region in self.interval_highlights.values():
-            if region.mesh is not None:
-                region.mesh.parent = None
-        self.interval_highlights = {}
-        
-        if not self._overlay_intervals_dict:
-            return
-        
-        for idx, (name, intervals) in enumerate(self._overlay_intervals_dict.items()):
-            if not intervals:
-                continue
-            color = INTERVAL_COLORS[idx % len(INTERVAL_COLORS)]
-            highlight = HighlightRegion(
-                self.viewbox, intervals, color=color, alpha=0.35
-            )
-            self.interval_highlights[name] = highlight
-    
-    def _plot_original(self) -> None:
-        """Plot the original data line."""
-        # Determine mask for the line (NaN-based)
-        mask = None
-        if self.original_mask is not None:
-            mask = self.original_mask
-        
-        self.original_line = LODLine(
-            self.viewbox,
-            self.time_axis,
-            self.original_data,
-            color='#0066CC',  # Blue
-            mask=mask,
-            width=2.0,
-            lod_factors=self.lod_factors,
-            order=1000  # above the masks, below the overlays
-        )
-    
-    def _plot_overlays(self) -> None:
-        """Plot all overlay lines."""
-        # Clear existing overlay lines
-        for line in self.overlay_lines.values():
-            if line.line_normal is not None:
-                line.line_normal.parent = None
-            if line.line_masked is not None:
-                line.line_masked.parent = None
-        self.overlay_lines = {}
-        
-        if not self._overlay_data_dict:
-            return
-        
-        # Plot each overlay with different colors
-        for idx, (name, data) in enumerate(self._overlay_data_dict.items()):
-            color = OVERLAY_COLORS[idx % len(OVERLAY_COLORS)]
-            
-            # Determine mask for overlay
-            mask = None
-            if self.overlay_mask is not None:
-                mask = self.overlay_mask
-            
-            line = LODLine(
-                self.viewbox,
-                self.time_axis,
-                data,
-                color=color,
-                mask=mask,
-                width=2.5,
-                lod_factors=self.lod_factors,
-                order=2000 + idx  # on top of the original
-            )
-            
-            self.overlay_lines[name] = line
-        
-        # Update LOD for current view
-        if hasattr(self, '_last_x_range'):
-            x_min, x_max = self._last_x_range
-            for line in self.overlay_lines.values():
-                line.update_for_view(x_min, x_max)
-    
-    def update_overlay(self, data: Union[np.ndarray, Dict[str, np.ndarray]], 
-                       mask: np.ndarray = None) -> None:
-        """Update the overlay with new data.
-        
-        Parameters
-        ----------
-        data : ndarray or dict
-            New overlay data. Can be single array or dict of arrays.
-        mask : ndarray, optional
-            New mask for overlay data.
-        """
-        self.unfreeze()
-        
-        # Update overlay data dict
-        if isinstance(data, dict):
-            self._overlay_data_dict = {
-                k: np.asarray(v, dtype=np.float32) for k, v in data.items()
-            }
+        self.grid.add_widget(x_axis, row=len(self.views), col=1)
+        x_axis.link_view(viewbox)
+
+    # ------------------------------------------------------------------
+    # colors
+
+    def _channel_color(self, channel: str) -> str:
+        """The color of the eye of a channel, as in the viewer (channels
+        without an eye: by their position in the plot)."""
+        eye = channel.split('_', 1)[0]
+        if eye in self.plots.eyes:
+            idx = self.plots.eyes.index(eye)
         else:
-            self._overlay_data_dict = {'tweaked': np.asarray(data, dtype=np.float32)}
-        
-        # Update overlay mask
-        if mask is not None:
-            self.overlay_mask = mask
-            self._create_mask_regions()
-        
-        self._plot_overlays()
-        self._update_legend()
-        self._update_y_range()
-        self.update()
-        self.freeze()
-    
-    def update_intervals(self, intervals_dict: Dict[str, List[Tuple[float, float]]]) -> None:
-        """Update interval highlights with new data.
-        
+            idx = next(channels.index(channel) for channels in self.plots.panels.values()
+                       if channel in channels)
+        return EYE_COLOR_PALETTE[idx % len(EYE_COLOR_PALETTE)]
+
+    def _faint(self, color) -> tuple:
+        r, g, b, _ = Color(color).rgba
+        return tuple(FAINT * c + 1 - FAINT for c in (r, g, b)) + (1.,)
+
+    def _colors(self, items, palette, of_channel=None) -> list:
+        """The colors of traces or highlights: `of_channel` of the color of
+        their channel, for the others one of the `palette` in turn (the same
+        for the same name)."""
+        others = list(dict.fromkeys(item.name for item in items if item.channel is None))
+        return [palette[others.index(item.name) % len(palette)] if item.channel is None
+                else (of_channel or str)(self._channel_color(item.channel)) for item in items]
+
+    def _trace_colors(self) -> Tuple[list, list, list]:
+        """The colors of the data, the result and the fixed overlays."""
+        return (self._colors(self.plots.original, ['#0066CC'], self._data_shade),
+                self._colors(self._traces, OVERLAY_COLORS),
+                self._colors(self._fixed, FIXED_COLORS, shaded))
+
+    # ------------------------------------------------------------------
+    # visuals
+
+    def _lines(self, traces: List[Trace], colors, width: float, order: int) -> List[LODLine]:
+        """Draw traces, each on its plot, the later ones on top."""
+        return [LODLine(self.views[t.panel], self.time_axis,
+                        np.asarray(t.values, dtype=np.float32), color=color, mask=t.mask,
+                        width=width, lod_factors=self.lod_factors, order=order + i)
+                for i, (t, color) in enumerate(zip(traces, colors))]
+
+    def _highlight(self, highlights: List[Highlight], palette, alpha: float,
+                   of_channel=None) -> List[HighlightRegion]:
+        """Draw highlights, each on its plot or on all."""
+        return [HighlightRegion(view, item.spans, color=color, alpha=alpha)
+                for item, color in zip(highlights, self._colors(highlights, palette, of_channel))
+                for panel, view in self.views.items()
+                if item.spans and item.panel in (None, panel)]
+
+    def _draw_result(self) -> None:
+        """Draw the result of the function: lines, highlights and the masked
+        periods (of the data, and of the result if they differ)."""
+        _remove(self.mask_regions + self.result_regions + self.result_lines)
+        self.mask_regions = []
+        for panel, view in self.views.items():
+            before, after = (_union_mask(t.mask for t in traces if t.panel == panel)
+                             for traces in (self.plots.original, self._traces))
+            if before is not None:
+                self.mask_regions.append(DynamicMaskRegions(
+                    view, self.time_axis, before, color='#FFA500', alpha=0.25))
+            if after is not None and not np.array_equal(before, after):
+                self.mask_regions.append(DynamicMaskRegions(
+                    view, self.time_axis, after, color='#FF6600', alpha=0.2))
+        self.result_regions = self._highlight(self._highlights, INTERVAL_COLORS, 0.35,
+                                              self._faint)
+        self.result_lines = self._lines(self._traces, self._trace_colors()[1], 2.5, 2000)
+        for region in self.mask_regions:
+            region.set_visible(self.masks_visible)
+        for region in self.result_regions:
+            region.set_visible(self.intervals_visible)
+
+    def update_result(self, traces: List[Trace], highlights: List[Highlight]) -> None:
+        """Show another result of the function.
+
         Parameters
         ----------
-        intervals_dict : dict
-            Dict mapping names to lists of (start, end) tuples in seconds.
+        traces, highlights : list of Trace, list of Highlight
+            from :meth:`TweakPlots.result`
         """
         self.unfreeze()
-        self._overlay_intervals_dict = intervals_dict
-        self._create_interval_highlights()
+        self._traces, self._highlights = list(traces), list(highlights)
+        self._draw_result()
         self._update_legend()
+        self._set_view_range(*self._last_x_range)
         self.update()
         self.freeze()
-    
+
     def _create_legend(self) -> None:
         """Create a legend showing original vs tweaked."""
-        legend_row = 2
-        self.legend_view = self.grid.add_view(row=legend_row, col=0, col_span=2, border_color=None)
+        self.legend_view = self.grid.add_view(row=len(self.views) + 1, col=0, col_span=2,
+                                              border_color=None)
         self.legend_view.camera = scene.PanZoomCamera(aspect=None)
         self.legend_view.camera.interactive = False
         self.legend_view.height_min = 30
         self.legend_view.height_max = 30
         self.legend_view.stretch = (1, 0.0001)
-        
+
         self._update_legend()
-    
+
+    def _legend_items(self) -> List[tuple]:
+        """The legend: (label, color, whether it is a highlight). The eyes
+        with their colors and what the shades mean; then what belongs to no
+        channel, by name."""
+        items = []
+        groups = (self.plots.original, self._traces, self._fixed)
+        for trace in self.plots.original:
+            if trace.channel is not None:
+                eye = trace.channel.split('_', 1)[0]
+                items.append((eye if eye in self.plots.eyes else trace.channel,
+                              self._channel_color(trace.channel), False))
+        versions = [style for style, traces in zip(STYLES, groups)
+                    if any(t.channel is not None for t in traces)]
+        items += [(label, color, False) for label, color in versions if len(versions) > 1]
+        items += [(t.name, color, False)
+                  for traces, colors in zip(groups, self._trace_colors())
+                  for t, color in zip(traces, colors) if t.channel is None]
+        for highlights, colors in (
+                (self._marks, self._colors(self._marks, MARK_COLORS)),
+                (self._highlights, self._colors(self._highlights, INTERVAL_COLORS, self._faint))):
+            items += [(h.name, color, True) for h, color in zip(highlights, colors)]
+        return list({(label, is_interval): (label, color, is_interval)
+                     for label, color, is_interval in items}.values())
+
     def _update_legend(self) -> None:
-        """Update legend to reflect current overlay names."""
+        """Update legend to reflect the current result."""
         # Clear existing legend items
         for child in list(self.legend_view.scene.children):
             child.parent = None
-        
-        # Build legend items: (label, color, is_interval)
-        legend_items = [('Original', '#0066CC', False)]
-        
-        # Add array overlays (lines)
-        for idx, name in enumerate(self._overlay_data_dict.keys()):
-            color = OVERLAY_COLORS[idx % len(OVERLAY_COLORS)]
-            legend_items.append((name, color, False))
-        
-        # Add interval overlays (rectangles)
-        for idx, name in enumerate(self._overlay_intervals_dict.keys()):
-            color = INTERVAL_COLORS[idx % len(INTERVAL_COLORS)]
-            legend_items.append((name, color, True))
-        
+
+        legend_items = self._legend_items()
+
         total_width = sum(len(label) * 0.012 + 0.06 for label, _, _ in legend_items)
         x_start = 0.5 - total_width / 2
         x_pos = x_start
@@ -415,31 +345,23 @@ class TweakCanvas(SceneCanvas):
     
     def _set_initial_view(self) -> None:
         """Set initial view range."""
-        x_min = self.data_min
-        x_max = self.data_max
-        self.navigation.set_view(x_min, x_max)
-        self._set_view_range(x_min, x_max)
-    
+        self.navigation.set_view(self.data_min, self.data_max)
+        self._set_view_range(self.data_min, self.data_max)
+
     def _set_view_range(self, x_min: float, x_max: float) -> None:
-        """Set the view range for the plot."""
-        if self.manual_y_range:
-            y_min, y_max = self.manual_y_range
-        else:
-            y_min, y_max = self._get_y_range(x_min, x_max)
-        self._safe_set_camera_range(self.viewbox.camera, x_min, x_max, y_min, y_max)
-        self._update_lod_visuals(x_min, x_max)
+        """Set the view range of the plots."""
         self._last_x_range = (x_min, x_max)
-    
+        self._update_y_range()
+        self._update_lod_visuals(x_min, x_max)
+
     def _update_y_range(self) -> None:
-        """Update Y range based on current X range."""
-        if hasattr(self, '_last_x_range'):
-            x_min, x_max = self._last_x_range
-            if self.manual_y_range:
-                y_min, y_max = self.manual_y_range
-            else:
-                y_min, y_max = self._get_y_range(x_min, x_max)
-            self._safe_set_camera_range(self.viewbox.camera, x_min, x_max, y_min, y_max)
-    
+        """Update the y-ranges based on the current x-range."""
+        x_min, x_max = self._last_x_range
+        for panel, view in self.views.items():
+            y_min, y_max = self.manual_y_range.get(panel) or \
+                self._get_y_range(panel, x_min, x_max)
+            self._safe_set_camera_range(view.camera, x_min, x_max, y_min, y_max)
+
     def _safe_set_camera_range(self, camera, x_min: float, x_max: float,
                                 y_min: float, y_max: float) -> None:
         """Set camera range with validation."""
@@ -467,95 +389,63 @@ class TweakCanvas(SceneCanvas):
         except (np.linalg.LinAlgError, Exception):
             pass
     
-    def _get_y_range(self, x_min: float, x_max: float) -> tuple[float, float]:
-        """Get Y range for visible data."""
-        time = self.time_axis
-        start_idx = np.searchsorted(time, x_min, side='left')
-        end_idx = np.searchsorted(time, x_max, side='right')
-        
-        y_min, y_max = float('inf'), float('-inf')
-        
-        # Original data
-        visible = self.original_data[start_idx:end_idx]
-        valid = np.isfinite(visible)
-        if np.any(valid):
-            y_min = min(y_min, float(np.nanmin(visible[valid])))
-            y_max = max(y_max, float(np.nanmax(visible[valid])))
-        
-        # All overlay data
-        for data in self._overlay_data_dict.values():
-            overlay_visible = data[start_idx:end_idx]
-            valid = np.isfinite(overlay_visible)
-            if np.any(valid):
-                y_min = min(y_min, float(np.nanmin(overlay_visible[valid])))
-                y_max = max(y_max, float(np.nanmax(overlay_visible[valid])))
-        
-        if y_min == float('inf'):
+    def _get_y_range(self, panel: str, x_min: float, x_max: float) -> tuple[float, float]:
+        """The range of the visible values on a plot."""
+        visible = slice(np.searchsorted(self.time_axis, x_min, side='left'),
+                        np.searchsorted(self.time_axis, x_max, side='right'))
+        values = np.concatenate([np.asarray(t.values[visible], dtype=float) for t in
+                                 self.plots.original + self._traces + self._fixed
+                                 if t.panel == panel])
+        values = values[np.isfinite(values)]
+        if not len(values):
             return (0, 1)
-        
+        y_min, y_max = float(values.min()), float(values.max())
         data_range = y_max - y_min
         if data_range < 1e-10:
-            center = (y_min + y_max) / 2
-            return (center - 0.5, center + 0.5)
-        
+            return (y_min - 0.5, y_max + 0.5)
         padding = data_range * 0.1
         return (y_min - padding, y_max + padding)
-    
+
     def _update_lod_visuals(self, x_min: float, x_max: float) -> None:
         """Update LOD for all lines and mask regions."""
-        if self.original_line is not None:
-            self.original_line.update_for_view(x_min, x_max)
-        for line in self.overlay_lines.values():
-            line.update_for_view(x_min, x_max)
-        for mask_vis in self.mask_regions:
-            mask_vis.update_for_view(x_min, x_max)
-    
+        for vis in (self.original_lines + self.result_lines + self.fixed_lines
+                    + self.mask_regions):
+            vis.update_for_view(x_min, x_max)
+
     def _toggle_masks(self) -> None:
         """Toggle visibility of mask regions."""
         self.masks_visible = not self.masks_visible
         for mask_vis in self.mask_regions:
             mask_vis.set_visible(self.masks_visible)
         self.update()
-    
+
     def _toggle_intervals(self) -> None:
-        """Toggle visibility of interval highlight regions."""
+        """Toggle visibility of the highlights and marks."""
         self.intervals_visible = not self.intervals_visible
-        for highlight in self.interval_highlights.values():
-            highlight.set_visible(self.intervals_visible)
+        for region in self.result_regions + self.mark_regions:
+            region.set_visible(self.intervals_visible)
         self.update()
-    
-    def _zoom_y_axis(self, factor: float, center_y: Optional[float] = None) -> None:
-        """Zoom Y-axis by factor, centered on center_y."""
-        try:
-            camera_rect = self.viewbox.camera.rect
-            y_min = camera_rect.bottom
-            y_max = camera_rect.top
-            y_span = y_max - y_min
-            
-            if center_y is None:
-                center_y = (y_min + y_max) / 2
-            
-            new_span = y_span * factor
-            
-            # Calculate new range centered on center_y
-            rel_pos = (center_y - y_min) / y_span if y_span > 0 else 0.5
-            new_y_min = center_y - new_span * rel_pos
-            new_y_max = center_y + new_span * (1 - rel_pos)
-            
-            self.manual_y_range = (new_y_min, new_y_max)
-            
-            x_min, x_max = self._last_x_range
-            self._safe_set_camera_range(self.viewbox.camera, x_min, x_max, new_y_min, new_y_max)
-            self.update()
-        except Exception:
-            pass
-    
-    def _reset_y_axis(self) -> None:
-        """Reset Y-axis to auto-fit mode."""
-        self.manual_y_range = None
+
+    def _zoom_y_axis(self, factor: float) -> None:
+        """Zoom the y-axis of the plot under the mouse by factor, centered
+        on the mouse (all plots on their center if it was not moved yet)."""
+        idx = self._get_viewbox_idx_at_mouse()
+        center = self._get_mouse_y_in_data_coords(idx)
+        panels = list(self.views)
+        for panel in panels if idx is None else [panels[idx]]:
+            rect = self.views[panel].camera.rect
+            y = (rect.bottom + rect.top) / 2 if center is None else center
+            self.manual_y_range[panel] = (y - factor * (y - rect.bottom),
+                                          y + factor * (rect.top - y))
         self._update_y_range()
         self.update()
-    
+
+    def _reset_y_axis(self) -> None:
+        """Reset Y-axis to auto-fit mode."""
+        self.manual_y_range = {}
+        self._update_y_range()
+        self.update()
+
     def on_mouse_press(self, event) -> None:
         """A click on the x-axis shows its next unit."""
         if event.button == 1 and self._x_axis.contains(self, event.pos):
@@ -566,54 +456,6 @@ class TweakCanvas(SceneCanvas):
     def on_mouse_move(self, event) -> None:
         """Track mouse position for axis zoom."""
         self._mouse_pos = event.pos
-    
-    def _get_mouse_y_in_data_coords(self) -> Optional[float]:
-        """Get the Y coordinate of mouse in data coordinates."""
-        if self._mouse_pos is None:
-            return None
-        
-        canvas_y = self._mouse_pos[1]
-        canvas_height = self.size[1]
-        
-        try:
-            # Calculate plot area dimensions (account for x-axis ~50px and legend ~30px)
-            plot_area_top = 0
-            plot_area_height = canvas_height - 80
-            
-            # Relative Y position within the plot area (0=top, 1=bottom)
-            rel_y = (canvas_y - plot_area_top) / plot_area_height
-            rel_y = max(0.0, min(1.0, rel_y))
-            
-            # Map to data coordinates (invert because canvas Y grows down)
-            camera_rect = self.viewbox.camera.rect
-            y_data = camera_rect.top - rel_y * camera_rect.height
-            return float(y_data)
-        except Exception:
-            return None
-    
-    def _get_mouse_x_in_data_coords(self) -> Optional[float]:
-        """Get the X coordinate of mouse in data coordinates."""
-        if self._mouse_pos is None:
-            return None
-        
-        canvas_x = self._mouse_pos[0]
-        canvas_width = self.size[0]
-        
-        try:
-            # Account for Y-axis label area on left (~60px)
-            plot_left = 60
-            plot_width = canvas_width - plot_left
-            
-            # Relative X position within plot area (0=left, 1=right)
-            rel_x = (canvas_x - plot_left) / plot_width
-            rel_x = max(0.0, min(1.0, rel_x))
-            
-            # Map to data coordinates
-            camera_rect = self.viewbox.camera.rect
-            x_data = camera_rect.left + rel_x * camera_rect.width
-            return float(x_data)
-        except Exception:
-            return None
     
     def _zoom_x_axis(self, factor: float, center_x: Optional[float] = None) -> None:
         """Zoom X-axis by factor, centered on center_x.
@@ -698,8 +540,7 @@ class TweakCanvas(SceneCanvas):
         
         if shift_held:
             # Y-axis zoom
-            center_y = self._get_mouse_y_in_data_coords()
-            self._zoom_y_axis(factor, center_y)
+            self._zoom_y_axis(factor)
         else:
             # X-axis zoom
             center_x = self._get_mouse_x_in_data_coords()

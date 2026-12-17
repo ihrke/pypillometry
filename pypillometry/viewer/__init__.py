@@ -136,7 +136,8 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
          show_layers=False, layers_kw=None,
          show_bands=True, overlay_behind=None,
          show_overview=True, marks=None,
-         units="sec", _regions=None) -> Optional[Dict[str, 'Intervals']]:
+         units="sec", _regions=None,
+         _lines=None, _line_check=None) -> Optional[Dict[str, 'Intervals']]:
     """View eye-tracking data or numpy arrays with GPU-accelerated rendering.
     
     Opens an interactive viewer window using VisPy for fast GPU-based
@@ -450,6 +451,10 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
     marks = _check_marks(marks, mode, plot_spec, time_axis,
                          sample_index=(mode == 'arrays' and time is None),
                          units=units)
+    # reference lines (Dataset.view()); new ones are added to the list
+    line_marks, lines_off = _line_marks(plot_spec, _lines, _line_check, variables, eyes) \
+        if _lines else ([], [])
+    marks = line_marks + marks
     for region in _regions or []:   # stored annotations (Dataset.view()), in ms
         region.spans = [tuple(_ms_to(span, units).tolist()) for span in region.spans]
     if layers_kw:
@@ -547,6 +552,8 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
             marks=marks,
             units=units,
             regions=_regions,
+            lines=_lines,
+            lines_off=lines_off,
         )
     else:
         # Array mode
@@ -641,6 +648,29 @@ def view(data, variables=None, eyes=None, time=None, overlay=None,
                                     units=units)
 
 
+def _line_marks(data, lines, line_check, variables=None,
+                eyes=None) -> tuple[list[tuple[str, "Intervals"]], list]:
+    """The sets of marks of the reference `lines` (of the shown `variables`
+    and `eyes`) and those that are not ok (`line_check`:
+    arguments of `_check_lines`, or False)."""
+    from ..intervals import Intervals
+    from ._reference import OK, _check_lines
+    from ._lines import LINES, LINES_OFF
+
+    def as_list(x) -> list:
+        return [x] if isinstance(x, str) else list(x)
+    shown = [ln for ln in lines if ln.channel in data.data
+             and (not eyes or ln.eye in as_list(eyes))
+             and ln.variable in (as_list(variables) if variables else ("pupil", "x", "y"))]
+    off = []
+    if line_check is not False and shown:
+        status = _check_lines(data, shown, **(line_check or {})).status
+        off = [shown[i] for i in status.index[status != OK]]
+    marks = [(name, Intervals([(ln.start, ln.end) for ln in some], units="ms"))
+             for name, some in ((LINES_OFF, off), (LINES, shown)) if some]
+    return marks, off
+
+
 def _check_marks(marks, mode, data, time_axis,
                  sample_index=False, units="sec") -> list[tuple[str, Any]]:
     """`marks` of `view` as a list of (name, set), checked before the
@@ -689,6 +719,30 @@ def _check_marks(marks, mode, data, time_axis,
             spec = arr
         out.append((name, spec))
     return out
+
+
+def _spans_of_marks(spec, time_axis, data=None, channels=(), sample_index=False,
+                    units="sec") -> list[tuple[float, float]]:
+    """A set of marks (from `_check_marks`) as a list of (start, end) in
+    x-axis units: a layer where it is set in any of the `channels` of
+    `data`, Intervals, or the runs of a boolean array."""
+    from ..plot._layers import runs_of
+    from ..eyedata.eyedatadict import REC_LAYERS
+    if hasattr(spec, 'intervals'):
+        return _intervals_to_axis(spec, time_axis, sample_index, units)
+    time = np.asarray(time_axis, dtype=np.float64)
+    if not isinstance(spec, str):
+        mask = np.asarray(spec, dtype=bool)
+    elif spec in REC_LAYERS:
+        mask = np.asarray(data.data.get_rec_layer(spec), dtype=bool)
+    else:
+        mask = np.zeros(len(time), dtype=bool)
+        for channel in channels:
+            mask |= np.asarray(data.data.get_layer(channel, spec), dtype=bool)
+    step = time[-1] - time[-2] if len(time) > 1 else 1.
+    edges = np.append(time, time[-1] + step)
+    starts, ends = runs_of(mask)
+    return list(zip(edges[starts].tolist(), edges[ends].tolist()))
 
 
 def _intervals_to_axis(intervals, time_axis, sample_index=False,
@@ -848,7 +902,7 @@ def tweak_blink_interpolation(data, pars=None, method=None, eye=None, interval=N
             kw["winsize"] = max(1.0, kw["winsize"])
         return d.pupil.blinks_interpolate(eyes=eye, method=method, inplace=False, **kw)
 
-    final = tweak(part, interpolate, fields, variable=f"{eye}_pupil", auto_update=False)
+    final = tweak(part, interpolate, fields, eyes=eye, variables="pupil", auto_update=False)
     out = dict(method=method, **fixed)
     for name, value in final.items():
         if name not in ("margin_before", "margin_after"):
@@ -1035,11 +1089,13 @@ def _selections_to_intervals(selections, sample_index=False,
             for var_type, regions in selections.items()}
 
 
-def tweak(data, func, params, variable=None, time=None,
-          auto_update=True) -> dict[str, float]:
+def tweak(data, func, params, variables=None, eyes=None, time=None,
+          auto_update=True, marks=None, overlay=None) -> dict[str, float]:
     """Interactively tweak function parameters while viewing the result.
     
     Opens a viewer showing the original data with the function result overlaid.
+    EyeData are shown as in :func:`view`: one plot per variable, with all eyes
+    in their colors; the result is drawn on top of the data, which are faint.
     A parameter panel next to the plot allows adjusting numeric parameters in
     real-time, with the overlay updating to reflect the changes.
 
@@ -1058,27 +1114,45 @@ def tweak(data, func, params, variable=None, time=None,
         Function called as ``func(data, **params)``. It receives `data`
         unchanged (for EyeData input the full EyeData object) and may return:
 
-        - an EyeData object: channel `variable` (and its mask) is overlaid
-        - an array of the same length as the displayed data: overlaid as a line
+        - an EyeData object: all shown channels (and their masks) are
+          overlaid
+        - an array of the same length as the displayed data: overlaid as a
+          line (only if one variable is shown)
         - an :class:`~pypillometry.Intervals` object: shown as highlighted
           regions
         - a dict of arrays and/or :class:`~pypillometry.Intervals` objects:
-          one overlay line or highlight per entry
+          one overlay line or highlight per entry. Entries named after a
+          channel (e.g. ``"left_pupil"``, as from
+          :meth:`~pypillometry.EyeData.get_blinks`) are drawn on its plot in
+          the color of the eye, and left out if it is not shown
 
     params : dict
         Initial parameter values. Only numeric types (int, float) are supported.
         These become the adjustable parameters in the GUI.
-    variable : str, optional
-        For EyeData objects, specifies which variable to display (e.g., 
-        'left_pupil', 'right_pupil', 'left_x', 'right_y'). If not provided,
-        uses the first available of 'left_pupil', 'right_pupil', 'left_x',
-        'right_x', 'left_y', 'right_y'.
+    variables : str or list of str, optional
+        (EyeData only) variables to show, one plot each, as in :func:`view`
+        (e.g. ``"pupil"`` or ``["x", "y"]``). Default: the pupil, or x and y
+        if there is no pupil.
+    eyes : str or list of str, optional
+        (EyeData only) eyes to show (default all)
     time : ndarray, optional
         Time vector for array data. If not provided, uses sample indices.
         For EyeData, the time vector is taken from the object.
     auto_update : bool
         whether "Auto Update" is on at the start (default); turn it off for
         slow functions
+    marks : str, Intervals, array or dict, optional
+        periods to highlight whatever the parameters are, as in
+        :func:`view`: the name of a mask layer (EyeData only; where it is
+        set in any of the shown channels), an :class:`~pypillometry.Intervals` object, a
+        boolean array, or a dict ``{name: set}`` of these
+    overlay : EyeData, dict or list, optional
+        (EyeData only) what to compare the result with, drawn on top whatever
+        the parameters are, as in :func:`view`: an EyeData object, a dict
+        ``{name: array}`` with one value per sample (e.g.
+        ``ds.reference_lines(d)``), or a list of them. Lines of a channel
+        have a darker shade of the color of its eye; those of channels that
+        are not shown are left out.
     
     Returns
     -------
@@ -1090,10 +1164,13 @@ def tweak(data, func, params, variable=None, time=None,
     ------
     TypeError
         If a value in `params` is not an int or float, or if `func` returns
-        something that cannot be shown (e.g., None).
+        something that cannot be shown (e.g., None), or for `marks` or an
+        `overlay` of another type.
     ValueError
-        If `variable` is not found in the EyeData object, or if `func`
-        returns an array with a different length than the displayed data.
+        If a variable or eye is not found in the EyeData object, if `func`
+        returns an array with a different length than the displayed data or
+        without a plot for it, or if none of the lines in `overlay` belongs
+        to a shown channel.
     RuntimeError
         If `func` fails with the initial parameters (failures with later
         parameter values only print a warning).
@@ -1109,8 +1186,8 @@ def tweak(data, func, params, variable=None, time=None,
     >>> def smooth(d, lp=5):
     ...     return d.pupil.lowpass_filter(cutoff=lp, inplace=False)
     >>> 
-    >>> # Tweak lowpass filter cutoff, display left_pupil
-    >>> params = pp.tweak(eyedata, smooth, {'lp': 5}, variable='left_pupil')  # doctest: +SKIP
+    >>> # Tweak lowpass filter cutoff, show the pupil of both eyes
+    >>> params = pp.tweak(eyedata, smooth, {'lp': 5})  # doctest: +SKIP
     
     Basic usage with numpy arrays:
     
@@ -1138,7 +1215,7 @@ def tweak(data, func, params, variable=None, time=None,
     - Shift + Up/Down, Shift + mouse wheel: Zoom Y-axis
     - Shift + Space: Reset Y-axis
     - M: Toggle mask regions
-    - I: Toggle interval highlights
+    - I: Toggle interval highlights and marks
     - U or a click on the X-axis: Show the time in ms, seconds or minutes
     - H/?: Show help
     - Q/Esc: Close viewer
@@ -1160,151 +1237,17 @@ def tweak(data, func, params, variable=None, time=None,
                 "but only int and float are supported."
             )
     
-    # Determine if we have EyeData or raw arrays
-    is_eyedata = hasattr(data, 'tx') and hasattr(data, 'data')
-    original_mask = None
-    
-    if is_eyedata:
-        # EyeData object
-        eyedata = data
-        time_vec = eyedata.tx.astype(np.float32) * 0.001  # Convert ms to seconds
-        
-        # Determine which variable to display
-        if variable is not None:
-            # User specified a variable
-            try:
-                data_array = np.asarray(eyedata[variable], dtype=np.float32)
-            except (KeyError, AttributeError):
-                raise ValueError(f"Variable '{variable}' not found in EyeData object")
-            display_variable = variable
-        else:
-            # Find first available data channel
-            data_array = None
-            display_variable = None
-            for key in ['left_pupil', 'right_pupil', 'left_x', 'right_x', 'left_y', 'right_y']:
-                try:
-                    arr = eyedata[key]
-                    if arr is not None and len(arr) > 0:
-                        data_array = np.asarray(arr, dtype=np.float32)
-                        display_variable = key
-                        break
-                except (KeyError, AttributeError):
-                    continue
-            
-            if data_array is None:
-                raise ValueError("No valid data channel found in EyeData object")
-        
-        # Extract mask for original data
-        try:
-            original_mask = eyedata.data.mask.get(display_variable)
-            if original_mask is not None:
-                original_mask = np.asarray(original_mask, dtype=bool)
-        except (AttributeError, KeyError):
-            original_mask = None
-        
-        title = f'Tweak - {getattr(eyedata, "name", "Unknown")} [{display_variable}]'
-        sampling_rate = eyedata.fs
-    
-    elif isinstance(data, list):
-        # List of arrays - use the first one
-        data_array = np.asarray(data[0], dtype=np.float32)
-        time_vec = time if time is not None else np.arange(len(data_array), dtype=np.float32)
-        title = 'Tweak Viewer'
-        sampling_rate = None
-        display_variable = None
-    else:
-        # Single array
-        data_array = np.asarray(data, dtype=np.float32)
-        time_vec = time if time is not None else np.arange(len(data_array), dtype=np.float32)
-        title = 'Tweak Viewer'
-        sampling_rate = None
-        display_variable = None
-    
-    # Import Intervals for type checking
-    from ..intervals import Intervals
-    
-    sample_index = time is None and display_variable is None
+    from ._tweak_plots import TweakPlots
+    plots = TweakPlots(data, eyes, variables, time)
+    marks = plots.marks(marks)
+    fixed = plots.overlay(overlay)
 
-    def _intervals_to_seconds(intervals, default_fs) -> list[tuple[float, float]]:
-        """Convert Intervals object to list of (start, end) tuples in x-axis units."""
-        try:
-            return _intervals_to_axis(intervals, time_vec, sample_index)
-        except ValueError:
-            return list(intervals.intervals)  # Keep original if conversion fails
-    
-    def extract_result(
-            result
-    ) -> tuple[dict[str, np.ndarray], np.ndarray | None, dict[str, list[tuple[float, float]]]]:
-        """Extract display arrays, mask, and intervals from function result.
-        
-        Returns (arrays_dict, mask, intervals_dict) where:
-        - arrays_dict: dict mapping names to ndarrays (for line plots)
-        - mask: boolean mask array or None
-        - intervals_dict: dict mapping names to list of (start,end) tuples in seconds
-        """
-        arrays_dict = {}
-        intervals_dict = {}
-        mask = None
-        
-        if hasattr(result, 'data') and hasattr(result, 'tx'):
-            # Result is EyeData - extract the same variable
-            try:
-                arr = np.asarray(result[display_variable], dtype=np.float32)
-                arrays_dict['tweaked'] = arr
-            except (KeyError, AttributeError):
-                raise ValueError(
-                    f"Function result does not contain variable '{display_variable}'"
-                )
-            # Extract mask
-            try:
-                mask = result.data.mask.get(display_variable)
-                if mask is not None:
-                    mask = np.asarray(mask, dtype=bool)
-            except (AttributeError, KeyError):
-                pass
-        
-        elif isinstance(result, Intervals):
-            # Single Intervals object
-            intervals_dict['result'] = _intervals_to_seconds(result, sampling_rate)
-        
-        elif isinstance(result, dict):
-            # Dict - can contain arrays and/or Intervals
-            for k, v in result.items():
-                if isinstance(v, Intervals):
-                    intervals_dict[k] = _intervals_to_seconds(v, sampling_rate)
-                else:
-                    arrays_dict[k] = np.asarray(v, dtype=np.float32)
-        
-        else:
-            # Single array
-            arrays_dict['tweaked'] = np.asarray(result, dtype=np.float32)
-
-        for k, v in arrays_dict.items():
-            if v.ndim != 1:
-                hint = " (does the function return its result?)" if result is None else ""
-                raise TypeError(
-                    f"Function returned {type(result).__name__}{hint}; expected "
-                    "EyeData, a 1-d array, Intervals or a dict of these"
-                )
-        return arrays_dict, mask, intervals_dict
-    
-    time_vec = np.asarray(time_vec, dtype=np.float32)
-
-    # Compute initial overlay - pass full data to function
-    current_params = dict(params)
+    # Compute the initial result - pass full data to function
     try:
-        result = func(data, **current_params)
+        result = func(data, **params)
     except Exception as e:
         raise RuntimeError(f"Function failed with initial parameters: {e}") from e
-    initial_arrays, overlay_mask, initial_intervals = extract_result(result)
-
-    # Validate overlay array lengths
-    for k, v in initial_arrays.items():
-        if len(v) != len(data_array):
-            raise ValueError(
-                f"Function returned array '{k}' of length {len(v)}, "
-                f"but input has length {len(data_array)}"
-            )
+    traces, highlights = plots.result(result)
 
     # Save LC_TIME locale before Qt initialization
     try:
@@ -1318,29 +1261,12 @@ def tweak(data, func, params, variable=None, time=None,
     from vispy import app
     from .tweak_canvas import TweakCanvas, TweakViewer
     
-    # Create canvas with mask and intervals support
-    canvas = TweakCanvas(
-        time_axis=time_vec,
-        original_data=data_array,
-        original_mask=original_mask,
-        overlay_data=initial_arrays if initial_arrays else None,
-        overlay_mask=overlay_mask,
-        overlay_intervals=initial_intervals if initial_intervals else None,
-        sampling_rate=sampling_rate,
-        title=title
-    )
+    canvas = TweakCanvas(plots, traces, highlights, fixed=fixed, marks=marks)
     
     # Callback for parameter changes - pass full data to function
     def on_params_change(new_params) -> None:
-        nonlocal current_params
-        current_params = dict(new_params)
         try:
-            result = func(data, **new_params)
-            new_arrays, new_mask, new_intervals = extract_result(result)
-            if new_arrays:
-                canvas.update_overlay(new_arrays, new_mask)
-            if new_intervals:
-                canvas.update_intervals(new_intervals)
+            canvas.update_result(*plots.result(func(data, **new_params)))
         except Exception as e:
             print(f"Warning: Function failed with parameters {new_params}: {e}")
     
