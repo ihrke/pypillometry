@@ -19,6 +19,7 @@
       ~RLMW.annotate
       ~RLMW.annotation_intervals
       ~RLMW.annotations
+      ~RLMW.check_lines
       ~RLMW.checkpoint
       ~RLMW.cite
       ~RLMW.convert
@@ -43,6 +44,7 @@
       ~RLMW.read_table
       ~RLMW.read_trials
       ~RLMW.recordings
+      ~RLMW.reference_lines
       ~RLMW.refresh
       ~RLMW.remove_annotations
       ~RLMW.segments

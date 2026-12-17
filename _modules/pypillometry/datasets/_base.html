@@ -828,7 +828,8 @@ window.runMermaid = runMermaid;</script>
 <span class="kn">from</span><span class="w"> </span><span class="nn">loguru</span><span class="w"> </span><span class="kn">import</span> <span class="n">logger</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">..convenience</span><span class="w"> </span><span class="kn">import</span> <span class="n">_user_cache_dir</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">._annotations</span><span class="w"> </span><span class="kn">import</span> <span class="n">ANNOTATIONS_FILE</span><span class="p">,</span> <span class="n">AnnotationsMixin</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">._annotation_files</span><span class="w"> </span><span class="kn">import</span> <span class="n">ANNOTATIONS_FILE</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">._annotations</span><span class="w"> </span><span class="kn">import</span> <span class="n">AnnotationsMixin</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.</span><span class="w"> </span><span class="kn">import</span> <span class="n">_fixes</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">._manifest</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">MANIFEST_DIR</span><span class="p">,</span> <span class="n">auth_headers</span><span class="p">,</span> <span class="n">is_local</span><span class="p">,</span> <span class="n">is_rclone</span><span class="p">,</span>
                         <span class="n">local_folder</span><span class="p">,</span> <span class="n">make_manifest</span><span class="p">,</span>
@@ -2314,6 +2315,20 @@ window.runMermaid = runMermaid;</script>
                              <span class="sa">f</span><span class="s2">"available: </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">tasks</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">task</span>
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">_recording_of</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">d</span><span class="p">:</span> <span class="s2">"EyeData"</span><span class="p">,</span> <span class="n">task</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]]:</span>
+<span class="w">        </span><span class="sd">"""(subject ID, task) of a recording loaded from this dataset (or</span>
+<span class="sd">        its preprocessed version), from ``d.info``; an error if it is from</span>
+<span class="sd">        somewhere else (or not of `task`, if given)."""</span>
+        <span class="n">info</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">info</span> <span class="ow">or</span> <span class="p">{}</span>
+        <span class="k">if</span> <span class="n">info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"dataset"</span><span class="p">)</span> <span class="o">!=</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span> <span class="ow">or</span> <span class="s2">"subject"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">info</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">d</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> is not a recording of '</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">': d.info has "</span>
+                             <span class="sa">f</span><span class="s2">"dataset=</span><span class="si">{</span><span class="n">info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'dataset'</span><span class="p">)</span><span class="si">!r}</span><span class="s2">, "</span>
+                             <span class="sa">f</span><span class="s2">"subject=</span><span class="si">{</span><span class="n">info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'subject'</span><span class="p">)</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="n">found</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_task</span><span class="p">(</span><span class="n">info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"task"</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">task</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_task</span><span class="p">(</span><span class="n">task</span><span class="p">)</span> <span class="o">!=</span> <span class="n">found</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">d</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> is a recording of task '</span><span class="si">{</span><span class="n">found</span><span class="si">}</span><span class="s2">', not '</span><span class="si">{</span><span class="n">task</span><span class="si">}</span><span class="s2">'"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_subject_ids</span><span class="p">(</span><span class="n">info</span><span class="p">[</span><span class="s2">"subject"</span><span class="p">])[</span><span class="mi">0</span><span class="p">],</span> <span class="n">found</span>
+
     <span class="k">def</span><span class="w"> </span><span class="nf">_recording_files</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">subject</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">task</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
                          <span class="n">excluded</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""The files of a recording; an error if it is excluded (unless</span>
@@ -2387,10 +2402,20 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        annotations (it asks before it deletes them; start and end cannot be</span>
 <span class="sd">        changed); the changes are stored when the viewer is closed.</span>
 
+<span class="sd">        ``I`` starts drawing reference lines: what the pupil should look</span>
+<span class="sd">        like, by hand (drag; going back draws this part again) or as straight</span>
+<span class="sd">        lines (hold Shift and click, finished when Shift is released). A</span>
+<span class="sd">        line is for the eye that is closest to its start (``E``: the other</span>
+<span class="sd">        eye); the other eye is dimmed meanwhile. The lines are annotations</span>
+<span class="sd">        too, with notes and ``D`` as for the regions (see</span>
+<span class="sd">        :meth:`annotations` and :meth:`check_lines`).</span>
+
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
-<span class="sd">        subject : str or int</span>
-<span class="sd">            subject ID (see :meth:`subjects`)</span>
+<span class="sd">        subject : str, int or EyeData</span>
+<span class="sd">            subject ID (see :meth:`subjects`), or a recording loaded from</span>
+<span class="sd">            this dataset and changed since: it is shown as it is, with the</span>
+<span class="sd">            annotations of its recording (found with ``d.info``)</span>
 <span class="sd">        task : str, optional</span>
 <span class="sd">            task (see :attr:`tasks`); can be left out if the dataset has</span>
 <span class="sd">            only one task (or none)</span>
@@ -2419,8 +2444,14 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        &gt;&gt;&gt; ds.view("002", annotate="rater2", annotations="rater2")  # doctest: +SKIP</span>
 <span class="sd">        """</span>
         <span class="kn">from</span><span class="w"> </span><span class="nn">..viewer</span><span class="w"> </span><span class="kn">import</span> <span class="n">view</span>
-        <span class="n">subject</span><span class="p">,</span> <span class="n">task</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_subject_ids</span><span class="p">(</span><span class="n">subject</span><span class="p">)[</span><span class="mi">0</span><span class="p">],</span> <span class="bp">self</span><span class="o">.</span><span class="n">_task</span><span class="p">(</span><span class="n">task</span><span class="p">)</span>
-        <span class="n">d</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_load</span><span class="p">(</span><span class="n">subject</span><span class="p">,</span> <span class="n">task</span><span class="p">,</span> <span class="n">excluded</span><span class="o">=</span><span class="n">excluded</span><span class="p">)</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">..eyedata</span><span class="w"> </span><span class="kn">import</span> <span class="n">EyeData</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">subject</span><span class="p">,</span> <span class="n">EyeData</span><span class="p">):</span>
+            <span class="n">d</span> <span class="o">=</span> <span class="n">subject</span>
+            <span class="n">subject</span><span class="p">,</span> <span class="n">task</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_recording_of</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">task</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">subject</span><span class="p">,</span> <span class="n">task</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_subject_ids</span><span class="p">(</span><span class="n">subject</span><span class="p">)[</span><span class="mi">0</span><span class="p">],</span> <span class="bp">self</span><span class="o">.</span><span class="n">_task</span><span class="p">(</span><span class="n">task</span><span class="p">)</span>
+            <span class="n">d</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_load</span><span class="p">(</span><span class="n">subject</span><span class="p">,</span> <span class="n">task</span><span class="p">,</span> <span class="n">excluded</span><span class="o">=</span><span class="n">excluded</span><span class="p">)</span>
+            <span class="n">kwargs</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"line_check"</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>  <span class="c1"># the lines are for preprocessed data</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_view_and_annotate</span><span class="p">(</span><span class="n">subject</span><span class="p">,</span> <span class="n">task</span><span class="p">,</span> <span class="n">d</span><span class="p">,</span> <span class="n">annotate</span><span class="p">,</span> <span class="n">annotations</span><span class="p">,</span>
                                        <span class="n">view</span><span class="p">,</span> <span class="n">d</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span></div>
 

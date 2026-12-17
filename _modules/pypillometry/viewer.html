@@ -939,7 +939,8 @@ window.runMermaid = runMermaid;</script>
          <span class="n">show_layers</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">layers_kw</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
          <span class="n">show_bands</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">overlay_behind</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
          <span class="n">show_overview</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">marks</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-         <span class="n">units</span><span class="o">=</span><span class="s2">"sec"</span><span class="p">,</span> <span class="n">_regions</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="s1">'Intervals'</span><span class="p">]]:</span>
+         <span class="n">units</span><span class="o">=</span><span class="s2">"sec"</span><span class="p">,</span> <span class="n">_regions</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+         <span class="n">_lines</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">_line_check</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="s1">'Intervals'</span><span class="p">]]:</span>
 <span class="w">    </span><span class="sd">"""View eye-tracking data or numpy arrays with GPU-accelerated rendering.</span>
 <span class="sd">    </span>
 <span class="sd">    Opens an interactive viewer window using VisPy for fast GPU-based</span>
@@ -1253,6 +1254,10 @@ window.runMermaid = runMermaid;</script>
     <span class="n">marks</span> <span class="o">=</span> <span class="n">_check_marks</span><span class="p">(</span><span class="n">marks</span><span class="p">,</span> <span class="n">mode</span><span class="p">,</span> <span class="n">plot_spec</span><span class="p">,</span> <span class="n">time_axis</span><span class="p">,</span>
                          <span class="n">sample_index</span><span class="o">=</span><span class="p">(</span><span class="n">mode</span> <span class="o">==</span> <span class="s1">'arrays'</span> <span class="ow">and</span> <span class="n">time</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">),</span>
                          <span class="n">units</span><span class="o">=</span><span class="n">units</span><span class="p">)</span>
+    <span class="c1"># reference lines (Dataset.view()); new ones are added to the list</span>
+    <span class="n">line_marks</span><span class="p">,</span> <span class="n">lines_off</span> <span class="o">=</span> <span class="n">_line_marks</span><span class="p">(</span><span class="n">plot_spec</span><span class="p">,</span> <span class="n">_lines</span><span class="p">,</span> <span class="n">_line_check</span><span class="p">,</span> <span class="n">variables</span><span class="p">,</span> <span class="n">eyes</span><span class="p">)</span> \
+        <span class="k">if</span> <span class="n">_lines</span> <span class="k">else</span> <span class="p">([],</span> <span class="p">[])</span>
+    <span class="n">marks</span> <span class="o">=</span> <span class="n">line_marks</span> <span class="o">+</span> <span class="n">marks</span>
     <span class="k">for</span> <span class="n">region</span> <span class="ow">in</span> <span class="n">_regions</span> <span class="ow">or</span> <span class="p">[]:</span>   <span class="c1"># stored annotations (Dataset.view()), in ms</span>
         <span class="n">region</span><span class="o">.</span><span class="n">spans</span> <span class="o">=</span> <span class="p">[</span><span class="nb">tuple</span><span class="p">(</span><span class="n">_ms_to</span><span class="p">(</span><span class="n">span</span><span class="p">,</span> <span class="n">units</span><span class="p">)</span><span class="o">.</span><span class="n">tolist</span><span class="p">())</span> <span class="k">for</span> <span class="n">span</span> <span class="ow">in</span> <span class="n">region</span><span class="o">.</span><span class="n">spans</span><span class="p">]</span>
     <span class="k">if</span> <span class="n">layers_kw</span><span class="p">:</span>
@@ -1350,6 +1355,8 @@ window.runMermaid = runMermaid;</script>
             <span class="n">marks</span><span class="o">=</span><span class="n">marks</span><span class="p">,</span>
             <span class="n">units</span><span class="o">=</span><span class="n">units</span><span class="p">,</span>
             <span class="n">regions</span><span class="o">=</span><span class="n">_regions</span><span class="p">,</span>
+            <span class="n">lines</span><span class="o">=</span><span class="n">_lines</span><span class="p">,</span>
+            <span class="n">lines_off</span><span class="o">=</span><span class="n">lines_off</span><span class="p">,</span>
         <span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="c1"># Array mode</span>
@@ -1445,6 +1452,29 @@ window.runMermaid = runMermaid;</script>
 
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_line_marks</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">lines</span><span class="p">,</span> <span class="n">line_check</span><span class="p">,</span> <span class="n">variables</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                <span class="n">eyes</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="s2">"Intervals"</span><span class="p">]],</span> <span class="nb">list</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""The sets of marks of the reference `lines` (of the shown `variables`</span>
+<span class="sd">    and `eyes`) and those that are not ok (`line_check`:</span>
+<span class="sd">    arguments of `_check_lines`, or False)."""</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">..intervals</span><span class="w"> </span><span class="kn">import</span> <span class="n">Intervals</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">._reference</span><span class="w"> </span><span class="kn">import</span> <span class="n">OK</span><span class="p">,</span> <span class="n">_check_lines</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">._lines</span><span class="w"> </span><span class="kn">import</span> <span class="n">LINES</span><span class="p">,</span> <span class="n">LINES_OFF</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">as_list</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">[</span><span class="n">x</span><span class="p">]</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">else</span> <span class="nb">list</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+    <span class="n">shown</span> <span class="o">=</span> <span class="p">[</span><span class="n">ln</span> <span class="k">for</span> <span class="n">ln</span> <span class="ow">in</span> <span class="n">lines</span> <span class="k">if</span> <span class="n">ln</span><span class="o">.</span><span class="n">channel</span> <span class="ow">in</span> <span class="n">data</span><span class="o">.</span><span class="n">data</span>
+             <span class="ow">and</span> <span class="p">(</span><span class="ow">not</span> <span class="n">eyes</span> <span class="ow">or</span> <span class="n">ln</span><span class="o">.</span><span class="n">eye</span> <span class="ow">in</span> <span class="n">as_list</span><span class="p">(</span><span class="n">eyes</span><span class="p">))</span>
+             <span class="ow">and</span> <span class="n">ln</span><span class="o">.</span><span class="n">variable</span> <span class="ow">in</span> <span class="p">(</span><span class="n">as_list</span><span class="p">(</span><span class="n">variables</span><span class="p">)</span> <span class="k">if</span> <span class="n">variables</span> <span class="k">else</span> <span class="p">(</span><span class="s2">"pupil"</span><span class="p">,</span> <span class="s2">"x"</span><span class="p">,</span> <span class="s2">"y"</span><span class="p">))]</span>
+    <span class="n">off</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">if</span> <span class="n">line_check</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">False</span> <span class="ow">and</span> <span class="n">shown</span><span class="p">:</span>
+        <span class="n">status</span> <span class="o">=</span> <span class="n">_check_lines</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">shown</span><span class="p">,</span> <span class="o">**</span><span class="p">(</span><span class="n">line_check</span> <span class="ow">or</span> <span class="p">{}))</span><span class="o">.</span><span class="n">status</span>
+        <span class="n">off</span> <span class="o">=</span> <span class="p">[</span><span class="n">shown</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">status</span><span class="o">.</span><span class="n">index</span><span class="p">[</span><span class="n">status</span> <span class="o">!=</span> <span class="n">OK</span><span class="p">]]</span>
+    <span class="n">marks</span> <span class="o">=</span> <span class="p">[(</span><span class="n">name</span><span class="p">,</span> <span class="n">Intervals</span><span class="p">([(</span><span class="n">ln</span><span class="o">.</span><span class="n">start</span><span class="p">,</span> <span class="n">ln</span><span class="o">.</span><span class="n">end</span><span class="p">)</span> <span class="k">for</span> <span class="n">ln</span> <span class="ow">in</span> <span class="n">some</span><span class="p">],</span> <span class="n">units</span><span class="o">=</span><span class="s2">"ms"</span><span class="p">))</span>
+             <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">some</span> <span class="ow">in</span> <span class="p">((</span><span class="n">LINES_OFF</span><span class="p">,</span> <span class="n">off</span><span class="p">),</span> <span class="p">(</span><span class="n">LINES</span><span class="p">,</span> <span class="n">shown</span><span class="p">))</span> <span class="k">if</span> <span class="n">some</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">marks</span><span class="p">,</span> <span class="n">off</span>
+
+
 <span class="k">def</span><span class="w"> </span><span class="nf">_check_marks</span><span class="p">(</span><span class="n">marks</span><span class="p">,</span> <span class="n">mode</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">time_axis</span><span class="p">,</span>
                  <span class="n">sample_index</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">units</span><span class="o">=</span><span class="s2">"sec"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]:</span>
 <span class="w">    </span><span class="sd">"""`marks` of `view` as a list of (name, set), checked before the</span>
@@ -1493,6 +1523,30 @@ window.runMermaid = runMermaid;</script>
             <span class="n">spec</span> <span class="o">=</span> <span class="n">arr</span>
         <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">name</span><span class="p">,</span> <span class="n">spec</span><span class="p">))</span>
     <span class="k">return</span> <span class="n">out</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_spans_of_marks</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">time_axis</span><span class="p">,</span> <span class="n">data</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">channels</span><span class="o">=</span><span class="p">(),</span> <span class="n">sample_index</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+                    <span class="n">units</span><span class="o">=</span><span class="s2">"sec"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]]:</span>
+<span class="w">    </span><span class="sd">"""A set of marks (from `_check_marks`) as a list of (start, end) in</span>
+<span class="sd">    x-axis units: a layer where it is set in any of the `channels` of</span>
+<span class="sd">    `data`, Intervals, or the runs of a boolean array."""</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">..plot._layers</span><span class="w"> </span><span class="kn">import</span> <span class="n">runs_of</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">..eyedata.eyedatadict</span><span class="w"> </span><span class="kn">import</span> <span class="n">REC_LAYERS</span>
+    <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="s1">'intervals'</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">_intervals_to_axis</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">time_axis</span><span class="p">,</span> <span class="n">sample_index</span><span class="p">,</span> <span class="n">units</span><span class="p">)</span>
+    <span class="n">time</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">time_axis</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+        <span class="n">mask</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="n">spec</span> <span class="ow">in</span> <span class="n">REC_LAYERS</span><span class="p">:</span>
+        <span class="n">mask</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get_rec_layer</span><span class="p">(</span><span class="n">spec</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">mask</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">time</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">channel</span> <span class="ow">in</span> <span class="n">channels</span><span class="p">:</span>
+            <span class="n">mask</span> <span class="o">|=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get_layer</span><span class="p">(</span><span class="n">channel</span><span class="p">,</span> <span class="n">spec</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>
+    <span class="n">step</span> <span class="o">=</span> <span class="n">time</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">time</span><span class="p">[</span><span class="o">-</span><span class="mi">2</span><span class="p">]</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">time</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span> <span class="k">else</span> <span class="mf">1.</span>
+    <span class="n">edges</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">time</span><span class="p">,</span> <span class="n">time</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="n">step</span><span class="p">)</span>
+    <span class="n">starts</span><span class="p">,</span> <span class="n">ends</span> <span class="o">=</span> <span class="n">runs_of</span><span class="p">(</span><span class="n">mask</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">edges</span><span class="p">[</span><span class="n">starts</span><span class="p">]</span><span class="o">.</span><span class="n">tolist</span><span class="p">(),</span> <span class="n">edges</span><span class="p">[</span><span class="n">ends</span><span class="p">]</span><span class="o">.</span><span class="n">tolist</span><span class="p">()))</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_intervals_to_axis</span><span class="p">(</span><span class="n">intervals</span><span class="p">,</span> <span class="n">time_axis</span><span class="p">,</span> <span class="n">sample_index</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
@@ -1654,7 +1708,7 @@ window.runMermaid = runMermaid;</script>
             <span class="n">kw</span><span class="p">[</span><span class="s2">"winsize"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">kw</span><span class="p">[</span><span class="s2">"winsize"</span><span class="p">])</span>
         <span class="k">return</span> <span class="n">d</span><span class="o">.</span><span class="n">pupil</span><span class="o">.</span><span class="n">blinks_interpolate</span><span class="p">(</span><span class="n">eyes</span><span class="o">=</span><span class="n">eye</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="n">method</span><span class="p">,</span> <span class="n">inplace</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="o">**</span><span class="n">kw</span><span class="p">)</span>
 
-    <span class="n">final</span> <span class="o">=</span> <span class="n">tweak</span><span class="p">(</span><span class="n">part</span><span class="p">,</span> <span class="n">interpolate</span><span class="p">,</span> <span class="n">fields</span><span class="p">,</span> <span class="n">variable</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">eye</span><span class="si">}</span><span class="s2">_pupil"</span><span class="p">,</span> <span class="n">auto_update</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="n">final</span> <span class="o">=</span> <span class="n">tweak</span><span class="p">(</span><span class="n">part</span><span class="p">,</span> <span class="n">interpolate</span><span class="p">,</span> <span class="n">fields</span><span class="p">,</span> <span class="n">eyes</span><span class="o">=</span><span class="n">eye</span><span class="p">,</span> <span class="n">variables</span><span class="o">=</span><span class="s2">"pupil"</span><span class="p">,</span> <span class="n">auto_update</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
     <span class="n">out</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">method</span><span class="o">=</span><span class="n">method</span><span class="p">,</span> <span class="o">**</span><span class="n">fixed</span><span class="p">)</span>
     <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">final</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
         <span class="k">if</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"margin_before"</span><span class="p">,</span> <span class="s2">"margin_after"</span><span class="p">):</span>
@@ -1844,11 +1898,13 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="tweak">
 <a class="viewcode-back" href="../../api/generated/pypillometry.tweak.html#pypillometry.tweak">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">tweak</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">func</span><span class="p">,</span> <span class="n">params</span><span class="p">,</span> <span class="n">variable</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">time</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-          <span class="n">auto_update</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">tweak</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">func</span><span class="p">,</span> <span class="n">params</span><span class="p">,</span> <span class="n">variables</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">eyes</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">time</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+          <span class="n">auto_update</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">marks</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">overlay</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""Interactively tweak function parameters while viewing the result.</span>
 <span class="sd">    </span>
 <span class="sd">    Opens a viewer showing the original data with the function result overlaid.</span>
+<span class="sd">    EyeData are shown as in :func:`view`: one plot per variable, with all eyes</span>
+<span class="sd">    in their colors; the result is drawn on top of the data, which are faint.</span>
 <span class="sd">    A parameter panel next to the plot allows adjusting numeric parameters in</span>
 <span class="sd">    real-time, with the overlay updating to reflect the changes.</span>
 
@@ -1867,27 +1923,45 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        Function called as ``func(data, **params)``. It receives `data`</span>
 <span class="sd">        unchanged (for EyeData input the full EyeData object) and may return:</span>
 
-<span class="sd">        - an EyeData object: channel `variable` (and its mask) is overlaid</span>
-<span class="sd">        - an array of the same length as the displayed data: overlaid as a line</span>
+<span class="sd">        - an EyeData object: all shown channels (and their masks) are</span>
+<span class="sd">          overlaid</span>
+<span class="sd">        - an array of the same length as the displayed data: overlaid as a</span>
+<span class="sd">          line (only if one variable is shown)</span>
 <span class="sd">        - an :class:`~pypillometry.Intervals` object: shown as highlighted</span>
 <span class="sd">          regions</span>
 <span class="sd">        - a dict of arrays and/or :class:`~pypillometry.Intervals` objects:</span>
-<span class="sd">          one overlay line or highlight per entry</span>
+<span class="sd">          one overlay line or highlight per entry. Entries named after a</span>
+<span class="sd">          channel (e.g. ``"left_pupil"``, as from</span>
+<span class="sd">          :meth:`~pypillometry.EyeData.get_blinks`) are drawn on its plot in</span>
+<span class="sd">          the color of the eye, and left out if it is not shown</span>
 
 <span class="sd">    params : dict</span>
 <span class="sd">        Initial parameter values. Only numeric types (int, float) are supported.</span>
 <span class="sd">        These become the adjustable parameters in the GUI.</span>
-<span class="sd">    variable : str, optional</span>
-<span class="sd">        For EyeData objects, specifies which variable to display (e.g., </span>
-<span class="sd">        'left_pupil', 'right_pupil', 'left_x', 'right_y'). If not provided,</span>
-<span class="sd">        uses the first available of 'left_pupil', 'right_pupil', 'left_x',</span>
-<span class="sd">        'right_x', 'left_y', 'right_y'.</span>
+<span class="sd">    variables : str or list of str, optional</span>
+<span class="sd">        (EyeData only) variables to show, one plot each, as in :func:`view`</span>
+<span class="sd">        (e.g. ``"pupil"`` or ``["x", "y"]``). Default: the pupil, or x and y</span>
+<span class="sd">        if there is no pupil.</span>
+<span class="sd">    eyes : str or list of str, optional</span>
+<span class="sd">        (EyeData only) eyes to show (default all)</span>
 <span class="sd">    time : ndarray, optional</span>
 <span class="sd">        Time vector for array data. If not provided, uses sample indices.</span>
 <span class="sd">        For EyeData, the time vector is taken from the object.</span>
 <span class="sd">    auto_update : bool</span>
 <span class="sd">        whether "Auto Update" is on at the start (default); turn it off for</span>
 <span class="sd">        slow functions</span>
+<span class="sd">    marks : str, Intervals, array or dict, optional</span>
+<span class="sd">        periods to highlight whatever the parameters are, as in</span>
+<span class="sd">        :func:`view`: the name of a mask layer (EyeData only; where it is</span>
+<span class="sd">        set in any of the shown channels), an :class:`~pypillometry.Intervals` object, a</span>
+<span class="sd">        boolean array, or a dict ``{name: set}`` of these</span>
+<span class="sd">    overlay : EyeData, dict or list, optional</span>
+<span class="sd">        (EyeData only) what to compare the result with, drawn on top whatever</span>
+<span class="sd">        the parameters are, as in :func:`view`: an EyeData object, a dict</span>
+<span class="sd">        ``{name: array}`` with one value per sample (e.g.</span>
+<span class="sd">        ``ds.reference_lines(d)``), or a list of them. Lines of a channel</span>
+<span class="sd">        have a darker shade of the color of its eye; those of channels that</span>
+<span class="sd">        are not shown are left out.</span>
 <span class="sd">    </span>
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
@@ -1899,10 +1973,13 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    ------</span>
 <span class="sd">    TypeError</span>
 <span class="sd">        If a value in `params` is not an int or float, or if `func` returns</span>
-<span class="sd">        something that cannot be shown (e.g., None).</span>
+<span class="sd">        something that cannot be shown (e.g., None), or for `marks` or an</span>
+<span class="sd">        `overlay` of another type.</span>
 <span class="sd">    ValueError</span>
-<span class="sd">        If `variable` is not found in the EyeData object, or if `func`</span>
-<span class="sd">        returns an array with a different length than the displayed data.</span>
+<span class="sd">        If a variable or eye is not found in the EyeData object, if `func`</span>
+<span class="sd">        returns an array with a different length than the displayed data or</span>
+<span class="sd">        without a plot for it, or if none of the lines in `overlay` belongs</span>
+<span class="sd">        to a shown channel.</span>
 <span class="sd">    RuntimeError</span>
 <span class="sd">        If `func` fails with the initial parameters (failures with later</span>
 <span class="sd">        parameter values only print a warning).</span>
@@ -1918,8 +1995,8 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    &gt;&gt;&gt; def smooth(d, lp=5):</span>
 <span class="sd">    ...     return d.pupil.lowpass_filter(cutoff=lp, inplace=False)</span>
 <span class="sd">    &gt;&gt;&gt; </span>
-<span class="sd">    &gt;&gt;&gt; # Tweak lowpass filter cutoff, display left_pupil</span>
-<span class="sd">    &gt;&gt;&gt; params = pp.tweak(eyedata, smooth, {'lp': 5}, variable='left_pupil')  # doctest: +SKIP</span>
+<span class="sd">    &gt;&gt;&gt; # Tweak lowpass filter cutoff, show the pupil of both eyes</span>
+<span class="sd">    &gt;&gt;&gt; params = pp.tweak(eyedata, smooth, {'lp': 5})  # doctest: +SKIP</span>
 <span class="sd">    </span>
 <span class="sd">    Basic usage with numpy arrays:</span>
 <span class="sd">    </span>
@@ -1947,7 +2024,7 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    - Shift + Up/Down, Shift + mouse wheel: Zoom Y-axis</span>
 <span class="sd">    - Shift + Space: Reset Y-axis</span>
 <span class="sd">    - M: Toggle mask regions</span>
-<span class="sd">    - I: Toggle interval highlights</span>
+<span class="sd">    - I: Toggle interval highlights and marks</span>
 <span class="sd">    - U or a click on the X-axis: Show the time in ms, seconds or minutes</span>
 <span class="sd">    - H/?: Show help</span>
 <span class="sd">    - Q/Esc: Close viewer</span>
@@ -1969,151 +2046,17 @@ window.runMermaid = runMermaid;</script>
                 <span class="s2">"but only int and float are supported."</span>
             <span class="p">)</span>
     
-    <span class="c1"># Determine if we have EyeData or raw arrays</span>
-    <span class="n">is_eyedata</span> <span class="o">=</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="s1">'tx'</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="s1">'data'</span><span class="p">)</span>
-    <span class="n">original_mask</span> <span class="o">=</span> <span class="kc">None</span>
-    
-    <span class="k">if</span> <span class="n">is_eyedata</span><span class="p">:</span>
-        <span class="c1"># EyeData object</span>
-        <span class="n">eyedata</span> <span class="o">=</span> <span class="n">data</span>
-        <span class="n">time_vec</span> <span class="o">=</span> <span class="n">eyedata</span><span class="o">.</span><span class="n">tx</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span> <span class="o">*</span> <span class="mf">0.001</span>  <span class="c1"># Convert ms to seconds</span>
-        
-        <span class="c1"># Determine which variable to display</span>
-        <span class="k">if</span> <span class="n">variable</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="c1"># User specified a variable</span>
-            <span class="k">try</span><span class="p">:</span>
-                <span class="n">data_array</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">eyedata</span><span class="p">[</span><span class="n">variable</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
-            <span class="k">except</span> <span class="p">(</span><span class="ne">KeyError</span><span class="p">,</span> <span class="ne">AttributeError</span><span class="p">):</span>
-                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Variable '</span><span class="si">{</span><span class="n">variable</span><span class="si">}</span><span class="s2">' not found in EyeData object"</span><span class="p">)</span>
-            <span class="n">display_variable</span> <span class="o">=</span> <span class="n">variable</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="c1"># Find first available data channel</span>
-            <span class="n">data_array</span> <span class="o">=</span> <span class="kc">None</span>
-            <span class="n">display_variable</span> <span class="o">=</span> <span class="kc">None</span>
-            <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="p">[</span><span class="s1">'left_pupil'</span><span class="p">,</span> <span class="s1">'right_pupil'</span><span class="p">,</span> <span class="s1">'left_x'</span><span class="p">,</span> <span class="s1">'right_x'</span><span class="p">,</span> <span class="s1">'left_y'</span><span class="p">,</span> <span class="s1">'right_y'</span><span class="p">]:</span>
-                <span class="k">try</span><span class="p">:</span>
-                    <span class="n">arr</span> <span class="o">=</span> <span class="n">eyedata</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
-                    <span class="k">if</span> <span class="n">arr</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">arr</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
-                        <span class="n">data_array</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">arr</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
-                        <span class="n">display_variable</span> <span class="o">=</span> <span class="n">key</span>
-                        <span class="k">break</span>
-                <span class="k">except</span> <span class="p">(</span><span class="ne">KeyError</span><span class="p">,</span> <span class="ne">AttributeError</span><span class="p">):</span>
-                    <span class="k">continue</span>
-            
-            <span class="k">if</span> <span class="n">data_array</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"No valid data channel found in EyeData object"</span><span class="p">)</span>
-        
-        <span class="c1"># Extract mask for original data</span>
-        <span class="k">try</span><span class="p">:</span>
-            <span class="n">original_mask</span> <span class="o">=</span> <span class="n">eyedata</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">mask</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">display_variable</span><span class="p">)</span>
-            <span class="k">if</span> <span class="n">original_mask</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-                <span class="n">original_mask</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">original_mask</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>
-        <span class="k">except</span> <span class="p">(</span><span class="ne">AttributeError</span><span class="p">,</span> <span class="ne">KeyError</span><span class="p">):</span>
-            <span class="n">original_mask</span> <span class="o">=</span> <span class="kc">None</span>
-        
-        <span class="n">title</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'Tweak - </span><span class="si">{</span><span class="nb">getattr</span><span class="p">(</span><span class="n">eyedata</span><span class="p">,</span><span class="w"> </span><span class="s2">"name"</span><span class="p">,</span><span class="w"> </span><span class="s2">"Unknown"</span><span class="p">)</span><span class="si">}</span><span class="s1"> [</span><span class="si">{</span><span class="n">display_variable</span><span class="si">}</span><span class="s1">]'</span>
-        <span class="n">sampling_rate</span> <span class="o">=</span> <span class="n">eyedata</span><span class="o">.</span><span class="n">fs</span>
-    
-    <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
-        <span class="c1"># List of arrays - use the first one</span>
-        <span class="n">data_array</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
-        <span class="n">time_vec</span> <span class="o">=</span> <span class="n">time</span> <span class="k">if</span> <span class="n">time</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">data_array</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
-        <span class="n">title</span> <span class="o">=</span> <span class="s1">'Tweak Viewer'</span>
-        <span class="n">sampling_rate</span> <span class="o">=</span> <span class="kc">None</span>
-        <span class="n">display_variable</span> <span class="o">=</span> <span class="kc">None</span>
-    <span class="k">else</span><span class="p">:</span>
-        <span class="c1"># Single array</span>
-        <span class="n">data_array</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
-        <span class="n">time_vec</span> <span class="o">=</span> <span class="n">time</span> <span class="k">if</span> <span class="n">time</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">data_array</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
-        <span class="n">title</span> <span class="o">=</span> <span class="s1">'Tweak Viewer'</span>
-        <span class="n">sampling_rate</span> <span class="o">=</span> <span class="kc">None</span>
-        <span class="n">display_variable</span> <span class="o">=</span> <span class="kc">None</span>
-    
-    <span class="c1"># Import Intervals for type checking</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">..intervals</span><span class="w"> </span><span class="kn">import</span> <span class="n">Intervals</span>
-    
-    <span class="n">sample_index</span> <span class="o">=</span> <span class="n">time</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">display_variable</span> <span class="ow">is</span> <span class="kc">None</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">._tweak_plots</span><span class="w"> </span><span class="kn">import</span> <span class="n">TweakPlots</span>
+    <span class="n">plots</span> <span class="o">=</span> <span class="n">TweakPlots</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">eyes</span><span class="p">,</span> <span class="n">variables</span><span class="p">,</span> <span class="n">time</span><span class="p">)</span>
+    <span class="n">marks</span> <span class="o">=</span> <span class="n">plots</span><span class="o">.</span><span class="n">marks</span><span class="p">(</span><span class="n">marks</span><span class="p">)</span>
+    <span class="n">fixed</span> <span class="o">=</span> <span class="n">plots</span><span class="o">.</span><span class="n">overlay</span><span class="p">(</span><span class="n">overlay</span><span class="p">)</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">_intervals_to_seconds</span><span class="p">(</span><span class="n">intervals</span><span class="p">,</span> <span class="n">default_fs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]]:</span>
-<span class="w">        </span><span class="sd">"""Convert Intervals object to list of (start, end) tuples in x-axis units."""</span>
-        <span class="k">try</span><span class="p">:</span>
-            <span class="k">return</span> <span class="n">_intervals_to_axis</span><span class="p">(</span><span class="n">intervals</span><span class="p">,</span> <span class="n">time_vec</span><span class="p">,</span> <span class="n">sample_index</span><span class="p">)</span>
-        <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
-            <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="n">intervals</span><span class="o">.</span><span class="n">intervals</span><span class="p">)</span>  <span class="c1"># Keep original if conversion fails</span>
-    
-    <span class="k">def</span><span class="w"> </span><span class="nf">extract_result</span><span class="p">(</span>
-            <span class="n">result</span>
-    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">],</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]]]]:</span>
-<span class="w">        </span><span class="sd">"""Extract display arrays, mask, and intervals from function result.</span>
-<span class="sd">        </span>
-<span class="sd">        Returns (arrays_dict, mask, intervals_dict) where:</span>
-<span class="sd">        - arrays_dict: dict mapping names to ndarrays (for line plots)</span>
-<span class="sd">        - mask: boolean mask array or None</span>
-<span class="sd">        - intervals_dict: dict mapping names to list of (start,end) tuples in seconds</span>
-<span class="sd">        """</span>
-        <span class="n">arrays_dict</span> <span class="o">=</span> <span class="p">{}</span>
-        <span class="n">intervals_dict</span> <span class="o">=</span> <span class="p">{}</span>
-        <span class="n">mask</span> <span class="o">=</span> <span class="kc">None</span>
-        
-        <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="s1">'data'</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="s1">'tx'</span><span class="p">):</span>
-            <span class="c1"># Result is EyeData - extract the same variable</span>
-            <span class="k">try</span><span class="p">:</span>
-                <span class="n">arr</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">result</span><span class="p">[</span><span class="n">display_variable</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
-                <span class="n">arrays_dict</span><span class="p">[</span><span class="s1">'tweaked'</span><span class="p">]</span> <span class="o">=</span> <span class="n">arr</span>
-            <span class="k">except</span> <span class="p">(</span><span class="ne">KeyError</span><span class="p">,</span> <span class="ne">AttributeError</span><span class="p">):</span>
-                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                    <span class="sa">f</span><span class="s2">"Function result does not contain variable '</span><span class="si">{</span><span class="n">display_variable</span><span class="si">}</span><span class="s2">'"</span>
-                <span class="p">)</span>
-            <span class="c1"># Extract mask</span>
-            <span class="k">try</span><span class="p">:</span>
-                <span class="n">mask</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">mask</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">display_variable</span><span class="p">)</span>
-                <span class="k">if</span> <span class="n">mask</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-                    <span class="n">mask</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">mask</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>
-            <span class="k">except</span> <span class="p">(</span><span class="ne">AttributeError</span><span class="p">,</span> <span class="ne">KeyError</span><span class="p">):</span>
-                <span class="k">pass</span>
-        
-        <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="n">Intervals</span><span class="p">):</span>
-            <span class="c1"># Single Intervals object</span>
-            <span class="n">intervals_dict</span><span class="p">[</span><span class="s1">'result'</span><span class="p">]</span> <span class="o">=</span> <span class="n">_intervals_to_seconds</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="n">sampling_rate</span><span class="p">)</span>
-        
-        <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
-            <span class="c1"># Dict - can contain arrays and/or Intervals</span>
-            <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">result</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-                <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="n">Intervals</span><span class="p">):</span>
-                    <span class="n">intervals_dict</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="n">_intervals_to_seconds</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="n">sampling_rate</span><span class="p">)</span>
-                <span class="k">else</span><span class="p">:</span>
-                    <span class="n">arrays_dict</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
-        
-        <span class="k">else</span><span class="p">:</span>
-            <span class="c1"># Single array</span>
-            <span class="n">arrays_dict</span><span class="p">[</span><span class="s1">'tweaked'</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
-
-        <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">arrays_dict</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-            <span class="k">if</span> <span class="n">v</span><span class="o">.</span><span class="n">ndim</span> <span class="o">!=</span> <span class="mi">1</span><span class="p">:</span>
-                <span class="n">hint</span> <span class="o">=</span> <span class="s2">" (does the function return its result?)"</span> <span class="k">if</span> <span class="n">result</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="s2">""</span>
-                <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
-                    <span class="sa">f</span><span class="s2">"Function returned </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">result</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}{</span><span class="n">hint</span><span class="si">}</span><span class="s2">; expected "</span>
-                    <span class="s2">"EyeData, a 1-d array, Intervals or a dict of these"</span>
-                <span class="p">)</span>
-        <span class="k">return</span> <span class="n">arrays_dict</span><span class="p">,</span> <span class="n">mask</span><span class="p">,</span> <span class="n">intervals_dict</span>
-    
-    <span class="n">time_vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">time_vec</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
-
-    <span class="c1"># Compute initial overlay - pass full data to function</span>
-    <span class="n">current_params</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">params</span><span class="p">)</span>
+    <span class="c1"># Compute the initial result - pass full data to function</span>
     <span class="k">try</span><span class="p">:</span>
-        <span class="n">result</span> <span class="o">=</span> <span class="n">func</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="o">**</span><span class="n">current_params</span><span class="p">)</span>
+        <span class="n">result</span> <span class="o">=</span> <span class="n">func</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="o">**</span><span class="n">params</span><span class="p">)</span>
     <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Function failed with initial parameters: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
-    <span class="n">initial_arrays</span><span class="p">,</span> <span class="n">overlay_mask</span><span class="p">,</span> <span class="n">initial_intervals</span> <span class="o">=</span> <span class="n">extract_result</span><span class="p">(</span><span class="n">result</span><span class="p">)</span>
-
-    <span class="c1"># Validate overlay array lengths</span>
-    <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">initial_arrays</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">data_array</span><span class="p">):</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                <span class="sa">f</span><span class="s2">"Function returned array '</span><span class="si">{</span><span class="n">k</span><span class="si">}</span><span class="s2">' of length </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">v</span><span class="p">)</span><span class="si">}</span><span class="s2">, "</span>
-                <span class="sa">f</span><span class="s2">"but input has length </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">data_array</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
-            <span class="p">)</span>
+    <span class="n">traces</span><span class="p">,</span> <span class="n">highlights</span> <span class="o">=</span> <span class="n">plots</span><span class="o">.</span><span class="n">result</span><span class="p">(</span><span class="n">result</span><span class="p">)</span>
 
     <span class="c1"># Save LC_TIME locale before Qt initialization</span>
     <span class="k">try</span><span class="p">:</span>
@@ -2127,29 +2070,12 @@ window.runMermaid = runMermaid;</script>
     <span class="kn">from</span><span class="w"> </span><span class="nn">vispy</span><span class="w"> </span><span class="kn">import</span> <span class="n">app</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">.tweak_canvas</span><span class="w"> </span><span class="kn">import</span> <span class="n">TweakCanvas</span><span class="p">,</span> <span class="n">TweakViewer</span>
     
-    <span class="c1"># Create canvas with mask and intervals support</span>
-    <span class="n">canvas</span> <span class="o">=</span> <span class="n">TweakCanvas</span><span class="p">(</span>
-        <span class="n">time_axis</span><span class="o">=</span><span class="n">time_vec</span><span class="p">,</span>
-        <span class="n">original_data</span><span class="o">=</span><span class="n">data_array</span><span class="p">,</span>
-        <span class="n">original_mask</span><span class="o">=</span><span class="n">original_mask</span><span class="p">,</span>
-        <span class="n">overlay_data</span><span class="o">=</span><span class="n">initial_arrays</span> <span class="k">if</span> <span class="n">initial_arrays</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
-        <span class="n">overlay_mask</span><span class="o">=</span><span class="n">overlay_mask</span><span class="p">,</span>
-        <span class="n">overlay_intervals</span><span class="o">=</span><span class="n">initial_intervals</span> <span class="k">if</span> <span class="n">initial_intervals</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
-        <span class="n">sampling_rate</span><span class="o">=</span><span class="n">sampling_rate</span><span class="p">,</span>
-        <span class="n">title</span><span class="o">=</span><span class="n">title</span>
-    <span class="p">)</span>
+    <span class="n">canvas</span> <span class="o">=</span> <span class="n">TweakCanvas</span><span class="p">(</span><span class="n">plots</span><span class="p">,</span> <span class="n">traces</span><span class="p">,</span> <span class="n">highlights</span><span class="p">,</span> <span class="n">fixed</span><span class="o">=</span><span class="n">fixed</span><span class="p">,</span> <span class="n">marks</span><span class="o">=</span><span class="n">marks</span><span class="p">)</span>
     
     <span class="c1"># Callback for parameter changes - pass full data to function</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">on_params_change</span><span class="p">(</span><span class="n">new_params</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">nonlocal</span> <span class="n">current_params</span>
-        <span class="n">current_params</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">new_params</span><span class="p">)</span>
         <span class="k">try</span><span class="p">:</span>
-            <span class="n">result</span> <span class="o">=</span> <span class="n">func</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="o">**</span><span class="n">new_params</span><span class="p">)</span>
-            <span class="n">new_arrays</span><span class="p">,</span> <span class="n">new_mask</span><span class="p">,</span> <span class="n">new_intervals</span> <span class="o">=</span> <span class="n">extract_result</span><span class="p">(</span><span class="n">result</span><span class="p">)</span>
-            <span class="k">if</span> <span class="n">new_arrays</span><span class="p">:</span>
-                <span class="n">canvas</span><span class="o">.</span><span class="n">update_overlay</span><span class="p">(</span><span class="n">new_arrays</span><span class="p">,</span> <span class="n">new_mask</span><span class="p">)</span>
-            <span class="k">if</span> <span class="n">new_intervals</span><span class="p">:</span>
-                <span class="n">canvas</span><span class="o">.</span><span class="n">update_intervals</span><span class="p">(</span><span class="n">new_intervals</span><span class="p">)</span>
+            <span class="n">canvas</span><span class="o">.</span><span class="n">update_result</span><span class="p">(</span><span class="o">*</span><span class="n">plots</span><span class="o">.</span><span class="n">result</span><span class="p">(</span><span class="n">func</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="o">**</span><span class="n">new_params</span><span class="p">)))</span>
         <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
             <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Warning: Function failed with parameters </span><span class="si">{</span><span class="n">new_params</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
     

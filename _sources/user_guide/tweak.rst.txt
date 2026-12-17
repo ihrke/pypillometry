@@ -58,8 +58,7 @@ For pupillometry analysis, you often need to tune filter parameters. The :func:`
     final_params = pp.tweak(
         eyedata, 
         lowpass, 
-        {'cutoff': 4.0}, 
-        variable='left_pupil'
+        {'cutoff': 4.0}
     )
     
     print(f"Final cutoff: {final_params['cutoff']} Hz")
@@ -68,7 +67,7 @@ For pupillometry analysis, you often need to tune filter parameters. The :func:`
    :alt: Tweak viewer with lowpass filter on EyeData
    :width: 100%
 
-The ``variable`` parameter specifies which channel to display (e.g., ``'left_pupil'``, ``'right_pupil'``).
+The pupil of both eyes is shown, each in its color, with the original data faint. ``eyes`` and ``variables`` choose others, as in :func:`view` (e.g., ``eyes='left'``, ``variables=['x', 'y']``).
 
 
 Tweaking Blink Detection
@@ -96,7 +95,7 @@ Another common use case is tuning blink detection parameters. Functions can retu
         eyedata, 
         detect_blinks, 
         {'rate': 0.1, 'z': 4.0}, 
-        variable='left_pupil'
+        eyes='left'
     )
 
 .. image:: ../images/screenshot_tweak_intervals.png
@@ -157,7 +156,7 @@ Example returning multiple outputs:
         eyedata, 
         process, 
         {'cutoff': 4.0, 'z': 4.0}, 
-        variable='left_pupil'
+        eyes='left'
     )
 
 

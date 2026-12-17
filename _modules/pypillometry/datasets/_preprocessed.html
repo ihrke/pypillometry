@@ -1008,6 +1008,8 @@ window.runMermaid = runMermaid;</script>
         <span class="bp">self</span><span class="o">.</span><span class="n">cache</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">abspath</span><span class="p">(</span><span class="n">cache</span><span class="p">)</span> <span class="k">if</span> <span class="n">cache</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">raw</span> <span class="o">=</span> <span class="n">dataset</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">raw</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_run</span><span class="p">(</span><span class="n">dataset</span><span class="p">,</span> <span class="n">overwrite</span><span class="p">,</span> <span class="n">n_jobs</span><span class="p">,</span> <span class="n">on_error</span> <span class="o">==</span> <span class="s2">"skip"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_preprocessed_now</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">cache</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_read_lines</span><span class="p">()):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">check_lines</span><span class="p">()</span>      <span class="c1"># says how many are off</span>
 
     <span class="c1"># ------------------------------------------------------------------</span>
     <span class="c1"># preprocessing and the cache folder</span>
@@ -1205,6 +1207,7 @@ window.runMermaid = runMermaid;</script>
             <span class="c1"># checkpoints of the recordings preprocessed now (e.g. of an</span>
             <span class="c1"># interrupted run): not stale ones</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_remove_files</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_checkpoint_files</span><span class="p">(</span><span class="n">dataset</span><span class="p">,</span> <span class="n">remaining</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_preprocessed_now</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">remaining</span><span class="p">)</span>
         <span class="n">new</span><span class="p">,</span> <span class="n">new_info</span> <span class="o">=</span> <span class="p">{},</span> <span class="p">{}</span>
         <span class="k">try</span><span class="p">:</span>
             <span class="n">shared</span> <span class="o">=</span> <span class="p">(</span><span class="n">dataset</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">kwargs</span><span class="p">,</span> <span class="n">skip</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_options</span><span class="p">())</span>
@@ -1434,6 +1437,9 @@ window.runMermaid = runMermaid;</script>
     <span class="k">def</span><span class="w"> </span><span class="nf">_annotation_key</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">subject</span><span class="p">,</span> <span class="n">task</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]]:</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">raw</span><span class="o">.</span><span class="n">_annotation_key</span><span class="p">(</span><span class="n">subject</span><span class="p">,</span> <span class="n">task</span><span class="p">)</span>
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">_recording_of</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">d</span><span class="p">:</span> <span class="s2">"EyeData"</span><span class="p">,</span> <span class="n">task</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]]:</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">raw</span><span class="o">.</span><span class="n">_recording_of</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">task</span><span class="p">)</span>
+
     <span class="k">def</span><span class="w"> </span><span class="nf">_annotation_clock</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">subject</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">task</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="s2">"EyeData"</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""The preprocessed recording (also an excluded one; only the raw</span>
 <span class="sd">        one if the preprocessing excludes it or fails). The raw recording is</span>
@@ -1573,10 +1579,20 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        :meth:`annotations`), and the stored ones are shown too; notes can be</span>
 <span class="sd">        added and annotations deleted as in :meth:`Dataset.view`.</span>
 
+<span class="sd">        Reference lines (what the pupil should look like) are drawn with the</span>
+<span class="sd">        ``I`` key, as in :meth:`Dataset.view`. The stored ones that the</span>
+<span class="sd">        recording deviates from (see :meth:`check_lines`) are pink in the</span>
+<span class="sd">        middle and are the marks ``lines off``: the view starts at the</span>
+<span class="sd">        first one, ``N`` and ``P`` jump between them.</span>
+
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
-<span class="sd">        subject : str or int</span>
-<span class="sd">            subject ID (see :meth:`subjects`)</span>
+<span class="sd">        subject : str, int or EyeData</span>
+<span class="sd">            subject ID (see :meth:`subjects`), or a recording loaded from</span>
+<span class="sd">            this dataset and changed since (e.g., a checkpoint preprocessed</span>
+<span class="sd">            with other parameters): it is shown instead of the stored one,</span>
+<span class="sd">            with the raw data and the annotations of its recording (found</span>
+<span class="sd">            with ``d.info``)</span>
 <span class="sd">        task : str, optional</span>
 <span class="sd">            task (see :attr:`tasks`); can be left out if the dataset has</span>
 <span class="sd">            only one task (or none)</span>
@@ -1603,7 +1619,8 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">            passed on to :func:`pypillometry.view` (e.g., `variables`,</span>
 <span class="sd">            `eyes`, `marks`); more overlays in `overlay` are added to the</span>
 <span class="sd">            raw data, `colors` can change the color of the raw data (key</span>
-<span class="sd">            ``"raw"``)</span>
+<span class="sd">            ``"raw"``), `line_check` gives the arguments of the comparison</span>
+<span class="sd">            with the reference lines (e.g. ``dict(threshold=3)``)</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
@@ -1617,15 +1634,29 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        &gt;&gt;&gt; dsp.view(10, excluded=True)  # doctest: +SKIP</span>
 <span class="sd">        &gt;&gt;&gt; dsp.view("002", annotate="rater2")  # doctest: +SKIP</span>
 <span class="sd">        &gt;&gt;&gt; dsp.view("002", checkpoint="blinks")  # doctest: +SKIP</span>
+<span class="sd">        &gt;&gt;&gt; d = dsp.load("002", checkpoint="blinks")  # doctest: +SKIP</span>
+<span class="sd">        &gt;&gt;&gt; dsp.view(d.pupil.blinks_interpolate(margin=(40, 40)))  # doctest: +SKIP</span>
 <span class="sd">        """</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">..eyedata</span><span class="w"> </span><span class="kn">import</span> <span class="n">EyeData</span>
         <span class="kn">from</span><span class="w"> </span><span class="nn">..viewer</span><span class="w"> </span><span class="kn">import</span> <span class="n">view</span>
-        <span class="n">subject</span><span class="p">,</span> <span class="n">task</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">raw</span><span class="o">.</span><span class="n">_subject_ids</span><span class="p">(</span><span class="n">subject</span><span class="p">)[</span><span class="mi">0</span><span class="p">],</span> <span class="bp">self</span><span class="o">.</span><span class="n">raw</span><span class="o">.</span><span class="n">_task</span><span class="p">(</span><span class="n">task</span><span class="p">)</span>
+        <span class="n">given</span> <span class="o">=</span> <span class="n">subject</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">subject</span><span class="p">,</span> <span class="n">EyeData</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="n">given</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">checkpoint</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"checkpoint= is for a subject ID, not for a recording"</span><span class="p">)</span>
+            <span class="n">subject</span><span class="p">,</span> <span class="n">task</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_recording_of</span><span class="p">(</span><span class="n">given</span><span class="p">,</span> <span class="n">task</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">subject</span><span class="p">,</span> <span class="n">task</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">raw</span><span class="o">.</span><span class="n">_subject_ids</span><span class="p">(</span><span class="n">subject</span><span class="p">)[</span><span class="mi">0</span><span class="p">],</span> <span class="bp">self</span><span class="o">.</span><span class="n">raw</span><span class="o">.</span><span class="n">_task</span><span class="p">(</span><span class="n">task</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">checkpoint</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">kwargs</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"line_check"</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
             <span class="n">d</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_shown_checkpoint</span><span class="p">(</span><span class="n">subject</span><span class="p">,</span> <span class="n">task</span><span class="p">,</span> <span class="n">checkpoint</span><span class="p">,</span> <span class="n">excluded</span><span class="p">)</span>
             <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_view_and_annotate</span><span class="p">(</span><span class="n">subject</span><span class="p">,</span> <span class="n">task</span><span class="p">,</span> <span class="n">d</span><span class="p">,</span> <span class="n">annotate</span><span class="p">,</span> <span class="n">annotations</span><span class="p">,</span>
                                            <span class="n">view</span><span class="p">,</span> <span class="n">d</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-        <span class="n">d</span><span class="p">,</span> <span class="n">prep</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_raw_and_preprocessed</span><span class="p">(</span><span class="n">subject</span><span class="p">,</span> <span class="n">task</span><span class="p">,</span> <span class="n">excluded</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">given</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">d</span><span class="p">,</span> <span class="n">prep</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">raw</span><span class="o">.</span><span class="n">_load</span><span class="p">(</span><span class="n">subject</span><span class="p">,</span> <span class="n">task</span><span class="p">,</span> <span class="n">excluded</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span> <span class="n">given</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">d</span><span class="p">,</span> <span class="n">prep</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_raw_and_preprocessed</span><span class="p">(</span><span class="n">subject</span><span class="p">,</span> <span class="n">task</span><span class="p">,</span> <span class="n">excluded</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">prep</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">kwargs</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"line_check"</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
             <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_view_and_annotate</span><span class="p">(</span><span class="n">subject</span><span class="p">,</span> <span class="n">task</span><span class="p">,</span> <span class="n">d</span><span class="p">,</span> <span class="n">annotate</span><span class="p">,</span> <span class="n">annotations</span><span class="p">,</span>
                                            <span class="n">view</span><span class="p">,</span> <span class="n">d</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
         <span class="n">d</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_aligned_raw</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">prep</span><span class="p">)</span>

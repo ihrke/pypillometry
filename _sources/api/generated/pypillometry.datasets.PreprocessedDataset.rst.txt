@@ -19,6 +19,7 @@
       ~PreprocessedDataset.annotate
       ~PreprocessedDataset.annotation_intervals
       ~PreprocessedDataset.annotations
+      ~PreprocessedDataset.check_lines
       ~PreprocessedDataset.cite
       ~PreprocessedDataset.convert
       ~PreprocessedDataset.download
@@ -38,6 +39,7 @@
       ~PreprocessedDataset.preprocessed
       ~PreprocessedDataset.quality_report
       ~PreprocessedDataset.recordings
+      ~PreprocessedDataset.reference_lines
       ~PreprocessedDataset.remove_annotations
       ~PreprocessedDataset.remove_checkpoints
       ~PreprocessedDataset.segments

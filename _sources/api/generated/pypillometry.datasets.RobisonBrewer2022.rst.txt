@@ -19,6 +19,7 @@
       ~RobisonBrewer2022.annotate
       ~RobisonBrewer2022.annotation_intervals
       ~RobisonBrewer2022.annotations
+      ~RobisonBrewer2022.check_lines
       ~RobisonBrewer2022.checkpoint
       ~RobisonBrewer2022.cite
       ~RobisonBrewer2022.convert
@@ -43,6 +44,7 @@
       ~RobisonBrewer2022.read_table
       ~RobisonBrewer2022.read_trials
       ~RobisonBrewer2022.recordings
+      ~RobisonBrewer2022.reference_lines
       ~RobisonBrewer2022.refresh
       ~RobisonBrewer2022.remove_annotations
       ~RobisonBrewer2022.segments
